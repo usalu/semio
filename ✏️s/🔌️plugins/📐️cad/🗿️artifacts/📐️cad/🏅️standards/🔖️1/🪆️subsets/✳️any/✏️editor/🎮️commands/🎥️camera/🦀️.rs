@@ -26,7 +26,14 @@ pub mod set_camera {
 
     pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let mut config = window_config::current(cfg);
-        config.camera = payload.camera.clone();
+        let camera = &mut config.camera;
+        camera.position = payload.camera.position;
+        camera.target = payload.camera.target;
+        camera.zoom = payload.camera.zoom;
+        camera.fov = payload.camera.fov;
+        if camera.is_free_orthographic() {
+            camera.up = payload.camera.up.or(camera.up);
+        }
         Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
     }
 }
@@ -59,6 +66,7 @@ pub mod set_projection {
         if moves_pose {
             let (position, _up) = world3d_projection_pose(&projection_config, camera.target, cad_camera_distance(&camera));
             camera.position = position;
+            camera.up = None;
         }
         cad_camera_set_projection_config(&mut camera, &projection_config);
         config.camera = camera;

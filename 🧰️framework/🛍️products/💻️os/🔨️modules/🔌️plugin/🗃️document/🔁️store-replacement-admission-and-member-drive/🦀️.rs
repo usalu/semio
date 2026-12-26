@@ -69,6 +69,7 @@ where
             retiring_child_cursor: 0,
             next_member_ordinal: 0,
             view_member_ordinal: 0,
+            member_work: 0,
             candidate_source_generation: 0,
             member_step_sequence: 0,
             expires_at_us: u64::MAX,
@@ -293,6 +294,23 @@ where
 
 }
 
+/// 🚄️ How long, and for how many steps at most, one unit drives the member it opens: a member takes tens of thousands of
+/// steps, and each taken as a unit of its own costs a walk of the maintenance ladder and a turn's share of wrappers.
+const MEMBER_OPEN_SLICE_US: u64 = 8_000;
+const MEMBER_OPEN_STEPS: usize = 4_096;
+
+/// 🥛️ Which part of a unit's grant, fuel and time may be spent before another step starts: a phase that begins inside a
+/// step asks for its whole demand at once and refuses for good when the rest of the unit does not cover it.
+const MEMBER_OPEN_FRESH_PART: u64 = 8;
+
+/// 🧮️ Whether `spent` leaves `total` nearly whole.
+fn member_open_fresh(spent: u64, total: u64) -> bool { spent.saturating_mul(MEMBER_OPEN_FRESH_PART) <= total }
+
+/// 🎟️ Whether every axis of the unit's grant is still nearly whole.
+fn member_open_grant_fresh(spent: RetainedCloneProgress, grant: RetainedCloneGrant) -> bool {
+    [(spent.copied_items, grant.maximum_items), (spent.copied_bytes, grant.maximum_copy_bytes), (spent.retained_capacity_bytes, grant.maximum_capacity_bytes), (spent.released_bytes, grant.maximum_release_bytes)].into_iter().all(|(spent, total)| member_open_fresh(spent as u64, total as u64))
+}
+
 impl<P, Mutation, M> ActiveArtifactStoreReplacement<P, Mutation, M>
 where
     P: store::ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + semio_framework_schema_composition::ArtifactCompositionFields + ::semio_os_kernel::StoreState,
@@ -321,12 +339,24 @@ where
             }
             let before=cx.retained_progress();
             cx.set_stage("member-open.drive");
-            let mut admitted=None;cx.with_retained_loan(grant,|same|{admitted=Some(store::MemberOpenOperation::step(self.active_member_open.as_mut().expect("active member open remains retained"),same,grant)?);Ok(())})?;let step=admitted.expect("original member turn returned its admitted step");
-            let after=cx.retained_progress();
+            let mark = store::MemberOpenOperation::progress_mark(self.active_member_open.as_ref().expect("active member open remains retained"));
             let delta=|end:usize,start:usize|end.checked_sub(start).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original member receipt moved before its initiating recipient"));
-            let spent=RetainedCloneProgress{copied_items:delta(after.copied_items,before.copied_items)?,copied_bytes:delta(after.copied_bytes,before.copied_bytes)?,retained_capacity_bytes:delta(after.retained_capacity_bytes,before.retained_capacity_bytes)?,released_bytes:delta(after.released_bytes,before.released_bytes)?};
+            let receipt=|after:RetainedCloneProgress|->Result<RetainedCloneProgress,ValueError>{Ok(RetainedCloneProgress{copied_items:delta(after.copied_items,before.copied_items)?,copied_bytes:delta(after.copied_bytes,before.copied_bytes)?,retained_capacity_bytes:delta(after.retained_capacity_bytes,before.retained_capacity_bytes)?,released_bytes:delta(after.released_bytes,before.released_bytes)?})};
+            let (started,fuel,mut spent,mut steps)=(cx.now_us(),cx.fuel_remaining(),idle,0usize);
+            let step=loop{
+                let remaining=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(spent.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(spent.released_bytes),maximum_depth:grant.maximum_depth};
+                let mut admitted=None;cx.with_retained_loan(remaining,|same|{admitted=Some(store::MemberOpenOperation::step(self.active_member_open.as_mut().expect("active member open remains retained"),same,remaining)?);Ok(())})?;let step=admitted.expect("original member turn returned its admitted step");
+                let total=receipt(cx.retained_progress())?;
+                let advanced=total!=spent;
+                spent=total;
+                steps+=1;
+                let within_slice=started.zip(cx.now_us()).is_some_and(|(started,now)|{let passed=now.saturating_sub(started);passed<MEMBER_OPEN_SLICE_US&&passed.saturating_mul(2)<=cx.deadline_us().saturating_sub(started)});
+                let fresh=member_open_grant_fresh(spent,grant)&&member_open_fresh(fuel.saturating_sub(cx.fuel_remaining()),fuel);
+                if !matches!(step,store::MemberOpenStep::Pending(_))||!advanced||!within_slice||steps>=MEMBER_OPEN_STEPS||!fresh||cx.should_yield(){break step}
+            };
             return match step {
                 store::MemberOpenStep::Pending(_) => {
+                    if store::MemberOpenOperation::progress_mark(self.active_member_open.as_ref().expect("active member open remains retained")) != mark { self.member_work = self.member_work.saturating_add(1); }
                     if spent == idle { self.wait_on(cx.stage()); }
                     Ok(PluginLifecycleStep::Progress(spent))
                 }
@@ -622,3 +652,7 @@ where
     }
 
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🥛️fresh-unit/🦀️.rs"]
+mod fresh_unit_laws;

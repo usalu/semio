@@ -28,6 +28,7 @@ export type CanvasLayerRecord = CanvasSceneNode & {
   /** 💤️ On the meta layer: `false` says the app wants no pointer moves while the selection utility is armed, nothing is pressed and no gesture runs. */
   readonly hover?: boolean;
   readonly localSelect?: boolean;
+  readonly textFraming?: boolean;
   /** 🎯️ On the meta layer: where a right-click selects the pointed layer before its menu opens. */
   readonly pick?: { readonly domainId: string; readonly granularity: string };
   /** 👆️ On the meta layer: the host selects `pick` targets itself on a primary click (`interactionSelect`), for a canvas whose app takes no pointer gestures. */

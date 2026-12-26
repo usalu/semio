@@ -1,0 +1,14 @@
+{
+  "invalidBytes": [
+    0
+  ],
+  "formats": [
+    "gltf",
+    "obj",
+    "stl",
+    "ply",
+    "las",
+    "dwg",
+    "dxf"
+  ]
+}

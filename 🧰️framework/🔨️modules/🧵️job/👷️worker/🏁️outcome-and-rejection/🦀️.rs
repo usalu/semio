@@ -16,6 +16,12 @@ impl<J> WorkerJobOutcome<J> {
 
     pub fn take_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.authority.as_mut().and_then(OriginalWorkerJobAuthority::take_retained_step_receipt)}
 
+    /// 🚫️ See [`OriginalWorkerJobAuthority::refuse_original_turn`].
+    pub(super) fn refuse_original_turn(&mut self){if let Some(authority)=self.authority.as_mut(){authority.refuse_original_turn()}}
+
+    /// 🔁️ Offers the refused outcome again and names the phase it was checked out of.
+    pub(super) fn reissue_refused_turn(&mut self,grant:RetainedCloneGrant)->WorkerJobPoll{if let Some(authority)=self.authority.as_mut(){authority.reissue_refused_turn(grant)}if self.restore_phase==SESSION_TERMINAL{WorkerJobPoll::Terminal}else{WorkerJobPoll::Outcome}}
+
     /// 🧾️ Returns the exact latest actual worker turn receipt without changing its outcome owner.
     pub fn retained_step_progress(&self)->RetainedCloneProgress{self.authority.as_ref().expect("original outcome retains its authority").retained_step_progress()}
     /// ↩️ Returns the actual physical receipt accumulated by this original worker authority.

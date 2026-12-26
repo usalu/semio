@@ -18915,6 +18915,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-xlsx-base-rectangle-overlap"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-xlsx-base-reference-work"
 version = "0.1.0"
 dependencies = [
@@ -19088,6 +19096,7 @@ name = "semio-s-artifact-stdio-xlsx-base-vocabulary"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
+ "semio-s-artifact-stdio-xlsx-base-rectangle-overlap",
  "semio-s-artifact-stdio-xlsx-base-scratch-growth",
  "semio-s-artifact-stdio-xml",
 ]

@@ -317,7 +317,7 @@ impl<A: ArtifactApp> ToolRunEntry<A> {
             || match self.slot.state {
                 ToolRunState::Running => stepping || self.job.as_ref().is_some_and(|job| job.outcome().is_some()),
                 ToolRunState::Starting | ToolRunState::Finalizing | ToolRunState::Aborting => true,
-                ToolRunState::Paused => (self.pending_step || self.owes_restate()) && stepping || self.job.as_ref().is_some_and(|job| job.outcome_received),
+                ToolRunState::Paused => (self.pending_step || self.owes_restate()) && stepping || self.job.as_ref().is_some_and(|job| job.outcome().is_some()),
                 ToolRunState::Complete => false,
                 _ => self.job.is_some(),
             }

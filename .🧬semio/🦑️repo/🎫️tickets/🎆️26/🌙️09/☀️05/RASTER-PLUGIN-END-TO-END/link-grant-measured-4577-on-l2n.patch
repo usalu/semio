@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json
+@@ -53,7 +53,7 @@
+           {"crate": "semio_s_artifact_stdio_semio_graph_editor", "target": "wasm32-wasip2", "measuredMegabytes": 2116, "budgetMegabytes": 2300, "action": "split-families"},
+           {"crate": "semio_s_artifact_stdio_semio_animation_member", "target": "wasm32-wasip2", "measuredMegabytes": 1845, "budgetMegabytes": 2000, "action": "split-store"},
+           {"crate": "semio_os_flow_host_core", "target": "wasm32-wasip2", "measuredMegabytes": 1716, "budgetMegabytes": 1888, "action": "split-families"},
+-          {"crate": "semio_hub_raster_component", "target": "wasm32-wasip2", "measuredMegabytes": 3831, "budgetMegabytes": 4608, "action": "serial-backend"},
++          {"crate": "semio_hub_raster_component", "target": "wasm32-wasip2", "measuredMegabytes": 4577, "budgetMegabytes": 4608, "action": "serial-backend"},
+           {"crate": "semio_hub_flow_component", "target": "wasm32-wasip2", "measuredMegabytes": 5105, "budgetMegabytes": 5600, "action": "serial-backend"},
+           {"crate": "semio_hub_procedural_component", "target": "wasm32-wasip2", "measuredMegabytes": 4553, "budgetMegabytes": 4800, "action": "serial-backend"},
+           {"crate": "semio_plugin_tests_06", "target": "host", "measuredMegabytes": 3060, "budgetMegabytes": 3360, "action": "split-tests"},

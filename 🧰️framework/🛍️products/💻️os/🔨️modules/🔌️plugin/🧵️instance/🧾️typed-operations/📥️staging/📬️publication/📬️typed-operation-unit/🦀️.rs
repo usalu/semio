@@ -11,12 +11,7 @@ fn ephemeral_rejection_fault(reason:String)->Fault{
 
 enum OriginalPublicationAdvanceFailure{Primary(semio_plugin_ownership::bounded_ownership::PluginLifecyclePrimary),Domain(store::VcsError)}
 
-/// 🛠️ Runs one effect-taking store step inside the turn's own performed-work effect and settles its actual work once; `None` means the Work quote was not admitted and nothing ran.
-fn granted_effect<R>(cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>)->R)->Result<Option<R>,semio_framework_job::OriginalTurnFailure>{
-    let Some(((value,work),_))=cx.with_original_effect(grant,|_,effect|{let value=run(effect);(value,effect.performed_work())})?else{return Ok(None)};
-    semio_framework_job::receive_original_retained_work(cx,semio_framework_value::RetainedWorkOutcome{result:Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneStep::Progress(Default::default())),work})?;
-    Ok(Some(value))
-}
+use semio_plugin_ownership::bounded_ownership::granted_effect;
 
 /// 🔁️ Runs consecutive units of one durable store lane inside ONE receiving scope while its body grant still funds another item, so the scope's control headroom is paid once per run instead of once per unit (as the store's own preparation loop already does): each unit is granted exactly what the run has not spent, the run returns the summed receipt of its earlier units beside the last result, and a later unit that is blocked reports the earlier progress instead. `step` answers the unit, its work and whether the lane admits a further unit.
 fn store_unit_run(body:RetainedCloneGrant,work_quote:u64,mut step:impl FnMut(RetainedCloneGrant)->(Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance,OriginalPublicationAdvanceFailure>,u64,bool))->(Result<store::os_store::one_item_publication::ArtifactStoreOneItemAdvance,OriginalPublicationAdvanceFailure>,RetainedCloneProgress,u64){

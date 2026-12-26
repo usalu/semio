@@ -75,8 +75,8 @@ export function parseCanvasLabelFrame(json: string): CanvasLabelFrame {
 function toneColor(tone: CanvasLabelRow["tone"]): string {
   const dark = currentStylingAppearanceName() === "dark";
   if (tone === "error") return resolveColorHex(dark ? "var(--color-danger-bright)" : "var(--color-danger)", "secondary");
-  if (tone === "secondary") return resolveColorHex("var(--color-muted-foreground)", "gray");
-  return resolveColorHex("var(--color-foreground)", dark ? "light" : "dark");
+  if (tone === "secondary") return resolveColorHex("var(--muted-foreground)", "gray");
+  return resolveColorHex("var(--foreground)", dark ? "light" : "dark");
 }
 
 let fontLoad: Promise<void> | null = null;

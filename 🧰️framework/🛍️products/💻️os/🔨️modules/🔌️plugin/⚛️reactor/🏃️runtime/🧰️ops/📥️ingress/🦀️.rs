@@ -187,7 +187,7 @@ pub struct OriginalCommandExchangeState{
  pub dispatch:Option<protocol::AppCommand>,
  pub manifest:Option<(u64,original_manifest_receiving::ManifestOutcome)>,pub preview:Option<(InvocationResult,semio_plugin_job::EmitWire)>,pub refused:Option<Fault>,pub configuration:Option<InvocationResult>,
  pub archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission,pub projection_page:Vec<u8>,
- pub media_artifact:Option<semio_plugin_document_media::lifted_app::MediaArtifact>,pub media_input:Option<(protocol::AppCommand,semio_plugin_decl_app::MediaArtifactDescriptor)>,pub media_archive:Option<protocol::DocumentArchivePack>,
+ pub media_artifact:Option<semio_plugin_document_media::MediaArtifact>,pub media_input:Option<(protocol::AppCommand,semio_plugin_decl_app::MediaArtifactDescriptor)>,pub media_archive:Option<protocol::DocumentArchivePack>,
  pub typed_output:Option<PluginExchangeOutput>,pub typed_leftover:Option<semio_plugin_job::TypedOperationLeftover>,
  pub mounted_origin:Option<MountedCommandOrigin>,
  pub commit_witness:bool,pub window_selection:bool,pub picker_custody:bool,pub applied:bool,pub mutated:bool,pub started_operation:Option<u64>,pub effects_done:bool,pub typed_done:bool,pub snapshots_done:bool,

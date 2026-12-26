@@ -1,0 +1,70 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️delivery/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📤️delivery/🦀️.rs
+@@ -64,4 +64,4 @@
+     /// ✅ Reports completed writer retirement.
+     pub fn terminal_is_empty(&self) -> bool { self.writer.terminal_is_empty() }
+ }
+-impl Drop for StepDelivery { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "STEP delivery requires original retirement"); } }
++impl Drop for StepDelivery { fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "STEP delivery requires original retirement"); } }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🚪️io/🪶️sqlite/📸️snapshot/🛬️native/🫙️workspace/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/🚪️io/🪶️sqlite/📸️snapshot/🛬️native/🫙️workspace/🦀️.rs
+@@ -30,7 +30,7 @@
+ fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.depth)}
+ fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.demands(body)}
+ }
+-impl<T:RetireOwned>Drop for Workspace<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"native prefix dropped before caller retirement");}}
++impl<T:RetireOwned>Drop for Workspace<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"native prefix dropped before caller retirement");}}
+ 
+ /// 🛬️ Reserves the exact typed workspace before initializing any field and transfers its original body on every result.
+ pub fn decode<T:RetireOwned>(control:&mut NativeDecodeControl<'_>,empty:impl FnOnce()->T,read:impl FnOnce(&mut T,&mut NativeDecodeControl<'_>)->Result<(),ValueError>)->Result<T,ValueError>{
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🚪️io/💾️binary/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🚪️io/💾️binary/📸️snapshot/🦀️.rs
+@@ -446,7 +446,7 @@
+ 
+ impl Drop for SemioFlowSnapshotDecode {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "Flow decoder dropped before exact handoff or bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "Flow decoder dropped before exact handoff or bounded retirement");
+     }
+ }
+ 
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-session/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🏗️box-session/🦀️.rs
+@@ -136,7 +136,7 @@
+     /// ✅ Reports when the construction frame holds no original owners.
+     pub fn terminal_is_empty(&self) -> bool { self.done && self.capture.is_none() && self.solid.is_none() && self.constructor.terminal_is_empty() }
+ }
+-impl Drop for BoxSessionTopology { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "box session requires original retirement or handoff"); } }
++impl Drop for BoxSessionTopology { fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "box session requires original retirement or handoff"); } }
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+@@ -189,7 +189,7 @@
+ }
+ 
+ impl Drop for SessionCapture {
+-    fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"geometry capture requires explicit retirement before drop");}
++    fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"geometry capture requires explicit retirement before drop");}
+ }
+ 
+ /// 🔌️ Owner-supplied geometry operations; the retained session owns all authority and retirement.
+@@ -290,7 +290,7 @@
+     pub(super) fn next_depth_demand(&self)->Result<usize,ValueError> {self.demand(|owner|owner.next_depth_demand(),usize::from(!self.terminal_is_empty()))}
+ }
+ impl Drop for SessionState {fn drop(&mut self) {if !std::thread::panicking() {assert!(self.closed.load(std::sync::atomic::Ordering::Acquire),"geometry authority requires explicit close before drop");assert!(self.jobs.get_mut().terminal_is_empty(),"geometry jobs require terminal-empty retirement");}}}
+-impl Drop for SessionRetirement {fn drop(&mut self) {if !std::thread::panicking() {assert!(self.active==0 && self.family.as_ref().is_some_and(ControlledRetirement::terminal_is_empty),"geometry family requires terminal-empty retirement");}}}
++impl Drop for SessionRetirement {fn drop(&mut self) {if !std::thread::panicking() {semio_framework_trace::assert_cleanup(self.active==0 && self.family.as_ref().is_some_and(ControlledRetirement::terminal_is_empty),"geometry family requires terminal-empty retirement");}}}
+ impl Default for Session { fn default() -> Self { Self::new() } }
+ impl Session {
+     pub(super) fn claims_changed(&self){self.state.next_authority.fetch_add(1,std::sync::atomic::Ordering::AcqRel);}
+@@ -1807,7 +1807,7 @@
+ /// ⚓️ Retains the producing family while retiring a separately admitted job authority.
+ pub(super) struct SessionPort {pub(super) authority:SessionCapture,anchor:SessionCapture,retaining:RetainedOwnerGate<Option<SessionRetention>>,retain_receipt:RetainedCloneProgress,cancel_receipt:RetainedCloneProgress}
+ impl SessionPort {fn retained_demand(&self,copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{let owner=self.retaining.try_lock().map_err(|_|ownership_busy())?;owner.as_ref().map_or(Ok(Default::default()),|owner|owner.demand(self.authority.session.as_ref().ok_or_else(ownership_busy)?,copy))}}
+-impl Drop for SessionPort {fn drop(&mut self) {if !std::thread::panicking() {assert!(self.retaining.get_mut().is_none()&&self.authority.terminal_is_empty() && self.anchor.terminal_is_empty(),"geometry port requires terminal-empty retirement");}}}
++impl Drop for SessionPort {fn drop(&mut self) {if !std::thread::panicking() {semio_framework_trace::assert_cleanup(self.retaining.get_mut().is_none()&&self.authority.terminal_is_empty() && self.anchor.terminal_is_empty(),"geometry port requires terminal-empty retirement");}}}
+ impl flow_geometry::GeometryPort for SessionPort {
+     fn begin_retain(&mut self,handles:Vec<String>)->Result<(),(ValueError,Vec<String>)>{if self.retaining.get_mut().is_some(){return Err((ownership_busy(),handles));}let Some(session)=self.authority.session.as_ref()else{return Err((ownership_busy(),handles));};*self.retaining.get_mut()=Some(SessionRetention::new(session,handles)?);Ok(())}
+     fn retain_terminal_is_empty(&self)->bool{self.retaining.try_lock().is_ok_and(|owner|owner.is_none())}

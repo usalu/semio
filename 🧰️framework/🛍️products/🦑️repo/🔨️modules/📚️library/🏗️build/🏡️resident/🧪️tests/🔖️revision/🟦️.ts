@@ -26,6 +26,17 @@ with open(sys.argv[2], encoding="utf-8") as fixture:
  expect(checked.status,checked.stderr).toBe(0);
 });
 
+test("the captured worker retirement implementation and policy move the resident revision",()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync}=require("node:fs") as typeof import("node:fs"),{tmpdir}=require("node:os") as typeof import("node:os");
+ const base=mkdtempSync(join(tmpdir(),"rev-")),deep=join(base,"a","b","c","d","e","lib");
+ try{
+  const write=(path:string,text:string)=>{const full=join(deep,path);mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,text);};
+  for(const path of HOST_POLICY_V1.serviceRevisionFiles as string[])if(!path.endsWith("/"))write(path,"initial "+path);
+  const fixture=JSON.parse(readFileSync(fileURLToPath(new URL("./host-components.json",import.meta.url)),"utf8")) as string[];
+  for(const path of fixture.filter(path=>path.includes("📏️headroom/"))){const before=hostServiceRevisionV1(deep);write(path,"changed "+path);expect(hostServiceRevisionV1(deep),path).not.toBe(before);}
+ }finally{rmSync(base,{recursive:true,force:true});}
+});
+
 test("the revision equals an independent Python digest of the named files and the modules of the named folders that they import and every named file and folder exists",()=>{
  const files=HOST_POLICY_V1.serviceRevisionFiles as string[];expect(files.length).toBeGreaterThan(5);
  for(const path of files){const full=join(library,path);expect(existsSync(full),path).toBe(true);expect(statSync(full).isDirectory(),path).toBe(path.endsWith("/"));}
@@ -42,7 +53,7 @@ test("a live identity is stable, differs by root and seal, includes the code rev
  const sealed="a".repeat(64);expect(hostImplementationV1("/r",{SEMIO_SEALED_DOOR_DIGEST:sealed})).toBe(sealed);
 });
 
-test("a file only a slice worker loads is not part of the service identity: the pool starts a fresh worker with the current code, so an edit of it must not retire the service and cancel the plans it runs",()=>{
+test("the worker entry itself is excluded from the service identity while explicitly named captured dependencies are included",()=>{
  const files=hostServiceRevisionPathsV1();
  expect(files.filter(path=>path.endsWith("slice-pool/\u{1F477}\uFE0Fworker.ts"))).toEqual([]);
  for(const path of files)expect(path.endsWith(".ts")||path.endsWith(".mjs")||path.endsWith(".json")).toBe(true);
@@ -80,7 +91,7 @@ test("only the capacity modules the service files import (directly or through ea
  const base=mkdtempSync(join(tmpdir(),"rev-")),deep=join(base,"a","b","c","d","e","lib");
  try{
   const write=(path:string,text:string)=>{const full=join(deep,path);mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,text);};
-  const folders=(HOST_POLICY_V1.serviceRevisionFiles as string[]).filter(path=>path.endsWith("/")),capacity=folders[0]!;
+  const capacity=(HOST_POLICY_V1.serviceRevisionFiles as string[]).find(path=>path.includes("process/🏗️build/🌡️host-capacity/")&&path.endsWith("/"))!;
   for(const path of HOST_POLICY_V1.serviceRevisionFiles as string[])if(!path.endsWith("/"))write(path,"code of "+path);
   write(capacity+"a/\u{1F7E6}\uFE0F.ts","export const a=1;");write(capacity+"b/\u{1F7E6}\uFE0F.ts","export const b=1;");write(capacity+"c/\u{1F7E6}\uFE0F.ts","export const c=1;");
   const entry=(HOST_POLICY_V1.serviceRevisionFiles as string[]).find(path=>!path.endsWith("/")&&path.endsWith(".mjs"))!,depth=entry.split("/").length-1;

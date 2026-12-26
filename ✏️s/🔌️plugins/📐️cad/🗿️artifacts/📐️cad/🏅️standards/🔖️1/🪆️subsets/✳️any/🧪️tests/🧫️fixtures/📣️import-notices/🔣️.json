@@ -5,6 +5,7 @@
       "format": "step",
       "skipped": 0,
       "assumedUnit": false,
+      "openMeshes": 0,
       "en": [],
       "de": []
     },
@@ -12,6 +13,7 @@
       "format": "glb",
       "skipped": 0,
       "assumedUnit": false,
+      "openMeshes": 0,
       "en": [
         "GLB: the geometry arrives as faceted solids; curved surfaces stay triangles."
       ],
@@ -23,6 +25,7 @@
       "format": "obj",
       "skipped": 0,
       "assumedUnit": false,
+      "openMeshes": 0,
       "en": [
         "OBJ: the geometry arrives as faceted solids; curved surfaces stay triangles.",
         "OBJ: the file states no unit; its numbers were read as metres."
@@ -36,6 +39,7 @@
       "format": "dxf",
       "skipped": 0,
       "assumedUnit": false,
+      "openMeshes": 0,
       "en": [
         "DXF: the geometry arrives as faceted solids; curved surfaces stay triangles.",
         "DXF: the file states no unit; its numbers were read as metres.",
@@ -51,6 +55,7 @@
       "format": "ifc",
       "skipped": 2,
       "assumedUnit": true,
+      "openMeshes": 0,
       "en": [
         "IFC: geometry, names, layers and colours were imported; properties and the spatial structure were not.",
         "IFC: no readable length unit; numbers were read as metres.",
@@ -60,6 +65,22 @@
         "IFC: Geometrie, Namen, Ebenen und Farben wurden importiert; Eigenschaften und die räumliche Struktur nicht.",
         "IFC: Keine lesbare Längeneinheit; die Zahlen wurden als Meter gelesen.",
         "IFC: 2 Teil(e) der Datei konnten nicht gelesen werden und fehlen."
+      ]
+    },
+    {
+      "format": "stl",
+      "skipped": 0,
+      "assumedUnit": false,
+      "openMeshes": 2,
+      "en": [
+        "STL: the geometry arrives as faceted solids; curved surfaces stay triangles.",
+        "STL: the file states no unit; its numbers were read as metres.",
+        "STL: 2 object(s) have a mesh that is not closed and were imported as surfaces; union, difference and intersection need a closed body."
+      ],
+      "de": [
+        "STL: Die Geometrie kommt als facettierte Körper an; gekrümmte Flächen bleiben Dreiecke.",
+        "STL: Die Datei nennt keine Einheit; ihre Zahlen wurden als Meter gelesen.",
+        "STL: 2 Objekt(e) haben ein nicht geschlossenes Netz und wurden als Flächen importiert; Vereinigung, Differenz und Schnitt brauchen einen geschlossenen Körper."
       ]
     }
   ]

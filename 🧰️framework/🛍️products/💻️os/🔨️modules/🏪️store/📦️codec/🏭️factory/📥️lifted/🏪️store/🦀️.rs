@@ -362,9 +362,6 @@ where
     };
     let snapshot = settled.then(|| parsed.snapshot.clone());
     let mut envelope = parsed.into_envelope();
-    if snapshot.is_none() {
-        project_envelope_history(&mut envelope)?;
-    }
     envelope.dialect = envelope.dialect.take().or(dialect);
     let (applied, redo) = match &envelope.cursor {
         Some(cursor) => (cursor.applied_edit_ids.clone(), cursor.redo_edit_ids.clone()),

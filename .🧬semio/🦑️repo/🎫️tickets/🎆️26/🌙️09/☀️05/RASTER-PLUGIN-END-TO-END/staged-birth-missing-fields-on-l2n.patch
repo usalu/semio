@@ -1,0 +1,62 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
+@@ -269,7 +269,7 @@
+     /// 📋️ Every enabled runtime field has one retained cursor entry.
+     const LATEST_WINS_KEY_FIELD:usize=36;
+     const AFTER_LATEST_WINS_KEYS:usize=Self::LATEST_WINS_KEY_FIELD+ToolLatestWinsRegistry::INITIAL_FIELDS;
+-    pub const INITIAL_FIELDS:usize=40+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
++    pub const INITIAL_FIELDS:usize=42+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
+     /// 📏️ Quotes one bounded absent chunk or one atomic live field and its actual backing.
+     pub fn initial_field_demands(field:usize,byte:usize,body:usize,backing:bool)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if (Self::LATEST_WINS_KEY_FIELD..Self::AFTER_LATEST_WINS_KEYS).contains(&field){return ToolLatestWinsRegistry::initial_field_demands(field-Self::LATEST_WINS_KEY_FIELD,byte,body)}
+      let field=if field>=Self::AFTER_LATEST_WINS_KEYS{field-(ToolLatestWinsRegistry::INITIAL_FIELDS-1)}else{field};
+@@ -314,8 +314,10 @@
+   38=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_construction);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   39=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_result);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   40=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.detached_retirement_receipt);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
++  41=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes),capacity_bytes:0,depth:1,..Default::default()},
++  42=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket),capacity_bytes:0,depth:1,..Default::default()},
+   #[cfg(test)]
+-  41=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
++  43=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   _=>return Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
+  })}
+     /// 🖋️ Copies one funded static absent chunk or initializes one selected live field in place.
+@@ -366,8 +368,10 @@
+   38=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_construction),byte,count)},
+   39=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_result),byte,count)},
+   40=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).detached_retirement_receipt),byte,count)},
++  41=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lanes).write(std::collections::VecDeque::new());}Ok(true)},
++  42=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lane_ticket).write(0);}Ok(true)},
+   #[cfg(test)]
+-  41=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
++  43=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
+   _=>Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
+  }}
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
+@@ -119,7 +119,7 @@
+ 
+ 
+     /// 🧾️ The document's field inventory is flattened into the ledger's retained cursor.
+-    pub const INITIAL_FIELDS: usize = 27 + TimeTravelStoreState::<A::Snapshot, A::Mutation>::INITIAL_FIELDS;
++    pub const INITIAL_FIELDS: usize = 28 + TimeTravelStoreState::<A::Snapshot, A::Mutation>::INITIAL_FIELDS;
+ 
+     /// 📏️ The same caller pays each selected field or absent-value byte page.
+     pub fn initial_field_demands(field: usize, byte: usize, body: usize) -> Result<RetirementDemand, ValueError> {
+@@ -156,6 +156,7 @@
+             24 => 2 * size_of::<bool>(),
+             25 => 2 * size_of::<fn() -> Option<u64>>(),
+             26 => 2 * size_of::<QueuedTimeTravelEffects>(),
++            27 => 2 * size_of::<u32>(),
+             _ => return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial ledger field cursor exceeds its inventory")),
+         };
+         Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() })
+@@ -199,6 +200,7 @@
+             24 => { if byte != 0 || count < 2 * size_of::<bool>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).history_unavailable).write(false); Ok(true) },
+             25 => { if byte != 0 || count < 2 * size_of::<fn() -> Option<u64>>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).turn_clock).write(semio_framework_job::default_now_us); Ok(true) },
+             26 => { if byte != 0 || count < 2 * size_of::<QueuedTimeTravelEffects>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).queued).write(QueuedTimeTravelEffects::default()); Ok(true) },
++            27 => { if byte != 0 || count < 2 * size_of::<u32>() { return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial field requires its complete admitted extent")); } std::ptr::addr_of_mut!((*target).unfunded_turns).write(0); Ok(true) },
+             _ => Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "initial ledger field cursor exceeds its inventory")),
+         } }
+     }

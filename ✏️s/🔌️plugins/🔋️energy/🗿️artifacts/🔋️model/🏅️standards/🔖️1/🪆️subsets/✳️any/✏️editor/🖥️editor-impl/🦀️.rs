@@ -96,7 +96,7 @@ impl ArtifactEditor for EnergyModelEditor {
     /// gesture is refused.
     fn window_engagements_with_request_context(
         doc: &ArtifactView<'_, Self::Snapshot>,
-        _cfg: &ConfigView<'_, Self::Config>,
+        cfg: &ConfigView<'_, Self::Config>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, Self::Transient>,
         interaction: &semio_plugin::app::InteractionView<'_>,
@@ -106,14 +106,19 @@ impl ArtifactEditor for EnergyModelEditor {
         let gesture = model_window::transient::current(transient);
         let tool = session::Tool::of(view_state.active_utility_id.as_deref());
         let selection: Vec<u32> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
-        let (hint, problem) = session::status(&gesture, &Building::of(&doc.snapshot.model.read()), tool, &selection, view_state.locale);
+        let model = doc.snapshot.model.read();
+        let hidden = model_window::config::current(cfg).map_or(&[][..], |window| window.hidden_zones.as_slice());
+        let building = Building { concealed: hidden.to_vec(), ..Building::of(&model) };
+        let (hint, problem) = session::status(&gesture, &building, tool, &model_window::visibility::Visible::new(&model, hidden).selection(&selection), view_state.locale);
+        let hint = model_window::view::plan_hint(model_window::config::current(cfg), tool, view_state.locale).unwrap_or(hint);
         let lines = std::iter::once(("engagement-step", hint)).chain(problem.map(|problem| ("engagement-result", problem))).map(|(id, text)| semio_plugin::WindowEngagementStatus { id: id.to_string(), text: text.to_string() }).collect();
         std::collections::HashMap::from([(window, semio_plugin::WindowEngagement { session_active: Some(gesture.held || !gesture.points.is_empty()), options: None, input: None, control: None, controls: None, status: Some(lines), possible_engagements: None, requested_utility: None })])
     }
 
     /// 🫧️ The 3d window's gesture transient — one bounded store per window instance.
     fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
-        model_window::transient::register(registry)
+        model_window::transient::register(registry)?;
+        simulation::transient::register(registry)
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -227,22 +232,31 @@ impl ArtifactEditor for EnergyModelEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        if let Some(visibility) = visibility_emit(command, doc.snapshot, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids, _view_state, model_window::config::current(_cfg)) {
+            return visibility;
+        }
         if let Some(camera) = camera_emit(command, _view_state) {
             return camera;
         }
-        if gesture_reduce::handles(command) {
-            return gesture_reduce::gesture_emit(command, doc, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids, _view_state, &Default::default()).map(|(emit, _)| emit);
+        if arrange_reduce::handles(command) {
+            return arrange_reduce::arrange_emit(command, doc, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids, _view_state);
         }
-        if let Some(results) = results_emit(command, doc.original_tool_run(), _view_state, _cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>()) {
+        if gesture_reduce::handles(command) {
+            return gesture_reduce::gesture_emit(command, doc, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids, model_window::config::current(_cfg).map_or(&[][..], |window| window.hidden_zones.as_slice()), _view_state, &Default::default()).map(|(emit, _)| emit);
+        }
+        if let Some(results) = results_emit(command, doc.original_tool_run(), _view_state, _cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>(), crate::editor_config::unit_system(_cfg.snapshot)) {
             return results;
         }
-        reduce(command, doc, _view_state)
+        if let Some(bundle) = bundle_emit(command, doc, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids) {
+            return bundle;
+        }
+        reduce_selected(command, doc, _view_state, &interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids)
     }
 
     /// 🎨️ The plain render path: no request context, so no live interaction domain to read. The 3d
     /// model window still renders — it simply paints nothing as selected or hovered.
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> UiAssemblyResult<ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &EnergyModelInteractionSnapshot::default(), &Default::default())
+        render_body(body_key, doc, cfg, view_state, &EnergyModelInteractionSnapshot::default(), &Default::default(), &Default::default())
     }
 
     /// 🕹️ The request-context render: resolves the framework-owned `energyModel` domain ONCE and
@@ -259,7 +273,7 @@ impl ArtifactEditor for EnergyModelEditor {
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
-        render_body(body_key, doc, cfg, view_state, &EnergyModelInteractionSnapshot::from_interaction(interaction), &model_window::transient::current(transient))
+        render_body(body_key, doc, cfg, view_state, &EnergyModelInteractionSnapshot::from_interaction(interaction), &model_window::transient::current(transient), &simulation::transient::current(transient))
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -275,19 +289,21 @@ fn render_body(
     view_state: &semio_plugin::ViewModel,
     interaction: &EnergyModelInteractionSnapshot,
     gesture: &model_window::transient::EnergyModelWindowTransient,
+    station: &simulation::transient::EnergySimulationWindowTransient,
 ) -> UiAssemblyResult<ComponentTree> {
     let node = match body_key {
         structure::BODY_KEY => structure::render(doc.snapshot, view_state.locale)?,
-        zones::BODY_KEY => zones::render(doc.snapshot, view_state.locale)?,
-        simulation::BODY_KEY => simulation::render(doc.original_tool_run(), cfg.snapshot, doc.snapshot.model.read().run_period, doc.snapshot.weather_link.get().as_ref(), doc.render_operation().map(|operation| operation.canonical_base_revision), view_state.locale),
+        zones::BODY_KEY => zones::render(doc.snapshot, crate::editor_config::unit_system(cfg.snapshot), view_state.locale)?,
+        simulation::BODY_KEY => simulation::render(doc.original_tool_run(), cfg.snapshot, doc.snapshot.model.read().run_period, doc.snapshot.weather_link.get().as_ref(), doc.render_operation().map(|operation| operation.canonical_base_revision), station, view_state.locale),
         model_window::BODY_KEY => {
             let energy=doc.original_tool_run().filter(|run|run.tool_id==crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run|run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
-            model_window::render_indexed(&doc.snapshot.model.read(),interaction,energy.as_ref(),crate::editor_config::result_field(cfg.snapshot),view_state.locale,model_window::config::current(cfg),Some(model_window::Editing{state:gesture,tool:model_window::gestures::session::Tool::of(view_state.active_utility_id.as_deref())}))?
+            let months=energy.as_ref().and_then(crate::editor_results::monthly::published::PublishedMonths::new);
+            model_window::period::render_period(&doc.snapshot.model.read(),interaction,energy.as_ref(),months.as_ref(),gesture.period,crate::editor_config::result_field(cfg.snapshot),view_state.locale,model_window::config::current(cfg),crate::editor_config::unit_system(cfg.snapshot),Some(model_window::Editing{state:gesture,tool:model_window::gestures::session::Tool::of(view_state.active_utility_id.as_deref())}))?
 
         }
-        results_window::BODY_KEY => results_window::render(doc.original_tool_run(), cfg.snapshot, &results_window::stored(cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>()), doc.render_operation().map(|operation| operation.canonical_base_revision), view_state.locale)?,
-        artifact_panel::BODY_KEY => artifact_panel::render(doc.snapshot, interaction, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::BODY_KEY))?,
-        inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, interaction, cfg.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BODY_KEY))?,
+        results_window::BODY_KEY => results_window::render(doc.original_tool_run(), cfg.snapshot, &results_window::stored(cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>()), doc.render_operation().map(|operation| operation.canonical_base_revision), doc.snapshot, crate::editor_interaction::catalogue::findings::cache::RevisionKey::of(doc).as_ref(), &semio_plugin::TreeWindows::for_body(view_state, results_window::BODY_KEY), view_state.locale)?,
+        artifact_panel::BODY_KEY => artifact_panel::render(doc.snapshot, interaction, view_state.locale, crate::editor_config::unit_system(cfg.snapshot), &semio_plugin::TreeWindows::for_body(view_state, artifact_panel::BODY_KEY))?,
+        inspection_panel::BODY_KEY => inspection_panel::render(doc.snapshot, interaction, cfg.snapshot, crate::editor_interaction::catalogue::findings::cache::RevisionKey::of(doc).as_ref(), view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BODY_KEY))?,
         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("energy.model.render", "the unknown-body label could not be assembled"))?,
     };
     Ok(semio_plugin::built_to_component_tree(node))

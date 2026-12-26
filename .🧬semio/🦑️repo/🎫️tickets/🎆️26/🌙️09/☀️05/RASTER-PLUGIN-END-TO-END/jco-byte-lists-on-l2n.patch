@@ -1,0 +1,477 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🟦️.ts
+index 65e9dbf..73ccc25 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🧬️ Jco module rewrites of the plugin web materialization: the async result lifting and the WASI import object of a freshly transpiled jco instantiation factory. */
++/** 🧬️ Jco module rewrites of the plugin web materialization: the async result lifting, the byte list copies and the WASI import object of a freshly transpiled jco instantiation factory. */
+ import { readFileSync, writeFileSync } from "node:fs";
+ import ts from "typescript";
+ 
+@@ -72,6 +72,53 @@ export function rewriteJcoAsyncResultLiftingAt(modulePath: string): void {
+ }
+ //#endregion 🧬️JcoAsyncResultLifting
+ 
++//#region 🧵️JcoByteLists
++const JCO_BYTE_LIFT_ANCHOR = /ctx\.storagePtr = dataPtr;\s*const val = \[\];/g;
++const JCO_BYTE_LOWER_ELEMENTS = /for \(const \[idx, elem\] of elems\.entries\(\)\) \{/g;
++const JCO_BYTE_LOWER_DIRECT = /for \(let idx = 0; idx < list\.length; idx\+\+\) \{/g;
++const JCO_BYTE_HELPERS = `
++function _liftByteRun(ctx, originalPtr, originalLen, dataPtr, len) {
++  if (len > 0 && ctx.storageLen !== undefined && ctx.storageLen < len) throw new Error(\`insufficient storage ([\${ctx.storageLen}] bytes) for lift (u8 list requires \${len} bytes)\`);
++  const bytes = len > 0 ? new Uint8Array(ctx.memory.buffer, dataPtr, len).slice() : new Uint8Array(0);
++  ctx.storagePtr = originalPtr !== null ? originalPtr : dataPtr + len;
++  if (originalLen !== null) ctx.storageLen = originalLen;
++  else if (ctx.storageLen !== undefined) ctx.storageLen -= len;
++  return [bytes, ctx];
++}
++function _lowerByteRun(ctx, elems, ptr) {
++  if (!Array.isArray(elems) && !(ArrayBuffer.isView(elems) && typeof elems.entries === 'function')) return false;
++  if (elems.length > 0) {
++    if (!ctx.memory) throw new Error('missing memory for lower');
++    new Uint8Array(ctx.memory.buffer, ptr, elems.length).set(elems);
++    ctx.vals = [elems[elems.length - 1]];
++    ctx.storagePtr = ptr + elems.length;
++  }
++  return true;
++}
++`;
++
++function jcoByteAnchor(source: string, anchor: RegExp, count: number, replace: (found: string) => string): string {
++  const found = source.match(anchor)?.length ?? 0;
++  if (found !== count) throw new Error(`jco list intrinsic has unexpected shape: ${anchor.source} matched ${found} times, expected ${count}`);
++  return source.replace(anchor, replace);
++}
++
++/** 🧵️ Makes the generated `list<u8>` intrinsics move a whole list with one typed-array copy instead of one element lift or lower per byte, with the same values, cursor and storage budget. The rewrite is idempotent, leaves a module without these intrinsics untouched and refuses one whose intrinsics have another shape.
++ * @see https://github.com/WebAssembly/component-model/blob/main/design/mvp/CanonicalABI.md */
++export function rewriteJcoByteLists(source: string): string {
++  if (source.includes("function _liftByteRun(")) return source;
++  const lifts = source.includes("function _liftFlatList(") && source.includes("function _liftFlatU8(");
++  const lowers = source.includes("function _lowerFlatList(") && source.includes("function _lowerFlatU8(");
++  if (!lifts && !lowers) return source;
++  if (lifts) source = jcoByteAnchor(source, JCO_BYTE_LIFT_ANCHOR, 1, (found) => `if (elemLiftFn === _liftFlatU8 && typedArray === Uint8Array) return _liftByteRun(ctx, originalPtr, originalLen, dataPtr, len);\n${found}`);
++  if (lowers) {
++    source = jcoByteAnchor(source, JCO_BYTE_LOWER_ELEMENTS, 2, (found) => `if (!(elemLowerFn === _lowerFlatU8 && _lowerByteRun(ctx, elems, ctx.storagePtr))) ${found}`);
++    source = jcoByteAnchor(source, JCO_BYTE_LOWER_DIRECT, 1, (found) => `if (!(elemLowerFn === _lowerFlatU8 && _lowerByteRun(lowerCtx, list, storagePtr))) ${found}`);
++  }
++  return `${source}\n${JCO_BYTE_HELPERS}`;
++}
++//#endregion 🧵️JcoByteLists
++
+ //#region 🏭️JcoComponentFactory
+ const JCO_FACTORY_EXPORT = "export function instantiate(getCoreModule, imports, instantiateCore, options)";
+ const JCO_FACTORY_WASI_IMPORT = /imports\[(['"])(wasi:([a-z][a-z0-9-]*)\/([a-z][a-z0-9-]*)(?:@[0-9A-Za-z.+-]+)?)\1\]/g;
+@@ -86,15 +133,16 @@ export function isBrowserCoreFactory(source: string): boolean {
+ /** 🏭️ Completes a jco instantiation factory (`--instantiation async`) for the browser: the factory asks its caller for every import, so the module imports the WASI interfaces it names from the preview2 shim (relocated to the vendor directory by `rewritePreview2ShimImports`) and exports them as `wasiImports`, the import object the bridge extends with the activation's own host. The rewrite is idempotent and refuses a module that is not a factory, since only a factory keeps instance state out of module scope. */
+ export function rewriteJcoComponentFactory(source: string): string {
+   if (!isBrowserCoreFactory(source)) throw new Error("jco component module is not an instantiation factory: transpile with --instantiation async");
+-  if (source.includes(JCO_FACTORY_WASI_EXPORT)) return source;
++  const module = rewriteJcoByteLists(source);
++  if (module.includes(JCO_FACTORY_WASI_EXPORT)) return module;
+   const interfaces = new Map<string, { readonly packageName: string; readonly member: string }>();
+-  for (const match of source.matchAll(JCO_FACTORY_WASI_IMPORT)) interfaces.set(match[2]!, { packageName: match[3]!, member: camel(match[4]!) });
++  for (const match of module.matchAll(JCO_FACTORY_WASI_IMPORT)) interfaces.set(match[2]!, { packageName: match[3]!, member: camel(match[4]!) });
+   const packages = new Map<string, Set<string>>();
+   for (const { packageName, member } of interfaces.values()) packages.set(packageName, (packages.get(packageName) ?? new Set()).add(member));
+   const local = (packageName: string, member: string): string => `__wasi_${camel(packageName)}_${member}`;
+   const imports = [...packages].sort(([left], [right]) => left.localeCompare(right)).map(([packageName, members]) => `import { ${[...members].sort().map((member) => `${member} as ${local(packageName, member)}`).join(", ")} } from '@bytecodealliance/preview2-shim/${packageName}';`);
+   const entries = [...interfaces].sort(([left], [right]) => left.localeCompare(right)).map(([specifier, { packageName, member }]) => `${JSON.stringify(specifier)}: ${local(packageName, member)}`);
+-  return `${imports.join("\n")}${imports.length > 0 ? "\n" : ""}${source}\n${JCO_FACTORY_WASI_EXPORT}Object.freeze({ ${entries.join(", ")} });\n`;
++  return `${imports.join("\n")}${imports.length > 0 ? "\n" : ""}${module}\n${JCO_FACTORY_WASI_EXPORT}Object.freeze({ ${entries.join(", ")} });\n`;
+ }
+ 
+ /** 💾️ Applies {@link rewriteJcoComponentFactory} to one freshly transpiled jco module. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🟦️.ts
+new file mode 100644
+index 0000000..15c3c40
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🟦️.ts
+@@ -0,0 +1,88 @@
++/** 🧵️ The byte list rewrite copies a `list<u8>` in one piece and leaves exactly what the element-wise intrinsics generated by js-component-bindgen (the oracle, `🧫️fixtures/🟨️.js`) leave: values, cursor, storage budget and memory. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { rewriteJcoByteLists } from "../../🟦️.ts";
++import vectors from "./🧫️fixtures/🔣️.json";
++
++const generated = readFileSync(new URL("./🧫️fixtures/🟨️.js", import.meta.url), "utf8");
++const load = (source: string): any => new Function("_debugLog", "WebAssemblyRuntimeError", `${source}\nreturn { _liftFlatList, _liftFlatU8, _lowerFlatList, _lowerFlatU8 };`)(() => {}, Error);
++const elementWise = load(generated);
++const bulk = load(rewriteJcoByteLists(generated));
++const bytes = ({ length, seed, step }: (typeof vectors.lists)[number]): number[] => Array.from({ length }, (_, index) => (seed + index * step) % 256);
++const memory = (): { buffer: ArrayBuffer } => ({ buffer: new Uint8Array(vectors.memoryBytes).fill(0xaa).buffer });
++const observe = (run: () => unknown): unknown => {
++  try {
++    return { value: run() };
++  } catch (error) {
++    return { threw: (error as Error).constructor.name };
++  }
++};
++
++function lift(intrinsics: any, list: number[], pointer: number, direct: boolean, knownLen?: number): unknown {
++  const store = memory();
++  new Uint8Array(store.buffer).set(list, pointer);
++  new DataView(store.buffer).setUint32(0, pointer, true);
++  new DataView(store.buffer).setUint32(4, list.length, true);
++  const meta = { elemLiftFn: intrinsics._liftFlatU8, elemSize32: 1, elemAlign32: 1, typedArray: Uint8Array, knownLen };
++  const ctx: any = { memory: store, useDirectParams: direct, params: direct ? [pointer, list.length, 9] : [], storagePtr: knownLen === undefined ? 0 : pointer, storageLen: undefined };
++  const [value, next] = intrinsics._liftFlatList(meta)(ctx);
++  const copy = Array.from(value as Uint8Array);
++  new Uint8Array(store.buffer).fill(0);
++  return { type: value.constructor.name, copy, kept: Array.from(value as Uint8Array), params: next.params, storagePtr: next.storagePtr, storageLen: next.storageLen, useDirectParams: next.useDirectParams };
++}
++
++function lower(intrinsics: any, elems: ArrayLike<unknown>, pointer: number, path: "allocated" | "known" | "direct"): unknown {
++  const store = memory();
++  const meta = { elemLowerFn: intrinsics._lowerFlatU8, elemSize32: 1, elemAlign32: 1, knownLen: path === "known" ? elems.length : undefined };
++  const ctx: any = { memory: store, vals: [elems], useDirectParams: path === "direct", params: [pointer, elems.length], storagePtr: path === "known" ? pointer : 0, realloc: () => pointer };
++  intrinsics._lowerFlatList(meta)(ctx);
++  return { memory: Array.from(new Uint8Array(store.buffer)), storagePtr: ctx.storagePtr, params: ctx.params };
++}
++
++test("a lifted byte list equals the element-wise lift and owns its bytes", () => {
++  for (const row of vectors.lists) {
++    for (const pointer of vectors.pointers) {
++      for (const [direct, knownLen] of [[false, undefined], [true, undefined], [false, row.length]] as const) {
++        const list = bytes(row);
++        const result = lift(bulk, list, pointer, direct, knownLen) as { kept: number[] };
++        expect(result, row.id).toEqual(lift(elementWise, list, pointer, direct, knownLen) as typeof result);
++        expect(result.kept, row.id).toEqual(list);
++      }
++    }
++  }
++});
++
++test("a lowered byte list writes the same memory as the element-wise lower", () => {
++  for (const row of vectors.lists) {
++    for (const pointer of vectors.pointers) {
++      for (const path of ["allocated", "known", "direct"] as const) {
++        for (const elems of [bytes(row), Uint8Array.from(bytes(row)), Uint8ClampedArray.from(bytes(row))]) {
++          expect(observe(() => lower(bulk, elems, pointer, path)), `${row.id} ${path}`).toEqual(observe(() => lower(elementWise, elems, pointer, path)));
++        }
++      }
++    }
++  }
++});
++
++test("values outside a byte are coerced as the element-wise lower coerces them", () => {
++  for (const elems of [vectors.coercions, Int8Array.from([-1, -128, 127]), Float64Array.from([300.5, -2])]) {
++    for (const path of ["allocated", "known", "direct"] as const) expect(lower(bulk, elems, 64, path)).toEqual(lower(elementWise, elems, 64, path));
++  }
++});
++
++test("a list outside memory is refused by both", () => {
++  for (const { pointer, length } of vectors.outOfBounds) {
++    for (const intrinsics of [bulk, elementWise]) {
++      const meta = { elemLiftFn: intrinsics._liftFlatU8, elemSize32: 1, elemAlign32: 1, typedArray: Uint8Array };
++      expect(() => intrinsics._liftFlatList(meta)({ memory: memory(), useDirectParams: true, params: [pointer, length] })).toThrow("out of bounds");
++      expect(() => lower(intrinsics, Array(length).fill(1), pointer, "allocated")).toThrow(RangeError);
++    }
++  }
++});
++
++test("the rewrite is idempotent, ignores modules without the intrinsics and refuses another shape", () => {
++  const rewritten = rewriteJcoByteLists(generated);
++  expect(rewriteJcoByteLists(rewritten)).toBe(rewritten);
++  expect(rewriteJcoByteLists("export const a = 1;\n")).toBe("export const a = 1;\n");
++  expect(() => rewriteJcoByteLists(generated.replace("const val = [];", "const val = new Array();"))).toThrow("unexpected shape");
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..bcaf05a
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🔣️.json
+@@ -0,0 +1,16 @@
++{
++  "memoryBytes": 1024,
++  "lists": [
++    { "id": "empty", "length": 0, "seed": 0, "step": 1 },
++    { "id": "one", "length": 1, "seed": 255, "step": 1 },
++    { "id": "pixel", "length": 4, "seed": 128, "step": 127 },
++    { "id": "all-values", "length": 256, "seed": 0, "step": 1 },
++    { "id": "odd", "length": 257, "seed": 3, "step": 7 }
++  ],
++  "pointers": [64, 65, 767],
++  "coercions": [-1, 256, 511, 1.9, null],
++  "outOfBounds": [
++    { "pointer": 1024, "length": 1 },
++    { "pointer": 1020, "length": 8 }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🟨️.js b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🟨️.js
+new file mode 100644
+index 0000000..df83e87
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🟨️.js
+@@ -0,0 +1,271 @@
++  function _liftFlatU8(ctx) {
++    _debugLog('[_liftFlatU8()] args', { ctx });
++    let val;
++
++    if (ctx.useDirectParams) {
++      if (ctx.params.length === 0) { throw new Error('expected at least a single i32 argument'); }
++      val = ctx.params[0];
++      ctx.params = ctx.params.slice(1);
++      return [val, ctx];
++    }
++
++    if (ctx.storageLen !== undefined && ctx.storageLen < 1) {
++      throw new Error(`insufficient storage ([${ctx.storageLen}] bytes) for lift (u8 requires 1 byte)`);
++    }
++
++    val = new DataView(ctx.memory.buffer).getUint8(ctx.storagePtr, true);
++
++    ctx.storagePtr += 1;
++    if (ctx.storageLen !== undefined) { ctx.storageLen -= 1; }
++
++    return [val, ctx];
++  }
++
++  function _liftFlatU32(ctx) {
++    _debugLog('[_liftFlatU32()] args', { ctx });
++    let val;
++
++    if (ctx.useDirectParams) {
++      if (ctx.params.length === 0) { throw new Error('expected at least a single i34 argument'); }
++      // core i32 values arrive as signed numbers
++      val = ctx.params[0] >>> 0;
++      ctx.params = ctx.params.slice(1);
++      return [val, ctx];
++    }
++
++    if (ctx.storageLen !== undefined && ctx.storageLen < 4) {
++      throw new Error(`insufficient storage ([${ctx.storageLen}] bytes) for lift (u32 requires 4 bytes)`);
++    }
++    val = new DataView(ctx.memory.buffer).getUint32(ctx.storagePtr, true);
++    ctx.storagePtr += 4;
++    if (ctx.storageLen !== undefined) { ctx.storageLen -= 4; }
++
++    return [val, ctx];
++  }
++
++  function _liftFlatList(meta) {
++    const { elemLiftFn, elemSize32, elemAlign32, knownLen, typedArray } = meta;
++
++    const listValue =
++    typedArray === undefined
++    ? values => values
++    : values => new typedArray(values);
++
++    const readValuesAndReset = (ctx, originalPtr, originalLen, dataPtr, len) => {
++      if (
++      dataPtr < 0 || len < 0 ||
++      (elemSize32 !== 0 && len > Math.floor(((1 << 28) - 1) / elemSize32)) ||
++      dataPtr > ctx.memory.buffer.byteLength ||
++      (elemSize32 !== 0 && len > Math.floor((ctx.memory.buffer.byteLength - dataPtr) / elemSize32))
++      ) {
++        throw new WebAssemblyRuntimeError('wasm trap: out of bounds memory access');
++      }
++      if (dataPtr % elemAlign32 !== 0) {
++        throw new TypeError(`list pointer [${dataPtr}] is not aligned to ${elemAlign32}`);
++      }
++      ctx.storagePtr = dataPtr;
++      const val = [];
++      for (var i = 0; i < len; i++) {
++        const elemPtr = dataPtr + i * elemSize32;
++        ctx.storagePtr = elemPtr;
++        const [res, nextCtx] = elemLiftFn(ctx);
++        val.push(res);
++        ctx = nextCtx;
++
++        ctx.storagePtr = Math.max(ctx.storagePtr, elemPtr + elemSize32);
++      }
++      if (originalPtr !== null) { ctx.storagePtr = originalPtr; }
++      if (originalLen !== null) { ctx.storageLen = originalLen; }
++      return [listValue(val), ctx];
++    };
++
++    return function _liftFlatListInner(ctx) {
++      _debugLog('[_liftFlatList()] args', { ctx });
++
++      let liftResults;
++      if (knownLen !== undefined) { // list with known length
++      if (ctx.useDirectParams) {
++        _debugLog('memory unexpectedly missing while lifting unknown length list', { ctx });
++        liftResults = [listValue(ctx.params.slice(0, knownLen)), ctx];
++        ctx.params = ctx.params.slice(knownLen);
++      } else { // indirect params
++      if (ctx.memory === null) {
++        _debugLog('memory unexpectedly missing while lifting known length list', { knownLen, ctx });
++        throw new Error(`memory missing while lifting known length (${knownLen}) list`);
++      }
++
++      const originalLen = ctx.storageLen;
++      const originalPtr = ctx.storagePtr;
++
++      ctx.storageLen = knownLen * elemSize32;
++      liftResults = readValuesAndReset(ctx, null, originalLen, ctx.storagePtr, knownLen);
++    }
++
++  } else { // unknown length list
++
++  if (ctx.useDirectParams) {
++    // unknown length list ptr w/ direct params
++    const dataPtr = ctx.params[0] >>> 0;
++    const len = ctx.params[1];
++    ctx.params = ctx.params.slice(2);
++
++    ctx.useDirectParams = false;
++    const originalPtr = ctx.storagePtr;
++    const originalLen = ctx.storageLen;
++    ctx.storageLen = len * elemSize32;
++
++    liftResults = readValuesAndReset(ctx, originalPtr, originalLen, dataPtr, len);
++
++    ctx.useDirectParams = true;
++  } else {
++    // unknown length list ptr w/ in-memory params
++    const originalLen = ctx.storageLen;
++    ctx.storageLen = 8;
++
++    const dataPtrLiftRes = _liftFlatU32(ctx);
++    const dataPtr = dataPtrLiftRes[0];
++    ctx = dataPtrLiftRes[1];
++
++    const lenLiftRes = _liftFlatU32(ctx);
++    const len = lenLiftRes[0];
++    ctx = lenLiftRes[1];
++
++    const originalPtr = ctx.storagePtr;
++    ctx.storagePtr = dataPtr;
++
++    ctx.storageLen = len * elemSize32;
++    liftResults = readValuesAndReset(ctx, originalPtr, originalLen, dataPtr, len);
++  }
++}
++
++return liftResults;
++}
++}
++
++function _lowerFlatU8(ctx) {
++  _debugLog('[_lowerFlatU8()] args', ctx);
++
++  if (ctx.vals.length !== 1) {
++    throw new Error(`unexpected number [${ctx.vals.length}] of vals (expected 1)`);
++  }
++
++
++
++  if (!ctx.memory) { throw new Error("missing memory for lower"); }
++  new DataView(ctx.memory.buffer).setUint8(ctx.storagePtr, ctx.vals[0]);
++
++  ctx.storagePtr += 1;
++}
++
++function _lowerFlatU32(ctx) {
++  _debugLog('[_lowerFlatU32()] args', { ctx });
++
++  if (ctx.vals.length !== 1) {
++    throw new Error(`expected single value to lower, got [${ctx.vals.length}]`);
++  }
++
++  const rem = ctx.storagePtr % 4;
++  if (rem !== 0) { ctx.storagePtr += (4 - rem); }
++
++
++  new DataView(ctx.memory.buffer).setUint32(ctx.storagePtr, ctx.vals[0], true);
++
++  ctx.storagePtr += 4;
++}
++
++function _lowerFlatList(meta) {
++  const {
++    elemLowerFn,
++    knownLen,
++    size32,
++    align32,
++    elemSize32,
++    elemAlign32,
++  } = meta;
++
++  if (!elemLowerFn) { throw new TypeError("missing/invalid element lower fn for list"); }
++
++  return function _lowerFlatListInner(ctx) {
++    _debugLog('[_lowerFlatList()] args', { ctx });
++
++    if (ctx.useDirectParams) {
++      if (ctx.params.length < 2) { throw new Error('insufficient params left to lower list'); }
++      const storagePtr = ctx.params[0] >>> 0;
++      const elemCount = ctx.params[1];
++      ctx.params = ctx.params.slice(2);
++
++      const list = ctx.vals[0];
++      if (!list) { throw new Error("missing direct param value"); }
++
++      const lowerCtx = {
++        storagePtr,
++        memory: ctx.memory,
++        stringEncoding: ctx.stringEncoding,
++      };
++      for (let idx = 0; idx < list.length; idx++) {
++        const elemPtr = storagePtr + idx * elemSize32;
++        lowerCtx.storagePtr = elemPtr;
++        lowerCtx.vals = list.slice(idx, idx+1);
++        elemLowerFn(lowerCtx);
++        lowerCtx.storagePtr = Math.max(lowerCtx.storagePtr, elemPtr + elemSize32);
++      }
++      ctx.storagePtr = lowerCtx.storagePtr;
++
++      // TODO: implement parma-only known-length processing
++
++      return;
++    }
++
++    // TODO(fix): is it possible to get a vals that are a addr and length here from
++    // a component lower?
++
++    const elems = ctx.vals[0];
++    if (knownLen === undefined) {
++      // unknown length
++      if (!ctx.realloc) { throw new Error('missing realloc during flat string lower'); }
++      const dataPtr = ctx.realloc(0, 0, elemAlign32, elemSize32 * elems.length);
++
++      ctx.vals[0] = dataPtr;
++      _lowerFlatU32(ctx);
++
++      ctx.vals[0] = elems.length;
++      _lowerFlatU32(ctx);
++
++      const origPtr = ctx.storagePtr;
++      ctx.storagePtr = dataPtr;
++
++      for (const [idx, elem] of elems.entries()) {
++        const elemPtr = dataPtr + idx * elemSize32;
++        ctx.storagePtr = elemPtr;
++        ctx.vals = [elem];
++        elemLowerFn(ctx);
++        ctx.storagePtr = Math.max(ctx.storagePtr, elemPtr + elemSize32);
++      }
++
++      ctx.storagePtr = origPtr;
++
++    } else {
++      // known length
++
++      if (elems.length !== knownLen) {
++        throw new TypeError(`invalid list input of length [${elems.length}], must be length [${knownLen}]`);
++      }
++
++      const originalPtr = ctx.storagePtr;
++      for (const [idx, elem] of elems.entries()) {
++        const elemPtr = originalPtr + idx * elemSize32;
++        ctx.storagePtr = elemPtr;
++        ctx.vals = [elem];
++        elemLowerFn(ctx);
++        ctx.storagePtr = Math.max(ctx.storagePtr, elemPtr + elemSize32);
++      }
++    }
++
++    // TODO(fix): special case for u8/u16/etc, we can do a direct copy
++
++    const totalSizeBytes = elems.length * size32;
++    if (ctx.storageLen !== undefined && totalSizeBytes > ctx.storageLen) {
++      throw new Error('not enough storage remaining for list flat lower');
++    }
++  }
++}

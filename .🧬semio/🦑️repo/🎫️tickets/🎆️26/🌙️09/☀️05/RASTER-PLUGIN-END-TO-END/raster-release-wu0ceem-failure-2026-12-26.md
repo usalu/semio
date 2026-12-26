@@ -1,0 +1,7 @@
+# Raster Wasm release wu0ceeM failure
+
+The bounded native build report names the execution failure: `No space left on device for the admitted native build reserve (2042 MiB free, 2048 MiB required)`. The failure is an admitted-write reserve shortfall; the storage gate measures the relevant write mounts and host, so that value is not by itself a measurement of the entire host volume. The report's Cargo section says table-member and model-member wrapper commands failed, but truncates both causes; neither unit appears in the completed-unit records. No compiler type diagnostic is established by these records. The summary records 345 compiled units, zero recorded failed units, and no final recheck.
+
+Timeline contains nine frozen samples; at its last pressure episode the minimum available memory was about 2.12 GiB and sampled swap-out reached about 337 MiB/s, with peak swap use 3.70 GiB. This confirms substantial memory pressure but does not independently attribute the two wrapper errors.
+
+Recovery: let compiler leases settle, identify the actual limiting write mount and reclaim or grow it through its storage owner. The supported `repo fleet collect --dry-run` previews owner-managed collector classes; retain live lanes and completed unit outputs. Retry the same managed release after both reserve headroom and memory recover. The storage gate automatically retries lane growth only when it can verify that the owned lane is the limiting device; otherwise it returns the refusal. No compile, deletion or source edit was performed in this diagnostic.

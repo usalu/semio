@@ -698,7 +698,7 @@ fn a_refused_weather_read_names_its_cause() {
 #[test]
 fn only_a_final_result_can_be_outdated() {
     let settings = EnergyRunSettings { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 1 };
-    let record = EnergyRunRecord { weather: None, settings: Some(settings) };
+    let record = EnergyRunRecord { weather: None, settings: Some(settings), ..Default::default() };
     let changed = EnergyRunSettings { warmup_days: 2, ..settings };
     assert!(!results_staleness(ToolRunState::Finalized, [1; 32], Some([1; 32]), &record, settings).outdated());
     assert_eq!(results_staleness(ToolRunState::Finalized, [1; 32], Some([2; 32]), &record, settings), EnergyResultsStaleness { document: true, settings: false });

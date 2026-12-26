@@ -35,6 +35,7 @@ use semio_ui_contract::Label as UiLabel;
 use semio_plugin::row_target;
 use semio_plugin::tree_window_indexed_item;
 use semio_ui_locale::Locale;
+use crate::editor_config::display_units::{Dimension, UnitSystem};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
@@ -116,20 +117,20 @@ fn scalar(value: f64) -> String {
     }
 }
 
-pub fn zone_label(zone: &Zone) -> String {
-    format!("{} · {} m³", zone.name, scalar(zone.volume_m3))
+pub fn zone_label(zone: &Zone, system: UnitSystem) -> String {
+    format!("{} · {} {}", zone.name, scalar(system.convert(Dimension::Volume, zone.volume_m3)), system.symbol(Dimension::Volume))
 }
 
-pub fn space_label(space: &Space) -> String {
-    format!("{} · {} m²", space.name, scalar(space.floor_area_m2))
+pub fn space_label(space: &Space, system: UnitSystem) -> String {
+    format!("{} · {} {}", space.name, scalar(system.convert(Dimension::Area, space.floor_area_m2)), system.symbol(Dimension::Area))
 }
 
 pub fn surface_label(surface: &Surface) -> String {
     format!("{} · {}", surface.name, surface_class_id(surface.class))
 }
 
-pub fn fenestration_label(fenestration: &Fenestration) -> String {
-    format!("{} · {} m²", fenestration.name, scalar(fenestration.area_m2))
+pub fn fenestration_label(fenestration: &Fenestration, system: UnitSystem) -> String {
+    format!("{} · {} {}", fenestration.name, scalar(system.convert(Dimension::Area, fenestration.area_m2)), system.symbol(Dimension::Area))
 }
 
 pub fn shading_label(shading: &ShadingSurface) -> String {
@@ -249,23 +250,23 @@ fn missing_row() -> PluginAssemblyError {
 
 /// 👶️ One zone row and its window of children. The zone reports how many spaces and surfaces it
 /// owns whatever the host materialises, so the scrollbar spans the whole zone from first paint.
-fn zone_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, zone: &Zone) -> UiAssemblyResult<BuiltNode> {
+fn zone_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, system: UnitSystem, zone: &Zone) -> UiAssemblyResult<BuiltNode> {
     let zone_id = energy_target_id(zone.id);
-    let item = entity_item(&zone_id, ENERGY_GRANULARITY_ZONE, &zone_label(zone), say(locale, "Zone", "Zone"), "box", !zone.conditioned, MarkedAs::of(interaction, &zone_id))?;
+    let item = entity_item(&zone_id, ENERGY_GRANULARITY_ZONE, &zone_label(zone, system), say(locale, "Zone", "Zone"), "box", !zone.conditioned, MarkedAs::of(interaction, &zone_id))?;
     let children = zone_children(model, zone);
     tree_window_indexed_item(windows, item, &zone_id, true, children.len(), |index| match children.get(index).ok_or_else(missing_row)? {
         ZoneChild::Space(at) => {
             let space = model.spaces.get(*at).ok_or_else(missing_row)?;
             let space_id = energy_target_id(space.id);
-            entity_row(&space_id, ENERGY_GRANULARITY_SPACE, &space_label(&space), say(locale, "Space", "Raum"), "layout-grid", false, MarkedAs::of(interaction, &space_id))
+            entity_row(&space_id, ENERGY_GRANULARITY_SPACE, &space_label(&space, system), say(locale, "Space", "Raum"), "layout-grid", false, MarkedAs::of(interaction, &space_id))
         }
-        ZoneChild::Surface(at) => surface_row(windows, model, interaction, locale, &model.surfaces.get(*at).ok_or_else(missing_row)?),
+        ZoneChild::Surface(at) => surface_row(windows, model, interaction, locale, system, &model.surfaces.get(*at).ok_or_else(missing_row)?),
     })
 }
 
 /// 🟫️ One surface row with its own windows nested inside it — the third level of the hierarchy, and
 /// its own window container, so a wall with a hundred openings costs the first paint one row.
-fn surface_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, surface: &Surface) -> UiAssemblyResult<BuiltNode> {
+fn surface_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, system: UnitSystem, surface: &Surface) -> UiAssemblyResult<BuiltNode> {
     let construction_id = surface.construction_id;
     let dangling = !model.constructions.holds(|entry| entry.id == construction_id);
     let surface_id = energy_target_id(surface.id);
@@ -275,7 +276,7 @@ fn surface_row(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, interactio
     tree_window_indexed_item(windows, item, &surface_id, true, openings.len(), |index| {
         let window = model.fenestrations.get(*openings.get(index).ok_or_else(missing_row)?).ok_or_else(missing_row)?;
         let window_id = energy_target_id(window.id);
-        entity_row(&window_id, ENERGY_GRANULARITY_FENESTRATION, &fenestration_label(&window), say(locale, "Window", "Fenster"), "app-window", false, MarkedAs::of(interaction, &window_id))
+        entity_row(&window_id, ENERGY_GRANULARITY_FENESTRATION, &fenestration_label(&window, system), say(locale, "Window", "Fenster"), "app-window", false, MarkedAs::of(interaction, &window_id))
     })
 }
 
@@ -336,22 +337,22 @@ fn marked_ids(ids: &[String]) -> Vec<String> {
 /// 🔋️ The outliner: windowed sections bound to the `"energyModel"` domain and marked from the
 /// live interaction snapshot. Every container stamps its full `total`; the host decides which slice
 /// of each is materialised, so the tree never truncates and never invents a `+N` row.
-pub fn build_artifact_tree(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn build_artifact_tree(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, locale: Locale, system: UnitSystem, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let latch = crate::snapshot::state::ProjectionFault::default();
     let view = snapshot.model.read();
     let rows = view.rows(&latch);
-    let tree = build_tree_rows(&view, &rows, interaction, locale, windows);
+    let tree = build_tree_rows(&view, &rows, interaction, locale, system, windows);
     latch.finish().map_err(|_| capacity_error("energy artifact row failed to project from the native state"))?;
     tree
 }
 
-fn build_tree_rows(view: &EnergyModelView<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+fn build_tree_rows(view: &EnergyModelView<'_>, model: &EnergyRowsView<'_>, interaction: &EnergyModelInteractionSnapshot, locale: Locale, system: UnitSystem, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let placeholder = ui_label(say(locale, "None", "Keine"))?;
 
     let builder = PanelTreeBuilder::new(TREE_NAMESPACE)?
         .window_section(windows, &format!("{TREE_NAMESPACE}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, std::slice::from_ref(&model.site), |_| site_row(model, locale))?;
     let builder = indexed_section(builder, windows, "zones", section_label(say(locale, "Zones", "Zonen"), model.zones.len())?, true, model.zones.len(), &placeholder, |index| {
-        zone_row(windows, model, interaction, locale, &model.zones.get(index).ok_or_else(missing_row)?)
+        zone_row(windows, model, interaction, locale, system, &model.zones.get(index).ok_or_else(missing_row)?)
     })?;
     let builder = indexed_section(builder, windows, "shading", section_label(say(locale, "Shading surfaces", "Verschattungsflächen"), model.shading_surfaces.len())?, false, model.shading_surfaces.len(), &placeholder, |index| {
         let shading = model.shading_surfaces.get(index).ok_or_else(missing_row)?;
@@ -402,8 +403,8 @@ fn indexed_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, key: &s
     }
 }
 
-pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    build_artifact_tree(snapshot, interaction, locale, windows)
+pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, locale: Locale, system: UnitSystem, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    build_artifact_tree(snapshot, interaction, locale, system, windows)
 }
 //#endregion 🔖️Render
 

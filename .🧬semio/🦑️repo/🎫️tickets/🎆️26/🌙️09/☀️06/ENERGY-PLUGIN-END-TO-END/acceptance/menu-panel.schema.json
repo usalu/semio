@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["panel", "menuButton", "popupRole"],
+  "properties": {
+    "panel": { "const": "artifact" },
+    "menuButton": { "type": "string", "minLength": 1 },
+    "popupRole": { "const": "menu" }
+  },
+  "additionalProperties": false
+}

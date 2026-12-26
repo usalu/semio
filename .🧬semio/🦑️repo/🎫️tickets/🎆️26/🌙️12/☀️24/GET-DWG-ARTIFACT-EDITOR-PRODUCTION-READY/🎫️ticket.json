@@ -1,0 +1,20 @@
+{
+  "title": "Get DWG Artifact Editor Production Ready",
+  "emoji": "🖊️",
+  "status": "open",
+  "description": "Get the dwg well known artifact editor production-ready: feature complete, fully interactive, rich previews, fast, robust, and publish a static GitHub Pages build.",
+  "goal": "AI-OPTIMIZED-REPO",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-24 16:40:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "bcf017ebf0b47435397d82c335071ca13727878c",
+      "prompt": "Get the dwg well known artifact editor production-ready: feature complete, fully interactive, rich previews, fast, robust, and publish a static GitHub Pages build.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ import { retainedSurfaceId, wirePatchSurfaceId, type WireTurnResult, type WireVa
 import { markPluginInstanceRetiredV1 } from "../🪦️instance-retirement/🟦️.ts";
 import { ownedUiComponentToBuilt } from "../🪟️retained-ui-patch/🟦️.ts";
 import { serializePerActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
-import { createRetainedUiCloseLadderV1, PLUGIN_UI_CONTINUATION_LIMIT, PLUGIN_UI_INTAKE_STEP_CEILING, type PluginPatchAcceptance, uiIntakeOwesYieldV1, uiPatchAdmissionRoundsV1 } from "../🔁️turn-settle/🟦️.ts";
+import { createRetainedUiCloseLadderV1, PLUGIN_UI_CONTINUATION_LIMIT, PLUGIN_UI_INTAKE_STEP_CEILING, type PluginPatchAcceptance, createUiIntakeSliceV1, uiPatchAdmissionRoundsV1 } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
 import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTargets, uiRefreshSectionUnchanged } from "../🖼️surface-refresh/🟦️.ts";
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
@@ -89,11 +89,12 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
   const serializeInstanceUiIntake = <T,>(instanceId: number, run: () => Promise<T>): Promise<T> => serializePerActor(`ui-intake:${pluginId}#${instanceId}`, run);
   const closeIntake = async (instanceId: number, intake: OwnedUiPatchIntake): Promise<void> => {
     intake.beginClose();
+    const slice = createUiIntakeSliceV1();
     for (let step = 1; !intake.terminalIsEmpty(); step += 1) {
       if (step > PLUGIN_UI_CONTINUATION_LIMIT) throw new Error("plugin-ui.intake-close-budget-exhausted");
       const current = intake.closeStep(uiGrant);
       if (current.kind === "blocked" || current.kind === "rejected") throw new Error(`plugin-ui.intake-close-${current.kind}:${current.phase}`);
-      if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
+      if (slice.owes(step)) await yieldPluginUiContinuation();
     }
     uiIntakesByInstance.get(instanceId)?.delete(intake);
   };
@@ -105,12 +106,13 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
     const installed: string[] = [];
     for (const [index, { surfaceId, intake, startedMs, entry }] of admitted.entries()) {
       if (!intake.acceptAcknowledgement(acknowledged.submissions[index]!)) throw new Error("plugin-ui.acknowledgement-refused");
+      const slice = createUiIntakeSliceV1();
       for (let step = 1; ; step += 1) {
         if (step > PLUGIN_UI_INTAKE_STEP_CEILING) throw new Error(`plugin-ui.publication-close-budget-exhausted:${surfaceId}:${PLUGIN_UI_INTAKE_STEP_CEILING}`);
         const current = intake.advance(uiGrant);
         if (current.kind === "ready") break;
         if (current.kind === "blocked" || current.kind === "rejected") throw new Error(`plugin-ui.intake-${current.kind}:${current.phase}`);
-        if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
+        if (slice.owes(step)) await yieldPluginUiContinuation();
       }
       const surface = intake.takeSurface();
       if (!surface) throw new Error("plugin-ui.surface-missing");
@@ -177,6 +179,7 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
           intakes.add(intake); uiIntakesByInstance.set(instanceId, intakes);
           let token: OwnedUiPatchAcknowledgement | null = null;
           let refused = false;
+          const slice = createUiIntakeSliceV1();
           for (let step = 1; token === null && !refused; step += 1) {
             if (step > PLUGIN_UI_INTAKE_STEP_CEILING) throw new Error(`plugin-ui.intake-budget-exhausted:${surfaceId}:${PLUGIN_UI_INTAKE_STEP_CEILING}`);
             const current = intake.advance(uiGrant);
@@ -186,7 +189,7 @@ function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<
               if (!(error instanceof PluginUiIntakeRejectedError)) throw error;
               refused = true;
             } else if (current.kind === "blocked" && token === null) throw new Error(`plugin-ui.intake-blocked:${current.phase}`);
-            if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
+            if (slice.owes(step)) await yieldPluginUiContinuation();
           }
           if (token === null || refused) await closeIntake(instanceId, intake);
           else admitted.push({ surfaceId, intake, entry: { source, token }, startedMs });
@@ -211,11 +214,12 @@ function createUiSurfaceProjection(scope: PluginHandleScope, admission: ReturnTy
   const { state, actorIdByInstance, closingInstances, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiReadsByInstance, turnOutcomes } = scope;
   const { uiGrant, uiSurfaceInstalledAtMs } = admission;
   const advanceUiMaintenance = async (owner: OwnedUiInstance, budget: { steps: number }, phase: string): Promise<void> => {
+    const slice = createUiIntakeSliceV1();
     while (owner.maintenancePending) {
       if (++budget.steps > DEFAULT_UI_DOCUMENT_LIMITS.maxNodes * 64) throw new Error(`plugin-ui.${phase}-budget-exhausted`);
       const current = owner.advanceMaintenance(uiGrant);
       if (current.kind === "blocked" || current.kind === "rejected") throw new Error(`plugin-ui.${phase}-${current.kind}:${current.phase}`);
-      if (uiIntakeOwesYieldV1(budget.steps)) await yieldPluginUiContinuation();
+      if (slice.owes(budget.steps)) await yieldPluginUiContinuation();
     }
   };
   const projectOwnedUiSurface = async (instanceId: number, actorId: string, lease: ShardInstanceLifecycleLease, owner: OwnedUiInstance, surface: OwnedUiInstanceSurface): Promise<{ readonly hash: string; readonly value: BuiltNode } | null> => {
@@ -376,6 +380,7 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
     owner.beginClose();
     let steps = 0;
     const phaseCensus = new Map<string, number>();
+    const slice = createUiIntakeSliceV1();
     for (let step = 1; !owner.terminalIsEmpty(); step += 1) {
       steps = step;
       const current = owner.closeStep(uiGrant);
@@ -383,7 +388,7 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
       phaseCensus.set(current.phase, (phaseCensus.get(current.phase) ?? 0) + 1);
       const fault = ladder.admit(current);
       if (fault) throw new Error(fault);
-      if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
+      if (slice.owes(step)) await yieldPluginUiContinuation();
     }
     const witness = owner.takeRetirementWitness();
     if (!witness) throw new Error("plugin-ui.retirement-witness-missing");
@@ -401,6 +406,7 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
       assertClosingTurn(acknowledged.turn);
     }
     lease.beginClose();
+    const slice = createUiIntakeSliceV1();
     for (let step = 1; lease.progress().kind !== "complete"; step += 1) {
       if (step > PLUGIN_UI_CONTINUATION_LIMIT) throw new Error("plugin-ui.lifecycle-close-budget-exhausted");
       const receipt = lease.pendingReceipt;
@@ -419,7 +425,7 @@ function createUiInstanceClose(scope: PluginHandleScope, admission: ReturnType<t
           : await submitPluginLifecycleTurn(lease, { kind: "poll" }, "Interactive");
         assertClosingTurn(current.turn);
       }
-      if (uiIntakeOwesYieldV1(step)) await yieldPluginUiContinuation();
+      if (slice.owes(step)) await yieldPluginUiContinuation();
     }
     lease.dispose();
     try {

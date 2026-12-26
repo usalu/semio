@@ -13,6 +13,7 @@ import retainedRustTransport from "../../🦀️test-rust/📸️retained/🚚�
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1} from "../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import type {SchedulerJournalRowV1} from "./📓️journal/🟦️.ts";
 import type {CounterGroupsV1,CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
+import {cachedResultCompleteV1} from "./🧾️cached-result/🟦️.ts";
 import {OperationInputLeasesV1} from "./🔐️input-leases/🟦️.ts";
 import {DemandLedgerV1,remoteDemandOfV1} from "./📣️demand/🟦️.ts";
 import {placementStandingPinClauseV1,placementStandingTextV1,placementStandingV1,type PlacementStandingV1} from "./⚖️placement/🗣️standing/🟦️.ts";
@@ -155,10 +156,13 @@ export class RemoteExecutionSchedulerV1{
   this.publishingBytes+=bytes;
  }
 
- /** 📥️ Reads the action cache, including a result whose write has been admitted and is still in progress. */
+ /** 📥️ Reads the action cache: a result whose write has been admitted and is still in progress, else a stored one whose outputs are all still in the content store. */
  async readActionResult(instance:string,hash:string,signal:AbortSignal):Promise<Uint8Array|undefined>{
   signal.throwIfAborted();
-  return this.publishing.get(`${instance}|${hash}`)?.data??this.options.content.readActionResult(instance,hash,signal);
+  const publishing=this.publishing.get(`${instance}|${hash}`)?.data;
+  if(publishing)return publishing;
+  const stored=await this.options.content.readActionResult(instance,hash,signal);
+  return stored&&await cachedResultCompleteV1(this.options.content,instance,stored,signal)?stored:undefined;
  }
 
  private finish(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{

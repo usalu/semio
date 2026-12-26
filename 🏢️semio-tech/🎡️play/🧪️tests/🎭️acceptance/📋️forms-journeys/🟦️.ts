@@ -562,6 +562,50 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     });
   });
 
+  test("typed and cleared numeric answers stay exact through scoring, Results, and export", async ({ page }, info) => {
+    const forms = new Forms(page, language, info), precision = journeys.features.precision;
+    const title = precision.title[language];
+    const optionalLabel = precision.optional[language];
+    const form = backup("wide-number", title, {
+      steps: [{ id: "numbers", title, blocks: [
+        { id: "wide", kind: "number", label: precision.question[language], required: true, score: { points: 1, correct: precision.correct } },
+        { id: "estimate", kind: "number", label: optionalLabel, score: { points: 2, correct: null } },
+      ] }],
+    });
+    const spinbutton = (id: string) => {
+      const field = forms.node(`forms-try.${id}.input`);
+      return field.and(page.getByRole("spinbutton")).or(field.getByRole("spinbutton")).first();
+    };
+    await forms.step("open", () => forms.open());
+    await forms.step("enter the neighboring integer and clear the optional estimate", async () => {
+      await forms.restore(form);
+      await forms.mode("fill");
+      const wide = spinbutton("wide"), estimate = spinbutton("estimate");
+      await wide.fill(precision.entered);
+      await wide.press("Tab");
+      await expect(wide).toHaveValue(precision.entered);
+      await estimate.fill("42");
+      await estimate.press("Tab");
+      await expect(estimate).toHaveValue("42");
+      await estimate.clear();
+      await estimate.press("Tab");
+      await expect(estimate).toHaveValue("");
+      await forms.press("submit");
+      await expect(forms.node("forms-try.score")).toHaveText(forms.label("quizScore").replace("{}", "0").replace("{}", "1"));
+    });
+    await forms.step("read and export the exact integer", async () => {
+      await forms.mode("responses");
+      await forms.view("single");
+      await expect(forms.node("forms-responses").getByText(precision.entered, { exact: true })).toBeVisible();
+      const { bytes } = await forms.responseFile("csv");
+      const [columns, ...rows] = parseCsv(bytes.toString("utf8"));
+      const exactColumn = columns!.indexOf(precision.question[language]), emptyColumn = columns!.indexOf(optionalLabel);
+      expect(exactColumn).toBeGreaterThanOrEqual(0);
+      expect(emptyColumn).toBeGreaterThanOrEqual(0);
+      expect(rows.map(row => [row[exactColumn], row[emptyColumn]])).toEqual([[precision.entered, ""]]);
+    });
+  });
+
   test("each form has its own theme with a readable accent", async ({ page }, info) => {
     const forms = new Forms(page, language, info), { accent } = journeys.features.theme;
     const applied = () => forms.respondent.evaluate(form => ({ accent: (form as HTMLElement).style.getPropertyValue("--color-primary"), scheme: form.getAttribute("data-ui-theme") }));
@@ -627,6 +671,20 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       await author.importAnswers(file);
       await page.waitForTimeout(3_000);
       expect(await author.storedResponses()).toHaveLength(1);
+    });
+    await author.step("import an older answer and sort by submission time", async () => {
+      const [, older] = journeyForm(language, {}, 2).responses;
+      const olderName = older!.answers.find(answer => answer.questionId === "name")!.value as string;
+      const earlier = Buffer.from(JSON.stringify({ schema: "forms.answers", responses: [older] }));
+      await author.importAnswers(earlier);
+      await author.view("table");
+      const rows = author.node("forms-responses").getByRole("grid").locator("[data-table-row-index]");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.last()).toContainText(olderName);
+      const direction = author.node("forms-responses.direction");
+      await direction.focus();
+      await direction.press("Enter");
+      await expect(rows.first()).toContainText(olderName);
     });
   });
 
@@ -784,7 +842,7 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     await forms.step("thank you", async () => { await forms.press("submit"); await expect(forms.node("forms-try.thanks.title")).toBeVisible(); await touchable(); });
   });
 
-  test("building and answering stay on the page's own origin, and a reload keeps the document", async ({ page, context }, info) => {
+  test("building and answering stay on the page's own origin and edits survive successive reloads", async ({ page, context }, info) => {
     const forms = new Forms(page, language, info), requested: string[] = [];
     context.on("request", request => requested.push(request.url()));
     page.on("websocket", socket => requested.push(socket.url()));
@@ -810,6 +868,18 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       await forms.reload();
       await forms.mode("design");
       await forms.expectTotals(1, 1);
+      await expect(forms.textbox("forms-play-inspector.title.control")).toHaveValue(title);
+      expect(await forms.storedResponses()).toHaveLength(before + 1);
+    });
+    await forms.step("edit after returning", async () => {
+      await forms.addStep();
+      await forms.expectTotals(2, 1);
+      await expect(forms.scope.locator("[data-semio-unsaved-marker]")).toHaveCount(0);
+    });
+    await forms.step("reload the new edit", async () => {
+      await forms.reload();
+      await forms.mode("design");
+      await forms.expectTotals(2, 1);
       await expect(forms.textbox("forms-play-inspector.title.control")).toHaveValue(title);
       expect(await forms.storedResponses()).toHaveLength(before + 1);
     });

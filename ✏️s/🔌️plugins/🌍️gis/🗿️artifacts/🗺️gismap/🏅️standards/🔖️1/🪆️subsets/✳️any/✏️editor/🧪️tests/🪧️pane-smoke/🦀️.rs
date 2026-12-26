@@ -5,10 +5,11 @@ use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::example::set_act
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::add_feature;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::Gis2dCommand;
 
-/// 🌍️ LAW: the Verfolgen pane loads another of its bundled maps over the booted demo (reloading the demo is a no-op), adds one position, undoes, redoes and closes in en and de with the store drop witness satisfied.
+/// 🌍️ LAW: under one resident UI arena, as in a host, that closes clean only after the app, the Verfolgen pane loads another of its bundled maps over the booted demo (reloading the demo is a no-op), adds one position, undoes, redoes and closes in en and de with the store drop witness satisfied.
 #[semio_framework_async_macros::async_test]
 async fn verfolgen_pane_loads_applies_undoes_and_closes() {
     for locale in semio_plugin::artifact_app_laws::PANE_SMOKE_LOCALES {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
         let mut app = app().await;
         let view = semio_plugin::ViewModel { locale, ..main_window_view() };
         let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);

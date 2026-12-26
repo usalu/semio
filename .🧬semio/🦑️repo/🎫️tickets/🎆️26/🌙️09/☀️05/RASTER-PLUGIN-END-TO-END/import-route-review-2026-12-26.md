@@ -1,0 +1,7 @@
+# Raster import route review, 2026-12-26
+
+Current Import Image emits `RequestFileOpen` with `read_as=dataUrl`, `import_action=importPngFile`, and `max_file_bytes=16 * 1024 * 1024`. The app declares `media_clipboard` for that command, not the `fileAccept`, `fileMediaType`, and `fileMaximumBytes` defaults used by `naturalFileActionV1`. The shell therefore selects the bounded-file branch, reads a data URL and dispatches the retained command; it does not use natural paged source. PNG and JPEG decoder input is capped at 16,777,216 pixels; encoded decoder cap is 64 MiB but the picker’s 16 MiB limit is tighter. The proposed 47 MiB/50 MP reduced JPEG patches in the earlier notes are not present.
+
+The 6000×4000 (24 MP) JPEG is above the pixel cap. Its frame parser returns `JPEG pixel limit exceeded`, mapped to the pixel-limit refusal; it is a refusal acceptance case, not a valid successful import. No proof from source reading establishes that the browser will display it cleanly. The prior 4000×3000 (12 MP) PNG, 8.4 MB, is within both limits and is the exact valid regression case for successful import, continued editing and reload. The earlier note attributes the original stock refusal to a renewal change, but this release has not been browser-tested here. A valid 4000×3000 JPEG below 16 MiB separately exercises that decoder; 24 MP should refuse without plugin failure or document damage.
+
+Read-only review; no compiler, code changes or browser acceptance performed. The prior large-PNG trap and after-cancel behavior are not proven resolved by this review.

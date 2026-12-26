@@ -21,7 +21,7 @@ fn dsl_of(value: &serde_json::Value) -> semio_framework_value::DslValue {
 }
 
 fn sample_feature(id: &str) -> MapFeature {
-    MapFeature { id: id.into(), data: dsl_of(&json!({ "id": id, "lon": 1.0, "lat": 2.0 })) }
+    MapFeature { id: id.into(), data: dsl_of(&json!({ "id": id, "lon": 1.5, "lat": 2.5 })) }
 }
 
 
@@ -72,6 +72,8 @@ async fn gis_map_document_text_round_trips_through_store() {
     store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply { mutations: vec![GisMapMutation::CreatePosition(create_position::CreatePosition { index: 0, item: sample_feature("p1") })], transaction: None }, &mut semio_plugin::artifact_app_laws::fixture_identity()).await.expect("apply");
     semio_os_store_test_support::assert_document_text_round_trip(&store).await;
     semio_os_store_test_support::assert_document_pack_round_trip(&store).await;
+    let files = store.snapshot_pack().await.expect("GIS Map pack files");
+    assert_eq!(store.snapshot_pair().await.expect("GIS Map saved pair"), (files.pack, files.spr), "a save writes exactly the persisted pair of the pack files, without their text mirror");
     close_gis_map_candidate(store);
 }
 

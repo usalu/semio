@@ -42,8 +42,8 @@ export function serializeMapCanvasThemeJson(within?: Element | null): string {
   };
   return JSON.stringify({
     surfaceClear: pc("backgroundColor", "var(--base)", fb.surfaceClear),
-    landFill: pc("backgroundColor", "color-mix(in oklab, var(--color-muted-foreground) 32%, var(--base))", fb.landFill),
-    landStroke: pc("color", "color-mix(in oklab, var(--color-muted-foreground) 42%, transparent)", fb.landStroke),
+    landFill: pc("backgroundColor", "color-mix(in oklab, var(--muted-foreground) 32%, var(--base))", fb.landFill),
+    landStroke: pc("color", "color-mix(in oklab, var(--muted-foreground) 42%, transparent)", fb.landStroke),
     labelFill: pc("color", "var(--foreground)", fb.labelFill),
     labelHalo: pc("backgroundColor", "var(--base)", fb.labelHalo),
     regionFill: pc("backgroundColor", "color-mix(in oklab, var(--color-secondary) 22%, transparent)", fb.regionFill),

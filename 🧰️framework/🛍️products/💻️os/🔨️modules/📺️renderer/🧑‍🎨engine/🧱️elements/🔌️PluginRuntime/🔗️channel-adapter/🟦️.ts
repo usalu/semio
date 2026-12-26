@@ -7,7 +7,7 @@ import { operationDiagnosticFanouts, operationFaultFanouts, operationFaultSettle
  */
 
 import { mediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/channel";
-import { conflictResolutionFromU8, mergePolicyFromU8, type Effect, type HistoryPatch, type InvocationResponse, type SemioFaultError } from "@semio-tech/framework";
+import { conflictResolutionFromU8, mergePolicyFromU8, SemioFaultError, type Effect, type HistoryPatch, type InvocationResponse } from "@semio-tech/framework";
 import {
   decodePackValue,
   encodePackValue,
@@ -16,6 +16,7 @@ import {
   AppChannelClient,
   AppChannelRequestSequence,
   decodeConflictsFromWire,
+  decodeFaultFromWire,
   decodeMergeReportFromWire,
   faultDisplayMessage
 } from "@semio-tech/framework/app-channel";
@@ -214,7 +215,10 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     importAppMedia: async (instanceId, port, descriptor, data, signal) => {
       const frames = await requireChannel(instanceId).mediaIn(port, descriptor, data);
       const errorFrame = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
-      if (errorFrame) throw new Error(`importAppMedia failed: ${faultDisplayMessage(errorFrame.Error.fault, decodePackValue)}`);
+      if (errorFrame) {
+        const fault = decodeFaultFromWire(errorFrame.Error.fault, decodePackValue);
+        throw fault ? new SemioFaultError(fault) : new Error(`importAppMedia failed: ${faultDisplayMessage(errorFrame.Error.fault, decodePackValue)}`);
+      }
       if (!frames.some((frame) => "Done" in frame)) throw new Error("importAppMedia failed: missing completion receipt");
       const parked = takeParkedEffectsV1(instanceId, "load-document");
       if (parked.length > 1) throw new Error("importAppMedia failed: natural-file.document-load-ambiguous");

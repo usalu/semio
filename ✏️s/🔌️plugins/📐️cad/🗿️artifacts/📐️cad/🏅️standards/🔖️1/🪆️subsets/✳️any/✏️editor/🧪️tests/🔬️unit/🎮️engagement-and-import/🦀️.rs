@@ -1,6 +1,7 @@
 //! 🎮️ Engagement and import tests of the CAD editor unit tests: the interaction sessions, window transient state and the spatial and OBJ imports. See [`super`].
 
 use super::*;
+use semio_framework_test_fixtures::fixture_path;
 
 //#region 🔖️Engagement
 
@@ -30,6 +31,36 @@ async fn engagement_starts_box_interaction_session() {
     let (emit, transient) = drive_engagement(&app, &scene, "engagementSubmit", Some(json!({ "pane": "shape" })), &CadConfig::default(), &typed("b")).expect("submit");
     assert!(emit.config_mutations.is_empty(), "starting an interaction is no config edit");
     assert!(cad_runtime_from(&CadConfig::default(), &transient).engagement_session.is_some(), "the window's transient holds the live session");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn engagement_submit_uses_the_authoritative_value_and_commits_the_sphere() {
+    let raw = std::fs::read_to_string(fixture_path!("../../../⚙️engine/🕹️interaction/🧪️tests/🧫️fixtures/🔢️typed-values/🔣️.json")).expect("shared fixture");
+    let fixture = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("json"));
+    let case = fixture.get("submitCases").and_then(DslValue::as_array).and_then(|cases| cases.first()).expect("sphere submit case");
+    let interaction = case.get("interaction").and_then(DslValue::as_str).expect("interaction");
+    let stale_draft = case.get("staleDraft").and_then(DslValue::as_str).expect("stale draft");
+    let submitted_value = case.get("submitted").and_then(DslValue::as_str).expect("submitted input");
+    let geometry = case.get("geometry").expect("expected geometry");
+    let expected_radius = geometry.get("radius").and_then(DslValue::as_f64).expect("expected radius");
+    let expected_extent = geometry.get("extent").and_then(DslValue::as_array).expect("expected physical extent");
+    assert_eq!(expected_radius * 2.0, expected_extent.first().and_then(DslValue::as_f64).expect("sphere extent"));
+    assert!(matches!(command_from_action("engagementSubmit", Some(&json!({ "pane": "shape" }))), CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: None, .. })), "an omitted value keeps programmatic confirmation semantics");
+    assert!(matches!(command_from_action("engagementSubmit", Some(&json!({ "pane": "shape", "value": "" }))), CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: Some(value), .. }) if value.is_empty()), "an explicit empty value remains authoritative");
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    let (_, started) = drive_engagement(&app, &scene, "startTool", Some(json!({ "pane": "shape", "tool": interaction })), &config, &CadWorldWindowTransient::default()).expect("start sphere");
+    let (_, located) = drive_engagement(&app, &scene, "worldPointerDown", Some(json!({ "pane": "shape", "position": [0.0, 0.0, 0.0] })), &config, &started).expect("place sphere center");
+    let mut stale = located;
+    stale.engagement_input = stale_draft.to_string();
+    let (emit, submitted) = drive_engagement(&app, &scene, "engagementSubmit", Some(json!({ "pane": "shape", "value": submitted_value })), &config, &stale).expect("submit exact host value");
+    let runtime = cad_runtime_from(&config, &submitted);
+    assert_eq!(runtime.last_finalized_interaction_id.as_deref(), Some(interaction), "submitted value must commit the selected sphere instead of consuming the stale draft");
+    assert!(!emit.artifact_mutations.is_empty(), "the accepted diameter emits the sphere geometry transaction");
+    let mutation_value = serde_json::to_value(semio_framework_value::ToValue::to_value(&emit.artifact_mutations)).expect("mutation value");
+    assert!(mutation_value.to_string().contains(geometry.get("typology").and_then(DslValue::as_str).expect("sphere typology")), "the committed child mutation contains the fixture's physical sphere");
+    assert!(mutation_value.to_string().contains(&expected_radius.to_string()) || mutation_value.to_string().contains(&expected_extent[0].as_f64().expect("sphere extent").to_string()), "the committed child mutation carries the fixture's expected sphere size");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -75,6 +106,26 @@ async fn every_engagement_step_is_window_transient_state_never_config() {
     let (emit, switched) = drive_engagement(&app, &scene, "setActiveExample", Some(json!({ "exampleId": "" })), &config, &started).expect("example switch");
     assert!(switched.engagement_session_json.is_none(), "an example switch resets the window's engagement");
     assert_eq!(emit.config_mutations.len(), 1, "the example switch records the active example in config");
+}
+
+/// 🚪️ LAW: Escape works one layer at a time — it ends the running tool and keeps the selection; with no tool running it
+/// clears the selection.
+#[semio_framework_async_macros::async_test]
+async fn escape_ends_the_running_tool_and_without_one_clears_the_selection() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let config = CadConfig::default();
+    let (_, running) = drive_engagement(&app, &scene, "engagementSubmit", Some(json!({ "pane": "shape" })), &config, &typed("b")).expect("submit");
+    let escape = |transient: &CadWorldWindowTransient| {
+        let history = empty_history();
+        let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot { ids: vec!["object-a".into()], ..CadInteractionSnapshot::default() }, None, transient.clone());
+        let emit = command_from_action("engagementAbort", None).dispatch(&ArtifactView::new(&scene, &history), &ConfigView { snapshot: &config, window: None }, &mut ctx).expect("escape");
+        (emit, ctx.next_window_transient.take().unwrap_or_else(|| transient.clone()))
+    };
+    let (emit, ended) = escape(&running);
+    assert!(ended.engagement_session_json.is_none() && emit.interaction_writes.is_empty(), "the tool ends and the selection stays");
+    let (emit, _) = escape(&ended);
+    assert!(matches!(emit.interaction_writes.as_slice(), [write] if write.targets.is_empty() && write.merge == protocol::MergeMode::Replace), "the selection clears");
 }
 
 /// 🔁️ LAW: repeat-last restarts the interaction the window last finalized. `📦️box.json` defaults to `point` mode, so the

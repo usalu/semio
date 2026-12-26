@@ -375,6 +375,7 @@ fn typed_input(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) ->
         return text_field(form, &key, &question.label, input_kind(&question.kind), &shown_text(answer.value), question.placeholder.as_deref(), limit, vec![key_args(question)?]);
     }
     let mut input = ui::input(input_kind(&question.kind)).value(ui_text(&shown_text(answer.value))?);
+    if question.kind == "number" { input = input.commit(ui_text(ui::UI_NUMBER_TEXT_COMMIT)?); }
     if let Some(placeholder) = &question.placeholder { input = input.placeholder(label(placeholder)?); }
     if let Some(minimum) = question.min { input = input.min(minimum); }
     if let Some(maximum) = question.max { input = input.max(maximum); }
@@ -575,7 +576,10 @@ pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer
     }
     let control = match question.kind.as_str() {
         "note" => return stack(&format!("{id}.note"), ui::Axis::Vertical, paragraphs(&format!("{id}.note"), question.text.as_deref().unwrap_or(&question.label))?),
-        "image" => return picture(&format!("{id}.image"), question.src.as_deref().unwrap_or(""), question.alt.as_deref().unwrap_or(&question.label)),
+        "image" => return match question.src.as_deref().filter(|source| !source.is_empty()) {
+            Some(source) => picture(&format!("{id}.image"), source, question.alt.as_deref().unwrap_or(&question.label)),
+            None => text_node(&format!("{id}.empty"), &format!("{}: {}", question.alt.as_deref().unwrap_or(&question.label), say(form, "No image chosen.", "Kein Bild ausgewählt.")), false),
+        },
         "longText" | "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => typed_input(form, question, answer)?,
         "file" => file_control(form, question, answer)?,
         "calculated" => text_node(&format!("{id}.value"), &calculated_text(answer.value, question.unit.as_deref()), false)?,

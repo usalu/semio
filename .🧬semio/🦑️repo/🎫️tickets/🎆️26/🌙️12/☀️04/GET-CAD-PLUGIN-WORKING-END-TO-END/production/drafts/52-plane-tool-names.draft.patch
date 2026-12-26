@@ -1,0 +1,75 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/README.md b/✏️s/🔌️plugins/📐️cad/README.md
+index 171730a..33cedcc 100644
+--- a/✏️s/🔌️plugins/📐️cad/README.md
++++ b/✏️s/🔌️plugins/📐️cad/README.md
+@@ -39,7 +39,7 @@ The Annotate tools add linear, aligned and angular dimensions, radius dimensions
+ 
+ ### Construction planes
+ 
+-The ground plane (XY), front plane (XZ) and side plane (YZ) are built in. Plane from Three Points and Plane from Face add named planes, and a tool that makes a plane makes it active. Switch the active plane with the plane buttons in the window, the artifact panel or Set Construction Plane; `mod+alt+p` moves to the next plane. Typed coordinates and the drawn grid follow the active plane.
++The ground plane (XY), front plane (XZ) and side plane (YZ) are built in. Construction Plane from Three Points and Construction Plane from Face add named planes, and a tool that makes a plane makes it active. Switch the active plane with the plane buttons in the window, the artifact panel or Set Construction Plane; `mod+alt+p` moves to the next plane. Typed coordinates and the drawn grid follow the active plane.
+ 
+ ### Display modes, section and pick filter
+ 
+@@ -121,7 +121,7 @@ Die Werkzeuge der Gruppe Messen fügen lineare, ausgerichtete und Winkelbemaßun
+ 
+ ### Konstruktionsebenen
+ 
+-Grundebene (XY), Frontebene (XZ) und Seitenebene (YZ) sind eingebaut. Ebene aus drei Punkten und Ebene aus einer Fläche fügen benannte Ebenen hinzu; ein Werkzeug, das eine Ebene erzeugt, macht sie aktiv. Die aktive Ebene wechselt man über die Ebenen-Schaltflächen im Fenster, das Artefakt-Panel oder Konstruktionsebene wählen; `mod+alt+p` schaltet zur nächsten Ebene. Eingegebene Koordinaten und das Raster folgen der aktiven Ebene.
++Grundebene (XY), Frontebene (XZ) und Seitenebene (YZ) sind eingebaut. Konstruktionsebene aus drei Punkten und Konstruktionsebene aus einer Fläche fügen benannte Ebenen hinzu; ein Werkzeug, das eine Ebene erzeugt, macht sie aktiv. Die aktive Ebene wechselt man über die Ebenen-Schaltflächen im Fenster, das Artefakt-Panel oder Konstruktionsebene wählen; `mod+alt+p` schaltet zur nächsten Ebene. Eingegebene Koordinaten und das Raster folgen der aktiven Ebene.
+ 
+ ### Darstellung, Schnitt und Auswahlfilter
+ 
+@@ -289,8 +289,8 @@ Tools are grouped as the Actions panel groups them. Commands are those of the Ac
+ | Tool | Werkzeug | Shortcut |
+ |---|---|---|
+ | Create Anchor | Anker erstellen | — |
+-| Plane from Face | Ebene aus einer Fläche | — |
+-| Plane from Three Points | Ebene aus drei Punkten | — |
++| Construction Plane from Face | Konstruktionsebene aus einer Fläche | — |
++| Construction Plane from Three Points | Konstruktionsebene aus drei Punkten | — |
+ 
+ 
+ #### Commands / Befehle
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🔲️planeFromFace.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🔲️planeFromFace.json
+index cf4d17a..fa790ca 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🔲️planeFromFace.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🔲️planeFromFace.json
+@@ -4,12 +4,12 @@
+   "version": "1.0.0",
+   "label": {
+     "native": {
+-      "en": "Plane from Face",
+-      "de": "Ebene aus einer Fläche"
++      "en": "Construction Plane from Face",
++      "de": "Konstruktionsebene aus einer Fläche"
+     },
+     "reuse": {
+-      "en": "Plane from Face",
+-      "de": "Ebene aus einer Fläche"
++      "en": "Construction Plane from Face",
++      "de": "Konstruktionsebene aus einer Fläche"
+     }
+   },
+   "key": "pf",
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🧭️planeThreePoints.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🧭️planeThreePoints.json
+index 5bcd37b..7a08c7b 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🧭️planeThreePoints.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🖼️assets/🏗️modelDefinitions/📐️spatial.shape/🕹️interactions/🧭️planeThreePoints.json
+@@ -4,12 +4,12 @@
+   "version": "1.0.0",
+   "label": {
+     "native": {
+-      "en": "Plane from Three Points",
+-      "de": "Ebene aus drei Punkten"
++      "en": "Construction Plane from Three Points",
++      "de": "Konstruktionsebene aus drei Punkten"
+     },
+     "reuse": {
+-      "en": "Plane from Three Points",
+-      "de": "Ebene aus drei Punkten"
++      "en": "Construction Plane from Three Points",
++      "de": "Konstruktionsebene aus drei Punkten"
+     }
+   },
+   "key": "pl",

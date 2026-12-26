@@ -1,0 +1,109 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs	2026-12-25 22:09:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs	2026-12-25 22:09:19
+@@ -234,6 +234,21 @@
+         Ok(())
+     }
+ 
++    /// 🔥️ The replay that proves the live state is the fold of the log, from the genesis, so the prefix snapshots an undo
++    /// answers from exist. `None` when it is proven already or the live state is not the plain fold (the next history step
++    /// decides then).
++    pub fn warm_replay(&self, store_log: &StoreLog<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>) -> Result<Option<EditReplay<P, Mutation>>, VcsError> where P: Clone, Mutation: ColdMutation<P> {
++        if self.fold_frontier.is_some() {
++            return Ok(None);
++        }
++        let fold = store_log.fold_live_log()?;
++        if fold.applied != *store_log.applied_edit_ids || fold.supersessions != *self.supersessions {
++            return Ok(None);
++        }
++        let (_, horizon) = self.replay_window(store_log, &fold.applied, &fold.supersessions)?;
++        self.report_replay(store_log, store_cursor, &fold.applied, 0, fold.supersessions.clone(), horizon, Self::prefix_stride(fold.applied.len())).map(Some)
++    }
++
+     /// 🪟️ Where a replay of `applied` under `supersessions` must start (the first position whose order or effective
+     /// input differs from the live projection) and, when the order is unchanged, the prefix length from which it may
+     /// converge onto the live projection (just past the last changed input).
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 22:09:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 22:09:19
+@@ -397,6 +397,37 @@
+     /// 🪞️ Delegates to [`StoreReplay::step_reprojection`].
+     #[inline] pub async fn step_reprojection(&mut self, deadline_us: Option<u64>) -> Result<Option<ReplayProgress>, VcsError> where P: Clone, Mutation: ColdMutation<P> { self.replay.step_reprojection(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live, deadline_us).await }
+ 
++    /// 🔥️ One idle slice of what the first undo after a load would otherwise do at once: replays up to `operations`
++    /// operations, or until `ends` answers, into `held`, and proves the live fold when the replay finishes. Answers whether
++    /// another slice is due. An edit, undo or remote change in between drops what was held and starts over; a history step
++    /// never waits for it. The caller keeps `held` and retires it with [`Self::retire_pending_replay`] when it gives up.
++    pub fn warm_fold(&mut self, held: &mut Option<([u8; 32], EditReplay<P, Mutation>)>, operations: usize, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> where P: Clone, Mutation: ColdMutation<P> {
++        let revision = self.cursor.content_revision;
++        if held.as_ref().is_some_and(|(started, _)| *started != revision) {
++            self.owners.retire_pending_replay(held.take())?;
++        }
++        if self.replay.pending_reprojection.is_some() || self.log.envelope.open_transaction.is_some() {
++            return Ok(false);
++        }
++        if held.is_none() {
++            *held = self.live.warm_replay(&self.log, &self.cursor)?.map(|replay| (revision, replay));
++        }
++        let Some((_, replay)) = held.as_mut() else { return Ok(false) };
++        match replay.step_operations(&self.log.envelope.vcs.edits, operations, ends)? {
++            ReplayStep::Pending(_) => Ok(true),
++            ReplayStep::Finished(_) => {
++                let (_, mut replay) = held.take().expect("the finished warm replay");
++                match replay.finish() {
++                    Ok(result) => self.reproject_replayed(result).map(|_| false),
++                    Err(error) => {
++                        self.owners.retire_raw_replay(replay)?;
++                        Err(error)
++                    }
++                }
++            }
++        }
++    }
++
+     /// 🪞️ Delegates to [`StoreReplay::defer_local_step`].
+     #[inline] pub async fn defer_local_step(&mut self, step: PendingLocalStep, clock: HybridLogicalTimestamp) -> Result<Option<PendingLocalStep>, VcsError> where P: Clone, Mutation: ColdMutation<P> { self.replay.defer_local_step(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live, step, clock).await }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 22:09:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 22:09:19
+@@ -183,3 +183,39 @@
+         assert_eq!(semio_os_store_text_io::text_format::print_document_archive_pair(store.envelope(), None).await.expect("the archive pair prints"), (whole.pack, whole.spr), "step {step}");
+     }
+ }
++
++/// 🔥️ LAW: a store whose fold was proven in idle slices answers state, history, undo and redo exactly like one that was not,
++/// after 500 edits, also when an edit or an undo arrives in the middle of the warming.
++#[semio_framework_async_macros::async_test]
++async fn a_warmed_store_answers_like_a_cold_one() {
++    let mut store = demo_store("warm-fold", Some(0)).await;
++    for delta in 0..500 {
++        apply(&mut store, vec![add(delta % 7 - 3)]).await;
++    }
++    let files = store.snapshot_pack().await.expect("the pair saves");
++    let actor = store.local_actor_id().clone();
++    let pair = (files.pack, without_head(&files.spr).await);
++    for interrupt in [None, Some(ArtifactCommand::Undo), Some(ArtifactCommand::Apply { mutations: vec![add(5)], transaction: None })] {
++        let mut warm = opened(&pair.0, &pair.1, actor.clone()).await;
++        let mut cold = opened(&pair.0, &pair.1, actor.clone()).await;
++        let (mut held, mut slices) = (None, 0usize);
++        while warm.0.warm_fold(&mut held, 16, &mut || false).expect("a slice") {
++            slices += 1;
++            if slices == 3 {
++                if let Some(command) = interrupt.clone() {
++                    fixture_author(&mut warm, command.clone()).await.expect("the store takes it while warming");
++                    fixture_author(&mut cold, command).await.expect("the cold store takes it too");
++                }
++            }
++            assert!(slices < 10_000, "warming ends");
++        }
++        assert!(held.is_none());
++        assert!(slices > 3, "the replay really came in slices: {slices}");
++        assert_eq!(observed(&mut warm.0), observed(&mut cold.0));
++        for command in [ArtifactCommand::Undo, ArtifactCommand::Undo, ArtifactCommand::Redo, ArtifactCommand::Undo] {
++            fixture_author(&mut warm, command.clone()).await.expect("warm");
++            fixture_author(&mut cold, command).await.expect("cold");
++            assert_eq!(observed(&mut warm.0), observed(&mut cold.0));
++        }
++    }
++}

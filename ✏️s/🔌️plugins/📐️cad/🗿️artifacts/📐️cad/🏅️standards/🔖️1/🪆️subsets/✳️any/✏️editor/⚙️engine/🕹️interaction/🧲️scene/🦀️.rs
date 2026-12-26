@@ -5,7 +5,7 @@
 
 use super::results::CreatedObject;
 use super::{CommitRefusal, RefusalReason};
-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle};
+use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, GeometryKind};
 use semio_s_artifact_cad_cad_model::geometry::{CadGeometry, CadObject};
 
 pub type Point = [f64; 3];
@@ -278,7 +278,11 @@ impl CommitScene {
             if operand_kind(object) != OperandKind::Solid {
                 return Err(RefusalReason::NotSolid.of(id));
             }
-            let mut handles = self.solids(kernel, id).into_iter();
+            let handles = self.solids(kernel, id);
+            if handles.iter().any(|handle| matches!(kernel.kind(handle), Ok(GeometryKind::Shell | GeometryKind::Face))) {
+                return Err(RefusalReason::NotSolid.of(id));
+            }
+            let mut handles = handles.into_iter();
             let first = handles.next().ok_or_else(|| RefusalReason::NoKernelSolid.of(id))?;
             let fused = handles.try_fold(first, |fused, next| kernel.fuse(&fused, &next)).map_err(CommitRefusal::from)?;
             operands.push(fused);

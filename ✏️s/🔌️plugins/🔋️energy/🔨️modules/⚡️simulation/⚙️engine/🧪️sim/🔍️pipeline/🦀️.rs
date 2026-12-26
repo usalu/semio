@@ -422,6 +422,7 @@ impl EnergyJobAuthority {
         let zones = self.model.zones.len();
         if day_closes && self.ledger_cursor < faces {
             if let Some((_, energy)) = state.per_surface.publication_entry(self.ledger_cursor) {
+                ledger.record_face(self.ledger_cursor, [energy.conduction_loss_j, energy.conduction_gain_j, energy.solar_transmitted_j, energy.solar_absorbed_j]);
                 let surface = match self.ledger_cursor.checked_sub(self.model.surfaces.len()) {
                     None => self.model.surfaces.get(self.ledger_cursor),
                     Some(window) => self.model.fenestrations.get(window).and_then(|window| pre.surface_indices.get(&window.surface_id)).and_then(|index| self.model.surfaces.get(*index)),
@@ -459,6 +460,18 @@ impl EnergyJobAuthority {
         true
     }
 
+    /// 📐️ Writes one zone's design loads into the ledger per call; `true` once all are written.
+    pub(super) fn step_zone_sizing(&mut self) -> bool {
+        let (Some(ledger), Some(tables)) = (self.ledger.as_mut(), self.final_sizing.as_ref()) else { return true };
+        let Some(sizing) = zone_sizing(tables, self.ledger_cursor) else {
+            self.ledger_cursor = 0;
+            return true;
+        };
+        ledger.record_sizing(self.ledger_cursor, sizing);
+        self.ledger_cursor += 1;
+        false
+    }
+
     /// 📒️ Admits the run's ledger: zone floor areas from the precomputed geometry, the columns and series the
     /// model asks for and what the run will not take at face value.
     pub(super) fn admit_ledger(&mut self) -> bool {
@@ -468,6 +481,7 @@ impl EnergyJobAuthority {
         let start = (self.config.run_period_year, self.config.run_period_start_month, self.config.run_period_start_day);
         let mut plan = LedgerPlan::from_model(&self.model, &floor_areas, location, self.config.weather.is_none(), start, self.total_timesteps);
         plan.approximations = coverage_findings(&self.model).into_iter().map(|finding| Approximation::new(&finding.code, finding.level == CoverageLevel::Ignored, finding.entities)).collect();
+        plan.sizing = Some(sizing_basis(&SizingConfig::default()));
         self.ledger = Ledger::admit(&plan);
         self.ledger.is_some()
     }
@@ -819,6 +833,8 @@ fn record_zone_hour(ledger: &mut Ledger, index: usize, multiplier: u32, state: &
             equipment_cooling_w: delivered.equipment_cooling_w,
             unmet_heating_w: state.unmet_heating_w,
             unmet_cooling_w: state.unmet_cooling_w,
+            heating_setpoint_c: state.heating_setpoint_c,
+            cooling_setpoint_c: state.cooling_setpoint_c,
         },
     );
     for (carrier, end_use, watts) in state.purchases() {

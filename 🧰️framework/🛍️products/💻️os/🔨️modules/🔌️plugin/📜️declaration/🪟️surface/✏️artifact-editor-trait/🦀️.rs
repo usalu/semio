@@ -66,6 +66,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn examples() -> Vec<ExampleSource> {
         Vec::new()
     }
+    /// 🌱️ Produces the document used by the empty example and File New.
+    fn empty_example_birth() -> Option<semio_plugin_decl_app::ReferenceArtifactAppBirth<Self::Snapshot>> {
+        Self::reference_birth()
+    }
     type Snapshot: ::semio_os_kernel::StoreState + PartialEq + semio_framework_value::ToValue + semio_framework_value::retirement::RetireOwned + Send + Sync + pack::snapshot::ArtifactPack + pack::snapshot::ArtifactPackMetadata + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + semio_framework_schema_composition::ArtifactCompositionFields + 'static;
     type Mutation: ::semio_os_kernel::StoreMutationFor<Self::Snapshot> + store::ArtifactPersistedOperation + protocol::SemanticMutation<Self::Snapshot> + store::ArtifactCanonicalJsonTree + PartialEq + semio_framework_value::retirement::RetireOwned + Send + ::protocol::OpText + ::protocol::OpBinary + 'static;
     type Config: Clone + Default + PartialEq + semio_framework_value::ToValue + semio_framework_value::FromValue + semio_framework_value::retirement::RetireOwned + Send + Sync + store::ConfigRecord + ArtifactPack + ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot + 'static;
@@ -452,9 +456,20 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
-    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
-    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
-    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+    /// 🫂️ The closed groups of one domain (id → group key, ids not listed stand alone): a user's pick of a member takes the
+    /// whole group, a pick of granularity `member` takes the one. The table claims nothing about which ids exist.
+    fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
+        Default::default()
+    }
+    /// 🪦️ Those of `ids` the document of one domain still holds, asked after every document change so that what a step removed
+    /// leaves the selection. `None`: the app cannot tell, every id is kept.
+    fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
+        None
+    }
+    /// ✅️ What `selectAll` reaches in one domain of the addressed `view` when not every topology node is selectable;
+    /// `selected` is that domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+    /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
+    fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
         None
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.

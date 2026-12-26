@@ -4,8 +4,15 @@
 # Describes bim from a managed snapshot with the live checkout's tool, again after capacity exits, at most 20 times.
 # Attempts follow each other at once: the lane pool holds a lane for 30 minutes after a run.
 log=${1:?absolute log path} root=${2:?snapshot root}
+here=$(cd "$(dirname "$0")" && pwd)
 cd /Users/ueli/Documents/semio || exit 1
 export SEMIO_LANGUAGE=en SEMIO_OFFLOAD_FLEET_SLOTS="${SEMIO_OFFLOAD_FLEET_SLOTS:-0}" SEMIO_BUILD_MODE=prototype
+# The compiler and linker calls of the component crate are recorded beside the log, for component-collect.py.
+python3 -I "$here/record-calls.py" "${log%.log}.calls" >>"${log%.log}.calls.log" 2>&1 &
+recorder=$!
+trap 'kill "$recorder" 2>/dev/null' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 attempt=0
 while :; do
   attempt=$((attempt + 1))

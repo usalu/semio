@@ -54,7 +54,7 @@ fn defaults_and_ranges_follow_the_schema_source_of_record() {
 #[test]
 fn the_config_round_trips_through_its_pack_and_dsl_codecs() {
     use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
-    let config = EnergyModelConfig { zone_timestep_minutes: 10, system_timestep_minutes: 2, warmup_days: 3, result_field: "solarAbsorbed".into() };
+    let config = EnergyModelConfig { zone_timestep_minutes: 10, system_timestep_minutes: 2, warmup_days: 3, result_field: "solarAbsorbed".into(), ..Default::default() };
     assert_eq!(EnergyModelConfig::decode_pack(&config.encode_pack()).unwrap(), config);
     assert_eq!(EnergyModelConfig::parse_dsl(&config.print_dsl()).unwrap(), config);
 }
@@ -62,7 +62,7 @@ fn the_config_round_trips_through_its_pack_and_dsl_codecs() {
 #[test]
 fn changing_the_result_field_leaves_the_run_settings_and_the_run_pointers_alone() {
     use crate::{result_field, ResultField};
-    let base = EnergyModelConfig { zone_timestep_minutes: 10, system_timestep_minutes: 2, warmup_days: 3, result_field: "conductionLoss".into() };
+    let base = EnergyModelConfig { zone_timestep_minutes: 10, system_timestep_minutes: 2, warmup_days: 3, result_field: "conductionLoss".into(), ..Default::default() };
     let mutation = EnergyModelConfigMutation::ChangeResultField(ChangeResultField { field: "solarTransmitted".into() });
     let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).unwrap();
     assert_eq!((next.zone_timestep_minutes, next.system_timestep_minutes, next.warmup_days), (10, 2, 3), "the run settings survive a recolour");
@@ -81,7 +81,7 @@ fn changing_the_result_field_leaves_the_run_settings_and_the_run_pointers_alone(
 
 #[test]
 fn changing_the_run_settings_keeps_whatever_result_field_the_base_had() {
-    let base = EnergyModelConfig { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 7, result_field: "solarAbsorbed".into() };
+    let base = EnergyModelConfig { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 7, result_field: "solarAbsorbed".into(), ..Default::default() };
     let mutation = EnergyModelConfigMutation::ChangeSimulationSettings(ChangeSimulationSettings { zone_timestep_minutes: 15, system_timestep_minutes: 15, warmup_days: 2 });
     let next = protocol::apply_diff_cold(mutation.diff(&base).diff(), &base).unwrap();
     assert_eq!(next.result_field, "solarAbsorbed", "a settings change must not silently reset the colour field");

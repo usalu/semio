@@ -1,0 +1,195 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🟦️.ts
+@@ -31,10 +31,8 @@
+ export type ImportArrivalPortsV1 = Readonly<{
+   /** 🧾️ The names of the steps in the program's history; an import adds one. */
+   steps: () => readonly string[];
+-  /** 🧊️ How often what the windows draw has changed, `null` when no window draws the document. */
+-  drawn: () => number | null;
+-  /** 📦️ How much the windows draw of the objects: it grows when imported objects arrive. */
+-  size: () => number;
++  /** 📦️ How many objects the windows draw, `null` when no window draws the document. */
++  objects: () => number | null;
+   /** 👤️ Whether the program instance that took the file still stands. */
+   current: () => boolean;
+   /** 👂️ Calls `changed` whenever steps, drawings or the program may have changed. */
+@@ -43,17 +41,21 @@
+   faults: (failed: () => void) => () => void;
+ }>;
+ 
++export const IMPORT_RUNNING_STILL_MS = 2_000;
++export const IMPORT_RUNNING_UNCHANGED_MS = 20_000;
++
+ /** 🎬️ One import: `taken` once the program has the whole file, `refused` when it took none of it. The program accepts a file before it
+- * has built what is in it, so after `taken` the import stays until the windows draw more than before or a new history step stands drawn,
+- * a fault is reported or the program is gone. */
+-export function trackImportRunningV1(name: string, ports: ImportArrivalPortsV1, imports: ReturnType<typeof createImportsRunningV1> = importsRunningV1) {
++ * has built what is in it, and draws again meanwhile, so after `taken` the import stays until the windows draw more objects than before
++ * the file was sent and that number has stood still. An import may add no object, so a new history step followed by a long unchanged
++ * number ends it too; where no window draws, the step alone does. A fault and a lost program end it. */
++export function trackImportRunningV1(name: string, ports: ImportArrivalPortsV1, imports: ReturnType<typeof createImportsRunningV1> = importsRunningV1, now: () => number = Date.now) {
+   const id = imports.begin(name);
+   const known = new Set(ports.steps());
+-  const before = ports.drawn();
+-  const sized = ports.size();
++  const before = ports.objects();
+   const release: (() => void)[] = [];
+   let taken = false;
+   let over = false;
++  let seen: Readonly<{ objects: number | null; stepped: boolean; atMs: number }> = { objects: before, stepped: false, atMs: now() };
+   const end = (): void => {
+     if (over) return;
+     over = true;
+@@ -62,7 +64,14 @@
+   };
+   const judge = (): void => {
+     if (!ports.current()) return end();
+-    if (taken && (ports.size() > sized || (ports.steps().some((step) => !known.has(step)) && (before === null || ports.drawn() !== before)))) end();
++    const objects = ports.objects();
++    const stepped = ports.steps().some((step) => !known.has(step));
++    if (objects !== seen.objects || stepped !== seen.stepped) seen = { objects, stepped, atMs: now() };
++    if (!taken) return;
++    const stood = now() - seen.atMs;
++    if (before === null || objects === null) {
++      if (stepped) end();
++    } else if ((objects > before && stood >= IMPORT_RUNNING_STILL_MS) || (stepped && stood >= IMPORT_RUNNING_UNCHANGED_MS)) end();
+   };
+   release.push(ports.faults(end), ports.watch(judge));
+   return {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🧪️tests/🟦️.test.tsx
+@@ -11,13 +11,12 @@
+ });
+ 
+ function program() {
+-  const state = { steps: ["start"], drawn: 1 as number | null, size: 10, current: true };
++  const state = { steps: ["start"], objects: 15 as number | null, current: true };
+   const changes = new Set<() => void>();
+   const faults = new Set<() => void>();
+   const ports: ImportArrivalPortsV1 = {
+     steps: () => state.steps,
+-    drawn: () => state.drawn,
+-    size: () => state.size,
++    objects: () => state.objects,
+     current: () => state.current,
+     watch: (changed) => (changes.add(changed), () => void changes.delete(changed)),
+     faults: (failed) => (faults.add(failed), () => void faults.delete(failed)),
+@@ -26,45 +25,81 @@
+ }
+ 
+ describe("running import", () => {
+-  it("stays after the program took the file until the new step is drawn", () => {
++  it("stays when the send has finished and the same objects are drawn again, and ends once the new ones stand", () => {
+     const imports = createImportsRunningV1();
+     const guest = program();
+-    const running = trackImportRunningV1("boxes.obj", guest.ports, imports);
+-    running.taken();
++    let time = 0;
++    const later = (ms: number) => {
++      time += ms;
++      guest.change();
++    };
++    trackImportRunningV1("boxes.obj", guest.ports, imports, () => time).taken();
++    later(1_000);
++    later(45_000);
++    guest.state.objects = 0;
++    later(1_000);
++    guest.state.objects = 15;
++    later(5_000);
+     expect(imports.get().map((held) => held.name)).toEqual(["boxes.obj"]);
+-    guest.state.steps = ["start", "import"];
+-    guest.change();
++    guest.state.objects = 60;
++    later(100);
++    later(1_900);
++    guest.state.objects = 114;
++    later(100);
++    later(1_999);
+     expect(imports.get()).toHaveLength(1);
+-    guest.state.drawn = 2;
+-    guest.change();
++    later(1);
+     expect(imports.get()).toHaveLength(0);
+     expect(guest.watching()).toBe(0);
+   });
+ 
+-  it("ends when the windows draw more, even before the history says so", () => {
++  it("waits for the send even when the objects already stand", () => {
+     const imports = createImportsRunningV1();
+     const guest = program();
+-    trackImportRunningV1("a.obj", guest.ports, imports).taken();
+-    guest.state.size = 200;
++    let time = 0;
++    const running = trackImportRunningV1("a.obj", guest.ports, imports, () => time);
++    guest.state.objects = 16;
+     guest.change();
++    time = 10_000;
++    guest.change();
++    expect(imports.get()).toHaveLength(1);
++    running.taken();
+     expect(imports.get()).toHaveLength(0);
+   });
+ 
+-  it("ends at once when the step is already drawn, or where nothing draws", () => {
+-    for (const drawn of [1, null]) {
+-      const imports = createImportsRunningV1();
+-      const guest = program();
+-      guest.state.drawn = drawn;
+-      const running = trackImportRunningV1("a.obj", guest.ports, imports);
+-      guest.state.steps = ["start", "import"];
+-      guest.state.drawn = drawn === null ? null : 2;
++  it("ends an import that adds no object twenty seconds after its history step, and not without one", () => {
++    const imports = createImportsRunningV1();
++    const guest = program();
++    let time = 0;
++    const later = (ms: number) => {
++      time += ms;
+       guest.change();
+-      expect(imports.get()).toHaveLength(1);
+-      running.taken();
+-      expect(imports.get()).toHaveLength(0);
+-    }
++    };
++    trackImportRunningV1("layers.json", guest.ports, imports, () => time).taken();
++    later(60_000);
++    expect(imports.get()).toHaveLength(1);
++    guest.state.steps = ["start", "import"];
++    later(100);
++    later(19_000);
++    guest.state.objects = 9;
++    later(100);
++    later(19_999);
++    expect(imports.get()).toHaveLength(1);
++    later(1);
++    expect(imports.get()).toHaveLength(0);
+   });
+ 
++  it("ends with a new history step where no window draws", () => {
++    const imports = createImportsRunningV1();
++    const guest = program();
++    guest.state.objects = null;
++    trackImportRunningV1("a.obj", guest.ports, imports).taken();
++    expect(imports.get()).toHaveLength(1);
++    guest.state.steps = ["start", "import"];
++    guest.change();
++    expect(imports.get()).toHaveLength(0);
++  });
++
+   it("ends on refusal, fault and a program that is gone, and keeps two apart", () => {
+     const imports = createImportsRunningV1();
+     const guest = program();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -169,8 +169,10 @@
+     const handle = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
+     return trackImportRunningV1(name, {
+       steps: () => (core.historyStore === undefined ? [] : Object.keys(programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(baseSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries)),
+-      drawn: () => (world3dShownV1.all().length === 0 ? null : world3dShownV1.revision()),
+-      size: () => world3dShownV1.all().reduce((total, window) => total + window.scene.instancesJson.length, 0),
++      objects: () => {
++        const windows = world3dShownV1.all();
++        return windows.length === 0 ? null : windows.reduce((total, window) => total + window.scene.instancesJson.split('"meshId"').length - 1, 0);
++      },
+       current: () => isCurrentEffectOwner(effectOwner),
+       watch: (changed) => {
+         const stops = [core.historyStore?.subscribe(changed), world3dShownV1.subscribe(changed)];

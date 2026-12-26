@@ -1,0 +1,73 @@
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -28888,70 +28888,6 @@
+ ]
+ 
+ [[package]]
+-name = "semio-s-artifact-bim-model-gestures-latency-tests"
+-version = "0.1.0"
+-dependencies = [
+- "semio-framework",
+- "semio-framework-2d",
+- "semio-framework-2d-compute",
+- "semio-framework-action-bus",
+- "semio-framework-artifact-reference",
+- "semio-framework-async",
+- "semio-framework-composition-admission",
+- "semio-framework-deflate",
+- "semio-framework-diagnostic",
+- "semio-framework-dsl",
+- "semio-framework-dsl-record",
+- "semio-framework-dsl-record-derive",
+- "semio-framework-expression",
+- "semio-framework-geometry",
+- "semio-framework-io-base64",
+- "semio-framework-job",
+- "semio-framework-pack",
+- "semio-framework-pack-json",
+- "semio-framework-schema",
+- "semio-framework-schema-composition",
+- "semio-framework-schema-registry",
+- "semio-framework-schema-state",
+- "semio-framework-value-derive",
+- "semio-os-kernel",
+- "semio-plugin",
+- "semio-s-artifact-bim-model-bim",
+- "semio-s-artifact-bim-model-commands",
+- "semio-s-artifact-bim-model-components",
+- "semio-s-artifact-bim-model-coordination",
+- "semio-s-artifact-bim-model-curtain-walls",
+- "semio-s-artifact-bim-model-dispatch-context",
+- "semio-s-artifact-bim-model-entities",
+- "semio-s-artifact-bim-model-formula",
+- "semio-s-artifact-bim-model-gestures",
+- "semio-s-artifact-bim-model-inferences",
+- "semio-s-artifact-bim-model-interaction",
+- "semio-s-artifact-bim-model-kit",
+- "semio-s-artifact-bim-model-modify",
+- "semio-s-artifact-bim-model-move-storey",
+- "semio-s-artifact-bim-model-mut-any-175",
+- "semio-s-artifact-bim-model-mut-any-186",
+- "semio-s-artifact-bim-model-mut-any-190",
+- "semio-s-artifact-bim-model-mut-any-2",
+- "semio-s-artifact-bim-model-plan-linework",
+- "semio-s-artifact-bim-model-quantities",
+- "semio-s-artifact-bim-model-ramp-runs",
+- "semio-s-artifact-bim-model-schema",
+- "semio-s-artifact-bim-model-snapshot",
+- "semio-s-artifact-bim-model-storey-levels",
+- "semio-s-artifact-bim-model-tests",
+- "semio-s-artifact-bim-model-wall-layout",
+- "semio-s-artifact-stdio-contract",
+- "semio-s-artifact-stdio-gltf-model",
+- "semio-s-artifact-stdio-json",
+- "semio-s-artifact-stdio-svg",
+- "semio-s-artifact-stdio-xml",
+- "semio-ui-contract",
+- "semio-ui-locale",
+-]
+-
+-[[package]]
+ name = "semio-s-artifact-bim-model-gestures-tests"
+ version = "0.1.0"
+ dependencies = [

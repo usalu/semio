@@ -94,6 +94,19 @@ fn world(scene: &DslValue) -> World {
     world
 }
 
+/// 🕳️ LAW: an imported open mesh is a surface, so no solid operation takes it: the operand is refused by name before the
+/// kernel is asked for a body.
+#[test]
+fn a_surface_imported_from_an_open_mesh_is_refused_as_a_solid_operand() {
+    let mut kernel = Brep::new();
+    kernel.import_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", semio_framework_3d_brep_engine::AUTOMATIC_WELD).expect("an open mesh is read");
+    let mut world = empty_world();
+    hold(&mut world.geometry, "sheet", &semio_s_artifact_stdio_semio_brep::schema::snapshot::body::snapshot_from_body(kernel.representation()));
+    world.objects.push(CadObject { id: "sheet".into(), label: CadObjectName::literal("sheet"), typology: "spatial.shape.imported".into(), visible: true, locked: false, origin: [0.0; 3], orientation: None, scale: None, mesh_url: None, extent: None, solid_handle: Some("sheet".into()), primitives: Vec::new(), styling: Default::default() });
+    let refused = world.scene().solid_operands(&mut Brep::new(), &["sheet".to_string()]).expect_err("a surface is no solid");
+    assert_eq!(refused, RefusalReason::NotSolid.of("sheet"));
+}
+
 /// 🆔️ A selectable id of the fixture: `<wire>/<n>` picks a segment of the curve object, `$created.N` the N-th object the case committed so far.
 fn resolve(world: &World, id: &str) -> String {
     if let Some(index) = id.strip_prefix("$created.") {

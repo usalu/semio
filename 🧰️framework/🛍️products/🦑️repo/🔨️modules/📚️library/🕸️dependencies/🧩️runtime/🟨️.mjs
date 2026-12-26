@@ -45,13 +45,23 @@ export function runtimeComponentClosure(components, roots) {
   return [...selected].sort();
 }
 
-/** 🤝️ Normalizes one authored playground table: `hosted_by` boots the named host shell and the declaring component as its guest.
+/** 🤝️ Normalizes the app owner and its explicitly included guests, or the host and its declaring guest.
  * @param {Readonly<Record<string, unknown>>} row
  * @param {string} declaringPluginId
  * @returns {{pluginId: string, guests?: readonly string[]}}
  */
 export function hostedPlaygroundOwnerV1(row, declaringPluginId) {
   const host = row.hosted_by;
+  const guests = row.guests;
+  if (guests !== undefined) {
+    if (host !== undefined || typeof row.app !== "string" || !row.app || !Array.isArray(guests) || guests.length === 0 || guests.length > 128) {
+      throw new Error(`Invalid playground guests of ${declaringPluginId}`);
+    }
+    if (new Set(guests).size !== guests.length || guests.some(id => typeof id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(id) || id === declaringPluginId)) {
+      throw new Error(`Invalid playground guests of ${declaringPluginId}`);
+    }
+    return { pluginId: declaringPluginId, guests: Object.freeze([...guests]) };
+  }
   if (host === undefined) return { pluginId: declaringPluginId };
   if (typeof host !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(host) || host === declaringPluginId || row.app !== undefined) throw new Error(`Invalid hosted playground of ${declaringPluginId}`);
   return { pluginId: host, guests: [declaringPluginId] };

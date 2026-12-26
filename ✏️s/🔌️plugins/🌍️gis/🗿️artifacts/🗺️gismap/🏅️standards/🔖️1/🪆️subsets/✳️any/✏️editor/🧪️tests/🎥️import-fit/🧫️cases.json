@@ -1,0 +1,14 @@
+{
+  "imports": [
+    {
+      "name": "two.geojson",
+      "source": "{\"type\": \"FeatureCollection\", \"features\": [{\"type\": \"Feature\", \"properties\": {}, \"geometry\": {\"type\": \"Point\", \"coordinates\": [8.5, 47.5]}}, {\"type\": \"Feature\", \"properties\": {}, \"geometry\": {\"type\": \"LineString\", \"coordinates\": [[8, 47], [8.25, 47.25]]}}]}",
+      "area": "8,47,8.5,47.5"
+    },
+    {
+      "name": "one.csv",
+      "source": "lat,lon\n47,8\n",
+      "area": "8,47,8,47"
+    }
+  ]
+}

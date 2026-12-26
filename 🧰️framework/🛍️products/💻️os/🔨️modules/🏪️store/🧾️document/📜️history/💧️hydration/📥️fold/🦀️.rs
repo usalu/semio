@@ -224,7 +224,17 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
  /// 🧹️ Whether an Envelope-target fold job still needs its actual Source decoder to retire.
  pub fn requires_original_close(&self) -> bool {
     self.target == PersistedDocumentHydrationTarget::Envelope
-        && (self.fold_job.is_some() || self.mutation_constructing || !self.mutation_admission.terminal_is_empty())
+        && (self.fold_job.is_some() || self.requires_construction_close())
+ }
+ /// 🏗️ Closes one part of an interrupted mutation construction, keeping a refusal it still holds for the ordinary retirement.
+ pub fn close_construction_step(&mut self,cx:&mut StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+  cx.with_original_retirement(|cx|{
+   if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(())}
+   if self.mutation_admission.failure_untaken()&&self.mutation_refusal.is_none()&&self.mutation_admission.take_failure_into_step(&mut self.mutation_refusal,cx)?{return Ok(())}
+   self.mutation_constructing=false;
+   self.mutation_admission.close_step(cx)?;
+   Ok(())
+  })
  }
  /// ♻️ Closes original fold control with its actual decoder before any grant-only data retirement.
  pub fn close_original_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
@@ -232,10 +242,9 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
   if self.target!=PersistedDocumentHydrationTarget::Envelope{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original decoder cleanup requires the declared Envelope target").into())}
   if cx.operation()!=self.operation||cx.generation()!=self.generation||!self.original_source.is_some_and(|source|source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"hydration cleanup changed its actual original Source").into())}
   if self.original_failure.is_some()||self.original_context_failure.is_some()||!self.fold_protocol.terminal_is_empty()||!self.mutation_domain.terminal_is_empty(){return Ok(false)}
+  if self.requires_construction_close(){self.close_construction_step(cx)?;return Ok(false)}
   cx.with_original_retirement(|cx|{
    if cx.retirement_should_yield()||cx.fuel_remaining()==0{return Ok(false)}
-   if self.mutation_admission.failure_untaken()&&self.mutation_refusal.is_none(){if self.mutation_admission.take_failure_into_step(&mut self.mutation_refusal,cx)?{return Ok(false)}}
-   if self.mutation_constructing||!self.mutation_admission.terminal_is_empty(){self.mutation_constructing=false;self.mutation_admission.close_step(cx)?;return Ok(false)}
    let grant=cx.retained_grant();let available_work=cx.fuel_remaining();
    if let Some(job)=self.fold_job.as_mut(){
     if job.original_rejection_ready(){

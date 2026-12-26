@@ -156,21 +156,11 @@ pub mod add_asset {
 
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "add-asset")]
-    pub struct AddAsset {
-        pub format: String,
-    }
+    pub struct AddAsset {}
 
-    /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the new asset used to also select
-    /// itself here — the `"assets"` domain's selection is framework-owned `InteractionState` now, only
-    /// ever mutated by the framework's own injected `interactionSelect` handling, never by an app
-    /// command's `Emit::config_mutations` (matches `raster`'s `add-layer` precedent).
-    pub fn handle(payload: &AddAsset, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        let snapshot = doc.snapshot;
-        let id = next_shooting_id("asset");
-        let format = &payload.format;
-        let asset =
-            ShootingAsset { id: id.clone(), name: format!("Asset {}", snapshot.assets.len() + 1), url: format!("/mesh/placeholder.{format}"), format: format.clone(), origin: [0.0, 0.0, 0.0], orientation: Some([0.0, 0.0, 0.0, 1.0]), scale: None };
-        Ok(Emit { artifact_mutations: vec![ShootingMutation::CreateAsset(CreateAsset { asset, index: Some(snapshot.assets.len()) }), ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(id) })], effects: (!ctx.selected_asset_ids.is_empty()).then(drop_asset_picks).into_iter().collect(), ..Default::default() })
+    /// 📂️ Adds an asset by choosing a model, with the same validation as every other import.
+    pub fn handle(_payload: &AddAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        import_asset_request::handle(&import_asset_request::ImportAssetRequest {}, doc, cfg, ctx)
     }
 }
 //#endregion 🔖️AddAsset

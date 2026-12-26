@@ -75,8 +75,8 @@ test("the measured Layout activation alone receives its bounded owner allowance"
  expect(scopeBudgetGuardV1(selections[0] as any)!.limit).toBe(row.limit);
 });
 
-test("React Layout prototype has a bounded allowance above its observed refusal",()=>{
- const row=fixture.reactBudget,selections=[{kind:"tasks" as const,tasks:[{project:row.project,target:row.target}]},{kind:"tasks" as const,tasks:[{project:row.project,target:row.otherTarget}]}];
+for(const row of [fixture.reactBudget,fixture.shootingReleaseBudget])test(`${row.target} has a bounded allowance above its observed refusal`,()=>{
+ const selections=[{kind:"tasks" as const,tasks:[{project:row.project,target:row.target}]},{kind:"tasks" as const,tasks:[{project:row.project,target:row.otherTarget}]}];
  const result=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️limits.py",import.meta.url))],{input:JSON.stringify({rows:schema.budgets,fallback:schema.defaultOwners,selections}),encoding:"utf8"});
  expect(result.status,result.stderr).toBe(0);const budgets=selections.map(selection=>budgetOfSelectionV1(selection));
  expect(budgets).toEqual(JSON.parse(result.stdout));expect(budgets[0]!.limit).toBe(row.limit);expect(budgets[1]!.limit).toBe(schema.defaultOwners);

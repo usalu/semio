@@ -193,18 +193,28 @@ fn used_sources(figures: &LedgerFigures, factors: &Factors, kind: FactorKind, lo
     sources.join(", ")
 }
 
+/// 📐️ The quantity a weighted total of this kind is stated in.
+fn weighted_dimension(kind: FactorKind) -> Dimension {
+    if kind == FactorKind::Emission {
+        Dimension::Emissions
+    } else {
+        Dimension::Energy
+    }
+}
+
 /// 🌿️ Primary energy and emissions per supplied carrier, with every factor and where it comes from.
 /// Electricity counts as supplied by the grid import.
-pub fn environment_table(figures: &LedgerFigures, assumptions: &Assumptions, locale: Locale) -> Table {
+pub fn environment_table(figures: &LedgerFigures, assumptions: &Assumptions, measure: Measure) -> Table {
+    let locale = measure.locale;
     let columns = [
         say(locale, "Carrier", "Energieträger"),
-        say(locale, "Supplied [kWh]", "Bezug [kWh]"),
+        &measure.heading(say(locale, "Supplied", "Bezug"), Dimension::Energy),
         say(locale, "Primary energy factor [kWh/kWh]", "Primärenergiefaktor [kWh/kWh]"),
         say(locale, "Source of the factor", "Quelle des Faktors"),
-        say(locale, "Primary energy [kWh]", "Primärenergie [kWh]"),
-        say(locale, "Emission factor [g CO2e/kWh]", "Emissionsfaktor [g CO2e/kWh]"),
+        &measure.heading(say(locale, "Primary energy", "Primärenergie"), Dimension::Energy),
+        &measure.heading(say(locale, "Emission factor", "Emissionsfaktor"), Dimension::EmissionFactor),
         say(locale, "Source of the factor", "Quelle des Faktors"),
-        say(locale, "Emissions [kg CO2e]", "Emissionen [kg CO2e]"),
+        &measure.heading(say(locale, "Emissions", "Emissionen"), Dimension::Emissions),
     ];
     let mut out = table(say(locale, "Primary energy and emissions", "Primärenergie und Emissionen"), columns.map(str::to_string).to_vec());
     let not_set = say(locale, "not set", "nicht gesetzt");
@@ -214,10 +224,10 @@ pub fn environment_table(figures: &LedgerFigures, assumptions: &Assumptions, loc
             continue;
         }
         let name = if carrier == Carrier::Electricity { flow_label(Flow::Import, locale) } else { carrier_label(carrier, locale) };
-        let mut row = vec![name.to_string(), number(supplied, 1, locale)];
+        let mut row = vec![name.to_string(), measure.number(Some(Dimension::Energy), supplied, 1)];
         for kind in FactorKind::ALL {
             match assumptions.factors.get(kind, carrier) {
-                Some(factor) => row.extend([number(factor.value, if kind == FactorKind::PrimaryEnergy { 3 } else { 0 }, locale), source_label(factor.source, locale).to_string(), number(supplied * factor.value * weighted_scale(kind), 1, locale)]),
+                Some(factor) => row.extend([measure.number((kind == FactorKind::Emission).then_some(Dimension::EmissionFactor), factor.value, if kind == FactorKind::PrimaryEnergy { 3 } else { 0 }), source_label(factor.source, locale).to_string(), measure.number(Some(weighted_dimension(kind)), supplied * factor.value * weighted_scale(kind), 1)]),
                 None => row.extend([not_set.to_string(), "–".into(), "–".into()]),
             }
         }
@@ -225,7 +235,7 @@ pub fn environment_table(figures: &LedgerFigures, assumptions: &Assumptions, loc
     }
     let mut total = vec![say(locale, "Total", "Summe").to_string(), "–".into()];
     for kind in FactorKind::ALL {
-        let value = figures.weighted(&assumptions.factors, kind).map_or_else(|_| "–".to_string(), |value| number(value * weighted_scale(kind), 1, locale));
+        let value = figures.weighted(&assumptions.factors, kind).map_or_else(|_| "–".to_string(), |value| measure.number(Some(weighted_dimension(kind)), value * weighted_scale(kind), 1));
         total.extend(["–".to_string(), "–".into(), value]);
     }
     out.rows.push(total);
@@ -265,10 +275,11 @@ fn approximate(figures: &LedgerFigures, end_use: EndUse, locale: Locale) -> &'st
 
 /// 📊️ The annual figures: consumption by fuel, ideal loads apart from fuels, end uses, site and
 /// source totals with their intensities and, where prices were entered, cost.
-pub fn summary_table<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, locale: Locale) -> Table {
+pub fn summary_table<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, measure: Measure) -> Table {
+    let locale = measure.locale;
     let area = figures.floor_area_m2();
-    let mut out = table(say(locale, "Annual energy summary", "Jahresenergie-Übersicht"), vec![say(locale, "Item", "Position").into(), say(locale, "Value [kWh unless stated]", "Wert [kWh, sofern nicht anders angegeben]").into(), say(locale, "Per floor area [per m²]", "Je Fläche [je m²]").into()]);
-    let mut row = |name: String, kwh: f64| out.rows.push(vec![name, number(kwh, 0, locale), if area > 0.0 { number(kwh / area, 1, locale) } else { "–".into() }]);
+    let mut out = table(say(locale, "Annual energy summary", "Jahresenergie-Übersicht"), vec![say(locale, "Item", "Position").into(), say(locale, "Value [kWh unless stated]", "Wert [kWh, sofern nicht anders angegeben]").replace("kWh", measure.system.symbol(Dimension::Energy)), say(locale, "Per floor area [per m²]", "Je Fläche [je m²]").replace("m²", measure.system.symbol(Dimension::Area))]);
+    let mut row = |name: String, kwh: f64| out.rows.push(vec![name, measure.number(Some(Dimension::Energy), kwh, 0), measure.intensity(kwh, area).map_or_else(|| "–".into(), |intensity| number(intensity, 1, locale))]);
     for (end_use, kwh) in figures.end_uses_kwh() {
         row(format!("{}{}", end_use_label(end_use, locale), approximate(figures, end_use, locale)), kwh);
     }
@@ -284,16 +295,17 @@ pub fn summary_table<S: LedgerSource>(figures: &LedgerFigures, source: &S, assum
     row(say(locale, "Energy consumption", "Energieverbrauch").into(), figures.consumed_energy_kwh());
     row(say(locale, "Site energy consumption incl. ideal loads (EUI basis)", "Endenergieverbrauch inkl. idealer Lasten (Basis der Energiekennzahl)").into(), figures.site_energy_kwh());
     for kind in FactorKind::ALL {
-        let name = weighted_label(kind, locale);
+        let name = measure.relabel(weighted_label(kind, locale), Some(weighted_dimension(kind)));
         out.rows.push(match figures.weighted(&assumptions.factors, kind) {
             Ok(total) => {
                 let total = total * weighted_scale(kind);
-                vec![format!("{name} ({}: {})", say(locale, "factors", "Faktoren"), used_sources(figures, &assumptions.factors, kind, locale)), number(total, 0, locale), if area > 0.0 { number(total / area, 1, locale) } else { "–".into() }]
+                let intensity = (area > 0.0).then(|| measure.value(Some(weighted_dimension(kind)), total) / measure.system.convert(Dimension::Area, area));
+                vec![format!("{name} ({}: {})", say(locale, "factors", "Faktoren"), used_sources(figures, &assumptions.factors, kind, locale)), measure.number(Some(weighted_dimension(kind)), total, 0), intensity.map_or_else(|| "–".into(), |intensity| number(intensity, 1, locale))]
             }
             Err(missing) => vec![format!("{name} ({}: {})", say(locale, "not shown, factor not set for", "nicht angezeigt, Faktor fehlt für"), missing.into_iter().map(|carrier| carrier_label(carrier, locale)).collect::<Vec<_>>().join(", ")), "–".into(), "–".into()],
         });
     }
-    let area_row = vec![say(locale, "Floor area [m²]", "Bezugsfläche [m²]").to_string(), number(area, 1, locale), "–".into()];
+    let area_row = vec![measure.heading(say(locale, "Floor area", "Bezugsfläche"), Dimension::Area), measure.number(Some(Dimension::Area), area, 1), "–".into()];
     out.rows.push(area_row);
     let billed = costs(figures, source, assumptions).into_iter().map(|(carrier, cost)| {
         let name = if carrier == Carrier::Electricity { flow_label(Flow::Import, locale) } else { carrier_label(carrier, locale) };
@@ -301,7 +313,7 @@ pub fn summary_table<S: LedgerSource>(figures: &LedgerFigures, source: &S, assum
     });
     let earned = export_revenue(figures, assumptions).map(|revenue| (format!("{}: {}", say(locale, "Revenue", "Erlös"), flow_label(Flow::Export, locale)), revenue));
     for (name, amount) in billed.chain(earned) {
-        out.rows.push(vec![format!("{name} [{}]", assumptions.currency), number(amount, 2, locale), if area > 0.0 { number(amount / area, 2, locale) } else { "–".into() }]);
+        out.rows.push(vec![format!("{name} [{}]", assumptions.currency), number(amount, 2, locale), measure.per_area(amount, area).map_or_else(|| "–".into(), |each| number(each, 2, locale))]);
     }
     out
 }
@@ -352,14 +364,15 @@ pub fn notes_table(figures: &LedgerFigures, locale: Locale) -> Table {
 }
 
 /// 📅️ Energy per month and end use in kWh, purchased and ideal loads together.
-pub fn monthly_table(figures: &LedgerFigures, locale: Locale) -> Table {
+pub fn monthly_table(figures: &LedgerFigures, measure: Measure) -> Table {
+    let locale = measure.locale;
     let end_uses = figures.end_uses_kwh();
     let mut columns = vec![say(locale, "Month", "Monat").to_string()];
-    columns.extend(end_uses.iter().map(|(end_use, _)| format!("{}{} [kWh]", end_use_label(*end_use, locale), approximate(figures, *end_use, locale))));
+    columns.extend(end_uses.iter().map(|(end_use, _)| measure.heading(&format!("{}{}", end_use_label(*end_use, locale), approximate(figures, *end_use, locale)), Dimension::Energy)));
     let mut out = table(say(locale, "Monthly energy by end use", "Monatsenergie nach Verwendung"), columns);
     for (month, _, _) in figures.months() {
         let mut row = vec![month_name(month, locale).to_string()];
-        row.extend(end_uses.iter().map(|(end_use, _)| number(monthly_kwh(figures, *end_use, month), 0, locale)));
+        row.extend(end_uses.iter().map(|(end_use, _)| measure.number(Some(Dimension::Energy), monthly_kwh(figures, *end_use, month), 0)));
         out.rows.push(row);
     }
     out
@@ -370,72 +383,52 @@ fn monthly_kwh(figures: &LedgerFigures, end_use: EndUse, month: u8) -> f64 {
 }
 
 /// 📊️ Stacked monthly end-use columns; past seven end uses the smallest are folded into one.
-pub fn monthly_chart(figures: &LedgerFigures, locale: Locale) -> ChartView {
+pub fn monthly_chart(figures: &LedgerFigures, measure: Measure) -> ChartView {
+    let locale = measure.locale;
     let mut end_uses = figures.end_uses_kwh();
     end_uses.sort_by(|a, b| b.1.total_cmp(&a.1));
     let months = figures.months();
-    let values = |end_use: EndUse| months.iter().map(|(month, _, _)| monthly_kwh(figures, end_use, *month)).collect::<Vec<f64>>();
+    let values = |end_use: EndUse| measure.values(Some(Dimension::Energy), months.iter().map(|(month, _, _)| monthly_kwh(figures, end_use, *month)).collect());
     let shown = if end_uses.len() > 8 { 7 } else { end_uses.len() };
     let mut series: Vec<ChartSeries> = end_uses[..shown].iter().map(|(end_use, _)| ChartSeries { label: end_use_label(*end_use, locale).to_string(), values: values(*end_use) }).collect();
     if shown < end_uses.len() {
         let rest = end_uses[shown..].iter().fold(vec![0.0_f64; months.len()], |total, (end_use, _)| total.iter().zip(values(*end_use)).map(|(a, b)| a + b).collect());
         series.push(ChartSeries { label: say(locale, "Other", "Sonstiges").into(), values: rest });
     }
-    ChartView { kind: ChartKind::StackedColumns, x_title: say(locale, "Month", "Monat").into(), y_title: say(locale, "Energy [kWh]", "Energie [kWh]").into(), x_ticks: months.iter().enumerate().map(|(index, (month, _, _))| (index, month_name(*month, locale).to_string())).collect(), series, width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
+    ChartView { kind: ChartKind::StackedColumns, x_title: say(locale, "Month", "Monat").into(), y_title: measure.heading(say(locale, "Energy", "Energie"), Dimension::Energy), x_ticks: months.iter().enumerate().map(|(index, (month, _, _))| (index, month_name(*month, locale).to_string())).collect(), series, width: CHART_WIDTH, height: CHART_HEIGHT, decimal_comma: locale == Locale::De }
 }
 
 /// ⛰️ Peak loads and demands with the time they occurred.
-pub fn peak_table(figures: &LedgerFigures, locale: Locale) -> Table {
-    let mut out = table(say(locale, "Peaks (hourly means)", "Spitzen (Stundenmittel)"), vec![say(locale, "Quantity", "Größe").into(), say(locale, "Peak [kW]", "Spitze [kW]").into(), say(locale, "Time", "Zeitpunkt").into()]);
-    let mut row = |name: String, peak: Peak| {
+pub fn peak_table(figures: &LedgerFigures, measure: Measure) -> Table {
+    let locale = measure.locale;
+    let ip = measure.system == crate::editor_config::display_units::UnitSystem::Ip;
+    let mut out = table(say(locale, "Peaks (hourly means)", "Spitzen (Stundenmittel)"), vec![say(locale, "Quantity", "Größe").into(), if ip { say(locale, "Peak", "Spitze") } else { say(locale, "Peak [kW]", "Spitze [kW]") }.into(), say(locale, "Time", "Zeitpunkt").into()]);
+    let mut row = |name: String, dimension: Option<Dimension>, peak: Peak| {
         if peak.watts > 0.0 {
-            out.rows.push(vec![name, number(peak.watts / 1000.0, 2, locale), time_label(figures, peak.hour, locale)]);
+            let name = if ip { format!("{name} [{}]", dimension.map_or("kW", |dimension| measure.system.symbol(dimension))) } else { name };
+            out.rows.push(vec![name, measure.number(dimension, peak.watts / 1000.0, 2), time_label(figures, peak.hour, locale)]);
         }
     };
-    row(format!("{}{}", say(locale, "Building heating load", "Gebäude-Heizlast"), approximate(figures, EndUse::Heating, locale)), figures.load(Load::Heating).peak);
-    row(format!("{}{}", say(locale, "Building cooling load", "Gebäude-Kühllast"), approximate(figures, EndUse::Cooling, locale)), figures.load(Load::Cooling).peak);
+    row(format!("{}{}", say(locale, "Building heating load", "Gebäude-Heizlast"), approximate(figures, EndUse::Heating, locale)), Some(Dimension::Load), figures.load(Load::Heating).peak);
+    row(format!("{}{}", say(locale, "Building cooling load", "Gebäude-Kühllast"), approximate(figures, EndUse::Cooling, locale)), Some(Dimension::Load), figures.load(Load::Cooling).peak);
     for carrier in Carrier::ALL.into_iter().filter(|carrier| carrier.is_purchased()) {
-        row(consumption_label(carrier, locale), figures.carrier(carrier).peak);
+        row(consumption_label(carrier, locale), carrier_dimension(carrier, true), figures.carrier(carrier).peak);
     }
     for flow in [Flow::Import, Flow::Export] {
-        row(flow_label(flow, locale).into(), figures.flow(flow).peak);
+        row(flow_label(flow, locale).into(), None, figures.flow(flow).peak);
     }
     for zone in &figures.zones {
-        row(format!("{}: {}", zone.spec.name, say(locale, "heating load", "Heizlast")), zone.heating_peak);
-        row(format!("{}: {}", zone.spec.name, say(locale, "cooling load", "Kühllast")), zone.cooling_peak);
-    }
-    out
-}
-
-/// 😌️ Comfort and unmet hours per zone. Comfort is a PMV within ±0.5 for a winter or a summer occupant.
-pub fn comfort_table(figures: &LedgerFigures, locale: Locale) -> Table {
-    let columns = [
-        say(locale, "Zone", "Zone"),
-        say(locale, "Comfortable [h]", "Behaglich [h]"),
-        say(locale, "Too warm [h]", "Zu warm [h]"),
-        say(locale, "Too cold [h]", "Zu kalt [h]"),
-        say(locale, "Unmet heating [h]", "Heizlast ungedeckt [h]"),
-        say(locale, "Unmet cooling [h]", "Kühllast ungedeckt [h]"),
-        say(locale, "Above 32 °C [h]", "Über 32 °C [h]"),
-        say(locale, "Below 10 °C [h]", "Unter 10 °C [h]"),
-        say(locale, "Minimum [°C]", "Minimum [°C]"),
-        say(locale, "Maximum [°C]", "Maximum [°C]"),
-    ];
-    let mut out = table(say(locale, "Comfort and unmet hours (all run hours)", "Behaglichkeit und ungedeckte Stunden (alle Laufstunden)"), columns.map(str::to_string).to_vec());
-    for zone in &figures.zones {
-        let hours = [zone.comfort_hours, zone.warm_hours, zone.cold_hours, zone.unmet_heating_hours, zone.unmet_cooling_hours, zone.hours_above_32c, zone.hours_below_10c];
-        let mut row = vec![zone.spec.name.clone()];
-        row.extend(hours.map(|hours| hours.to_string()));
-        row.extend([zone.minimum_temperature_c, zone.maximum_temperature_c].map(|value| number(value, 1, locale)));
-        out.rows.push(row);
+        row(format!("{}: {}", zone.spec.name, say(locale, "heating load", "Heizlast")), Some(Dimension::Load), zone.heating_peak);
+        row(format!("{}: {}", zone.spec.name, say(locale, "cooling load", "Kühllast")), Some(Dimension::Load), zone.cooling_peak);
     }
     out
 }
 
 /// ⚖️ The zone air heat balance over the run: its terms add up to the outdoor-air-and-storage remainder.
 /// Solar and total internal gains are stated beside it, they reach the air through the inside surfaces.
-pub fn balance_table(figures: &LedgerFigures, zone: &ZoneFigures, locale: Locale) -> Table {
-    let mut out = table(&format!("{}: {}", say(locale, "Zone air heat balance", "Raumluft-Wärmebilanz"), zone.spec.name), vec![say(locale, "Heat flow", "Wärmestrom").into(), say(locale, "Energy [kWh]", "Energie [kWh]").into()]);
+pub fn balance_table(figures: &LedgerFigures, zone: &ZoneFigures, measure: Measure) -> Table {
+    let locale = measure.locale;
+    let mut out = table(&format!("{}: {}", say(locale, "Zone air heat balance", "Raumluft-Wärmebilanz"), zone.spec.name), vec![say(locale, "Heat flow", "Wärmestrom").into(), measure.heading(say(locale, "Energy", "Energie"), Dimension::Energy)]);
     let heating = format!("{}{}", say(locale, "Heating delivered", "Zugeführte Heizwärme"), approximate(figures, EndUse::Heating, locale));
     let cooling = format!("{}{}", say(locale, "Cooling removed", "Abgeführte Kühlwärme"), approximate(figures, EndUse::Cooling, locale));
     for (name, kwh) in [
@@ -448,7 +441,7 @@ pub fn balance_table(figures: &LedgerFigures, zone: &ZoneFigures, locale: Locale
         (say(locale, "For reference: solar through windows", "Zum Vergleich: Solarstrahlung durch Fenster").into(), zone.solar_kwh),
         (say(locale, "For reference: all internal gains", "Zum Vergleich: alle inneren Gewinne").into(), zone.internal_gains_kwh),
     ] {
-        out.rows.push(vec![name, number(kwh, 0, locale)]);
+        out.rows.push(vec![name, measure.number(Some(Dimension::Energy), kwh, 0)]);
     }
     out
 }
@@ -689,7 +682,8 @@ pub fn comparable<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpti
 }
 
 /// 🆚️ Kept runs beside the current one; each kept column is followed by the current run's difference to it.
-pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], locale: Locale) -> Table {
+pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], measure: Measure) -> Table {
+    let locale = measure.locale;
     let names = [
         say(locale, "Site energy [kWh]", "Endenergie [kWh]"),
         say(locale, "Energy consumption [kWh]", "Energieverbrauch [kWh]"),
@@ -701,8 +695,8 @@ pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], loca
         say(locale, "Cooling load peak [kW]", "Kühllastspitze [kW]"),
         say(locale, "Grid import peak [kW]", "Netzbezugsspitze [kW]"),
         say(locale, "Comfortable hours [%]", "Behagliche Stunden [%]"),
-        say(locale, "Unmet heating [h]", "Heizlast ungedeckt [h]"),
-        say(locale, "Unmet cooling [h]", "Kühllast ungedeckt [h]"),
+        say(locale, "Heating load not delivered [h]", "Heizlast nicht geliefert [h]"),
+        say(locale, "Cooling load not delivered [h]", "Kühllast nicht geliefert [h]"),
         say(locale, "Cost less export revenue", "Kosten abzüglich Einspeiseerlös"),
     ];
     let mut columns = vec![say(locale, "Figure", "Kennwert").to_string(), say(locale, "Current run", "Aktueller Lauf").to_string()];
@@ -712,10 +706,12 @@ pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], loca
     }
     let mut out = table(say(locale, "Run comparison", "Laufvergleich"), columns);
     for (index, name) in names.into_iter().enumerate() {
-        let mut row = vec![name.to_string(), number(current.values[index], 1, locale)];
+        let dimension = compared_dimension(index);
+        let value = |run: &Comparable| measure.value(dimension, run.values[index]);
+        let mut row = vec![measure.relabel(name, dimension), number(value(&current), 1, locale)];
         for (_, run) in kept {
-            row.push(number(run.values[index], 1, locale));
-            row.push(number(current.values[index] - run.values[index], 1, locale));
+            row.push(number(value(run), 1, locale));
+            row.push(number(value(&current) - value(run), 1, locale));
         }
         out.rows.push(row);
     }
@@ -723,23 +719,26 @@ pub fn comparison_table(current: Comparable, kept: &[(String, Comparable)], loca
 }
 
 /// 📚️ Every table of the written report, in reading order.
-pub fn report_tables<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], locale: Locale) -> Vec<Table> {
-    let mut tables = vec![notes_table(figures, locale), summary_table(figures, source, assumptions, locale), monthly_table(figures, locale), electricity_table(figures, locale), electricity_monthly_table(figures, locale), peak_table(figures, locale), comfort_table(figures, locale), environment_table(figures, assumptions, locale), factor_sources_table(&assumptions.factors, locale)];
-    tables.extend(figures.zones.iter().map(|zone| balance_table(figures, zone, locale)));
+pub fn report_tables<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], measure: Measure) -> Vec<Table> {
+    let locale = measure.locale;
+    let mut tables = vec![notes_table(figures, locale), summary_table(figures, source, assumptions, measure), monthly_table(figures, measure), electricity_table(figures, locale), electricity_monthly_table(figures, locale), peak_table(figures, measure), comfort_table(figures, measure), comfort_notes_table(measure), environment_table(figures, assumptions, measure), factor_sources_table(&assumptions.factors, locale)];
+    tables.extend(sizing_tables(figures, measure));
+    tables.extend(figures.zones.iter().map(|zone| balance_table(figures, zone, measure)));
     if !kept.is_empty() {
-        tables.push(comparison_table(comparable(figures, source, assumptions), kept, locale));
+        tables.push(comparison_table(comparable(figures, source, assumptions), kept, measure));
     }
     tables
 }
 
 /// 🧾️ The summary tables as one CSV file, each preceded by its title, figures with decimal points.
-pub fn summary_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], locale: Locale) -> String {
+pub fn summary_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], measure: Measure) -> String {
+    let locale = measure.locale;
     let mut out = String::new();
     let decimal_point = |text: &str| match locale {
         Locale::De if text.replace(',', ".").parse::<f64>().is_ok() => text.replace(',', "."),
         _ => text.to_string(),
     };
-    for table in report_tables(figures, source, assumptions, kept, locale) {
+    for table in report_tables(figures, source, assumptions, kept, measure) {
         push_csv_record(&mut out, [table.title.as_str()]);
         push_csv_record(&mut out, &table.columns);
         for row in &table.rows {
@@ -751,18 +750,20 @@ pub fn summary_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpt
 }
 
 /// 🧾️ Every published hourly column, one row per run hour: loads and carriers in W, series in their units.
-pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, locale: Locale) -> String {
+pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, measure: Measure) -> String {
+    let locale = measure.locale;
     let mut header = vec![say(locale, "Hour", "Stunde").to_string(), say(locale, "Date", "Datum").to_string(), say(locale, "Hour ending", "Stunde bis").to_string()];
     let mut columns: Vec<Vec<(u32, u32, f64)>> = Vec::new();
     let watts = |values: Vec<f64>| -> Vec<(u32, u32, f64)> { values.into_iter().enumerate().map(|(hour, value)| (hour as u32, 1, value)).collect() };
     for (load, name) in [(Load::Heating, say(locale, "Heating load [W]", "Heizlast [W]")), (Load::Cooling, say(locale, "Cooling load [W]", "Kühllast [W]"))] {
-        header.push(name.to_string());
-        columns.push(watts(figures.load_hours(source, load)));
+        header.push(measure.relabel(name, Some(Dimension::Capacity)));
+        columns.push(watts(measure.values(Some(Dimension::Capacity), figures.load_hours(source, load))));
     }
     for carrier in Carrier::ALL.into_iter().filter(|carrier| figures.carrier(*carrier).annual_kwh() != 0.0) {
         let name = if carrier.is_purchased() { consumption_label(carrier, locale) } else { carrier_label(carrier, locale).to_string() };
-        header.push(format!("{name} [W]"));
-        columns.push(watts(figures.carrier_hours(source, carrier)));
+        let dimension = carrier_dimension(carrier, false);
+        header.push(measure.relabel(&format!("{name} [W]"), dimension));
+        columns.push(watts(measure.values(dimension, figures.carrier_hours(source, carrier))));
     }
     for flow in Flow::ALL.into_iter().filter(|flow| exchanged(figures, *flow)) {
         header.push(format!("{} [W]", flow_label(flow, locale)));
@@ -770,8 +771,9 @@ pub fn series_csv<S: LedgerSource>(figures: &LedgerFigures, source: &S, locale: 
     }
     for (index, series) in figures.series.iter().enumerate() {
         let zone = series.spec.zone.and_then(|zone| figures.zones.get(usize::from(zone))).map_or(say(locale, "Site", "Standort"), |zone| zone.spec.name.as_str());
-        header.push(format!("{zone}: {}", quantity_label(series.spec.quantity, locale)));
-        columns.push(samples(figures, source, Trace::Series(index)));
+        let dimension = series_dimension(series.spec.quantity);
+        header.push(format!("{zone}: {}", measure.relabel(quantity_label(series.spec.quantity, locale), dimension)));
+        columns.push(samples(figures, source, Trace::Series(index)).into_iter().map(|(first, count, value)| (first, count, measure.value(dimension, value))).collect());
     }
     let mut out = String::new();
     push_csv_record(&mut out, &header);
@@ -795,12 +797,13 @@ fn escape(text: &str) -> String {
 }
 
 /// 📑️ The readable report: one self-contained HTML page in the chosen language.
-pub fn report_html<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], locale: Locale) -> String {
+pub fn report_html<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumptions: &Assumptions, kept: &[(String, Comparable)], measure: Measure) -> String {
+    let locale = measure.locale;
     let title = say(locale, "Energy simulation report", "Bericht zur Energiesimulation");
     let mut out = format!("<!DOCTYPE html>\n<html lang=\"{}\"><head><meta charset=\"utf-8\"><title>{title}</title><style>body{{font:14px system-ui,sans-serif;margin:2rem;color:#191919;background:#fff}}table{{border-collapse:collapse;margin:0 0 2rem}}caption{{text-align:left;font-weight:600;margin:0 0 .5rem}}th,td{{border:1px solid #ccc;padding:.25rem .5rem;text-align:right}}th:first-child,td:first-child{{text-align:left}}</style></head><body>\n<h1>{title}</h1>\n", say(locale, "en", "de"));
     let weather = if figures.synthetic_weather { say(locale, "synthetic", "synthetisch").to_string() } else { figures.location.clone() };
     out.push_str(&format!("<p>{}: {} · {}: {} / {} h</p>\n", say(locale, "Weather", "Wetter"), escape(&weather), say(locale, "Simulated", "Simuliert"), figures.hours_filled, figures.hours));
-    for table in report_tables(figures, source, assumptions, kept, locale) {
+    for table in report_tables(figures, source, assumptions, kept, measure) {
         out.push_str(&format!("<table><caption>{}</caption><thead><tr>", escape(&table.title)));
         for column in &table.columns {
             out.push_str(&format!("<th scope=\"col\">{}</th>", escape(column)));
@@ -818,6 +821,18 @@ pub fn report_html<S: LedgerSource>(figures: &LedgerFigures, source: &S, assumpt
     out.push_str("</body></html>\n");
     out
 }
+
+#[path = "📏️measure/🦀️.rs"]
+mod measure;
+pub use measure::*;
+use crate::editor_config::display_units::Dimension;
+
+#[path = "📐️sizing/🦀️.rs"]
+mod sizing;
+pub use sizing::*;
+#[path = "🎯️setpoint-hours/🦀️.rs"]
+mod setpoint_hours;
+pub use setpoint_hours::*;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

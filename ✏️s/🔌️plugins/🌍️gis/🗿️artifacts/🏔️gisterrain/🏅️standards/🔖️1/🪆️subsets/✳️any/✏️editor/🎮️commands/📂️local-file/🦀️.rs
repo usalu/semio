@@ -1,6 +1,6 @@
 //! 🏭️ Receives bounded local file selections in the Terrain editor’s retained dispatcher.
 
-use super::{geojson, import_elevation};
+use super::geojson;
 use crate::editor::gis3d::{Gis3dCommand, Gis3dPlayApp};
 use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
 use semio_framework_value::DslValue;
@@ -10,13 +10,13 @@ use semio_plugin::{ArtifactOwnedToolJobFactory, ArtifactToolPublicationContract,
 type App = EditorApp<Gis3dPlayApp>;
 pub const MAX_FILE_BYTES: u32 = semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::text::geojson::MAX_DOCUMENT_BYTES as u32;
 pub(crate) const MAX_WIRE_BYTES: usize = 2 * MAX_FILE_BYTES as usize + 4096;
-pub(crate) const FILE_ACTIONS: [&str; 2] = [import_elevation::FILE_ACTION, geojson::FILE_ACTION];
+pub(crate) const FILE_ACTIONS: [&str; 1] = [geojson::FILE_ACTION];
 
 /// 🧬️ Keeps a complete local file and its encoded envelope inside the file tool's wire authority.
 pub(crate) fn command_wire_maximum(command: &Gis3dCommand) -> usize {
     match command {
-        Gis3dCommand::ImportElevationGridFile(_) | Gis3dCommand::ImportGeoJsonFile(_) => MAX_WIRE_BYTES,
-        Gis3dCommand::ImportTerrainFile(_) => super::media::MAX_WIRE_BYTES,
+        Gis3dCommand::ImportGeoJsonFile(_) => MAX_WIRE_BYTES,
+        Gis3dCommand::ImportElevationGridFile(_) | Gis3dCommand::ImportTerrainFile(_) => super::media::MAX_WIRE_BYTES,
         _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
     }
 }
@@ -65,7 +65,7 @@ impl LocalFileImportJobFactory {
         factory: "LocalFileImportJobFactory",
         factory_type: LocalFileImportJobFactory,
         contract: ToolExecutionContract::resumable(MAX_WIRE_BYTES, 32, 4096, 128 * 1024, 7_500, 64, 1),
-        tools: ["importElevationGridFile", "importGeoJsonFile"]
+        tools: ["importGeoJsonFile"]
     }
 }
 
@@ -98,7 +98,6 @@ impl ArtifactOwnedToolJobFactory for LocalFileImportJobFactory {
     const TOOL_IDS: &'static [&'static str] = &FILE_ACTIONS;
     const DOCUMENT_SCHEMA: &'static str = crate::GIS_3D_TERRAIN_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
-        ArtifactToolPublicationContract { tool_id: import_elevation::FILE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: geojson::FILE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }

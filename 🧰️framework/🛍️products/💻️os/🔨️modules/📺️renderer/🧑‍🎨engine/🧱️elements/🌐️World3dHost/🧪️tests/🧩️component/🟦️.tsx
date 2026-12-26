@@ -6,6 +6,7 @@
  * WebGL is replaced as in `🧪️tests/🖱️world3d-interaction`; component gesture laws feed the original mounted
  * SceneGumball callbacks at the UnifiedGumball hardware seam while retaining host publication and guest completion. */
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
+import { WORLD_INSTANCE_BATCH_THRESHOLD } from "../../🧱️instance-layers/🧩️instance-batches/🟦️.ts";
 import Ajv2020 from "ajv/dist/2020.js";
 import type { UnifiedGumballProps } from "@semio-tech/ui-react";
 import type { ComponentSceneHostProps } from "@semio-tech/framework";
@@ -956,4 +957,29 @@ it("world context menus hide old actions while a newer selection request is pend
   await act(async () => pending[2]!([{ id: "third", label: "Third action", action: "deleteSelection" }]));
   expect(document.body.textContent).toContain("Fourth action");
   expect(document.body.textContent).not.toContain("Third action");
+});
+
+it("clears the face hover of batched instances once the pointer is over a face that takes nothing", async () => {
+  const fixture = (await import("../🧫️fixtures/🫥️face-hover.json")).default;
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const mounted = render(sceneNode(null, {
+    meshesJson: JSON.stringify([fixture.mesh]),
+    instancesJson: JSON.stringify(Array.from({ length: WORLD_INSTANCE_BATCH_THRESHOLD + 1 }, (_, at) => ({ id: `quad-${at}`, meshId: fixture.mesh.id, position: [at * 2, 0, 0] }))),
+    referencesJson: "[]",
+    selectionJson: JSON.stringify({ ids: [], selectionMode: "face", targets: fixture.targets }),
+  }, async (action) => void actions.push(action)));
+  try {
+    const surfaces = () => [...mounted.container.querySelectorAll("primitive")].map((element) => (element as unknown as Record<string, unknown>)[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!] as { onPointerMove?: (event: unknown) => void }).filter((props) => props.onPointerMove);
+    await vi.waitFor(async () => {
+      await act(async () => runFrames());
+      expect(surfaces().length).toBeGreaterThan(0);
+    });
+    const surface = surfaces()[0]!;
+    const taken: number[] = [];
+    for (const faceIndex of fixture.moves) await act(async () => surface.onPointerMove!({ instanceId: 0, faceIndex, stopPropagation: () => void taken.push(faceIndex) }));
+    expect(taken).toEqual(fixture.taken);
+    expect(actions.filter((entry) => entry.action === "setHover").map(({ args: { surfaceId, windowId, ...hover } = {} }) => hover)).toEqual(fixture.hovers);
+  } finally {
+    mounted.unmount();
+  }
 });

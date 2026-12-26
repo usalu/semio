@@ -1,0 +1,20 @@
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts
+@@ -7,7 +7,7 @@
+ 
+ const PAGE = GUEST_MEMORY_GRANT_V1.pageBytes, MIB = 1048576, LINKED = budget.properties.maximumBytes.const;
+ const guest = (...limits: number[]) => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 5, limits.length + 1, 1, ...limits, 7, 10, 1, 6, 109, 101, 109, 111, 114, 121, 2, 0]);
+-const LINKED_GUEST = guest(1, 1, 128, 64);
++const LINKED_GUEST = guest(1, 1, 128, 128, 1);
+ const memoryOf = async (module: Uint8Array) => (await WebAssembly.instantiate(module as BufferSource)).instance.exports["memory"] as WebAssembly.Memory;
+ 
+ test("a grant is what the plugin wants or the default, capped by the device and never under its minimum", () => {
+@@ -21,7 +21,7 @@
+ 
+ test("a guest linked at the default grows past it under a larger grant", async () => {
+   expect((await memoryOf(LINKED_GUEST)).buffer.byteLength).toBe(PAGE);
+-  const memory = await memoryOf(setWasmMemoryMaximumV1(LINKED_GUEST, 1024 * MIB));
++  const memory = await memoryOf(setWasmMemoryMaximumV1(LINKED_GUEST, 2048 * MIB));
+   memory.grow(LINKED / PAGE);
+   expect(memory.buffer.byteLength).toBeGreaterThan(LINKED);
+   expect(() => memory.grow(LINKED / PAGE)).toThrow(RangeError);

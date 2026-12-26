@@ -5,6 +5,9 @@ use semio_framework_dsl_record::{FieldValue, receiving::owned::{NativeSourceOrig
 
 type TaggedValue = (String, DslValue);
 
+/// 🪙️ The largest payload, in retained bytes, a batch converts in one step.
+const WHOLE_CONVERSION_BYTES: usize = 1 << 14;
+
 struct TaggedOrigin;
 
 impl NativeSourceOrigin<TaggedValue> for TaggedOrigin {
@@ -239,13 +242,58 @@ impl<M: SourceReceived<TaggedValue>> OriginalTaggedPackValueReceiving<M> {
 }
 
 impl<M> OriginalTaggedPackValueReceiving<M>
-where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
+where M: SourceReceived<TaggedValue> + FromValue + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
 {
-    /// 🧺️ Repeats the binding's own steps inside one funded scope until its grant, its work or the binding ends: a typed operation takes
+    /// 🪙️ Converts a small received payload in one paid step, as the plain decoder does; `None` leaves it to the field-by-field binding,
+    /// which also words the refusal of a payload that repeats its discriminator.
+    fn convert_whole(&mut self, native: &mut NativeDecodeControl<'_>, grant: RetainedCloneGrant, maximum_work_units: u64) -> Option<Turn> {
+        if self.failed || self.closing || self.took || self.binding.is_some() || self.output.value.is_some() || self.wire.phase != 3 || maximum_work_units == 0 { return None; }
+        let payload = self.wire.value.value.as_ref()?;
+        let demand = pack_value_conversion_quote::<M>(payload);
+        if demand.copy_bytes > WHOLE_CONVERSION_BYTES || !funded(grant, demand) { return None; }
+        let tagging = match self.discriminator {
+            None => tagged_value_binary::VariantTag::Key,
+            Some(field) => match payload {
+                DslValue::Object(fields) if fields.iter().all(|(name, _)| name != field) => tagged_value_binary::VariantTag::Field(field),
+                _ => return None,
+            },
+        };
+        let kind = self.kind().ok()?;
+        let turn = native.with_effect(grant, 1, |native, effect| {
+            let result = (|| {
+                native.checkpoint()?;
+                perform(effect, 1)?;
+                let payload = self.wire.value.value.take().ok_or_else(|| ValueError::invariant("original Pack payload is absent"))?;
+                let value = tagged_value_binary::tagged_value(tagging, kind, renormalize_whole_number_floats(payload)).ok_or_else(|| invalid("field-tagged Pack payload must be an object"))?;
+                *self.output.value = Some(M::from_value(value).map_err(|error| error.with_retained_progress(receipt(demand)))?);
+                Ok(receipt(demand))
+            })();
+            RetainedWorkOutcome { result, work: effect.performed_work() }
+        });
+        let turn = match turn { Ok(Some(turn)) => turn, Ok(None) => return None, Err(error) => refused(error) };
+        self.failed |= turn.result.is_err();
+        Some(turn)
+    }
+
+    /// 🎬️ One step of a batch: the record decoder under the whole remaining work, else the whole conversion, else one ordinary step.
+    fn batch_step(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
+        if !self.failed && !self.closing && !self.took && self.binding.is_none() {
+            if let Some(turn) = self.wire.batch(source, native, body, grant, maximum_work_units) {
+                self.failed |= turn.result.is_err();
+                return turn;
+            }
+            if let Some(turn) = self.convert_whole(native, grant, maximum_work_units) { return turn; }
+        }
+        self.step(source, native, body, grant)
+    }
+
+    /// 🧺️ Repeats the operation's own steps inside one funded scope until its grant, its work or the operation ends: a typed operation takes
     /// many tiny steps, and a scope of its own for each of them made a stored graph of 1,000 nodes load for most of a minute.
-    fn batch_binding(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
-        let mut turn = self.step(source, native, body, grant);
+    fn batch(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
+        let invocation = u128::from(semio_framework_value::ORIGINAL_INVOCATION_WORK);
+        let mut turn = self.batch_step(source, native, body, grant, maximum_work_units);
         let mut progress = match &turn.result { Ok(progress) => *progress, Err(_) => return turn };
+        let mut spent = turn.work.saturating_add(invocation);
         let mut last = progress;
         let mut left = grant;
         while last != RetainedCloneProgress::default() && !self.is_ready() {
@@ -262,10 +310,11 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
                 Ok(funded) => funded,
                 Err(error) => { self.failed = true; return RetainedWorkOutcome { result: Err(error.with_retained_progress(progress).into()), work: turn.work } }
             };
-            let needed = turn.work.saturating_add(u128::from(work)).saturating_add(u128::from(semio_framework_value::ORIGINAL_INVOCATION_WORK));
-            if left.maximum_items < items || needed > u128::from(maximum_work_units) { break; }
-            let next = self.step(source, native, body, left);
+            let room = u64::try_from(u128::from(maximum_work_units).saturating_sub(spent).saturating_sub(invocation)).unwrap_or(0);
+            if left.maximum_items < items || room < work { break; }
+            let next = self.batch_step(source, native, body, left, room);
             turn.work = turn.work.saturating_add(next.work);
+            spent = spent.saturating_add(next.work).saturating_add(invocation);
             last = match next.result {
                 Ok(step) => step,
                 Err(mut error) => { error.progress = progress.saturating_add(error.progress); return RetainedWorkOutcome { result: Err(error), work: turn.work } }
@@ -277,7 +326,7 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
 }
 
 impl<M> OpBinaryReceivingCursor<M> for OriginalTaggedPackValueReceiving<M>
-where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
+where M: SourceReceived<TaggedValue> + FromValue + OpBinaryReceiving<DomainFailure = ValueError, Receiving = Self>,
 {
     fn demands(&self, source: &[u8], body: usize) -> Result<RetirementDemand, ValueError> { self.demands_inner(source, body) }
 
@@ -328,13 +377,7 @@ where M: SourceReceived<TaggedValue> + OpBinaryReceiving<DomainFailure = ValueEr
     }
 
     fn step_batched(&mut self, source: &[u8], native: &mut NativeDecodeControl<'_>, body: usize, grant: RetainedCloneGrant, maximum_work_units: u64) -> Turn {
-        if !self.failed && !self.closing && !self.took && self.binding.is_none() {
-            if let Some(turn) = self.wire.batch(source, native, body, grant, maximum_work_units) {
-                self.failed |= turn.result.is_err();
-                return turn;
-            }
-        }
-        self.batch_binding(source, native, body, grant, maximum_work_units)
+        self.batch(source, native, body, grant, maximum_work_units)
     }
 
     fn domain_failure(&self) -> Option<&ValueError> { None }

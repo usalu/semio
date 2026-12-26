@@ -80,9 +80,46 @@ export function broadcastDocumentChannelV1(): BrowserDocumentChannelV1 {
   };
 }
 
+export const BROWSER_DERIVED_DATABASE = "semio-pictures";
+const DERIVED = "pictures";
+
+/** ♻️ Records that can be made again from a saved document, in their own database: the first thing to go when storage runs short. */
+export function indexedDbDerivedRecordsV1<T extends Readonly<{ key: string }>>(factory: IDBFactory) {
+  const run = async <R>(mode: IDBTransactionMode, body: (store: IDBObjectStore) => IDBRequest | void): Promise<R> => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = factory.open(BROWSER_DERIVED_DATABASE, 1);
+      opening.onupgradeneeded = () => void opening.result.createObjectStore(DERIVED, { keyPath: "key" });
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    try {
+      return await new Promise<R>((resolve, reject) => {
+        const transaction = database.transaction(DERIVED, mode);
+        const pending = body(transaction.objectStore(DERIVED));
+        transaction.oncomplete = () => resolve((pending as IDBRequest | undefined)?.result as R);
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+      });
+    } finally {
+      database.close();
+    }
+  };
+  return {
+    read: (key: string) => run<T | undefined>("readonly", (store) => store.get(key)),
+    list: () => run<T[]>("readonly", (store) => store.getAll()),
+    write: (record: T, drop: readonly string[]) =>
+      run<void>("readwrite", (store) => {
+        for (const key of drop) store.delete(key);
+        store.put(record);
+      }),
+    remove: (key: string) => run<void>("readwrite", (store) => void store.delete(key)),
+    clear: () => run<void>("readwrite", (store) => void store.clear()),
+  };
+}
+
 let shared: BrowserFolderV1 | undefined;
 
 export function sharedBrowserFolderV1(): BrowserFolderV1 {
   const blobs = browserBlobStore({ factory: globalThis.indexedDB });
-  return (shared ??= browserFolderV1({ records: indexedDbDocumentRecordsV1(globalThis.indexedDB), locks: globalThis.navigator?.locks, channel: broadcastDocumentChannelV1(), now: Date.now, forget: (key) => blobs.acknowledge(browserBlobHolderV1(key)) }));
+  const derived = indexedDbDerivedRecordsV1(globalThis.indexedDB);
+  return (shared ??= browserFolderV1({ records: indexedDbDocumentRecordsV1(globalThis.indexedDB), locks: globalThis.navigator?.locks, channel: broadcastDocumentChannelV1(), now: Date.now, forget: (key) => Promise.all([blobs.acknowledge(browserBlobHolderV1(key)), derived.remove(key)]), reclaim: () => derived.clear() }));
 }

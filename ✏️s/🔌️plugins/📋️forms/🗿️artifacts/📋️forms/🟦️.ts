@@ -6,7 +6,7 @@ export type{FormsSnapshot}from"./🏅️standards/🔖️1/🪆️subsets/✳️
 export type { FormQuestion, FormStep, FormExpr, FormQuestionOption, FormQuestionRules, FormVectorField, DslValue } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️form-model/🟦️.ts";
 export type{FormsResponse,FormsAnswer}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";
 export type{FormsDefinition,FormsWelcome,FormsThanks,FormsSettings,FormsTheme,FormsPicture}from"./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/🟦️.ts";
-export {parseFormsJsonArtifact,parseFormsJsonDefinition,parseFormsJsonResponse,parseFormsJsonQuestion,parseFormsJsonCondition,parseFormsJsonValue,formsArtifactJson,formsValueJson} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
+export {parseFormsJsonArtifactText,formsArtifactJsonText,parseFormsJsonArtifact,parseFormsJsonDefinition,parseFormsJsonResponse,parseFormsJsonQuestion,parseFormsJsonCondition,parseFormsJsonValue,formsArtifactJson,formsValueJson} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 export {parseFormsJsonDiff} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🔺️diff/🔣️json/🟦️.ts";
 export {extensionRenderPayload,questionKindLabel,questionKindRegistry,FORMS_QUESTION_KIND_TOPIC,type ContributionEntry,type QuestionKindContribution,type QuestionKindProblem,type QuestionKindRegistry,type RegisteredQuestionKind} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
 export type {ExtensionSurface,ExtensionRenderPayload} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧩️extensions/🟦️.ts";
@@ -31,3 +31,5 @@ export { compilePattern, patternMatches } from "./🏅️standards/🔖️1/🪆
 export type { CompiledPattern } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🔤️pattern/🟦️.ts";
 export { answerDrift, prepareResponse } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";
 export type { FormsAnswerDrift } from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🟦️.ts";
+
+export type {FormsJsonReadControl} from "./🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";

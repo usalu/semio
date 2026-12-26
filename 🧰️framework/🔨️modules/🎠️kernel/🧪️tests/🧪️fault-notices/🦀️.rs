@@ -20,3 +20,17 @@ fn every_corpus_fault_resolves_to_its_notice_framework_first() {
         assert_eq!(actual, row["expected"], "{}", row["id"]);
     }
 }
+
+#[test]
+fn a_fault_worded_in_both_languages_is_told_in_those_words() {
+    let corpus: Value = serde_json::from_str(include_str!("../../../🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json")).unwrap();
+    for row in corpus["worded"].as_array().unwrap() {
+        let mut fault = Fault::new(FaultOrigin::App, "app.command.invalid-payload".to_string(), "");
+        for (name, value) in row["params"].as_object().unwrap() {
+            fault = fault.with_param(name.clone(), value.as_str().unwrap());
+        }
+        let locale = semio_ui_locale::Locale::parse(row["locale"].as_str().unwrap()).unwrap();
+        let actual = fault_notice(&fault, &[], semio_ui_locale::Terminology::ALL[0], locale).map_or(Value::Null, |notice| json!({"code": notice.code, "text": notice.text}));
+        assert_eq!(actual, row["expected"], "{}", row["id"]);
+    }
+}

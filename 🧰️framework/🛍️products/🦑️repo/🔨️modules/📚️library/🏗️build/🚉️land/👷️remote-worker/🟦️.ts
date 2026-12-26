@@ -8,9 +8,10 @@ import {landBuildOverlayV1,landOverlayRootV1} from "../🪟️overlay/🟦️.ts
 import {cleanRemoteRootsV1,remoteOverlayClaimV1,remoteOverlayMarkV1,remoteOverlayUnmarkV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
-/** 👷️ The overlay port of a worker: builds the overlay of the delta on this checkout (`landBuildOverlayV1`, the same one a local check builds) below the overlay base, one folder per request, and sweeps the folders of earlier requests older than an hour. */
-export function landWorkerOverlayV1(root:string,environment:NodeJS.ProcessEnv,limits:LandPolicyV1=readLandPolicyV1(),now:()=>number=Date.now):CheckoutTestOverlayPortV1{
+/** 👷️ The overlay port of a worker: builds the overlay of the delta on this checkout (`landBuildOverlayV1`, the same one a local check builds) below the overlay base, one folder per request, and sweeps the folders of earlier requests older than an hour. The policy is read per request, so one the schema refuses fails that request and not the start of the worker. */
+export function landWorkerOverlayV1(root:string,environment:NodeJS.ProcessEnv,policy:()=>LandPolicyV1=readLandPolicyV1,now:()=>number=Date.now):CheckoutTestOverlayPortV1{
  return async request=>{
+  const limits=policy();
   const base=landOverlayBaseV1(root,environment);
   mkdirSync(base,{recursive:true});
   const aged:string[]=[];for(const name of readdirSync(base))if(name.startsWith("w-"))try{if(now()-statSync(join(base,name)).mtimeMs>3600000)aged.push(name);}catch{}

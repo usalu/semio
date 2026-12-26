@@ -1,4 +1,5 @@
-import {shows, tabs, type Context, type Scenario} from "../lib.ts";
+import {panel, shows, tabs, type Context, type Scenario} from "../lib.ts";
+import menuPanel from "../menu-panel.json";
 
 const language = async (context: Context, name: RegExp): Promise<boolean> => {
   const select = context.page.locator('[role="combobox"][id="framework.settings.language"]').first();
@@ -13,6 +14,24 @@ export const scenario: Scenario = {id: "language", title: "German, English and k
     await context.shot("german");
     context.check("switch to English", await language(context, /english|englisch/iu) && await shows(context, /\bFile\b/u));
   }
+  await panel(context, menuPanel.panel as "artifact");
+  const menuButton = context.page.locator(menuPanel.menuButton).first();
+  const clicked = await menuButton.click({timeout: 8000}).then(() => true, () => false);
+  context.check("menu remains clickable with artifact panel open", clicked && await context.page.getByRole(menuPanel.popupRole).count() > 0);
+  await context.page.keyboard.press("Escape");
+  const rail = await context.page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('[data-slot="navbar-band"] > [data-shared-border-group]');
+    if (!row) return false;
+    const probe = document.createElement("div");
+    probe.style.cssText = "flex:none;width:3000px;height:1px";
+    row.append(probe);
+    row.scrollLeft = row.scrollWidth;
+    const scrolls = row.scrollWidth > row.clientWidth && row.scrollLeft > 0;
+    probe.remove();
+    row.scrollLeft = 0;
+    return scrolls;
+  });
+  context.check("navbar edge controls can scroll when crowded", rail);
   await context.page.keyboard.press("Escape");
   const focused = () => context.page.evaluate(() => {
     const element = document.activeElement as HTMLElement | null;

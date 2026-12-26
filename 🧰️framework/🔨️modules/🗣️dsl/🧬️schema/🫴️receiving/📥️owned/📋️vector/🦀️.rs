@@ -63,7 +63,13 @@ impl<T:DslOwnedReceivingField,O:SequenceStorage<T>>OwnedFieldReceiving<O>for Vec
  fn advance_nested(&mut self,_:&mut Option<FieldValue>,native:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant)->OwnedPoll{if self.failed||self.closing||self.phase!=3||self.child.is_ready(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}let poll=self.child.advance_nested(&mut self.current.value,native,witness,body,maximum_work_units,child_grant(g));poison(&mut self.failed,&poll);poll}
  fn recovery_pending(&self)->bool{self.child.recovery_pending()}
  fn recover_pending(&mut self,control:&mut crate::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{self.child.recover_pending(control)}
- fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{let poll=self.selected(source,body,effect);poison(&mut self.failed,&poll);poll}
+ fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{
+  batch(effect,|effect,first|{
+   let body=if first{body}else{body.min(effect.grant().maximum_copy_bytes)};
+   if !first{let units=effect.remaining_work_units().ok().filter(|units|*units!=0)?;if !matches!(self.select_advance(source,body,units),Ok(OwnedAdvanceSelection::Local{work})if work<=units){return None}}
+   let poll=self.selected(source,body,effect);poison(&mut self.failed,&poll);Some(poll)
+  })
+ }
  fn is_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==8&&self.output.value.is_some()}
  fn take_into(&mut self,output:&mut Option<O>,effect:&mut RetainedAllocationEffect<'_>)->OwnedTake{if !self.is_ready(){return done(effect,Err(invariant()))}move_into(&mut self.output.value,output,effect)}
  fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.terminal_is_empty(){return Ok(Default::default())}if !self.closing{return Ok(metadata::<()>())}if !self.child.terminal_is_empty(){return self.child.close_demands(body).and_then(nested)}if !self.current.terminal_is_empty(){return self.current.close_demands(body)}if !self.child_output.terminal_is_empty(){return self.child_output.close_demands(body)}if !self.output.terminal_is_empty(){return self.output.close_demands(body)}self.source.close_demands(body)}

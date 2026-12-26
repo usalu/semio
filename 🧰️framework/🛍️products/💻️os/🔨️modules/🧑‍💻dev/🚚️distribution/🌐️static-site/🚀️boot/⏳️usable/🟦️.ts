@@ -26,7 +26,8 @@ export function whenUsable(root: Element, selector: string = USABLE_SELECTOR, li
       if (code === undefined) resolve("usable");
       else reject(Object.assign(new Error(code), { code }));
     };
-    const observer = new MutationObserver(settle);
+    const Observer = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
+    const observer = new Observer(settle);
     const timer = setTimeout(() => finish(TIMEOUT_CODE), limit);
     if (!settle()) observer.observe(root, { subtree: true, childList: true, attributes: true });
   });

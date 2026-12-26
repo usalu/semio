@@ -2,7 +2,7 @@
 import { directRouteUrl, publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 import { type MapWasmSession } from "../../🪪️WasmSessionLoader/🟦️.tsx";
 import { createDemandFrameScheduler } from "@semio-tech/framework/canvas/react-renderer";
-import { type MapCamera, type MapOverlayLayerInfo, type MapRenderMode, MAX_CONCURRENT_TILE_FETCHES, MAX_RASTER_TILE_BYTES_CACHED, MAX_TILE_BYTES, MAX_TILE_MISS_ENTRIES, MAX_VECTOR_TILE_BYTES_CACHED, MAX_VECTOR_TILE_MISS_ENTRIES, parseCameraJson, parseMapOverlayIndex, parseVisibleTilesJson, syncMapInteraction, TILE_REFRESH_DEBOUNCE_MS, type VisibleTileRow } from "../📐️map-parsing/🟦️.ts";
+import { type MapCamera, type MapFraming, type MapOverlayLayerInfo, type MapRenderMode, MAX_CONCURRENT_TILE_FETCHES, MAX_RASTER_TILE_BYTES_CACHED, MAX_TILE_BYTES, MAX_TILE_MISS_ENTRIES, MAX_VECTOR_TILE_BYTES_CACHED, MAX_VECTOR_TILE_MISS_ENTRIES, parseCameraJson, parseMapOverlayIndex, parseVisibleTilesJson, syncMapInteraction, TILE_REFRESH_DEBOUNCE_MS, type VisibleTileRow } from "../📐️map-parsing/🟦️.ts";
 import { serializeMapCanvasThemeJson } from "../🎨️map-theme/🟦️.ts";
 import { createBoundedSet, createByteLru, createLeadingTrailingDebounce, readBoundedBody, type LeadingTrailingDebounce } from "../🗃️tile-cache/🟦️.ts";
 
@@ -166,6 +166,15 @@ export class MapRenderer {
 
   readCameraFromSession(): MapCamera | null {
     return parseCameraJson(this.session.cameraJson());
+  }
+
+  /** 🖼️ Lets the session resolve a framing request against this window's size; answers the plain camera it now has. */
+  frameCameraInSession(framing: MapFraming): MapCamera | null {
+    this.session.frameCamera(JSON.stringify(framing));
+    const camera = this.readCameraFromSession();
+    if (camera) this.camera = camera;
+    this.invalidate();
+    return camera;
   }
 
   applyCameraToSession(camera: MapCamera): void {

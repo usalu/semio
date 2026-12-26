@@ -357,6 +357,10 @@ impl SizingManager {
 }
 // #endregion 🔖️Sizing
 
+#[path = "🪧️basis/🦀️.rs"]
+mod basis;
+pub use basis::*;
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

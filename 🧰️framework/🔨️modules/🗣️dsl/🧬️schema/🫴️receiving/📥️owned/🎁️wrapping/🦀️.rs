@@ -80,7 +80,13 @@ impl<T:DslOwnedReceivingVariants>OwnedFieldReceiving<T>for StatementReceiving<T>
  fn advance_nested(&mut self,_:&mut Option<FieldValue>,native:&mut NativeDecodeControl<'_>,witness:OriginalSourceTurnWitness<'_>,body:usize,maximum_work_units:u64,g:RetainedCloneGrant)->OwnedPoll{if self.failed||self.closing||self.phase!=2{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}let Some(child)=self.child.as_mut()else{return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})};if child.is_ready(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}let poll=child.advance_nested(&mut self.record.value,native,witness,body,maximum_work_units,child_grant(g));poison(&mut self.failed,&poll);poll}
  fn recovery_pending(&self)->bool{self.child.as_ref().is_some_and(|child|child.recovery_pending())}
  fn recover_pending(&mut self,control:&mut crate::NativeRetirementDecodeControl<'_, '_>)->OwnedPoll{match self.child.as_mut(){Some(child)=>child.recover_pending(control),None=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(invariant().into()),work:0})}}
- fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{let poll=self.selected(source,body,effect);poison(&mut self.failed,&poll);poll}
+ fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OwnedPoll{
+  batch(effect,|effect,first|{
+   let body=if first{body}else{body.min(effect.grant().maximum_copy_bytes)};
+   if !first{let units=effect.remaining_work_units().ok().filter(|units|*units!=0)?;if !matches!(self.select_advance(source,body,units),Ok(OwnedAdvanceSelection::Local{work})if work<=units){return None}}
+   let poll=self.selected(source,body,effect);poison(&mut self.failed,&poll);Some(poll)
+  })
+ }
  fn is_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==4&&self.output.value.is_some()}
  fn take_into(&mut self,output:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>)->OwnedTake{if !self.is_ready(){return done(effect,Err(invariant()))}move_into(&mut self.output.value,output,effect)}
  fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.terminal_is_empty(){return Ok(Default::default())}if !self.closing{return Ok(metadata::<()>())}if !self.output.terminal_is_empty(){return self.output.close_demands(body)}if let Some(child)=&self.child{if !child.terminal_is_empty(){return child.close_demands(body).and_then(nested)}return Ok(metadata::<()>())}if !self.record.terminal_is_empty(){return self.record.close_demands(body)}self.source.close_demands(body)}

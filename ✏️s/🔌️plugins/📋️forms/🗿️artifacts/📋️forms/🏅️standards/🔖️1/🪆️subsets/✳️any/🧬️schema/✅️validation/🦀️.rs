@@ -1,6 +1,7 @@
 //! ✅️ First-party answer validation for authoring previews and durable submissions; the Rust twin of the sibling `🟦️.ts`.
 use crate::{FormQuestion, FormStep};
-use semio_framework_value::DslValue;
+use semio_framework_value::{DslValue, Number};
+use super::value::number_order;
 use crate::playbook::PlaybookValues;
 
 #[path = "🔤️pattern/🦀️.rs"]
@@ -165,16 +166,32 @@ fn text_refusal(question: &FormQuestion, value: &str) -> Refusal {
     if compiled.matches(value) { None } else { refuse("pattern") }
 }
 
-fn bounds_refusal(value: f64, minimum: Option<f64>, maximum: Option<f64>) -> Refusal {
-    if let Some(minimum) = minimum.filter(|minimum| value < *minimum) {
-        return refuse_number("range", minimum);
-    }
-    maximum.filter(|maximum| value > *maximum).and_then(|maximum| refuse_number("range", maximum))
+fn finite_number(value: &DslValue) -> Option<Number> {
+    let DslValue::Number(number) = value else { return None };
+    (!matches!(number, Number::Float(float) if !float.is_finite())).then_some(*number)
 }
 
-fn step_refusal(question: &FormQuestion, value: f64) -> Refusal {
+fn bounds_refusal(value: Number, minimum: Option<f64>, maximum: Option<f64>) -> Refusal {
+    if let Some(minimum) = minimum.filter(|minimum| !minimum.is_nan() && number_order(value, Number::Float(*minimum)).is_lt()) {
+        return refuse_number("range", minimum);
+    }
+    maximum.filter(|maximum| !maximum.is_nan() && number_order(value, Number::Float(*maximum)).is_gt()).and_then(|maximum| refuse_number("range", maximum))
+}
+
+fn step_refusal(question: &FormQuestion, value: Number) -> Refusal {
     let step = question.step?;
-    let ticks = (value - question.min.unwrap_or(0.0)) / step;
+    let base = question.min.unwrap_or(0.0);
+    let integer = match value {
+        Number::UInt(number) => Some(i128::from(number)),
+        Number::Int(number) => Some(i128::from(number)),
+        Number::Float(_) => None,
+    };
+    let limit = -(i128::MIN as f64);
+    if let Some(integer) = integer.filter(|_| step.fract() == 0.0 && step > 0.0 && step < limit && base.fract() == 0.0 && base >= -limit && base < limit) {
+        let divisor = step as i128;
+        return if integer.rem_euclid(divisor) == (base as i128).rem_euclid(divisor) { None } else { refuse_number("step", step) };
+    }
+    let ticks = (value.as_f64() - base) / step;
     if !ticks.is_finite() || (ticks - ticks.round()).abs() > 1e-9 { refuse_number("step", step) } else { None }
 }
 
@@ -267,15 +284,15 @@ fn refusal(question: &FormQuestion, value: &DslValue) -> Refusal {
             _ => refuse("type"),
         },
         "number" | "slider" => {
-            let Some(number) = value.as_f64().filter(|number| number.is_finite()) else { return refuse("type") };
+            let Some(number) = finite_number(value) else { return refuse("type") };
             bounds_refusal(number, question.min, question.max).or_else(|| step_refusal(question, number))
         }
         kind @ ("rating" | "scale") => {
             let Some(number) = integer(Some(value)) else { return refuse("type") };
             if kind == "rating" {
-                bounds_refusal(number as f64, Some(1.0), Some(f64::from(rating_maximum(question))))
+                bounds_refusal(Number::Int(number), Some(1.0), Some(f64::from(rating_maximum(question))))
             } else {
-                bounds_refusal(number as f64, Some(question.min.unwrap_or(FORMS_SCALE_DEFAULT_MIN)), Some(question.max.unwrap_or(FORMS_SCALE_DEFAULT_MAX)))
+                bounds_refusal(Number::Int(number), Some(question.min.unwrap_or(FORMS_SCALE_DEFAULT_MIN)), Some(question.max.unwrap_or(FORMS_SCALE_DEFAULT_MAX)))
             }
         }
         "single" => {
@@ -343,10 +360,10 @@ fn refusal(question: &FormQuestion, value: &DslValue) -> Refusal {
         },
         "vector" => {
             let DslValue::Array(items) = value else { return refuse("vector") };
-            if items.len() != question.fields.as_ref().map_or(0, Vec::len) || items.iter().any(|item| item.as_f64().is_none_or(|number| !number.is_finite())) {
+            if items.len() != question.fields.as_ref().map_or(0, Vec::len) || items.iter().any(|item| finite_number(item).is_none()) {
                 return refuse("vector");
             }
-            let numbers = || items.iter().filter_map(DslValue::as_f64);
+            let numbers = || items.iter().filter_map(finite_number);
             numbers().find_map(|number| bounds_refusal(number, question.min, question.max)).or_else(|| numbers().find_map(|number| step_refusal(question, number)))
         }
         "signature" => signature_refusal(value),

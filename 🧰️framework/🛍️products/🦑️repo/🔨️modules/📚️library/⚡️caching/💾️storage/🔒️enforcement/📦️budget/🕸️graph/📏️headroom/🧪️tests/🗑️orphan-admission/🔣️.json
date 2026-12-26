@@ -1,0 +1,8 @@
+[
+  { "suffix": ".admission.json", "accepted": true },
+  { "suffix": ".partial.000001.json", "accepted": true },
+  { "suffix": ".partial.999999.json", "accepted": true },
+  { "suffix": ".partial.1.json", "accepted": false },
+  { "suffix": ".partial.000001.json.tmp", "accepted": false },
+  { "suffix": ".authority.json", "accepted": false }
+]

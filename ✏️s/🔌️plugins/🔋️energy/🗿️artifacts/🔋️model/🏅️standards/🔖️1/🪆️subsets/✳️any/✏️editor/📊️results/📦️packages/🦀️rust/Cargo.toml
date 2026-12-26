@@ -28,12 +28,12 @@ semio-s-plugin-energy-engine-kernel = { workspace = true }
 semio-s-plugin-energy-engine-meters = { workspace = true }
 semio-s-plugin-energy-engine-output = { workspace = true }
 semio-s-plugin-energy-engine-results = { workspace = true }
+semio-s-plugin-energy-engine-model = { workspace = true }
 
 [dev-dependencies]
 semio-framework-trace = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-framework-tool-run = { workspace = true }
-semio-s-plugin-energy-engine-model = { workspace = true }
 serde_json = { workspace = true }
 csv = "1"
 semio-s-plugin-energy-engine-schedule = { workspace = true }

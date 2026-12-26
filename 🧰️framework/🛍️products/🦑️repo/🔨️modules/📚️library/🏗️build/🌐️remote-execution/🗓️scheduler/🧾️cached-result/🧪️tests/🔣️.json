@@ -1,0 +1,15 @@
+{
+ "blobs": {"object": "compiled object", "log": "compiler log", "warning": "compiler warning", "nested": "nested output"},
+ "cases": [
+  {"name": "no outputs", "result": {}, "lost": [], "served": true},
+  {"name": "file and streams present", "result": {"files": ["object"], "stdout": "log", "stderr": "warning"}, "lost": [], "served": true},
+  {"name": "output file lost", "result": {"files": ["object"]}, "lost": ["object"], "served": false},
+  {"name": "standard output lost", "result": {"files": ["object"], "stdout": "log"}, "lost": ["log"], "served": false},
+  {"name": "standard error lost", "result": {"stderr": "warning"}, "lost": ["warning"], "served": false},
+  {"name": "directory present", "result": {"directory": {"files": ["object"], "directories": {"deep": {"files": ["nested"]}}}}, "lost": [], "served": true},
+  {"name": "file below a directory lost", "result": {"directory": {"directories": {"deep": {"files": ["nested"]}}}}, "lost": ["nested"], "served": false},
+  {"name": "directory node lost", "result": {"directory": {"directories": {"deep": {"files": ["nested"]}}}}, "lost": ["/deep"], "served": false},
+  {"name": "tree present", "result": {"tree": {"files": ["object"], "directories": {"deep": {"files": ["nested"]}}}}, "lost": [], "served": true},
+  {"name": "file of a tree lost", "result": {"tree": {"directories": {"deep": {"files": ["nested"]}}}}, "lost": ["nested"], "served": false}
+ ]
+}

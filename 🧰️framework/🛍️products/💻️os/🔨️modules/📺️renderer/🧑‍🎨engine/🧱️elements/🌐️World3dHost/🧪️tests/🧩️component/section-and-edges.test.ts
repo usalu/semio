@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { BoxGeometry, Mesh, Plane, Vector3 } from "three";
 import { world3dSectionCapExpression, world3dSectionOutline } from "../../📏️modelling/🟦️.tsx";
-import { world3dFaceHandles, world3dHitBehindSurface, world3dSegmentPoints } from "../../🧱️instance-layers/🧊️instance-node/🟦️.tsx";
+import { world3dFaceHandles, world3dSegmentPoints } from "../../🧱️instance-layers/🧊️instance-node/🟦️.tsx";
+import { world3dComponentOccluded } from "../../🔗️instance-selection/🟦️.ts";
 import { worldShadingShowsHiddenEdgesV1 } from "../../🔭️scene-schema/🟦️.ts";
 
 describe("section outline", () => {
@@ -61,8 +62,8 @@ describe("component picking through faces", () => {
   });
 
   it("refuses an edge hidden behind a surface and takes one on it", () => {
-    expect(world3dHitBehindSurface(10, [{ distance: 8, object: solid }, { distance: 10, object: line }])).toBe(true);
-    expect(world3dHitBehindSurface(10, [{ distance: 9.9, object: solid }, { distance: 10, object: line }])).toBe(false);
-    expect(world3dHitBehindSurface(10, [{ distance: 8, object: line }])).toBe(false);
+    expect(world3dComponentOccluded([{ distance: 8, object: solid }, { distance: 10, object: line }], 10)).toBe(true);
+    expect(world3dComponentOccluded([{ distance: 9.9, object: solid }, { distance: 10, object: line }], 10)).toBe(false);
+    expect(world3dComponentOccluded([{ distance: 8, object: line }], 10)).toBe(false);
   });
 });

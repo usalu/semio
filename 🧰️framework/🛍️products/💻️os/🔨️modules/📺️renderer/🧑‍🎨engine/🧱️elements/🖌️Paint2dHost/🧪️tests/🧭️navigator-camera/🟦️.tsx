@@ -407,3 +407,20 @@ it("a Viewer image exposes camera navigation without editing controls", async ()
   expect(actions).toHaveLength(beforeWheel + 1);
   expect(actions.at(-1).action).toBe("setCamera");
 });
+
+it("gates keyboard activation until the selected tool reaches the scene", async () => {
+  await uiI18n.changeLanguage("en");
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  let tool = "paintBrush", pending = true;
+  const register = { surfaceId: "composite", utilityId: null, read: () => ({ value: null, generation: 1, revision: 1, pending: false }), readTool: () => ({ value: tool, generation: 1, revision: 1, pending }) };
+  const scene = { documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "paintBrush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "composite" as const };
+  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "composite", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={() => {}} /></WindowActiveUtilityContext.Provider>);
+  const input = view.getByRole("application", { name: "Image editor" });
+  for (const row of toolTransitions.keys) {
+    tool = row.tool; pending = row.pending;
+    const event = new KeyboardEvent("keydown", { key: row.key, ctrlKey: "ctrl" in row && row.ctrl, bubbles: true, cancelable: true });
+    act(() => input.dispatchEvent(event));
+    expect(event.defaultPrevented, JSON.stringify(row)).toBe(row.blocked);
+  }
+});

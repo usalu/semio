@@ -128,7 +128,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
         const [plan] = scan(window, declared);
         const reader = new SceneLaneResourceReader(plan!);
         const first = firstPage.scalar.repeat(firstPage.repeat);
-        expect(reader.accept(plan!.segments[1]!.page, segments[1]!.pages[0]!)).toBe(false);
+        expect(reader.requests.map(page => [page.resource.key, page.index])).toEqual(plan!.segments.map(segment => [segment.page.resource.key, 1]));
         expect(reader.accept(plan!.segments[0]!.page, first)).toBe(true);
         expect(reader.text).toBeUndefined();
         const second = { resource: plan!.segments[0]!.page.resource, index: 2 };
@@ -165,7 +165,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect([...held.values()]).toEqual(["one,", "2,", "three"]);
     });
 
-    it("requests one scene resource at a time and clears the request on transfer or unmount", () => {
+    it("asks for every missing segment at once, serves a guest that sends one per render, and clears the requests on transfer or unmount", () => {
       const { window, surface, bodyKey, ref, segments, firstPage } = resourceFixture;
       const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
       const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
@@ -203,10 +203,10 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       const hook = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
       expect(hook.result.current.texts.size).toBe(0);
       expect(hook.result.current.progress?.received).toBe(firstPage.repeat);
-      expect(requests).toEqual([[first, 2]]);
+      expect(requests).toEqual([[first, 2], [second, 1]]);
       act(() => publish(1, 0, 2, segments[0]!.pages[1]!));
       hook.rerender();
-      expect(requests).toEqual([[first, 2], [first, 0], [second, 1]]);
+      expect(requests).toEqual([[first, 2], [second, 1], [first, 0]]);
       expect(hook.result.current.texts.size).toBe(0);
       act(() => publish(2, 1, 1, segments[1]!.pages[0]!));
       hook.rerender();
@@ -234,27 +234,79 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       record.children = [1];
       act(() => publish(7, 0, 1, firstText));
       hook.rerender();
-      expect(hook.result.current.texts.size).toBe(0);
-      expect(requests.at(-1)).toEqual([first, 2]);
+      expect(hook.result.current.texts.get(bodyKey)).toBe(firstText + "ä🧱x");
+      hook.unmount();
+      const asked = requests.length;
+      const again = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
+      expect(again.result.current.texts.size).toBe(0);
+      expect(requests.slice(asked)).toEqual([[first, 2], [second, 1]]);
       act(() => store.loadSnapshot({ surface: "s", revision: 8, root: 0, nodes: [record, container(1, bodyKey, [])], layoutEpoch: 0n }));
-      hook.rerender();
-      expect(requests.at(-1)).toEqual([first, 2]);
+      again.rerender();
+      expect(requests.slice(-2)).toEqual([[first, 2], [second, 1]]);
       const corruptInline = carrier({ value: 1 }, bodyKey, firstText + "ä🧱y");
       record.children = [corruptInline.rootId];
       act(() => store.loadSnapshot({ surface: "s", revision: 9, root: 0, nodes: [record, ...corruptInline.records], layoutEpoch: 0n }));
-      hook.rerender();
-      expect(requests.at(-1)).toEqual([first, 2]);
+      again.rerender();
+      expect(requests.slice(-2)).toEqual([[first, 2], [second, 1]]);
       record.children = [inline.rootId];
       act(() => store.loadSnapshot({ surface: "s", revision: 10, root: 0, nodes: [record, ...inline.records], layoutEpoch: 0n }));
-      hook.rerender();
-      expect(requests.slice(-2)).toEqual([[first, 2], [first, 0]]);
-      expect(hook.result.current.progress).toBeUndefined();
-      hook.unmount();
+      again.rerender();
+      expect(requests.slice(-2)).toEqual([[first, 0], [second, 0]]);
+      expect(again.result.current.progress).toBeUndefined();
+      again.unmount();
       record.children = [1];
       publish(3, 0, 1, firstText);
       const cancelled = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
       cancelled.unmount();
-      expect(requests.slice(-2)).toEqual([[first, 2], [first, 0]]);
+      expect(requests.slice(-4)).toEqual([[first, 2], [second, 1], [first, 0], [second, 0]]);
+    });
+
+    it("takes pages that arrive together or in any order, each window asking for its own", () => {
+      const { window, surface, bodyKey, ref, segments, firstPage } = resourceFixture;
+      const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
+      const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
+      const whole = firstPage.scalar.repeat(firstPage.repeat) + "ä🧱x";
+      const markers = (revision: number, texts: readonly (string | undefined)[], pages: readonly number[]) => {
+        const nextId = { value: 2 };
+        const records = [record];
+        const children = segments.map((segment, index) => {
+          if (texts[index] === undefined) {
+            const id = nextId.value++;
+            records.push(container(id, `${resourceKey(segment)}.1`, []));
+            return id;
+          }
+          const built = carrier(nextId, `${resourceKey(segment)}.${pages[index]}`, texts[index]!);
+          records.push(...built.records);
+          return built.rootId;
+        });
+        records.push(container(1, bodyKey, children));
+        return { surface: "s", revision, root: 0, nodes: records, layoutEpoch: 0n };
+      };
+      const open = (guestWindow: string) => {
+        const store = new UiDocumentStore("s");
+        const asked = new Map<string, number>();
+        const wrapper = ({ children }: { children: ReactNode }) => createElement(GuestDocumentWindowContext.Provider, { value: guestWindow },
+          createElement(TreeWindowContext.Provider, { value: { bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage: (key: string, page: number) => (page === 0 ? asked.delete(key) : asked.set(key, page)) } }, children));
+        store.loadSnapshot(markers(0, [], []));
+        return { store, asked, hook: renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper }) };
+      };
+      const here = open(window);
+      const other = open("another-window");
+      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 1], [resourceKey(segments[1]!), 1]]);
+      expect([...other.asked]).toEqual([]);
+      act(() => here.store.loadSnapshot(markers(1, [undefined, segments[1]!.pages[0]], [1, 1])));
+      here.hook.rerender();
+      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 1]]);
+      act(() => here.store.loadSnapshot(markers(2, [firstPage.scalar.repeat(firstPage.repeat), segments[1]!.pages[0]], [1, 1])));
+      here.hook.rerender();
+      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 2]]);
+      act(() => here.store.loadSnapshot(markers(3, [segments[0]!.pages[1], segments[1]!.pages[0]], [2, 1])));
+      here.hook.rerender();
+      expect(here.hook.result.current.texts.get(bodyKey)).toBe(whole);
+      expect([...here.asked]).toEqual([]);
+      expect(other.hook.result.current.texts.size).toBe(0);
+      here.hook.unmount();
+      other.hook.unmount();
     });
 
     it("mirrors the language-neutral lane declaration exactly", () => {

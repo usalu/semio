@@ -1,3 +1,4 @@
+import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
 import { CANVAS_WHEEL_SCROLL_HOLD_MS, canvasContentBoundsV1, canvasSelectedIdsV1, canvasSpaceHeldV1, canvasWheelIntentV1, type CanvasWheelInputV1 } from "../🧭️navigation/🟦️.ts";
 import { canvasImageSource, drawCanvasOriginalV1, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
@@ -117,7 +118,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.onCameraChange = onCameraChange;
     this.onPointer = onPointer;
     this.lane = onPointer ? createCanvasPointerGestureLane(onPointer, () => ({ width: this.logicalWidth, height: this.logicalHeight })) : null;
-    if (this.lane) registerGestureLaneV1(this.lane as never);
+    if (this.lane) registerGestureLaneV1(this.lane);
   }
 
   /** 🖱️ The lane's own census, for laws and probes. */
@@ -224,6 +225,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.disposeOriginals();
     this.parsedLayers = null;
     this.parsedRasterSources = null;
+    this.textFontWait = null;
   }
 
   setSize(width: number, height: number, dpr: number): void {
@@ -235,7 +237,28 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   private syncFraming(): void {
     const live = this.readFraming?.();
-    const fresh = live && live.revision !== this.framed?.request.revision ? live : null;
+    let fresh = live && live.revision !== this.framed?.request.revision ? live : null;
+    if (fresh) {
+      const layers = this.parseLayers();
+      if (layers.some((layer) => layer.role === "meta" && layer.textFraming === true)) {
+        if (!this.ctx) return;
+        const canvas = this.canvas, json = this.layersJson(), revision = fresh.revision;
+        const fonts = canvas?.ownerDocument?.fonts;
+        if (fonts && this.textFontWait !== json) {
+          const pending = layers.filter((layer) => layer.text?.content).map((layer) => ({ font: `${layer.text!.size ?? 14}px "${layer.text!.fontFamily}"`, content: layer.text!.content! })).filter(({font, content}) => !fonts.check(font, content));
+          if (pending.length) {
+            this.textFontWait = json;
+            void Promise.all(pending.map(({font, content}) => fonts.load(font, content))).then(() => {
+              if (this.canvas !== canvas || this.layersJson() !== json || this.readFraming?.()?.revision !== revision || !this.framed || !sameCanvasCamera(this.camera, this.framed.camera)) return;
+              this.framed = null;
+              this.syncFraming();
+              this.renderFrame();
+            }).catch(() => undefined);
+          }
+        }
+        fresh = { ...fresh, bounds: canvasTextFramingV1(layers, this.ctx, fresh.bounds) };
+      }
+    }
     const request = fresh ?? (this.framed && sameCanvasCamera(this.camera, this.framed.camera) ? this.framed.request : null);
     const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());
     if (!request || !camera) return;
@@ -250,6 +273,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.camera = camera;
   }
 
+  private textFontWait: string | null = null;
   private parsedLayers: { readonly json: string; readonly layers: CanvasLayerRecord[] } | null = null;
   private parsedRasterSources: { readonly json: string; readonly sources: ReadonlyMap<string, string> } | null = null;
 

@@ -344,6 +344,10 @@ pub fn cad_transform_tool_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, 
 /// and every [`CadToolEntry::Reshape`] with geometry lands with a topology child of its own, published in the same exact tool transaction as the model leaves.
 pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+    let held = cad_pane_models(doc.snapshot, &doc.children);
+    if entries.iter().any(|entry| matches!(entry, CadToolEntry::Create { element, .. } | CadToolEntry::CreateDerived { element, .. } if held.pane_of(&element.id).is_some())) {
+        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("app.command.rejected"), "mutation.duplicate-id: an element of this id already exists".to_string()));
+    }
     let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
     let (document_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().partition(|entry| matches!(entry, CadToolEntry::Annotate(_) | CadToolEntry::Plane(_)));
     let mut emit = if entries.is_empty() { Emit::default() } else { cad_model_entries_emit(doc, verb, entries)? };

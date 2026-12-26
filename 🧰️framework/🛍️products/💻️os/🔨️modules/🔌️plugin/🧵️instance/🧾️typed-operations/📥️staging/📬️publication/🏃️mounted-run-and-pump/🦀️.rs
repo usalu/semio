@@ -322,7 +322,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 staged = true;
                 let before = (mounted.publication_progress, mounted.publication.is_some(), mounted.pending_artifact_publication.is_some(), mounted.stage);
                 let remaining = semio_plugin_reactor_app::remaining_plugin_turn_grant(turn, *spent);
-                let trace_started=std::time::Instant::now();
                 let (receipt, unit) = cx.with_retained_loan(remaining, |cx| {
                     let original_before = cx.retained_progress();
                     let grant = cx.retained_grant();
@@ -349,7 +348,6 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     }
                 }
                 record_typed_operation_unit(if mounted.result_page.is_some() { TypedOperationUnitKind::Page } else { TypedOperationUnitKind::Store });
-                if std::env::var_os("SEMIO_STROKE_TRACE").is_some(){eprintln!("[unit] us={} stage={:?} items={} bytes={}",trace_started.elapsed().as_micros(),mounted.stage,unit.copied_items,unit.copied_bytes);}
                 let after = (mounted.publication_progress, mounted.publication.is_some(), mounted.pending_artifact_publication.is_some(), mounted.stage);
                 if !publication_unit_advanced(receipt.is_some(), unit, before != after) {
                     if cx.fuel_remaining()==fuel{cx.consume_fuel(1)}

@@ -529,7 +529,7 @@ async fn every_refused_whole_document_load_is_named_and_told_in_every_locale() {
         Ok(()) => findings.0.push("a second load under a live operation was admitted".to_string()),
         Err(failure) => hold_refusal(&mut findings, "a second load under a live operation", failure.primary_fault().expect("the refusal is a fault"), "plugin.document-load.busy", &[]),
     }
-    match poll_load(&mut app, 4_242, cx).await {
+    match PluginApp::poll_document_archive_load(&mut app, 4_242, &mut artifact_app_laws::fixture_identity(), cx).await {
         Ok(status) => findings.0.push(format!("a poll of an operation that does not run answered {status:?}")),
         Err(fault) => hold_refusal(&mut findings, "a poll of an operation that does not run", &fault, "plugin.document-load.operation-unknown", &[]),
     }
@@ -613,8 +613,8 @@ async fn a_cancelled_load_stops_reading_as_loading_at_once_and_retires_without_a
     author_edit(&mut target, &fixture["example"]).await;
     let before = head(&target);
     semio_plugin_testing_laws::artifact_app_laws::admit_document_archive_load(&mut target, 62, archive, cx).expect("the archive is admitted");
-    let first = poll_load(&mut target, 62, cx).await.expect("the load is polled once");
-    findings.holds(matches!(first.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running), || format!("the load ended within one poll ({:?}), so the cancel has nothing to cancel", first.state));
+    let admitted = target.ingest.document_archive_status(62).expect("the admitted load has a status");
+    findings.holds(matches!(admitted.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running), || format!("the admitted load does not run ({:?}), so the cancel has nothing to cancel", admitted.state));
     findings.holds(target.render_ref().reprojection_status().is_some_and(|status| status.kind == semio_framework::kernel::HistoryReprojectionKind::Load), || "a running load shows no loading row".to_string());
     let cancelled = verb(&mut target, &fixture, semio_framework::history_edit::HISTORY_EDIT_CANCEL_REPLAY_ACTION_ID, Vec::new(), cx).await;
     findings.holds(rejected(&cancelled).is_none(), || format!("the cancel was refused: {:?}", cancelled.output));
@@ -728,7 +728,8 @@ async fn retire_instance(runtime: &semio_plugin_reactor_lifecycle::life_instance
 }
 
 /// ⚖️ LAW (live fault F9, browser): cancelling a replaying whole-document load is a normal outcome. A replay cancelled through the
-/// same action the browser uses leaves the runtime instance live: no live-cleanup turn after the cancel is refused or leaves the
+/// same action the browser uses, up to the commit of the replacement (from there on the cancel is refused and the load ends ready),
+/// leaves the runtime instance live: no live-cleanup turn after the cancel is refused or leaves the
 /// instance faulted, the load retires cancelled over the previous document, and a further edit and action are accepted.
 #[semio_framework_async_macros::async_test]
 async fn a_cancelled_replay_leaves_the_runtime_instance_live_and_accepting_actions() {
@@ -772,7 +773,22 @@ async fn scan_cancelled_replays(operate_before_cleanup: bool) {
             break;
         }
         let cancelled = verb(&mut cell.instance.lock().expect("the instance").app, &fixture, semio_framework::history_edit::HISTORY_EDIT_CANCEL_REPLAY_ACTION_ID, Vec::new(), cx).await;
-        findings.holds(rejected(&cancelled).is_none(), || format!("cancel after {turns_before} live turns was refused: {:?}", cancelled.output));
+        if rejected(&cancelled).is_some() {
+            for _ in 0..100_000 {
+                if !running(&cell) { break; }
+                live_turn(&runtime, &cell, cx).await.expect("a live turn after a refused cancel");
+            }
+            {
+                let mut active = cell.instance.lock().expect("the instance");
+                let ended = PluginApp::poll_document_archive_load(&mut active.app, 66, &mut artifact_app_laws::fixture_identity(), cx).await.expect("the host's next poll").state;
+                findings.same(&ended, &protocol::DocumentArchiveLoadState::Ready, &format!("cancel after {turns_before} live turns: a refused cancel leaves a ready load"));
+                PluginApp::acknowledge_document_archive_load(&mut active.app, 66).expect("the ready load is acknowledged");
+                findings.same(&head(&active.app), &head(&source), &format!("cancel after {turns_before} live turns: the document after a load whose cancel was refused"));
+            }
+            retire_instance(&runtime, cell, id, cx).await.expect("the instance retires through its close ladder");
+            let fuel=cx.fuel_remaining();drop(scan_context);scan_caller.retire(fuel).expect("original scan caller paid retirement");
+            break;
+        }
         if operate_before_cleanup {
             verb(&mut cell.instance.lock().expect("the instance").app, &fixture, "undo", Vec::new(), cx).await;
         }
@@ -887,11 +903,11 @@ async fn a_whole_document_load_counts_the_records_its_replacement_decoded() {
         let status = poll_load(&mut target, 64, cx).await.expect("the load is polled");
         assert!(decoded.len() < 1_000_000, "the load never reaches a terminal status");
         let load = target.ingest.document_archive_loads.get(64).expect("the polled load is live");
-        let explained = load.completed + load.fold.0 + load.stage + load.members_done;
+        let explained = load.completed + load.fold.0 + load.stage + load.members_done + load.hydration_sequence();
         let live = load.replacement.and_then(|handle| target.ingest.store_replacement_jobs.get(handle.operation.0)).map_or(0, |job| job.decoded);
         let decoded_now = live.max(load.replacement_decoded);
-        findings.same(&status.completed, &(explained + decoded_now), "completed is the load's own counters plus the replacement's decoded records");
-        findings.same(&status.total, &(load.total + load.fold.1 + decoded_now), "total grows with the discovered records");
+        findings.same(&status.completed, &(explained + decoded_now), "completed is the load's own counters and hydration steps plus the replacement's decoded records");
+        findings.same(&status.total, &(load.total + load.fold.1 + load.hydration_sequence() + decoded_now), "total grows with the discovered records");
         decoded.push(decoded_now);
         if !matches!(status.state, protocol::DocumentArchiveLoadState::Pending | protocol::DocumentArchiveLoadState::Running) {
             break status.state;

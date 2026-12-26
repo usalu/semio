@@ -16,6 +16,9 @@ pub fn raster_surface_too_large(locale: Locale) -> &'static str {
 pub fn raster_refusal_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
         vec![
+            ("raster.import.json", LocalizedLabel::native("This JSON document could not be imported. Check the file and try again.", "Dieses JSON-Dokument konnte nicht importiert werden. Die Datei prüfen und erneut versuchen.")),
+            ("raster.import.image-too-large", LocalizedLabel::native("An image in this document is too large to import. Make the image smaller and try again.", "Ein Bild in diesem Dokument ist für den Import zu groß. Das Bild verkleinern und erneut versuchen.")),
+            ("raster.import.json-too-many-layers", LocalizedLabel::native("This document needs more than 512 changes to import at once. Split it into smaller documents and try again.", "Dieses Dokument benötigt mehr als 512 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen.")),
             ("raster.outline.settings-invalid", LocalizedLabel::native("The outline settings are not valid. Choose a width, position and opacity the controls offer.", "Die Kontureinstellungen sind ungültig. Breite, Position und Deckkraft wählen, die die Regler anbieten.")),
             ("raster.outline.nothing-to-stroke", LocalizedLabel::native("There is no edge to outline. Select an area of the layer or choose a shape, then try again.", "Es gibt keine Kante zum Nachziehen. Einen Bereich der Ebene auswählen oder eine Form wählen und erneut versuchen.")),
             ("raster.style.no-silhouette", LocalizedLabel::native("An adjustment layer has no shape of its own, so it cannot carry a style. Choose a pixel, text, shape or group layer.", "Eine Einstellungsebene hat keine eigene Form und kann keinen Stil tragen. Eine Pixel-, Text-, Form- oder Gruppenebene wählen.")),

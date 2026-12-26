@@ -1,0 +1,16 @@
+{
+  "entry": "/app.js",
+  "entryCases": [
+    { "name": "a missing module", "page": "index.html", "src": "./assets/missing.js", "asset": null, "expected": null },
+    { "name": "an external module", "page": "index.html", "src": "https://external.invalid/assets/app.js", "asset": "assets/app.js", "expected": null },
+    { "name": "a relative entry on a nested page", "page": "preview/index.html", "src": "../assets/%F0%9F%8C%90/app.mjs?v=1#entry", "asset": "assets/🌐/app.mjs", "expected": "/assets/%F0%9F%8C%90/app.mjs?v=1#entry" }
+  ],
+  "documentRequest": "/semio-backbone?uri=folder%3Afixture",
+  "blobRequest": "/semio-blob/fixture",
+  "applicationStorage": "application storage response",
+  "core": "modules/cad.core.wasm.gz.bin",
+  "partBytes": 11,
+  "splitAboveBytes": 16,
+  "program": "0161736d010000007061636b65642d4341442d636f72652d66697874757265",
+  "refused": "/Users/fixture-user/private/fixture"
+}

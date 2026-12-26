@@ -1,0 +1,398 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts	2026-12-25 23:37:20
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts	2026-12-25 23:37:20
+@@ -1,6 +1,6 @@
+ import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+ import { type SceneLane, type SceneLaneRef, type UiNodeRecord } from "@semio-tech/framework";
+-import { WINDOW_RESOURCE, windowResourceTextDigest, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
++import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
+ import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
+ import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
+ import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
+@@ -10,7 +10,7 @@
+ import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
+ 
+ type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
+-type Cursor = { identity: string; bodyKey: string; ref: SceneLaneRef; reader: SceneLaneResourceReader; requested?: WindowResourcePage; clear?: () => void };
++type Cursor = { identity: string; bodyKey: string; ref: SceneLaneRef; reader: SceneLaneResourceReader; asked: Map<string, number> };
+ 
+ function laneIdentity(lane: SceneResourceLane): string {
+   return `${lane.bodyKey}:${lane.ref.hash}:${lane.segments.map(({ page }) => page.resource.key).join(",")}`;
+@@ -24,28 +24,30 @@
+   return text !== undefined && windowResourceTextDigest([text]) === cursor.ref.hash;
+ }
+ 
+-/** 🚚️ Receives one addressed scene page at a time and releases its window request when the owner changes. */
++/** 🚚️ Receives the scene pages of every missing lane segment, asking for all of them at once, and withdraws each request when its segment is here or its owner changes. A guest that answers one segment per render is served as well: each arrival changes the requests, which renders the next. */
+ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentStore, declared: readonly SceneLaneRef[], lanes: readonly SceneLane<Record<string, unknown>>[]) {
+   const windowId = useContext(GuestDocumentWindowContext);
+   const setFormPage = useTreeWindowContext()?.setFormPage;
+-  const cursor = useRef<Cursor | undefined>(undefined);
++  const cursors = useRef(new Map<string, Cursor>());
+   const owner = useRef({ store, windowId, key: record.key });
+   const segments = useRef(new Map<string, Map<string, string>>());
+   const [collected, setCollected] = useState<ReadonlyMap<string, CollectedLane>>(() => new Map());
+-  const [received, setReceived] = useState({ identity: "", bytes: 0 });
++  const [, setReceived] = useState(0);
+   const plans = windowId && setFormPage ? findSceneLaneResources(record, store.getState(), declared, lanes, windowId) : [];
+-  const plan = plans.find(plan => {
++  const missing = plans.filter(plan => {
+     const entry = collected.get(plan.bodyKey);
+     return entry?.hash !== plan.ref.hash || entry.identity !== laneIdentity(plan);
+   });
+-  const identity = plan ? laneIdentity(plan) : undefined;
++  const withdraw = (cursor: Cursor) => {
++    for (const key of cursor.asked.keys()) setFormPage?.(key, 0);
++    cursor.asked.clear();
++  };
+ 
+   useEffect(() => {
+     if (owner.current.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) {
+       owner.current = { store, windowId, key: record.key };
+       segments.current.clear();
+       setCollected(new Map());
+-      setReceived({ identity: "", bytes: 0 });
+       return;
+     }
+     const state = store.getState();
+@@ -64,68 +66,64 @@
+       for (const [bodyKey, entry] of stale) if (next.get(bodyKey) === entry) next.delete(bodyKey);
+       return next;
+     });
+-    if (!plan && received.identity) setReceived({ identity: "", bytes: 0 });
+   });
+ 
+   useEffect(() => () => {
+-    const active = cursor.current;
+-    cursor.current = undefined;
+-    active?.clear?.();
++    for (const cursor of cursors.current.values()) withdraw(cursor);
++    cursors.current.clear();
+   }, [store, windowId, record.key]);
+ 
+   useEffect(() => {
+-    let active = cursor.current;
+-    const retained = active;
+-    if (retained && windowId && setFormPage && !plans.some(plan => plan.bodyKey === retained.bodyKey)
+-      && declared.some(ref => ref.lane === retained.ref.lane && ref.hash === retained.ref.hash)
+-      && !verifiedInlineLane(record, store, retained)) return;
+-    if (active?.identity !== identity) {
+-      active?.clear?.();
+-      if (plan && identity) {
++    for (const [bodyKey, cursor] of [...cursors.current]) {
++      const plan = missing.find(plan => plan.bodyKey === bodyKey);
++      if (plan && laneIdentity(plan) === cursor.identity) continue;
++      const arriving = windowId && setFormPage && !plans.some(plan => plan.bodyKey === bodyKey)
++        && declared.some(ref => ref.lane === cursor.ref.lane && ref.hash === cursor.ref.hash)
++        && !verifiedInlineLane(record, store, cursor);
++      if (arriving) continue;
++      withdraw(cursor);
++      cursors.current.delete(bodyKey);
++    }
++    for (const plan of missing) {
++      let cursor = cursors.current.get(plan.bodyKey);
++      if (!cursor) {
+         const held = segments.current.get(plan.bodyKey) ?? new Map<string, string>();
+         segments.current.set(plan.bodyKey, held);
+-        active = { identity, bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held) };
+-      } else active = undefined;
+-      cursor.current = active;
+-    }
+-    if (!active || !plan) return;
+-    if (!active.reader.request) {
+-      const { identity, reader } = active;
+-      active.clear?.();
+-      cursor.current = undefined;
+-      if (reader.text === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
+-      setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: reader.text }));
+-      return;
+-    }
+-    const current = active.reader.request;
+-    const segment = current && plan.segments.find(({ page }) => page.resource.key === current.resource.key && page.index === current.index);
+-    if (current && segment?.carrier.children?.length) {
+-      const text = surfaceSceneLaneText(store.getState(), segment.carrier);
+-      const extent = Math.min(current.index * WINDOW_RESOURCE.pageBytes, current.resource.bytes) - active.reader.completedBytes;
+-      if (utf8ByteLength(text) >= extent - (current.index === current.resource.pages ? 0 : 3)) {
+-        const accepted = active.reader.accept(segment.page, text);
+-        const next = active.reader.request;
+-        if (!accepted || !next) {
+-          active.clear?.();
+-          cursor.current = undefined;
+-          const text = accepted ? active.reader.text : undefined;
+-          if (text === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
+-          const identity = active.identity;
+-          setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text }));
+-          return;
+-        }
+-        const index = plan.segments.findIndex(({ page }) => page.resource.key === next.resource.key);
+-        const bytes = plan.segments.slice(0, index).reduce((total, { page }) => total + page.resource.bytes, active.reader.completedBytes);
+-        setReceived({ identity: active.identity, bytes });
++        cursor = { identity: laneIdentity(plan), bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held), asked: new Map() };
++        cursors.current.set(plan.bodyKey, cursor);
+       }
++      const { reader, asked, identity } = cursor;
++      let refused = false;
++      for (const wanted of reader.requests) {
++        const segment = plan.segments.find(({ page }) => page.resource.key === wanted.resource.key && page.index === wanted.index);
++        if (!segment?.carrier.children?.length) continue;
++        const text = surfaceSceneLaneText(store.getState(), segment.carrier);
++        const done = Math.max(0, wanted.index - 1) * WINDOW_RESOURCE.pageBytes;
++        const extent = Math.min(wanted.index * WINDOW_RESOURCE.pageBytes, wanted.resource.bytes) - done;
++        if (utf8ByteLength(text) < extent - (wanted.index === wanted.resource.pages ? 0 : 3)) continue;
++        if (reader.accept(segment.page, text)) setReceived(reader.completedBytes);
++        else refused = true;
++      }
++      if (refused || reader.requests.length === 0) {
++        withdraw(cursor);
++        cursors.current.delete(plan.bodyKey);
++        const complete = refused ? undefined : reader.text;
++        if (complete === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
++        setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: complete }));
++        continue;
++      }
++      const next = new Map(reader.requests.map(page => [page.resource.key, page.index] as const));
++      for (const key of [...asked.keys()]) {
++        if (next.has(key)) continue;
++        asked.delete(key);
++        setFormPage?.(key, 0);
++      }
++      for (const [key, index] of next) {
++        if (asked.get(key) === index) continue;
++        asked.set(key, index);
++        setFormPage?.(key, index);
++      }
+     }
+-    const next = active.reader.request;
+-    const prior = active.requested;
+-    if (!next || prior?.resource.key === next.resource.key && prior.index === next.index) return;
+-    if (prior && prior.resource.key !== next.resource.key) active.clear?.();
+-    active.requested = next;
+-    active.clear = () => setFormPage?.(next.resource.key, 0);
+-    setFormPage?.(next.resource.key, next.index);
+   });
+ 
+   const texts = new Map<string, string>();
+@@ -134,7 +132,9 @@
+     const plan = plans.find(plan => plan.bodyKey === lane.bodyKey);
+     if (plan && entry?.text !== undefined && entry.hash === plan.ref.hash && entry.identity === laneIdentity(plan)) texts.set(lane.bodyKey, entry.text);
+   }
+-  const progress = plan ? { received: received.identity === identity ? received.bytes : 0, total: plan.ref.bytes } : undefined;
++  const progress = missing.length
++    ? { received: missing.reduce((sum, plan) => sum + (cursors.current.get(plan.bodyKey)?.identity === laneIdentity(plan) ? cursors.current.get(plan.bodyKey)!.reader.completedBytes : 0), 0), total: missing.reduce((sum, plan) => sum + plan.ref.bytes, 0) }
++    : undefined;
+   const failed = plans.some(plan => {
+     const entry = collected.get(plan.bodyKey);
+     return entry?.text === undefined && entry?.identity === laneIdentity(plan);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🟦️.ts	2026-12-25 23:37:20
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/📥️resources/🟦️.ts	2026-12-25 23:37:20
+@@ -33,10 +33,10 @@
+ /** 🪪️ Names a segment by its text: `<digest>.<bytes>`, whichever position it holds in its lane. */
+ const segmentContent = (key: string): string => key.split(".").slice(-2).join(".");
+ 
+-/** 📥️ Reassembles contiguous segment pages and exposes text after the full lane digest agrees. A segment whose text `held` already has is not asked for, and a finished reading leaves `held` with exactly the segments of its lane, so an edit costs the segments it changed. */
++/** 📥️ Reassembles the segments of one lane and exposes its text after the full lane digest agrees. Every segment whose text `held` lacks is asked for at once and may arrive in any order; a finished reading leaves `held` with exactly the segments of its lane, so an edit costs the segments it changed. */
+ export class SceneLaneResourceReader {
+-  private readonly fragments: string[] = [];
+-  private reader: WindowResourceReader | undefined;
++  private readonly fragments: (string | undefined)[] = [];
++  private readonly readers = new Map<number, WindowResourceReader>();
+   private completeText: string | undefined;
+ 
+   private readonly lane: SceneResourceLane;
+@@ -44,40 +44,44 @@
+   constructor(lane: SceneResourceLane, held: Map<string, string> = new Map()) {
+     this.lane = lane;
+     this.held = held;
+-    this.advance();
++    lane.segments.forEach(({ page }, index) => {
++      const known = held.get(segmentContent(page.resource.key));
++      this.fragments.push(known);
++      if (known === undefined) this.readers.set(index, new WindowResourceReader(page.resource));
++    });
++    this.finish();
+   }
+ 
+   get text(): string | undefined { return this.completeText; }
+-  get completedBytes(): number { return this.reader?.completedBytes ?? 0; }
+-  get request(): WindowResourcePage | undefined {
+-    const index = this.reader?.next;
+-    return index === undefined ? undefined : { resource: this.reader!.resource, index };
++  /** 📏️ Bytes of the lane that are here, whole segments and the pages of the others. */
++  get completedBytes(): number {
++    return this.lane.segments.reduce((total, { page }, index) => total + (this.readers.get(index)?.completedBytes ?? (this.completeText !== undefined || this.fragments[index] !== undefined ? page.resource.bytes : 0)), 0);
+   }
+-
+-  accept(page: WindowResourcePage, text: string): boolean {
+-    const reader = this.reader;
+-    if (!reader?.accept(page, text)) return false;
+-    if (reader.next !== undefined) return true;
+-    this.fragments.push(reader.take()!);
+-    this.advance();
+-    return true;
++  /** 🙋️ The next page of every segment still missing, in lane order. */
++  get requests(): readonly WindowResourcePage[] {
++    return [...this.readers].sort(([left], [right]) => left - right).map(([, reader]) => ({ resource: reader.resource, index: reader.next! }));
+   }
++  get request(): WindowResourcePage | undefined { return this.requests[0]; }
+ 
+-  private advance(): void {
+-    for (;;) {
+-      const segment = this.lane.segments[this.fragments.length];
+-      if (!segment) break;
+-      const known = this.held.get(segmentContent(segment.page.resource.key));
+-      if (known === undefined) {
+-        this.reader = new WindowResourceReader(segment.page.resource);
+-        return;
++  accept(page: WindowResourcePage, text: string): boolean {
++    for (const [index, reader] of this.readers) {
++      if (reader.resource.key !== page.resource.key) continue;
++      if (!reader.accept(page, text)) return false;
++      if (reader.next === undefined) {
++        this.fragments[index] = reader.take()!;
++        this.readers.delete(index);
++        this.finish();
+       }
+-      this.fragments.push(known);
++      return true;
+     }
+-    this.reader = undefined;
+-    if (windowResourceTextDigest(this.fragments) === this.lane.ref.hash) this.completeText = this.fragments.join("");
++    return false;
++  }
++
++  private finish(): void {
++    if (this.readers.size > 0) return;
++    const fragments = this.fragments as string[];
++    if (windowResourceTextDigest(fragments) === this.lane.ref.hash) this.completeText = fragments.join("");
+     this.held.clear();
+-    if (this.completeText !== undefined) this.lane.segments.forEach(({ page }, index) => this.held.set(segmentContent(page.resource.key), this.fragments[index]!));
+-    this.fragments.length = 0;
++    if (this.completeText !== undefined) this.lane.segments.forEach(({ page }, index) => this.held.set(segmentContent(page.resource.key), fragments[index]!));
+   }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx	2026-12-25 23:37:20
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧪️tests/🚚️surface-scene-lanes/🟦️.tsx	2026-12-25 23:38:08
+@@ -128,7 +128,7 @@
+         const [plan] = scan(window, declared);
+         const reader = new SceneLaneResourceReader(plan!);
+         const first = firstPage.scalar.repeat(firstPage.repeat);
+-        expect(reader.accept(plan!.segments[1]!.page, segments[1]!.pages[0]!)).toBe(false);
++        expect(reader.requests.map(page => [page.resource.key, page.index])).toEqual(plan!.segments.map(segment => [segment.page.resource.key, 1]));
+         expect(reader.accept(plan!.segments[0]!.page, first)).toBe(true);
+         expect(reader.text).toBeUndefined();
+         const second = { resource: plan!.segments[0]!.page.resource, index: 2 };
+@@ -165,7 +165,7 @@
+       expect([...held.values()]).toEqual(["one,", "2,", "three"]);
+     });
+ 
+-    it("requests one scene resource at a time and clears the request on transfer or unmount", () => {
++    it("asks for every missing segment at once, serves a guest that sends one per render, and clears the requests on transfer or unmount", () => {
+       const { window, surface, bodyKey, ref, segments, firstPage } = resourceFixture;
+       const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
+       const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
+@@ -203,10 +203,10 @@
+       const hook = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
+       expect(hook.result.current.texts.size).toBe(0);
+       expect(hook.result.current.progress?.received).toBe(firstPage.repeat);
+-      expect(requests).toEqual([[first, 2]]);
++      expect(requests).toEqual([[first, 2], [second, 1]]);
+       act(() => publish(1, 0, 2, segments[0]!.pages[1]!));
+       hook.rerender();
+-      expect(requests).toEqual([[first, 2], [first, 0], [second, 1]]);
++      expect(requests).toEqual([[first, 2], [second, 1], [first, 0]]);
+       expect(hook.result.current.texts.size).toBe(0);
+       act(() => publish(2, 1, 1, segments[1]!.pages[0]!));
+       hook.rerender();
+@@ -234,27 +234,79 @@
+       record.children = [1];
+       act(() => publish(7, 0, 1, firstText));
+       hook.rerender();
+-      expect(hook.result.current.texts.size).toBe(0);
+-      expect(requests.at(-1)).toEqual([first, 2]);
++      expect(hook.result.current.texts.get(bodyKey)).toBe(firstText + "ä🧱x");
++      hook.unmount();
++      const asked = requests.length;
++      const again = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
++      expect(again.result.current.texts.size).toBe(0);
++      expect(requests.slice(asked)).toEqual([[first, 2], [second, 1]]);
+       act(() => store.loadSnapshot({ surface: "s", revision: 8, root: 0, nodes: [record, container(1, bodyKey, [])], layoutEpoch: 0n }));
+-      hook.rerender();
+-      expect(requests.at(-1)).toEqual([first, 2]);
++      again.rerender();
++      expect(requests.slice(-2)).toEqual([[first, 2], [second, 1]]);
+       const corruptInline = carrier({ value: 1 }, bodyKey, firstText + "ä🧱y");
+       record.children = [corruptInline.rootId];
+       act(() => store.loadSnapshot({ surface: "s", revision: 9, root: 0, nodes: [record, ...corruptInline.records], layoutEpoch: 0n }));
+-      hook.rerender();
+-      expect(requests.at(-1)).toEqual([first, 2]);
++      again.rerender();
++      expect(requests.slice(-2)).toEqual([[first, 2], [second, 1]]);
+       record.children = [inline.rootId];
+       act(() => store.loadSnapshot({ surface: "s", revision: 10, root: 0, nodes: [record, ...inline.records], layoutEpoch: 0n }));
+-      hook.rerender();
+-      expect(requests.slice(-2)).toEqual([[first, 2], [first, 0]]);
+-      expect(hook.result.current.progress).toBeUndefined();
+-      hook.unmount();
++      again.rerender();
++      expect(requests.slice(-2)).toEqual([[first, 0], [second, 0]]);
++      expect(again.result.current.progress).toBeUndefined();
++      again.unmount();
+       record.children = [1];
+       publish(3, 0, 1, firstText);
+       const cancelled = renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper });
+       cancelled.unmount();
+-      expect(requests.slice(-2)).toEqual([[first, 2], [first, 0]]);
++      expect(requests.slice(-4)).toEqual([[first, 2], [second, 1], [first, 0], [second, 0]]);
++    });
++
++    it("takes pages that arrive together or in any order, each window asking for its own", () => {
++      const { window, surface, bodyKey, ref, segments, firstPage } = resourceFixture;
++      const lane = WORLD3D_SCENE_LANES.find((entry: any) => entry.bodyKey === bodyKey)!;
++      const record = node(0, surface, { type: "surface", kind: "world-3d", docSchema: contract.schema, doc: { bytes: [] }, bindings: [] }, [1]);
++      const whole = firstPage.scalar.repeat(firstPage.repeat) + "ä🧱x";
++      const markers = (revision: number, texts: readonly (string | undefined)[], pages: readonly number[]) => {
++        const nextId = { value: 2 };
++        const records = [record];
++        const children = segments.map((segment, index) => {
++          if (texts[index] === undefined) {
++            const id = nextId.value++;
++            records.push(container(id, `${resourceKey(segment)}.1`, []));
++            return id;
++          }
++          const built = carrier(nextId, `${resourceKey(segment)}.${pages[index]}`, texts[index]!);
++          records.push(...built.records);
++          return built.rootId;
++        });
++        records.push(container(1, bodyKey, children));
++        return { surface: "s", revision, root: 0, nodes: records, layoutEpoch: 0n };
++      };
++      const open = (guestWindow: string) => {
++        const store = new UiDocumentStore("s");
++        const asked = new Map<string, number>();
++        const wrapper = ({ children }: { children: ReactNode }) => createElement(GuestDocumentWindowContext.Provider, { value: guestWindow },
++          createElement(TreeWindowContext.Provider, { value: { bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage: (key: string, page: number) => (page === 0 ? asked.delete(key) : asked.set(key, page)) } }, children));
++        store.loadSnapshot(markers(0, [], []));
++        return { store, asked, hook: renderHook(() => useSceneResourceTexts(record as any, store, [ref], [lane]), { wrapper }) };
++      };
++      const here = open(window);
++      const other = open("another-window");
++      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 1], [resourceKey(segments[1]!), 1]]);
++      expect([...other.asked]).toEqual([]);
++      act(() => here.store.loadSnapshot(markers(1, [undefined, segments[1]!.pages[0]], [1, 1])));
++      here.hook.rerender();
++      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 1]]);
++      act(() => here.store.loadSnapshot(markers(2, [firstPage.scalar.repeat(firstPage.repeat), segments[1]!.pages[0]], [1, 1])));
++      here.hook.rerender();
++      expect([...here.asked]).toEqual([[resourceKey(segments[0]!), 2]]);
++      act(() => here.store.loadSnapshot(markers(3, [segments[0]!.pages[1], segments[1]!.pages[0]], [2, 1])));
++      here.hook.rerender();
++      expect(here.hook.result.current.texts.get(bodyKey)).toBe(whole);
++      expect([...here.asked]).toEqual([]);
++      expect(other.hook.result.current.texts.size).toBe(0);
++      here.hook.unmount();
++      other.hook.unmount();
+     });
+ 
+     it("mirrors the language-neutral lane declaration exactly", () => {

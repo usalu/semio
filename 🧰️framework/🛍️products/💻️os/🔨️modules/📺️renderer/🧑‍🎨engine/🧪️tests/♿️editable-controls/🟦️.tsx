@@ -864,6 +864,26 @@ it("keeps the typed draft when a node replaces another node of the same draft ta
 });
 
 
+it("starts empty when a draft target returns whose applied commit was published under another target", async () => {
+  const law = sharedDraft.returning;
+  const store = new UiDocumentStore("returning-draft");
+  let complete: (outcome: InputOutcomeV1) => void = () => {};
+  const context = { store, onAction: () => {}, onIntent: () => new Promise<InputOutcomeV1>((resolve) => { complete = resolve; }) };
+  const publish = (step: number) => store.loadSnapshot({ surface: "returning-draft", revision: step + 1, root: 1, layoutEpoch: 0n, nodes: [{ id: 1, key: "cell", component: { type: "input", kind: "text", value: law.published, commit: "blur", draftTarget: law.targets[step], publicationRevision: String(step + 10) }, disabled: false, children: [], layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, accessibility: { label: "Cell", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger: "commit", action: { scope: "map", name: "add", version: 1 }, args: { step } }] }] } as any);
+  publish(0);
+  const view = render(createElement(UiNodeView, { store, id: 1, context }));
+  const shown = () => (view.getByRole("textbox", { name: "Cell" }) as HTMLInputElement).value;
+  const seen = [shown()];
+  fireEvent.change(view.getByRole("textbox", { name: "Cell" }), { target: { value: law.typed } });
+  fireEvent.blur(view.getByRole("textbox", { name: "Cell" }));
+  act(() => publish(1));
+  await act(async () => complete({ kind: "applied", inputSeq: 1, commit: { operation: "1", revision: "11" } }));
+  seen.push(shown());
+  act(() => publish(2));
+  seen.push(shown());
+  expect(seen).toEqual(law.expected.shown);
+});
+
 it("shows idle presentation while preserving canonical edits", () => {
   const law = idlePresentation;
   expect(new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(law.value))).toBe(law.presentation);

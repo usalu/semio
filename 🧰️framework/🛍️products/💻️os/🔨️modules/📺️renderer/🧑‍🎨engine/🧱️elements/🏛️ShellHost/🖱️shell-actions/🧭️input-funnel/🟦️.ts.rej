@@ -1,0 +1,22 @@
+@@ -111,15 +111,16 @@
+   const clipboard = declaredProgramCommandV1(addressed, { pluginId: targetOwner.pluginId, app: dispatchTarget.targetSession.app }) !== null && isWorkspaceClipboardAction(addressed, targetOwner);
+   if (clipboard && clipboardWindowIsCurrent?.() === false) return refuse("owner-mismatch", "clipboard command outlived its original window");
+   const [dropped] = takePastedMediaV1((addressed.args as Readonly<Record<string, unknown>> | null | undefined)?.[DROPPED_FILE_ARG]) ?? [];
+-  if (dropped !== undefined) {
+-    const port = fileDropPortV1(dispatchTarget.targetSession.app, dropped);
+-    if (port?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${dropped.name}`);
+-    await applyHostEffects([droppedFileImportEffectV1(port, dropped)], dispatchTarget.targetSession, undefined, captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq));
++  const dropPort = dropped === undefined ? undefined : fileDropPortV1(dispatchTarget.targetSession.app, dropped);
++  if (dropped !== undefined && dropPort?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${dropped.name}`);
++  if (picksDroppedFileV1(dispatchTarget.targetSession.app, addressed.action)) holdDroppedPickV1(dispatchTarget.targetSession.instanceId, dropped);
++  if (dropped !== undefined && dropPort !== undefined && dropPort.picked !== true) {
++    await applyHostEffects([droppedFileImportEffectV1(dropPort, dropped)], dispatchTarget.targetSession, undefined, captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq));
+     return applied();
+   }
+   const retainedFragment = clipboard ? clipboardFragmentRef.current : undefined;
+   let systemText: string | undefined;
+-  let pasted = addressed;
++  let pasted = dropped === undefined ? addressed : { ...addressed, args: Object.fromEntries(Object.entries((addressed.args ?? {}) as Readonly<Record<string, unknown>>).filter(([key]) => key !== DROPPED_FILE_ARG)) };
+   if (clipboard && addressed.action === "paste") {
+     const carried = (addressed.args !== null && typeof addressed.args === "object" ? addressed.args : {}) as Readonly<Record<string, unknown>>;
+     const ports = mediaClipboardPortsV1(dispatchTarget.targetSession.app);

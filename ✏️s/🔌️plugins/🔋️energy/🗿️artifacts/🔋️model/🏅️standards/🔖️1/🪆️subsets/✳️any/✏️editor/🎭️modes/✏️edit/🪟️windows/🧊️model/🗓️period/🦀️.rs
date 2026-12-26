@@ -3,6 +3,7 @@
 
 use super::{config, render_editing, render_indexed, Editing};
 use crate::editor_commands::{energy_model_action, ui_label, SET_RESULT_PERIOD_ACTION_ID};
+use crate::editor_config::display_units::UnitSystem;
 use crate::editor_config::ResultField;
 use crate::editor_interaction::EnergyModelInteractionSnapshot;
 use crate::editor_results::indexed::{EnergyResultSource, IndexedEnergyResults};
@@ -62,14 +63,15 @@ pub fn render_period<R: EnergyResultSource, S: FaceMonthSource>(
     field: ResultField,
     locale: Locale,
     camera: Option<&config::EnergyModelWindowConfig>,
+    system: UnitSystem,
     editing: Option<Editing<'_>>,
 ) -> UiAssemblyResult<BuiltNode> {
     let scene = match months.and_then(|months| MonthView::new(months, period, field)) {
         Some(view) => {
-            let (caption, bounds) = (view.caption(locale), view.bounds());
-            render_editing(model, interaction, Some(&MonthColors(view)), Some(&caption), Some(bounds), camera, locale, editing)?
+            let (caption, bounds) = (view.caption(system, locale), view.bounds_in(system));
+            render_editing(model, interaction, Some(&MonthColors(view)), Some(&caption), Some(bounds), camera, locale, system, editing)?
         }
-        None => render_indexed(model, interaction, results, field, locale, camera, editing)?,
+        None => render_indexed(model, interaction, results, field, locale, camera, system, editing)?,
     };
     let Some(months) = months.filter(|months| !months.periods().is_empty()) else { return Ok(scene) };
     let control = period_control(months.periods(), period, locale)?;

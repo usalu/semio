@@ -41,5 +41,10 @@
     "running work ended",
     "attached",
     "held change ran"
+  ],
+  "viewWaits": [
+    false,
+    true,
+    false
   ]
 }

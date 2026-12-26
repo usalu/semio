@@ -1,7 +1,7 @@
 {
   "typesArg": "fileDrop",
   "bytesArg": "fileDropBytes",
-  "textArg": "fileDropText",
+  "textArg": "fileDropText", "pickArg": "fileDropPick",
   "accept": [".glb", "model/gltf-binary"],
   "maximumBytes": 2097152,
   "files": [

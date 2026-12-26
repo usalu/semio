@@ -243,7 +243,10 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
         if self.taken { return Ok(Default::default()); }
         if let Some(active) = self.close_active.as_ref() { return artifact_retirement_box_demands(active, body); }
         let capacity_bytes = match self.close_phase {
-            0 if self.current.is_some() => ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(),
+            0 if self.current.is_some() => {
+                let admission = ReturnedSnapshotReadRetirement::<P>::admission_demand();
+                return Ok(semio_framework_value::RetirementDemand { depth: admission.depth + 1, ..admission });
+            }
             1 if self.applied_edit_ids.capacity() != 0 => size_of::<ArtifactStoreStringVectorRetirement>(),
             2 if self.redo_edit_ids.capacity() != 0 => size_of::<ArtifactStoreStringVectorRetirement>(),
             3 if self.cursor_applied_edit_ids.capacity() != 0 => size_of::<ArtifactStoreStringVectorRetirement>(),

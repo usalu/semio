@@ -340,6 +340,14 @@ export type WorldEngagementPreviewItem = WorldEngagementPreviewPoint | WorldEnga
 
 export type WorldParsedCameraState = WorldCameraState & { readonly fov: number; readonly explicitProjection: boolean; readonly projectionFrame: Viewport3dProjectionFramePolicy };
 
+const keptTripleV1 = (value: unknown): boolean => Array.isArray(value) && value.length === 3 && value.every((part) => Number.isFinite(part));
+
+/** 📷️ Whether a kept value is a whole world camera. */
+export function isKeptWorldCameraV1(view: unknown): view is WorldParsedCameraState {
+  const camera = view as Partial<WorldParsedCameraState> | null;
+  return typeof camera === "object" && camera !== null && keptTripleV1(camera.position) && keptTripleV1(camera.target) && typeof camera.zoom === "number" && camera.zoom > 0 && (camera.projection === "perspective" || camera.projection === "orthographic");
+}
+
 /** 📐️ A `camera_json.projection` field is the composed mode ⊗ orientation taxonomy object. */
 function parseWorldProjectionField(value: unknown): WorldProjectionSpec | undefined {
   if (!value || typeof value !== "object") {

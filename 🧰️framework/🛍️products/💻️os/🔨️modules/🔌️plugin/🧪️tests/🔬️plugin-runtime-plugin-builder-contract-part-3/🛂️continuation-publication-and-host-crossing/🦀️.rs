@@ -51,13 +51,16 @@
         runtime.instances.borrow_mut().insert_admitted(id, cell.clone());
         let (mut pages, mut crossings, mut widest) = (0usize, 0usize, 0usize);
         for _ in 0..fixture["command"]["maximumTurns"].as_u64().unwrap() * OPERATIONS as u64 {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).unwrap();
             let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
             let more = scan.runnable || scan.contended;
             if let Some((receiver, output)) = output {
                 assert_eq!(receiver, id);
             }
-            let (native_pages, pages_pending) = receive_native_result_pages(&runtime, cx);
+            let mut received = None;
+            cx.with_retained_loan(mounted_grant, |same| { received = Some(receive_native_result_pages(&runtime, same)); Ok::<_, semio_framework_job::OriginalTurnFailure>(()) }).expect("the item1 result publication turn");
+            let (native_pages, pages_pending) = received.expect("the result publication loan ran");
             {
                 if !native_pages.is_empty() {
                     crossings += 1;
@@ -82,6 +85,7 @@
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.unwrap();
         for _ in 0..100_000 {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;
@@ -126,6 +130,7 @@
         let mut faults: Vec<String> = Vec::new();
         let mut units = 0u64;
         for _ in 0..(ROWS as u64 * 8) {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::UNIT, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
             units += 1;
             if let Some((receiver, _output)) = output {
@@ -155,6 +160,7 @@
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.unwrap();
         for _ in 0..100_000 {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;
@@ -209,6 +215,7 @@
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.unwrap();
         for _ in 0..100_000 {
+            semio_plugin_testing_laws::artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx).unwrap();
             if runtime.close_quarantine.borrow().get(id).is_none() {
                 break;

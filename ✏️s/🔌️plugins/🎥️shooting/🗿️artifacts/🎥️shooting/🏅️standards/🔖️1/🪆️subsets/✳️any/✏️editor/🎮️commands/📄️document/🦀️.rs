@@ -87,9 +87,10 @@ pub mod save_download {
     pub struct SaveDownload {}
 
     pub fn handle(_payload: &SaveDownload, doc: &ArtifactView<'_, ShootingSnapshot>, _cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
-        let value = semio_framework_pack_json::from_dsl_value(&semio_framework_value::ToValue::to_value(doc.snapshot));
-        let document_text = semio_framework_pack_json::to_string_pretty(&value);
-        Ok(Emit::effect(Effect::DownloadMediaExport { filename: "shooting.shooting.ops".into(), mime_type: "text/plain".into(), data: document_text, encoding: None }))
+        let failure = |message: String| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("shooting.snapshot.export-failed"), message);
+        let bytes = crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(doc.snapshot).map_err(|error| failure(error.to_string()))?;
+        let document_text = String::from_utf8(bytes).map_err(|error| failure(error.to_string()))?;
+        Ok(Emit::effect(Effect::DownloadMediaExport { filename: "shooting.snapshot.json".into(), mime_type: "application/json".into(), data: document_text, encoding: None }))
     }
 }
 //#endregion 🔖️SaveDownload

@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowPickAndSpotlight` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
+import { useGraphPaletteDrop } from "../🧲️palette-drop/🟦️.ts";
 import { nodeGraphActions } from "@semio-tech/framework";
 import { wireDropRow } from "../🪢️wire-drop/🟦️.ts";
 import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
@@ -223,19 +224,14 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
     [editable, labelStateJson, paintOverlays, renderFlow],
   );
 
-  const onDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      if (!editable) return;
-      clearGhostPreview();
-      const raw = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
-      if (!raw) return;
-      event.preventDefault();
+  const insertAt = useCallback(
+    (raw: string, clientX: number, clientY: number) => {
       const session = sessionRef.current;
       const container = containerRef.current;
-      if (!session || !container) return;
+      if (!editable || !session || !container) return;
       const rect = container.getBoundingClientRect();
-      const sx = event.clientX - rect.left;
-      const sy = event.clientY - rect.top;
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
       const camera = parseDagOverlayCamera(labelStateJson);
       const fallback = dagScreenToWorld(camera, rect.width, rect.height, sx, sy);
       observeFlowTask(session, "worldFromScreen:drop", session.worldFromScreen(sx, sy), (value) => {
@@ -258,7 +254,20 @@ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
         dispatch("addWidget", flowAddWidgetArgs(raw.startsWith("{") ? raw : JSON.stringify({ kind: raw }), spot.x, spot.y));
       });
     },
-    [clearGhostPreview, dispatch, editable, labelStateJson],
+    [dispatch, editable, labelStateJson],
+  );
+  useGraphPaletteDrop(containerRef, insertAt);
+
+  const onDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      if (!editable) return;
+      clearGhostPreview();
+      const raw = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
+      if (!raw) return;
+      event.preventDefault();
+      insertAt(raw, event.clientX, event.clientY);
+    },
+    [clearGhostPreview, editable, insertAt],
   );
 
   const onCanvasDoubleClick = useCallback(

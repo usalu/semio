@@ -8,6 +8,7 @@ import { fieldAssociation } from "../../🔗️association/🟦️.ts";
 import { Stepper } from "../../../🪜️Stepper/🟦️.tsx";
 import { Slider } from "../../../🎚️Slider/🟦️.tsx";
 import { NumberStepperView, SelectView, SliderView, ToggleView } from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx";
+import { fieldControlAssociation } from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/label-target.ts";
 
 const { id, description, error } = fixture.field;
 const controls = {
@@ -73,11 +74,12 @@ it("the interpreter's checkbox shows its text and toggles from it", () => {
   view.unmount();
 });
 
-it.each([["yes or no", ["I do", "I do not"]], ["a rating", ["1", "2", "3", "4", "5"]], ["a scale", ["0", "1", "2"]]])("the field label names the group of %s and every radio keeps its option", (_, options) => {
+it.each(fixture.segmented)("the field label names $id and every radio keeps its option", ({ question, options }) => {
   const record = { id: 5, key: "pet", accessibility: {}, component: { type: "select", appearance: "segmented", value: "", items: options.map((label) => ({ value: label, label })) } };
-  const context = { controls: { surface: () => "test", disabled: () => false, value: () => undefined }, field: { label: `${id}.label`, required: false, invalid: false } };
-  const view = render(<Field id={id} controlId={null} label="Do you have a pet?"><SelectView record={record as never} context={context as never} /></Field>);
-  expect(computeAccessibleName(view.getByRole("radiogroup"))).toBe("Do you have a pet?");
+  const context = { controls: { surface: () => "test", disabled: () => false, value: () => undefined } };
+  const relation = fieldControlAssociation(context as never, { type: "container", role: "field" } as never, id, record as never);
+  const view = render(<Field id={id} controlId={relation.target} label={question}><SelectView record={record as never} context={relation.context} /></Field>);
+  expect(computeAccessibleName(view.getByRole("radiogroup"))).toBe(question);
   expect(view.getAllByRole("radio").map((radio) => computeAccessibleName(radio))).toEqual(options);
   view.unmount();
 });

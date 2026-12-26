@@ -1,4 +1,10 @@
 {
+  "previewSizes": [
+    { "shot": [256, 128], "preview": [256, 128] },
+    { "shot": [4096, 2048], "preview": [2048, 1024] },
+    { "shot": [2048, 4096], "preview": [1024, 2048] },
+    { "shot": [1, 16384], "preview": [1, 2048] }
+  ],
   "sampleOffsets": [
     [
       -0.375,

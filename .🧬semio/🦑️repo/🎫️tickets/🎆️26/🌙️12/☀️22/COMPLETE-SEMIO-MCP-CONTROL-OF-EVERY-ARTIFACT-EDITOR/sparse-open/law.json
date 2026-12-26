@@ -1,0 +1,15 @@
+{
+  "comment": "📇️ Opening a saved document costs the same for any history length and behaves like a full open.",
+  "loadUnits": { "edits": [0, 10, 100, 1000], "maximumSpread": 0.1 },
+  "horizon": 16,
+  "documents": [
+    { "id": "linear", "steps": [["apply", 40]] },
+    { "id": "undone-across-the-head", "steps": [["apply", 40], ["save"], ["undo", 6], ["redo", 2]] },
+    { "id": "undone-beyond-the-horizon", "steps": [["apply", 40], ["undo", 20]] },
+    { "id": "committed-and-branched", "steps": [["apply", 8], ["commit"], ["apply", 8], ["branch"], ["apply", 4]] }
+  ],
+  "afterReopen": [["observe"], ["undo", 1], ["observe"], ["redo", 1], ["observe"], ["history"], ["restart"], ["observe"]],
+  "equalToFullOpen": ["state", "historyList", "undoRedo", "historyText"],
+  "damaged": { "document": "linear", "record": 3, "open": "succeeds", "onUse": "history.edit-damaged" },
+  "withoutHead": { "open": "full", "writesHead": true }
+}

@@ -1,0 +1,20 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -123,7 +123,7 @@
+         artifact_schema:"raster.document",
+         factory:"RasterLayerBakeJobFactory",
+         factory_type:RasterLayerBakeJobFactory,
+-        tools:{"flattenLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeDown"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"mergeLayers"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addTextLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"addShapeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"editLayerContent"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"rasterizeLayer"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"commitTextEdit"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1),"strokeShape"=>ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
++        tools:{"flattenLayers"=>crate::retained_commands::raster_layer_bake_contract(),"mergeDown"=>crate::retained_commands::raster_layer_bake_contract(),"mergeLayers"=>crate::retained_commands::raster_layer_bake_contract(),"addTextLayer"=>crate::retained_commands::raster_layer_bake_contract(),"addShapeLayer"=>crate::retained_commands::raster_layer_bake_contract(),"editLayerContent"=>crate::retained_commands::raster_layer_bake_contract(),"rasterizeLayer"=>crate::retained_commands::raster_layer_bake_contract(),"commitTextEdit"=>crate::retained_commands::raster_layer_bake_contract(),"strokeShape"=>crate::retained_commands::raster_layer_bake_contract()}
+     }
+ }
+ impl RasterMaskSelectionProofs {
+@@ -145,7 +145,7 @@
+         artifact_schema:"raster.document",
+         factory:"RasterSelectPixelsJobFactory",
+         factory_type:RasterSelectPixelsJobFactory,
+-        tools:{"selectPixels"=>ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,1024,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
++        tools:{"selectPixels"=>crate::retained_commands::raster_select_pixels_contract()}
+     }
+ }
+ 

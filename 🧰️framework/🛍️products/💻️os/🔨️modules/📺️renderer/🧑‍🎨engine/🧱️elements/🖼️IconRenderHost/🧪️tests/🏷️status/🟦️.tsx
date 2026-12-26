@@ -7,8 +7,48 @@ import { afterEach, expect, it } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
 import fixture from "../🧫️fixtures/🏷️status/🔣️.json";
 import drawingFixture from "../🧫️fixtures/📤️svg-export/🔣️.json";
+import rasterFixture from "../🧫️fixtures/📤️raster-export/🔣️.json";
 
 afterEach(cleanup);
+
+it("requests a bounded raster preview without changing the saved shot geometry", async () => {
+  await uiI18n.changeLanguage("en");
+  const [width, height] = rasterFixture.previewSizes[1]!.shot as [number, number];
+  const calls: unknown[][] = [];
+  const restore = configureHostPorts({ iconRender: { render: async (...args) => {
+    calls.push(args);
+    return { dataUrl: "data:image/png;base64,AA==" };
+  } } });
+  try {
+    const request: IconRenderRequest = { assetUrl: "mesh://status", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, width, height, format: "png", background: "#10203080" };
+    const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "large-shot-test", controllerId: "large-shot-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+    await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[0]).toMatchObject({ width, height, camera: request.camera });
+    expect(calls[0]?.[3]).toEqual({ rasterPreview: true });
+    expect(view.container.textContent).toContain(`${width}×${height}`);
+    expect(view.container.querySelector<HTMLElement>("[data-icon-shot-frame]")?.style.background).toBe("transparent");
+  } finally { cleanup(); restore(); }
+});
+
+it("retries a failed preview without changing the shot", async () => {
+  await uiI18n.changeLanguage("en");
+  const calls: IconRenderRequest[] = [];
+  const restore = configureHostPorts({ iconRender: { render: async (request) => {
+    calls.push(request);
+    if (calls.length === 1) throw new Error(fixture.diagnostic);
+    return { dataUrl: "data:image/svg+xml,%3Csvg/%3E" };
+  } } });
+  try {
+    const request: IconRenderRequest = { assetUrl: "mesh://status", camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
+    const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "retry-test", controllerId: "retry-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+    await waitFor(() => expect(view.getByRole("alert").textContent).toContain(fixture.diagnostic));
+    fireEvent.click(view.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual(calls[0]);
+  } finally { cleanup(); restore(); }
+});
 
 it("renders actual icon host states in each selected language", async () => {
   for (const pack of fixture.locales) {
@@ -134,4 +174,43 @@ it("keeps the previous drawing visible with progress and starts only the newest 
     cleanup();
     restore();
   }
+});
+
+it("keeps the previous preview and frame through a failed replacement", async () => {
+  await uiI18n.changeLanguage("en");
+  const { shown, pending } = fixture.replacement;
+  const previous = "data:image/svg+xml,%3Csvg%20id=%22previous%22/%3E";
+  const updated = "data:image/svg+xml,%3Csvg%20id=%22updated%22/%3E";
+  let attempts = 0;
+  let fail: (reason: Error) => void = () => {};
+  const restore = configureHostPorts({ iconRender: { render: (request) => {
+    if (request.width === shown.width) return Promise.resolve({ dataUrl: previous });
+    attempts += 1;
+    return attempts === 1 ? new Promise((_, reject) => { fail = reject; }) : Promise.resolve({ dataUrl: updated });
+  } } });
+  const scene = (frame: typeof shown) => {
+    const request = { ...frame, assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, format: "svg" };
+    return <IconRenderHost node={{ type: "componentScene", surfaceId: "replacement-test", controllerId: "replacement-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />;
+  };
+  try {
+    const view = render(scene(shown));
+    const preview = () => view.getByRole("img", { name: "Icon shot" }).getAttribute("src");
+    const frame = () => view.container.querySelector<HTMLElement>("[data-icon-shot-frame]");
+    const expectFrame = (geometry: typeof shown) => {
+      expect(frame()?.style.aspectRatio).toBe(`${geometry.width} / ${geometry.height}`);
+      expect(frame()?.getAttribute("data-icon-shot-shape")).toBe(geometry.shape);
+    };
+    await waitFor(() => expect(preview()).toBe(previous));
+    view.rerender(scene(pending));
+    await waitFor(() => expect(attempts).toBe(1));
+    expectFrame(shown);
+    expect(preview()).toBe(previous);
+    fail(new Error(fixture.diagnostic));
+    await waitFor(() => expect(view.getByRole("alert").textContent).toContain(fixture.diagnostic));
+    expectFrame(shown);
+    expect(preview()).toBe(previous);
+    fireEvent.click(view.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(preview()).toBe(updated));
+    expectFrame(pending);
+  } finally { cleanup(); restore(); }
 });

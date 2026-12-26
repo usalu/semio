@@ -2,14 +2,14 @@
 //! the bounded [histogram](https://en.wikipedia.org/wiki/Image_histogram) of a layer's pixels. No UI and no document
 //! access, so panels and commands share one law.
 
-use semio_framework_value::DslValue;
+use semio_framework_value::{DslValue, ToValue};
 use semio_s_artifact_raster_raster_model::adjustment_parameter_default;
 
 /// 🎚️ How one adjustment parameter is edited.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ParameterControl {
     Integer { minimum: i64, maximum: i64 },
-    Decimal { minimum: f64, maximum: f64 },
+    Percent,
     Choice(&'static [&'static str]),
     Flag,
     Balance,
@@ -18,12 +18,12 @@ pub enum ParameterControl {
 
 /// 🗂️ The control of one parameter of one adjustment kind, `None` for an unknown pair.
 pub fn parameter_control(kind: &str, name: &str) -> Option<ParameterControl> {
-    use ParameterControl::{Balance, Choice, Decimal, Flag, Integer, Points};
+    use ParameterControl::{Balance, Choice, Flag, Integer, Percent, Points};
     const fn integer(minimum: i64, maximum: i64) -> ParameterControl {
         Integer { minimum, maximum }
     }
     Some(match (kind, name) {
-        ("brightnessContrast", "brightness" | "contrast") => Decimal { minimum: -1.0, maximum: 1.0 },
+        ("brightnessContrast", "brightness" | "contrast") => Percent,
         ("levels" | "curves", "channel") => Choice(&["rgb", "red", "green", "blue"]),
         ("levels", "inputBlack") => integer(0, 254),
         ("levels", "inputWhite") => integer(1, 255),
@@ -46,6 +46,11 @@ pub fn parameter_of(path: &str) -> &str {
     path.split_once('.').map_or(path, |(name, _)| name)
 }
 
+/// 📏️ Whether the inspector shows this normalized parameter as a signed percentage.
+pub fn parameter_uses_percent(kind: &str, name: &str) -> bool {
+    matches!((kind, name), ("brightness" | "contrast" | "saturation", "amount") | ("brightnessContrast", "brightness" | "contrast"))
+}
+
 fn replace_at(current: &DslValue, indices: &[usize], value: DslValue) -> Option<DslValue> {
     let Some((index, rest)) = indices.split_first() else { return Some(value) };
     let mut items = current.as_array()?.to_vec();
@@ -54,10 +59,12 @@ fn replace_at(current: &DslValue, indices: &[usize], value: DslValue) -> Option<
     Some(DslValue::Array(items))
 }
 
-/// ✏️ The whole parameter value after writing `value` at `path`: `value` itself for a bare name, else the stated (or
-/// default) list with one entry replaced. `None` for an index the list does not have.
+/// ✏️ Resolves a bare parameter, a displayed percentage, or one entry of the stated or default list.
 pub fn parameter_value(kind: &str, stated: Option<&DslValue>, path: &str, value: DslValue) -> Option<DslValue> {
     let Some((name, rest)) = path.split_once('.') else { return Some(value) };
+    if rest == "percent" && parameter_uses_percent(kind, name) {
+        return value.as_f64().filter(|value| (-100.0..=100.0).contains(value)).map(|value| (value / 100.0).to_value());
+    }
     let indices = rest.split('.').map(|part| part.parse().ok()).collect::<Option<Vec<usize>>>()?;
     let current = match stated {
         Some(stated) => stated.clone(),

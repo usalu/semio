@@ -1,4 +1,4 @@
-/** 🛰️ An EPW imported into the energy model drives the run after a reload and after export and reopening; epJSON says it leaves it out. */
+/** 🛰️ A locally kept EPW linked to the energy model drives the run after reload and reopening. */
 import {readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {boot, choose, execute, shows, text, until, ABORTED, COMPLETE, MOD, type Context, type Scenario} from "../lib.ts";
@@ -7,8 +7,7 @@ import {download, energyModel, openFile} from "../files.ts";
 
 const STATION = "Acceptance Station", WARMER = 5;
 const EXPORT = /Export model|Modell exportieren/u;
-const IMPORT = /^(Import weather file…|Wetterdatei importieren…)$/u, UNDO = /^(Undo import|Import rückgängig( machen)?)$/u;
-const NOT_EXPORTED = /weather[^\n]*not (included|in)|Wetter[^\n]*nicht (enthalten|in)/iu;
+const IMPORT = /^(Import EPW file…|EPW-Datei importieren…)$/u;
 const FIGURES = /(?:Heating|Cooling|Heizen|Kühlen)[^\n]{0,60}\d[^\n]*/gu;
 const FAULT = /link-read\.[a-z-]+|unavailable|nicht verfügbar|no readable weather|kein lesbares Wetter|could not|konnte nicht|refused|abgelehnt|failed|fehlgeschlagen/iu;
 
@@ -19,7 +18,7 @@ const entry = (context: Context, name: RegExp) => context.page.getByRole("button
 
 /** 🧪️ The Denver file renamed and warmed, so that no built-in source can pass for it. */
 function station(out: string): {path: string; mean: number} {
-  const lines = readFileSync(energyModel("🧪️tests", "🧫️fixtures", "🌦️denver-tmy", "🌦️.epw"), "utf8").split(/\r?\n/u).filter(Boolean);
+  const lines = readFileSync(energyModel("tests", "fixtures", "denver-tmy", ".epw"), "utf8").split(/\r?\n/u).filter(Boolean);
   let sum = 0, hours = 0;
   const warmed = lines.map((line, index) => {
     const fields = line.split(",");
@@ -51,7 +50,7 @@ async function simulate(context: Context, when: string): Promise<Run> {
   context.pending(`${when}: run completes`, ended?.value === "completed", ended?.value === "completed" ? "" : `${ended?.value ?? "no result within 600 s"}: ${await faults(context)}`);
   await context.page.waitForTimeout(2000);
   const page = await text(context);
-  const used = /(?:Mean|Mittel) \/ [^\n:]*: (-?\d+(?:\.\d+)?)/u.exec(page)?.[1];
+  const used = /(?:Dry bulb mean|Mittel(?:wert)?[^\n:]*) \/ [^\n:]*: (-?\d+(?:\.\d+)?)/iu.exec(page)?.[1];
   await context.shot(when);
   await context.page.keyboard.press(MOD + "+Shift+Enter");
   await context.page.waitForTimeout(1000);
@@ -59,24 +58,40 @@ async function simulate(context: Context, when: string): Promise<Run> {
   return {figures: (page.match(FIGURES) ?? []).slice(0, 6).join(" ; "), mean: used === undefined ? undefined : Number(used)};
 }
 
-export const scenario: Scenario = {id: "imported-weather", title: "Import an EPW into the model; reload, export and reopening keep it", async run(context) {
+export const scenario: Scenario = {id: "imported-weather", title: "Keep and link an EPW; reload and reopening retain the link", async run(outer) {
+  const profile = await outer.page.context().browser()!.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true});
+  const page = await profile.newPage();
+  const requests: string[] = [];
+  page.on("request", request => { try { requests.push(decodeURIComponent(new URL(request.url()).pathname)); } catch {} });
+  page.on("pageerror", error => outer.errors.push("pageerror " + String(error)));
+  const context: Context = {...outer, page, async shot(name) {await page.screenshot({path: join(outer.out, `imported-weather-${name}.png`)}).catch(() => {});}};
+  try { await exercise(context, requests); } finally { await profile.close(); }
+}};
+
+async function exercise(context: Context, requests: string[]): Promise<void> {
+  await boot(context);
+  const stdioCore = (path: string) => /(?:stdio-binary|🗄️stdio)\/[^/]*\.core\d*\.wasm(?:\.gz\.bin)?$/u.test(path);
+  context.pending("initial Energy boot does not fetch Stdio cores", !requests.some(stdioCore), requests.filter(stdioCore).join(" | "));
   if (!await load(context)) return;
-  const denver = await simulate(context, "built-in-denver");
   const file = station(context.out);
+  await context.page.getByText(/^(Energy simulation|Energiesimulation)$/u, {exact: true}).first().click({timeout: 10_000}).catch(() => {});
   const chooser = context.page.waitForEvent("filechooser", {timeout: 20_000}).catch(() => null);
-  await entry(context, IMPORT).click({timeout: 10_000}).catch(() => {});
+  const control = entry(context, IMPORT);
+  const found = await control.count();
+  const clickError = await control.click({timeout: 10_000}).then(() => "", (error: Error) => String(error).split("\n")[0]);
   const picked = await chooser;
-  if (!context.pending("Import weather file asks for a file", picked, await faults(context))) return;
+  if (!context.pending("Import EPW asks for a file", picked, `matches ${found}; ${clickError}; ${await faults(context)}`)) return;
   await picked!.setFiles(file.path);
+  const fetched = await until(async () => requests.some(path => stdioCore(path) && path.includes("stdio-binary")), 60_000, 200);
+  if (!context.pending("selecting EPW loads its owner on demand", fetched, requests.filter(stdioCore).join(" | "))) return;
   if (!context.pending("station summary names the file", await shows(context, new RegExp(STATION, "u"), 60_000), await faults(context))) return;
   const summary = await text(context);
-  context.pending("summary states coordinates, temperatures and source", /acceptance-station\.epw/u.test(summary) && /-?\d+\.\d+\s*°/u.test(summary) && summary.includes("°C"), await faults(context));
-  context.pending("import can be undone from the window", await entry(context, UNDO).count(), "no Undo import entry");
+  context.pending("summary states coordinates and temperatures", /-?\d+\.\d+\s*°/u.test(summary) && summary.includes("°C"), await faults(context));
   await context.shot("summary");
   const first = await simulate(context, "imported");
+  context.pending("a new simulation uses the linked weather revision", first.mean !== undefined && Math.abs(first.mean - file.mean) < 0.15 && Boolean(first.figures), `mean ${first.mean ?? "none"}; figures ${first.figures || "none"}`);
   const same = (when: string, result: Run): void => {
     context.pending(`${when}: run used the imported temperatures`, result.mean !== undefined && Math.abs(result.mean - file.mean) < 0.15, `shown ${result.mean ?? "none"}, file ${file.mean.toFixed(2)} °C`);
-    context.pending(`${when}: figures differ from built-in Denver`, result.figures && result.figures !== denver.figures, result.figures || "no figures");
     context.pending(`${when}: figures equal the first imported run`, result.figures && result.figures === first.figures, `${result.figures} / ${first.figures}`);
   };
   same("imported", first);
@@ -92,10 +107,8 @@ export const scenario: Scenario = {id: "imported-weather", title: "Import an EPW
   });
   const exported = await save(/^JSON$/u);
   if (!context.pending("model with weather exports", exported, "no download")) return;
-  context.pending("epJSON export is offered", await save(/epJSON/iu), "no epJSON download");
-  context.pending("epJSON export says the weather is not included", await shows(context, NOT_EXPORTED, 15_000), await faults(context));
   await load(context, /bestest[ -]?900\b/iu);
   const again = await openFile(context, exported!.path);
-  context.pending("exported model reopens with its weather", !again && await shows(context, new RegExp(STATION, "u"), 60_000), again ?? await faults(context));
+  context.pending("exported model reopens with its local weather link", !again && await shows(context, new RegExp(STATION, "u"), 60_000), again ?? await faults(context));
   same("after-reopening", await simulate(context, "after-reopening"));
-}};
+}

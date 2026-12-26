@@ -1,0 +1,32 @@
+🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs	theirs	Both sides added the same native snapshot code; theirs has it with docstring
+🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs	theirs	Same as gisterrain
+🗺️gismap/📦️packages/🦀️rust/Cargo.toml	theirs	Both added the table-model crate; theirs also drops the old table crate
+🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs	both	Their new commands (PDF export, copy, remove, duplicate, drop) plus our declared arguments
+💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🦀️.rs	theirs first	The author is working here; from ours only `scene_mutations`, if it is still needed
+💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🧪️tests/🔬️unit/🦀️.rs	theirs	Tests of the author's new export and import notices
+💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs	both	Their menus and sizes plus our declared arguments
+💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs	both	Their new tests plus our tests with hostile files (`hostile.json`)
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🦀️.rs	theirs	The author rewrote the drafts; check that file contents still do not get into them (our one line)
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️patch-step/🦀️.rs	ours	Ours passes the expected old condition, theirs passes none
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️patch-question-options/🦀️.rs	ours	Same as patch-step
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-table-file/🦀️.rs	theirs first	Younger text of the author; keep our expected old values where it has none
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/Cargo.toml	theirs	Both added the base64 crate
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	theirs	Has our mount and two new ones
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs	theirs	Ours only removed two mounts, theirs still uses them
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	theirs first	The author sorted the labels anew; every label of ours that code still uses must exist
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📊️tables/🦀️.rs	both	Their formulas and scores plus our columns for step description and condition
+📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs	theirs first	Both added option rows; check `allow_other` from ours
+📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️artifact-editor/🦀️.rs	theirs first	Their large rework plus our preparation of the transient store
+📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📜️manifest/🦀️.rs	both	Their new commands plus our declared arguments
+🎞️pptx/🦀️.rs	ours	Our two lines for the field `blocks` of placeholders
+🌎️hub/Cargo.toml	both	Their nest entries plus our `base64_codec`; only after nest's nine crates have arrived
+♾️infinite/📦️packages/🦀️rust/🦀️.rs	theirs	Same correction, the author has it with a wider condition; check the tests of the facade
+💾️durability/appends.json	ours	Our limit for growth
+📜️history/🧬️schema/🦀️.rs	ours	Both raise the copy grant; ours also asks for depth and computational work
+🗄️shell-uri-documents/🟦️.ts	both	Theirs has our `documentEdited` in the second list; the first list needs both sides' names
+🪪️hub-actor/🧬️schema/🔣️.json	ours	The tests and test data in live already use the form of ours (`actorOfSuccessor`)
+🎮️commands/↩️reset-try/📦️packages/🦀️rust/Cargo.toml	ours	Ours names the dependency the merged command needs
+📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🦀️.rs	both	Our format constants plus their two member types
+🧾️action-arg-definition/🦀️.rs	both	Two separate functions: our file dialog, their picture original
+🔶️core/🟦️.tsx	theirs	Contains our `documentEdited` and more
+🧩️module-loader/🟦️.ts	theirs	Contains our handling of semio faults and unpacks one more error

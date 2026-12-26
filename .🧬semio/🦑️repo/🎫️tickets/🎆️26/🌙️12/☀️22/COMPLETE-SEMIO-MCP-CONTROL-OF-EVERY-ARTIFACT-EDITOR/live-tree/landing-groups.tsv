@@ -1,0 +1,11 @@
+📕️norm/	live stays	11 files, four lines each: the import and export formats from the model's constants instead of written out. Built on the newest hub version, the constants exist in ours
+🧱️block/	ours	12 files. Their manifests are nearest to the state before the hub crates of 23 December and drop `block-hubs`; ours compiles. Missing in ours: the tests `mesh_files` (3d, 5d) and `ply-rs` for them
+🏛️architect/	ours	6 files. Ours compiles or is being corrected by the merge agent. Missing in ours: `DEP_TSV`, `DEP_XLSX`, `DEP_ZIP`, `PROGRAM_IMPORT_STDIO_KINDS`, `PROGRAM_EXPORT_STDIO_KINDS`
+🏭️process/	ours	3 files. Missing in ours: 32 names (`DEPENDENCIES`, `EXPORT_…_DIALECT`) and the registration of 7 or more formats
+💠️lowpoly/	live stays	5 files; the author g1-m11 builds on them
+🌍️gis/	live stays	2 files; theirs adds the registration of DXF, PNG, DWG and JSON, the author g1-m07 builds on them
+🗄️stdio/	ours	3 files. Missing in ours: the notices about dropped faces, ellipses and entities of the DWG exchange
+📋️forms/	ours	2 files, the CSV reader and writer; ours is the later form with the shared table code
+🖍️draw/	live stays	1 file, adds two functions, takes nothing out
+🖨️raster/	ours	1 file; theirs drops the mount of the image hub
+🧰️framework/	live stays	1 test file

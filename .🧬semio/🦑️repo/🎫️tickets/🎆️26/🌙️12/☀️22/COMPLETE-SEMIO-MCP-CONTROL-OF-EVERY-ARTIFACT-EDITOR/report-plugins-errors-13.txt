@@ -1,0 +1,233 @@
+Round 13, copy of live-next 24 December 18:55, g1-m02
+Complete logs: .cache/f/remote-operations/day/crates-r13-three/cargo.log
+
+📋️forms 📋️forms: 11
+🔱️trinity ♻️rewriting: 2
+
+
+######## 📋️forms 📋️forms (11)
+
+error[E0061]: this function takes 2 arguments but 1 argument was supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:183:49
+    |
+183 | ...= Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::new(&payload.format).map_err(Fa...
+    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^----------------- argument #2 of type `&FormsDefinition` is missing
+    |
+note: associated function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📝️definition/📦️packages/🦀️rust/././././././././../../../../🚪️io/📝️text/📸️snapshot/📨️response/📤️export/🦀️.rs:166:12
+    |
+166 |     pub fn new(format: &str, definition: &FormsDefinition) -> Result<Self, String> {
+    |            ^^^
+help: provide the argument
+    |
+183 |                     self.response_export = Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::new(&payload.format, /* &FormsDefinition */).map_err(Fault::from)?);
+    |                                                                                                                                                              ++++++++++++++++++++++++
+
+error[E0061]: this function takes 4 arguments but 2 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:246:28
+    |
+246 |                 let next = previous_step::handle_window(payload, &try_window::config::from_snapshot(context.window_config.as_ref()))?;
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^-----------------------------------------------------------------------------
+    |                                                        |         |
+    |                                                        |         argument #2 of type `&semio_s_artifact_forms_forms_snapshot::FormsSnapshot` is missing
+    |                                                        argument #4 of type `&semio_s_artifact_forms_forms_tests_2::editor::forms::modes::blueprint::windows::try_wizard::transient::FormsTryWindowTransient` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↩️reset-try/📦️packages/🦀️rust/./././../../../◀️previous-step/🦀️.rs:21:8
+    |
+ 21 | pub fn handle_window(payload: &PreviousStep, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransie...
+    |        ^^^^^^^^^^^^^
+help: provide the arguments
+    |
+246 -                 let next = previous_step::handle_window(payload, &try_window::config::from_snapshot(context.window_config.as_ref()))?;
+246 +                 let next = previous_step::handle_window(payload, /* &semio_s_artifact_forms_forms_snapshot::FormsSnapshot */, &try_window::config::from_snapshot(context.window_config.as_ref()), /* &semio_s_artifact_forms_forms_tests_2::editor::forms::modes::blueprint::windows::try_wizard::transient::FormsTryWindowTransient */)?;
+    |
+
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:258:40
+    |
+258 | ... = submit::handle_window(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &try_window::transient::from_snapshot(context.window_transient.as_ref()), input.operation.canonical_base_revision_hex())?;
+    |       ^^^^^^^^^^^^^^^^^^^^^------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- argument #5 of type `bool` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↩️reset-try/📦️packages/🦀️rust/./././../../../✅️submit/🦀️.rs:98:8
+    |
+ 98 | pub fn handle_window(spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransient, definition_version: ...
+    |        ^^^^^^^^^^^^^
+help: provide the argument
+    |
+258 |                 let (output, config) = submit::handle_window(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &try_window::transient::from_snapshot(context.window_transient.as_ref()), input.operation.canonical_base_revision_hex(), /* bool */)?;
+    |                                                                                                                                                                                                                                                                         ++++++++++++
+
+error[E0061]: this function takes 4 arguments but 2 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:194:124
+    |
+194 | ...:config::current(cfg), previous_step::handle_window(payload, &try_window::config::current(cfg))?)?);
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^--------------------------------------------
+    |                                                       |         |
+    |                                                       |         argument #2 of type `&semio_s_artifact_forms_forms_snapshot::FormsSnapshot` is missing
+    |                                                       argument #4 of type `&semio_s_artifact_forms_forms_tests_2::editor::forms::modes::blueprint::windows::try_wizard::transient::FormsTryWindowTransient` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↩️reset-try/📦️packages/🦀️rust/./././../../../◀️previous-step/🦀️.rs:21:8
+    |
+ 21 | pub fn handle_window(payload: &PreviousStep, spec: &FormsSnapshot, config: &FormsTryWindowConfig, transient: &FormsTryWindowTransie...
+    |        ^^^^^^^^^^^^^
+help: provide the arguments
+    |
+194 -                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::current(cfg), previous_step::handle_window(payload, &try_window::config::current(cfg))?)?);
+194 +                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::current(cfg), previous_step::handle_window(payload, /* &semio_s_artifact_forms_forms_snapshot::FormsSnapshot */, &try_window::config::current(cfg), /* &semio_s_artifact_forms_forms_tests_2::editor::forms::modes::blueprint::windows::try_wizard::transient::FormsTryWindowTransient */)?)?);
+    |
+
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:247:42
+    |
+247 |             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, None),
+    |                                          ^^^^^^^^^^^^^^^-------------------------------- argument #5 of type `&FormsBuilderWindowTransient` is missing
+    |
+note: expected `&[String]`, found `Option<_>`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:247:84
+    |
+247 |             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, None),
+    |                                                                                    ^^^^
+    = note: expected reference `&[std::string::String]`
+                    found enum `std::option::Option<_>`
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/🧱️builder/🦀️.rs:57:8
+    |
+ 57 | pub fn render(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, selected: &[String], window: &transient::...
+    |        ^^^^^^
+help: provide the argument
+    |
+247 -             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, None),
+247 +             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, /* &[std::string::String] */, /* &FormsBuilderWindowTransient */),
+    |
+
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:250:41
+    |
+250 |             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS...
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^       ------ argument #2 of type `&semio_s_artifact_forms_forms_tests::forms_config::FormsConfig` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../../✏️editor/📌️panels/🗿️artifact/🦀️.rs:152:8
+    |
+152 | pub fn render(spec: &FormsSnapshot, config: &FormsConfig, labels: &FormsLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<Buil...
+    |        ^^^^^^
+help: provide the argument
+    |
+250 |             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, /* &semio_s_artifact_forms_forms_tests::forms_config::FormsConfig */, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
+    |                                                                      +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:251:42
+    |
+251 | ...E => catalogue_panel::render(config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^ ------ argument #1 of type `&semio_s_artifact_forms_forms_snapshot::FormsSnapshot` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../../✏️editor/📌️panels/🛍️catalogue/🦀️.rs:81:8
+    |
+ 81 | pub fn render(spec: &crate::FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> semi...
+    |        ^^^^^^
+help: provide the argument
+    |
+251 |             FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(/* &semio_s_artifact_forms_forms_snapshot::FormsSnapshot */, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+    |                                                                  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0061]: this function takes 5 arguments but 4 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:273:42
+    |
+273 | ...=> builder::render(spec, config, view_state, interaction.selection(FORMS_INTERACTION_FIELDS).ids.first().map(String::as_str)),
+    |       ^^^^^^^^^^^^^^^----------------------------------------------------------------------------------------------------------- argument #5 of type `&FormsBuilderWindowTransient` is missing
+    |
+note: expected `&[String]`, found `Option<&str>`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:273:84
+    |
+273 | ...ec, config, view_state, interaction.selection(FORMS_INTERACTION_FIELDS).ids.first().map(String::as_str)),
+    |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected reference `&[std::string::String]`
+                    found enum `std::option::Option<&str>`
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/🧱️builder/🦀️.rs:57:8
+    |
+ 57 | pub fn render(spec: &FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, selected: &[String], window: &transient::...
+    |        ^^^^^^
+help: provide the argument
+    |
+273 -             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, interaction.selection(FORMS_INTERACTION_FIELDS).ids.first().map(String::as_str)),
+273 +             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, /* &[std::string::String] */, /* &FormsBuilderWindowTransient */),
+    |
+
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:276:41
+    |
+276 |             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS...
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^       ------ argument #2 of type `&semio_s_artifact_forms_forms_tests::forms_config::FormsConfig` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../../✏️editor/📌️panels/🗿️artifact/🦀️.rs:152:8
+    |
+152 | pub fn render(spec: &FormsSnapshot, config: &FormsConfig, labels: &FormsLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<Buil...
+    |        ^^^^^^
+help: provide the argument
+    |
+276 |             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, /* &semio_s_artifact_forms_forms_tests::forms_config::FormsConfig */, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
+    |                                                                      +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🕹️play-app/🦀️.rs:277:42
+    |
+277 | ...E => catalogue_panel::render(config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^ ------ argument #1 of type `&semio_s_artifact_forms_forms_snapshot::FormsSnapshot` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../../✏️editor/📌️panels/🛍️catalogue/🦀️.rs:81:8
+    |
+ 81 | pub fn render(spec: &crate::FormsSnapshot, config: &FormsConfig, view: &semio_plugin::ViewModel, windows: &TreeWindows<'_>) -> semi...
+    |        ^^^^^^
+help: provide the argument
+    |
+277 |             FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(/* &semio_s_artifact_forms_forms_snapshot::FormsSnapshot */, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
+    |                                                                  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0507]: cannot move out of `step.blocks` which is behind a shared reference
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:90:25
+    |
+ 90 |         for question in step.blocks {
+    |                         ^^^^^^^^^^^
+    |                         |
+    |                         `step.blocks` moved due to this implicit call to `.into_iter()`
+    |                         move occurs because `step.blocks` has type `Vec<FormQuestion>`, which does not implement the `Copy` trait
+    |
+note: `into_iter` takes ownership of the receiver `self`, which moves `step.blocks`
+   --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/collect.rs:312:18
+    |
+312 |     fn into_iter(self) -> Self::IntoIter;
+    |                  ^^^^
+help: consider iterating over a slice of the `Vec<FormQuestion>`'s content to avoid moving into the `for` loop
+    |
+ 90 |         for question in &step.blocks {
+    |                         +
+help: consider cloning the value if the performance cost is acceptable
+    |
+ 90 |         for question in step.blocks.clone() {
+    |                                    ++++++++
+
+######## 🔱️trinity ♻️rewriting (2)
+
+error[E0609]: no field `document` on type `(RewritingDocument, Vec<semio_s_artifact_stdio_exchange_graph::Notice>)`
+ --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🔀️exchange/../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs:9:14
+  |
+9 |     Ok((read.document, imported.notices.into_iter().chain(read.notices).collect()))
+  |              ^^^^^^^^ unknown field
+  |
+  = note: available fields are: `0`, `1`
+
+error[E0609]: no field `notices` on type `(RewritingDocument, Vec<semio_s_artifact_stdio_exchange_graph::Notice>)`
+ --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚙️operations/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🔀️exchange/../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs:9:64
+  |
+9 |     Ok((read.document, imported.notices.into_iter().chain(read.notices).collect()))
+  |                                                                ^^^^^^^ unknown field
+  |
+  = note: available fields are: `0`, `1`

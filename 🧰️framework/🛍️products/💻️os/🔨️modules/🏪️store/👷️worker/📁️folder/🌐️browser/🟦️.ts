@@ -26,7 +26,7 @@ export type BrowserDocumentMessageV1 = Readonly<{ kind: "changed"; key: string }
 export type BrowserDocumentChannelV1 = Readonly<{ post(message: BrowserDocumentMessageV1): void; listen(listener: (message: BrowserDocumentMessageV1) => void): () => void }>;
 export type BrowserDocumentLocksV1 = Pick<LockManager, "request">;
 
-export type BrowserFolderPortsV1 = Readonly<{ records: BrowserDocumentRecordsV1; locks: BrowserDocumentLocksV1 | undefined; channel: BrowserDocumentChannelV1; now: () => number; forget?: (key: string) => Promise<unknown> }>;
+export type BrowserFolderPortsV1 = Readonly<{ records: BrowserDocumentRecordsV1; locks: BrowserDocumentLocksV1 | undefined; channel: BrowserDocumentChannelV1; now: () => number; forget?: (key: string) => Promise<unknown>; reclaim?: () => Promise<unknown> }>;
 
 export function isBrowserFolderPathV1(path: string): boolean {
   return path === BROWSER_DATA_DIR || path.startsWith(`${BROWSER_DATA_DIR}/`);
@@ -54,7 +54,7 @@ export function browserDocumentListV1(heads: readonly BrowserDocumentHeadV1[], e
 const errorName = (error: unknown): string => (error as { name?: string } | null)?.name ?? "";
 const refusal = (error: unknown): Response => new Response(null, { status: errorName(error) === "QuotaExceededError" ? 507 : errorName(error) === "VersionError" ? 409 : 500 });
 
-export function browserFolderV1({ records, locks, channel, now, forget }: BrowserFolderPortsV1) {
+export function browserFolderV1({ records, locks, channel, now, forget, reclaim }: BrowserFolderPortsV1) {
   const held = new Map<string, () => void>(), claiming = new Map<string, Promise<boolean>>(), clients = new Map<string, Map<string, boolean | undefined>>(), watchers = new Map<string, Set<() => void>>();
 
   const announce = (key: string, client: string, writer: boolean): void => {
@@ -97,6 +97,14 @@ export function browserFolderV1({ records, locks, channel, now, forget }: Browse
     return pending;
   };
 
+  /** 🧹️ On a full storage, what can be made again is dropped first and the write is tried once more. */
+  const commit = (head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<void> =>
+    records.commit(head, archive).catch(async (error: unknown) => {
+      if (errorName(error) !== "QuotaExceededError" || !reclaim) throw error;
+      await reclaim().catch(() => {});
+      await records.commit(head, archive);
+    });
+
   const claim = async (key: string, client: string): Promise<boolean> => {
     const writer = await lock(key);
     announce(key, client, writer);
@@ -137,7 +145,7 @@ export function browserFolderV1({ records, locks, channel, now, forget }: Browse
         if (init?.method === "PUT") {
           if (!writer) return new Response(null, { status: 423 });
           const archive = new Uint8Array(init.body as ArrayBuffer).slice();
-          await records.commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now() }, archive);
+          await commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now() }, archive);
           channel.post({ kind: "changed", key });
           return new Response(null, { status: 200 });
         }

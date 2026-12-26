@@ -68,13 +68,12 @@
           "de": "Schichtmaterial"
         },
         "description": {
-          "en": "Material the new layer is made of, by id.",
-          "de": "Material der neuen Schicht, per ID."
+          "en": "Material, glazing pane or gas gap the new layer is made of, by id.",
+          "de": "Material, Glasscheibe oder Gasschicht der neuen Schicht, per ID."
         },
         "ref": {
-          "kind": "material",
-          "domain": "energyModel",
-          "granularity": "material"
+          "kind": ["material", "glazingMaterial", "gasMaterial"],
+          "domain": "energyModel"
         },
         "group": "construction",
         "order": 30

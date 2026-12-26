@@ -1,0 +1,20 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-stdio-xlsx-base-rectangle-overlap"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "📏️ Grant-driven worksheet rectangle overlap validation."
+
+[package.metadata.semio]
+role = "artifact"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-xlsx-base-scratch-growth = { path = "../../../../💡️inferences/💾️scratch/📦️packages/🦀️rust" }

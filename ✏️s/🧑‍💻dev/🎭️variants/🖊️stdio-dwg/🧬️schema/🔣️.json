@@ -1,0 +1,39 @@
+{
+  "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg",
+  "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🏗️builder/🌐️vite/🟦️.ts",
+  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🚀️entry/🟦️.ts",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🌐️site/🔣️.json",
+  "components": {
+    "version": 1,
+    "variants": [
+      "stdio-dwg-ac1024",
+      "stdio-dwg-ac1018"
+    ],
+    "apps": [
+      "s.stdio.dwg@ac1024/*#editor",
+      "s.stdio.dwg@ac1018/*#editor"
+    ],
+    "plugins": [
+      {
+        "pluginId": "stdio-cad",
+        "componentPackageId": "semio:stdio-cad",
+        "productionPackage": "semio-hub-stdio-cad-component",
+        "alternatePackage": "semio-hub-stdio-cad-dwg-prototype-component",
+        "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🛠️cad/🧩️dwg-prototype/📦️packages/🦀️rust/Cargo.toml",
+        "outputName": "semio_hub_stdio_cad_dwg_prototype_component.wasm",
+        "dependencies": [
+          "stdio"
+        ]
+      },
+      {
+        "pluginId": "stdio",
+        "componentPackageId": "semio:stdio",
+        "productionPackage": "semio-hub-stdio-component",
+        "alternatePackage": "semio-hub-stdio-dwg-owner-component",
+        "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️dwg-owner/📦️packages/🦀️rust/Cargo.toml",
+        "outputName": "semio_hub_stdio_dwg_owner_component.wasm",
+        "dependencies": []
+      }
+    ]
+  }
+}

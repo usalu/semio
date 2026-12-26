@@ -1,0 +1,41 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-24 18:16:43
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-24 18:16:43
+@@ -174,6 +174,7 @@
+     }
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+         if cx.is_cancelled(){return Err(invalid("raster stroke was cancelled").into());}if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}self.bind(input)?;let grant=cx.retained_grant();let demand=<Self as ArtifactCommandWork<A>>::work_demands(self,input,grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}let maximum=cx.fuel_remaining().min(1024)as usize;
++        if matches!(self.stage,4|5|9|14|18|20)&&semio_framework_job::runtime_diagnostics_enabled(){let window=Self::current(input);let open=window.and_then(|window|window.stroke.as_deref());let payload=self.request.as_ref();eprintln!("[TRACE] stroke-work op={} stage={} phase={:?} gesture={:?} open={:?} closed={:?} keep_open={} continuing={} preserve={} want_window={} has_doc={} points={} rows={} operation={} transaction={}",input.operation.operation_id,self.stage,self.phase,payload.and_then(|payload|payload.gesture.as_deref()),open.map(|state|state.gesture.as_str()),window.and_then(|window|window.closed.as_deref()),self.keep_open,self.continuing,self.preserve,self.want_window,self.has_doc,self.columns.points.len(),self.rows.len(),self.operation.is_some(),self.transaction.is_some());}
+         match self.stage{
+             0=>{let payload=self.request()?;if payload.xs.len()!=payload.ys.len()||payload.xs.len()>RASTER_STROKE_MAXIMUM_POINTS||payload.layer_id.len()>4096||payload.tool.len()>16||payload.gesture.as_ref().is_some_and(|value|value.len()>4096)||input.operation.authoring_seed.len()>4096{return Err(invalid("raster.paint.points-invalid").into());}self.preview_revision=input.operation.canonical_base_revision;self.stage=1;posted(cx,fixed(size_of::<(usize,usize,usize,[u8;32],u8)>()))?;},
+             1=>{let count=self.request()?.xs.len();let step=receive_original_retained_work(cx,self.columns.reserve(count,grant))?;if matches!(step,RetainedCloneStep::Complete(_)){self.stage=2;}},
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-24 18:16:43
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-24 18:16:43
+@@ -428,6 +428,7 @@
+                 {
+                     return Err(plugin_sdk_fault("typed-operation emitted a store lane absent from its exact factory publication contract").into());
+                 }
++                if semio_framework_job::runtime_diagnostics_enabled(){eprintln!("[TRACE] unit-entry op={} verb={} artifact={} pages={} config={} window_transient={} children={} owned_children={} transaction={} phase={:?} fault={}",mounted.operation.operation.0,mounted.verb,emit.artifact_mutations.len(),emit.artifact_mutation_pages.is_some(),emit.config_mutations.len(),ephemeral.window_transient.len(),emit.child_emits.len(),emit.owned_child_emits.len(),emit.transaction.is_some(),emit.transaction_phase,mounted.terminal_fault.is_some());}
+                 if !emit.ephemeral_writes.is_empty() {
+                     return Err(plugin_sdk_fault("typed-operation ephemeral write publication unit is not landed: the EphemeralWrite lane has no publisher yet").into());
+                 }
+@@ -499,6 +500,7 @@
+                     else if progress==RetainedCloneProgress::default(){note_publication_wait(op,"the private child group frame is not admitted (retained items, capacity bytes, depth)",[grant.maximum_items as u64,grant.maximum_capacity_bytes as u64,grant.maximum_depth as u64]);}
+                     return Ok(());
+                 }
++                if semio_framework_job::runtime_diagnostics_enabled(){eprintln!("[TRACE] unit-document op={} verb={} artifact={} pages={} config={} window_transient={} children={} owned_children={} transaction={} phase={:?} fault={}",mounted.operation.operation.0,mounted.verb,emit.artifact_mutations.len(),emit.artifact_mutation_pages.is_some(),emit.config_mutations.len(),ephemeral.window_transient.len(),emit.child_emits.len(),emit.owned_child_emits.len(),emit.transaction.is_some(),emit.transaction_phase,mounted.terminal_fault.is_some());}
+                 if emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.has_artifact_mutations() {
+                     if let Some(fault) = self.stores.open_transaction_admission_fault(emit.transaction.as_ref()) {
+                         return Err(fault.into());
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs	2026-12-24 18:16:43
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs	2026-12-24 18:16:43
+@@ -661,6 +661,7 @@
+             }
+             ArtifactRetainedCommandPhase::Publish => {
+                 cx.set_stage("retained-command-publish");
++                if semio_framework_job::runtime_diagnostics_enabled(){if let Some(emit)=self.emit.as_ref(){eprintln!("[TRACE] command-publish op={} artifact={} pages={} config={} window_transient={:?} transaction={} phase={:?}",cx.operation().0,emit.artifact_mutations.len(),emit.artifact_mutation_pages.is_some(),emit.config_mutations.len(),self.ephemeral.as_ref().map(|ephemeral|ephemeral.window_transient.len()),emit.transaction.is_some(),emit.transaction_phase);}}
+                 if let Some(emit) = self.emit.as_mut() {
+                     let outcome=emit.prepare_child_original(cx);let step=outcome.map_err(|failure|semio_framework_job::OriginalTurnFailure::from(failure.debit_original(cx)))?;
+                     let progress=step.progress();

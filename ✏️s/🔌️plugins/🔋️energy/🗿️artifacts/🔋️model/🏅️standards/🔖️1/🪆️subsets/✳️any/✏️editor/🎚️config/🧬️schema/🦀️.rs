@@ -12,4 +12,6 @@ pub struct EnergyModelConfig {
     pub warmup_days: u32,
     /// 🏷️ @state config
     pub result_field: String,
+    /// 🏷️ @state config
+    pub unit_system: String,
 }

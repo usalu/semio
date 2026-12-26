@@ -2,7 +2,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, documentChangeCountV1, watchFirstDocumentEditV1, whenTransfersEndV1, browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
+import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1, documentChangeCountV1, documentPositionV1, watchDocumentPositionV1, watchFirstDocumentEditV1, whenTransfersEndV1, browserOnlyShellV1, browserShownStateV1, browserWouldLoseV1, type BrowserDocumentStateV1 } from "../🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import cases from "./🧫️states.json";
 
@@ -67,6 +67,16 @@ describe("browser document state", () => {
     for (const row of cases.changes) {
       const counted = database.query("select ?1 ->> 'editCount' + (select count(*) from json_each(?1, '$.entries') entry, json_each(entry.value, '$.mutations') mutation where mutation.value ->> 'store' is not null) as count").get(JSON.stringify(row.history)) as { count: number };
       expect([row.name, documentChangeCountV1(row.history), counted.count]).toEqual([row.name, row.count, row.count]);
+    }
+  });
+
+  test("moving to another alternative or checkpoint asks for a save", () => {
+    for (const row of cases.positions) {
+      let index = 0, saves = 0, notify = (): void => {};
+      const position = (): string => documentPositionV1({ activeAlternativeId: row.shown[index]![0] ?? undefined, currentCheckpointId: row.shown[index]![1] ?? undefined });
+      watchDocumentPositionV1({ position, subscribe: (listener) => ((notify = listener), () => {}), moved: () => saves++ });
+      for (index = 1; index < row.shown.length; index++) notify();
+      expect([row.name, saves]).toEqual([row.name, row.saves]);
     }
   });
 

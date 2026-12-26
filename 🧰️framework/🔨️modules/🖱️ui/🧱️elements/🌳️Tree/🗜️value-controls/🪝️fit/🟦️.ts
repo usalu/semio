@@ -27,6 +27,20 @@ export function readTreeValueControls(column: HTMLElement): { readonly controls:
   return { controls: [...inputs, ...buttons], gapPx };
 }
 
+const pendingColumns = new Map<HTMLElement, Parameters<typeof resolveTreeValueControls>[3]>();
+
+/** 📐️ Fits every column that asked, in three passes: all show their captions, then all are measured, then all take their verdict — so a whole tree costs one layout, not one per row. */
+function fitPendingColumns(): void {
+  const columns = [...pendingColumns].filter(([column]) => column.querySelector(`${buttonSelector}, ${textInputSelector}`) !== null);
+  pendingColumns.clear();
+  for (const [column] of columns) column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, "full");
+  const fits = columns.map(([column, labels]) => {
+    const { controls, gapPx } = readTreeValueControls(column);
+    return [column, resolveTreeValueControls(column.clientWidth, controls, gapPx, labels).captionsVisible] as const;
+  });
+  for (const [column, captionsVisible] of fits) column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, captionsVisible ? "full" : "icons");
+}
+
 /** 🗜️ Measure-based fit of one tree value column: buttons drop their captions before an input shrinks below {@link TREE_VALUE_INPUT_MIN_PX}. Reflows only on column resize or content change, and stamps the verdict as an attribute so React never re-renders. */
 export function useTreeValueControlsFit(ref: React.RefObject<HTMLElement | null>): void {
   const labels = useUiDriver().labels;
@@ -34,10 +48,8 @@ export function useTreeValueControlsFit(ref: React.RefObject<HTMLElement | null>
     const column = ref.current;
     if (!column) return;
     const apply = () => {
-      column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, "full");
-      const { controls, gapPx } = readTreeValueControls(column);
-      const verdict = resolveTreeValueControls(column.clientWidth, controls, gapPx, labels);
-      column.setAttribute(TREE_VALUE_CAPTIONS_ATTRIBUTE, verdict.captionsVisible ? "full" : "icons");
+      if (pendingColumns.size === 0) queueMicrotask(fitPendingColumns);
+      pendingColumns.set(column, labels);
     };
     apply();
     const resize = typeof ResizeObserver === "function" ? new ResizeObserver(apply) : undefined;
@@ -45,6 +57,7 @@ export function useTreeValueControlsFit(ref: React.RefObject<HTMLElement | null>
     const mutate = typeof MutationObserver === "function" ? new MutationObserver(apply) : undefined;
     mutate?.observe(column, { childList: true, subtree: true, characterData: true });
     return () => {
+      pendingColumns.delete(column);
       resize?.disconnect();
       mutate?.disconnect();
     };

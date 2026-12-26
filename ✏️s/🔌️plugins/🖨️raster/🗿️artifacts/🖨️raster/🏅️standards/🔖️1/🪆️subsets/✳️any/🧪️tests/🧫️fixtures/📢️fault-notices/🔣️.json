@@ -1,5 +1,5 @@
 {
-  "note": "📢️ Raster refusal coverage: internal refusals are told the one internalNotice; notFault identifiers are UI ids, stage names and schema ids; every other raster refusal identifier needs a declared notice. limits tie a notice's number to the constant that enforces it.",
+  "note": "📢️ Raster refusal coverage: internal refusals are told the one internalNotice; notFault identifiers are UI ids, stage names, schema ids and separately localized format-loss diagnostics; every other raster refusal identifier needs a declared notice. limits tie a notice's number to the constant that enforces it.",
   "internalNotice": "raster.internal.invariant",
   "internalPrefixes": [
     "raster-store.",
@@ -167,7 +167,22 @@
     "raster.view.navigator",
     "raster.viewer-navigation.v1",
     "raster-shape-kind",
-    "raster-inspector.content"
+    "raster-inspector.content",
+    "raster.export.layers-flattened",
+    "raster.export.guides-dropped",
+    "raster.export.alpha-dropped",
+    "raster.export.lossy",
+    "raster.image.asset-frames-dropped",
+    "raster.image.layer-properties-dropped",
+    "raster.image.layers-flattened",
+    "raster.image.hidden-layers-dropped",
+    "raster.image.editable-content-rasterized",
+    "raster.image.asset-metadata-dropped",
+    "raster.image.outside-canvas-clipped",
+    "raster.image.canvas-origin-dropped",
+    "raster.image.guides-dropped",
+    "raster.image.bit-depth-reduced",
+    "raster.image.frames-dropped"
   ],
   "internalSentences": [
     "selection intent requires original owned action arguments",

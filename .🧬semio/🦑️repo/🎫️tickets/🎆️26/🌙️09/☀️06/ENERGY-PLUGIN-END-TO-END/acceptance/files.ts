@@ -1,7 +1,7 @@
 /** 🧳️ Shell gestures the results, exchange, language, keyboard and appearance scenarios share: settings, commands, menus, files and result tables. */
 import {readdirSync, readFileSync} from "node:fs";
 import {basename, join, resolve} from "node:path";
-import {boot, click, shows, start, until, COMPLETE, type Context} from "./lib.ts";
+import {boot, click, example, shows, start, until, weather, COMPLETE, type Context} from "./lib.ts";
 
 export type Table = {label: string; columns: string[]; rows: string[][]; total: number};
 export type Argument = {id: string; label: RegExp; value: string; option?: boolean};
@@ -138,10 +138,28 @@ export function csv(text: string): string[][] {
 }
 
 /** 🏃️ Runs the annual simulation of the open document to completion. */
-export async function annual(context: Context): Promise<boolean> {
-  await start(context);
-  return shows(context, COMPLETE, 600_000);
+export async function annual(context: Context, startRun: (context: Context) => Promise<boolean | void> = start): Promise<boolean> {
+  const identity = context.page.locator('[id$="energy-run"]').first();
+  const region = context.page.locator('[id$="energy-simulation-live-region"]').first();
+  const read = () => identity.innerText({timeout: 500}).catch(() => "");
+  const previous = await read();
+  if (await startRun(context) === false) return false;
+  const began = await until(async () => {const current = await read(); return current && current !== previous ? current : null;}, 30_000, 100);
+  const complete = Boolean(began) && Boolean(await until(async () => await read() === began!.value && COMPLETE.test(await region.innerText({timeout: 500}).catch(() => "")), 90_000, 100));
+  if (!complete) {await context.shot("annual-run-failed"); console.log("[annual]", (await context.page.locator("body").innerText()).replace(/\s+/gu, " ").slice(-700));}
+  return complete;
 }
+
+/** 🖱️ Runs from the visible simulation controls so the editor acknowledges the active model. */
+export async function annualFromWindow(context: Context): Promise<boolean> {
+  const tab = context.page.locator('[data-slot="mode-dock-tab"][data-window-id="energy.simulation"] [role="tab"]').or(context.page.getByRole("tab", {name: /^(Energy simulation|Simulation|Energiesimulation)$/u})).first();
+  if (!await tab.click({timeout: 10_000}).then(() => true, () => false) || !await weather(context)) return false;
+  const button = context.page.locator('[id$="energy-run-start"], [id$="energy-results-rerun"]').first();
+  return annual(context, () => button.click({timeout: 8000}).then(() => true, () => false));
+}
+
+/** 🏠️ Waits for the model name in the editor after selecting its BESTEST example. */
+export const resultsExample = async (context: Context, id: "600" | "900") => await example(context, new RegExp(`bestest[ -]?${id}\\b`, "iu")) !== null && await shows(context, new RegExp(`\\bName: BESTEST ${id}\\b`, "u"), 30_000);
 
 export const RESULTS = "energy.results";
 export const node = (context: Context, key: string) => context.page.locator(`[data-ui-node-key="${RESULTS}.${key}"], [id$="/${RESULTS}.${key}"]`).first();
@@ -170,7 +188,8 @@ export const table = (context: Context): Promise<Table | null> => context.page.e
 
 /** ⌨️ The focused element with its accessible name. */
 export const focused = (context: Context): Promise<{id: string; tag: string; role: string; label: string; text: string} | null> => context.page.evaluate(() => {
-  const element = document.activeElement as HTMLElement | null;
+  const held = document.activeElement as HTMLElement | null, active = held?.getAttribute("aria-activedescendant");
+  const element = (active ? document.getElementById(active) : null) ?? held;
   if (!element || element === document.body) return null;
   const referenced = (element.getAttribute("aria-labelledby") ?? "").split(" ").map(id => document.getElementById(id)?.textContent ?? "").join(" ").trim();
   const text = (element.textContent ?? "").trim().replace(/\s+/gu, " ").slice(0, 120);

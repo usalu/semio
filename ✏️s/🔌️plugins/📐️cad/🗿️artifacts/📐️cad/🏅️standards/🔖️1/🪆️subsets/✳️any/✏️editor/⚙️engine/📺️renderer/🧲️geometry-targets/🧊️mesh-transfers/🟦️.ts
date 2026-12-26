@@ -62,12 +62,17 @@ export function listModelSolidRefs(model: Model | ModelJson | null): readonly So
   return Object.keys(graph.solids).map((id) => solidRef(id));
 }
 
-/** 🔑️ Stable React key from mesh buffer fingerprints (avoids stale geometry reuse). */
-export function meshTransferContentKey(mesh: MeshTransfer, fallback = 0): string {
-  const p = mesh.position;
-  if (p.length === 0) return `empty-${fallback}`;
-  const mid = ((p.length / 6) | 0) * 3;
-  return `${p.length}-${p[0]}-${p[mid] ?? 0}-${p[p.length - 1] ?? 0}-${mesh.faceGroups.length}`;
+const meshTransferKeys = new WeakMap<MeshTransfer, string>();
+let nextMeshTransferKey = 0;
+
+/** 🔑️ Stable render identity for a mesh transfer and its geometry buffers. */
+export function meshTransferIdentityKey(mesh: MeshTransfer): string {
+  let key = meshTransferKeys.get(mesh);
+  if (key === undefined) {
+    key = String(++nextMeshTransferKey);
+    meshTransferKeys.set(mesh, key);
+  }
+  return key;
 }
 
 export function isRenderableMeshTransfer(mesh: MeshTransfer): boolean {
@@ -91,42 +96,89 @@ export function isRenderableMeshTransfer(mesh: MeshTransfer): boolean {
   return true;
 }
 
-/** 🎞️ Tessellates every model solid through `SpatialKernel.tessellate` (worker-backed). */
-export function useDocumentMeshes(kernel: SpatialKernel | null, model: Model, tolerance: number, keepPreviousWhileLoading = false): readonly { readonly solid: SolidRef; readonly mesh: MeshTransfer }[] {
-  const [meshes, setMeshes] = reactHostPort.useState<readonly { readonly solid: SolidRef; readonly mesh: MeshTransfer }[]>([]);
+type DocumentMesh = { readonly solid: SolidRef; readonly mesh: MeshTransfer };
+type MeshKernel = Pick<SpatialKernel, "tessellate">;
+type MeshTask = () => Promise<void>;
+type MeshTaskQueue = { readonly pending: Set<MeshTask>; running: boolean };
+
+const meshTaskQueues = new WeakMap<MeshKernel, MeshTaskQueue>();
+
+/** 🎞️ Serializes document mesh work on a kernel that shares mutable model handles. */
+function enqueueMeshTask(kernel: MeshKernel, task: MeshTask): () => void {
+  let queue = meshTaskQueues.get(kernel);
+  if (!queue) {
+    queue = { pending: new Set(), running: false };
+    meshTaskQueues.set(kernel, queue);
+  }
+  queue.pending.add(task);
+  if (!queue.running) void drainMeshTaskQueue(queue);
+  return () => queue.pending.delete(task);
+}
+
+async function drainMeshTaskQueue(queue: MeshTaskQueue): Promise<void> {
+  queue.running = true;
+  try {
+    for (const task of queue.pending) {
+      queue.pending.delete(task);
+      await task();
+    }
+  } finally {
+    queue.running = false;
+  }
+}
+
+/** 🎞️ Streams tessellated solids in frame-sized updates and stops work superseded by edits. */
+export function useDocumentMeshes(kernel: MeshKernel | null, model: Model, tolerance: number, keepPreviousWhileLoading = false): readonly DocumentMesh[] {
+  const [meshes, setMeshes] = reactHostPort.useState<readonly DocumentMesh[]>([]);
   const revision = model.revision;
-  const revisionRef = reactHostPort.useRef(revision);
-  revisionRef.current = revision;
   reactHostPort.useEffect(() => {
-    if (!kernel) {
+    const solids = kernel ? listModelSolidRefs(model) : [];
+    if (!kernel || solids.length === 0) {
       setMeshes([]);
       return;
     }
-    const modelAtStart = model;
-    const revisionAtStart = revision;
-    const solids = listModelSolidRefs(modelAtStart);
-    if (solids.length === 0) {
-      setMeshes([]);
-      return;
-    }
-    if (!keepPreviousWhileLoading) setMeshes([]);
+    const allowed = new Set(solids);
+    setMeshes((previous) => {
+      if (!keepPreviousWhileLoading) return [];
+      return previous.every(({ solid }) => allowed.has(solid)) ? previous : previous.filter(({ solid }) => allowed.has(solid));
+    });
     let cancelled = false;
-    void (async () => {
-      const rows = await Promise.all(
-        solids.map(async (solid) => {
-          try {
-            const mesh = await kernel.tessellate(solid, tolerance, modelAtStart);
-            return isRenderableMeshTransfer(mesh) ? { solid, mesh } : null;
-          } catch {
-            return null;
-          }
-        }),
-      );
-      if (cancelled || revisionAtStart !== revisionRef.current) return;
-      setMeshes(rows.filter((row): row is { readonly solid: SolidRef; readonly mesh: MeshTransfer } => row !== null));
-    })();
+    let frame: number | null = null;
+    const results = new Map<SolidRef, MeshTransfer | null>();
+    const current = () => !cancelled && model.revision === revision;
+    const publish = () => {
+      frame = null;
+      if (!current()) return;
+      const changes = new Map(results);
+      results.clear();
+      setMeshes((previous) => {
+        const updated = new Map(previous.map((row) => [row.solid, row]));
+        for (const [solid, mesh] of changes) {
+          if (mesh) updated.set(solid, { solid, mesh });
+          else updated.delete(solid);
+        }
+        return [...updated.values()];
+      });
+    };
+    const cancelQueued = enqueueMeshTask(kernel, async () => {
+      for (const solid of solids) {
+        if (!current()) return;
+        let mesh: MeshTransfer | null = null;
+        try {
+          const value = await kernel.tessellate(solid, tolerance, model);
+          if (isRenderableMeshTransfer(value)) mesh = value;
+        } catch {
+          mesh = null;
+        }
+        if (!current()) return;
+        results.set(solid, mesh);
+        frame ??= requestAnimationFrame(publish);
+      }
+    });
     return () => {
       cancelled = true;
+      cancelQueued();
+      if (frame !== null) cancelAnimationFrame(frame);
     };
   }, [kernel, model, revision, tolerance, keepPreviousWhileLoading]);
   return meshes;

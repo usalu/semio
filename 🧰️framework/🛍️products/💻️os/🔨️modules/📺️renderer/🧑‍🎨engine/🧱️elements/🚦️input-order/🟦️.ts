@@ -1,7 +1,8 @@
 /** 🚦️ Keeps a viewport's pointer input behind the commands that can change how it is routed (start a tool, set an option, step, undo): while one is unsettled, presses, moves and releases are held with their own coordinates and modifiers and delivered in order afterwards. */
+import type { GestureBarrierLaneV1 } from "../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 /** ✍️ A tool's own presses and submits: they may commit. Keys and buttons wait for their turn; the viewport orders its presses itself and keeps previewing. */
-const EDIT_TURNS: ReadonlySet<string> = new Set(["worldPointerDown", "worldPointerUp", "worldToolPick", "engagementSubmit"]);
+const EDIT_TURNS: ReadonlySet<string> = new Set(["worldPointerDown", "worldPointerUp", "worldToolPick", "engagementSubmit", "gestureCommit"]);
 
 /** 🔤️ Actions on the tool's line: each reads what the one before wrote, so they leave one at a time. */
 export const LINE_TURNS: ReadonlySet<string> = new Set(["engagementInput", "engagementSubmit", "engagementPossibleSelect"]);
@@ -13,7 +14,7 @@ const UNORDERED_ACTIONS: ReadonlySet<string> = new Set(["worldPointerMove", "set
 export const HOLD_LIMIT_MS = 3_000;
 
 /** 🧭️ Commands whose result decides what the next input means: input waits for them as long as they run. */
-const ROUTING_COMMANDS: ReadonlySet<string> = new Set(["startTool", "setActiveTool", "setActiveUtility", "engagementInput", "engagementSubmit", "engagementPossibleSelect", "engagementAbort", "undo", "redo"]);
+const ROUTING_COMMANDS: ReadonlySet<string> = new Set(["startTool", "setActiveTool", "setActiveUtility", "engagementInput", "engagementSubmit", "engagementPossibleSelect", "engagementAbort", "undo", "redo", "gestureCommit"]);
 /** ⌛️ The longest a routing command holds input: the shell gives up on a completion after this long. */
 export const ROUTING_HOLD_MS = 30_000;
 
@@ -94,7 +95,7 @@ export function createInputBarrierV1(holdMs: number = HOLD_LIMIT_MS, routingHold
   };
   return {
     track: (action, origin, outcome) => {
-      if (EDIT_TURNS.has(action)) return wait(outcome, false);
+      if (EDIT_TURNS.has(action)) return wait(outcome, false, ROUTING_COMMANDS.has(action));
       if ((origin ?? "user") !== "user" || UNORDERED_ACTIONS.has(action)) return;
       wait(outcome, true, ROUTING_COMMANDS.has(action));
     },
@@ -161,9 +162,9 @@ export function createHeldInputV1<Entry>(waiting: (entry: Entry) => boolean, isP
 }
 
 /** 🚂️ Sends one message at a time: the next one leaves when the turn of the one before has settled, so it is handled against the state that turn published. An idle lane sends at once. */
-export function createSendLaneV1(): (send: () => unknown) => Promise<unknown> {
+export function createSendLaneV1(): ((send: () => unknown) => Promise<unknown>) & GestureBarrierLaneV1 {
   let tail: Promise<unknown> | null = null;
-  return (send) => {
+  const sendInOrder = (send: () => unknown): Promise<unknown> => {
     const sent = tail === null ? Promise.resolve(send()) : tail.then(send, send);
     const settled: Promise<unknown> = sent.then(
       () => void (tail === settled && (tail = null)),
@@ -172,10 +173,14 @@ export function createSendLaneV1(): (send: () => unknown) => Promise<unknown> {
     tail = settled;
     return sent;
   };
+  return Object.assign(sendInOrder, { pending: () => tail !== null, after: sendInOrder });
 }
 
-/** 📦️ One held input: whether a person would miss it, and how to hand it over later; `deliver` answers `false` when its target is gone. */
-export type HeldEntryV1 = { readonly press: boolean; /** ⏳️ Whether it also waits for a turn that may still commit (keys and buttons do). */ readonly turns?: boolean; readonly deliver: () => boolean };
+/** 📦️ One held input: whether a person would miss it, and how to hand it over later; `deliver` answers `gone` when its target left the screen and `off` when it is there but switched off now. */
+export type HeldEntryV1 = { readonly press: boolean; /** ⏳️ Whether it also waits for a turn that may still commit (keys and buttons do). */ readonly turns?: boolean; readonly deliver: () => HeldDeliveryV1 };
+
+/** 📬️ What became of a held input. */
+export type HeldDeliveryV1 = "used" | "gone" | "off";
 
 const queues = new WeakMap<InputBarrierV1, { readonly held: HeldInputV1<HeldEntryV1>; readonly committing: { now: boolean }; overflown: () => void }>();
 

@@ -45,6 +45,8 @@ pub struct MapWindowConfig {
     pub layer_stroke_scale: LayerMap<f64>,
     /// ↕️ Overlay layer ids bottom to top; empty keeps the map policy's declared order.
     pub layer_order: Vec<String>,
+    /// 🧲️ Whether drawn and dragged vertices stay where they are put instead of snapping to nearby ones.
+    pub free_placement: bool,
 }
 
 //#region 🔖️ArtifactCodec
@@ -126,11 +128,15 @@ impl Default for MapWindowConfig {
             lod_mode: "automatic".into(),
             layer_stroke_scale: LayerMap::new(),
             layer_order: Vec::new(),
+            free_placement: false,
         }
     }
 }
 
 impl store::ConfigRecord for MapWindowConfig {}
+
+#[path = "🫴️receiving/🦀️.rs"]
+mod receiving;
 
 pub struct MapWindowConfigOwner;
 
@@ -145,6 +151,11 @@ impl semio_plugin::WindowConfigOwner for MapWindowConfigOwner {
     type Mutation = MapWindowConfigMutation;
     type Edit = store::snapshot_clone_preparation::ConfigApplyEdit<MapWindowConfig, MapWindowConfigMutation>;
     const MAXIMUM_PREPARATION_DEPTH: usize = 64;
+    fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_plugin::window_config_native_pair_demands::<Self::State>()) }
+    fn admit_native_pair(pack: &[u8], spr: &[u8], pack_limits: protocol::PackLimits, history_limits: store::os_store::codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits, native: &mut semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant, output: &mut Option<Box<dyn semio_plugin::WindowConfigNativePairReceiving<Self::State>>>) -> Result<semio_framework_value::RetainedCloneProgress, store::os_store::codec_registry::native_snapshot::OriginalArtifactPairFailure> {
+        semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
+    }
+    fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> { store::os_store::ArtifactOperationWire::canonical().with_original_binary_receiving() }
     fn build_retained_edit() -> std::sync::Arc<Self::Edit> {
         std::sync::Arc::new(store::snapshot_clone_preparation::ConfigApplyEdit::new())
     }
@@ -237,6 +248,10 @@ dsl::original_ordinal_operation_receiving!(MapWindowConfigMutation);
 
 //#region 🧪️Tests
 
+
+#[cfg(test)]
+#[path = "🧪️tests/📥️reload/🦀️.rs"]
+mod reload_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🧬️direct/🦀️.rs"]

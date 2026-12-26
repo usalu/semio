@@ -1,0 +1,51 @@
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/⚠️failure/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/⚠️failure/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/⚠️failure/🦀️.rs	2026-12-26 08:39:38
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/⚠️failure/🦀️.rs	2026-12-26 08:39:38
+@@ -12,6 +12,7 @@
+  fn original_total_fuel_remaining(&self)->u64{StepLedger::original_total_fuel_remaining(self)}
+  fn fuel_remaining(&self)->u64{StepLedger::fuel_remaining(self)}
+  fn original_absolute_deadline_us(&self)->u64{StepLedger::original_absolute_deadline_us(self)}
++ #[track_caller]
+  fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{StepContext::consume_retained(self,progress)}
+  fn consume_fuel(&mut self,work:u64){StepContext::consume_fuel(self,work)}
+  fn with_retained_loan<R:Copy>(&mut self,grant:RetainedCloneGrant,run:impl FnOnce(&mut Self)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{StepContext::with_retained_loan(self,grant,run)}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 08:39:32
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 08:39:32
+@@ -157,6 +157,7 @@
+     }
+     /// 🎯️ Absolute completed-unit ceiling for a tool's current single step.
+     pub fn semantic_step_limit(&self) -> Option<u64> { self.semantic_step_limit }
++    #[track_caller]
+     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{
+         let admitted=self.retained_recipient_is_admitted()&&progress.fits(self.retained_grant());
+         self.post_retained(progress,admitted)
+@@ -209,7 +210,9 @@
+         Ok(true)
+     }
+     #[doc(hidden)]
++    #[track_caller]
+     pub fn post_retained(&mut self,progress:RetainedCloneProgress,admitted:bool)->Result<(),ValueError>{
++        if !admitted{eprintln!("[os-guest] job receipt refused at {}: posted {progress:?}; {}",std::panic::Location::caller(),self.retained_axes_text())}
+         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
+         let source=self.record_original_source_retained(progress);
+         if !admitted{return Err(ValueError::invariant("job child receipt exceeds original remaining retained grant").with_retained_progress(progress));}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs	2026-12-26 08:39:32
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs	2026-12-26 08:39:38
+@@ -124,6 +124,7 @@
+     fn is_cancelled(&self) -> bool { StepContext::is_cancelled(self) }
+     fn should_yield(&self) -> bool { StepContext::should_yield(self) }
+     fn retained_grant(&self) -> RetainedCloneGrant { StepContext::retained_grant(self) }
++    #[track_caller]
+     fn consume_retained(&mut self, progress: RetainedCloneProgress) -> Result<(), ValueError> { StepContext::consume_retained(self, progress) }
+ }
+ 
+@@ -134,6 +135,7 @@
+     pub fn should_yield(&self)->bool{self.ledger.should_yield()}
+     pub fn retirement_should_yield(&self)->bool{self.ledger.retirement_should_yield()}
+     pub fn retained_grant(&self)->RetainedCloneGrant{self.ledger.retained_grant()}
++    #[track_caller]
+     pub fn consume_retained(&mut self,progress:RetainedCloneProgress)->Result<(),ValueError>{self.ledger.consume_retained(progress)}
+     pub fn consume_fuel(&mut self,units:u64){self.ledger.consume_fuel(units)}
+     pub fn operation(&self)->OperationId{self.ledger.operation()}

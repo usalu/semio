@@ -13,6 +13,7 @@ import { domSizePx } from "@semio-tech/ui-styling";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
+import { useLabel } from "../🏷️Label/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🪬️Resizable
@@ -260,12 +261,14 @@ function ResizableHandle({
   onJoinCornerResize?: ResizableJoinCornerResizeHandler;
 }) {
   const horizontal = orientation === "horizontal";
+  const label = useLabel("ui.shellCommand.windowResize");
 
   return (
     <ResizablePrimitive.Separator
       {...sharedBorderlessBoxProps}
       data-slot="resizable-handle"
       data-resize-orientation={orientation}
+      aria-label={label}
       className={cn(
         "relative flex shrink-0 items-center justify-center border-0 bg-transparent",
         horizontal ? "h-full min-h-0 w-0 cursor-ew-resize" : "w-full min-w-0 h-0 cursor-ns-resize",

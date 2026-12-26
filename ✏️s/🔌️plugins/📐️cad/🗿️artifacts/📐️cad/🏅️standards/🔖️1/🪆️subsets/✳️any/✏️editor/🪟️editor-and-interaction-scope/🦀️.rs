@@ -3,6 +3,9 @@
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
 use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
+use semio_s_artifact_cad_cad_kit::cad_group_members;
+use semio_s_artifact_cad_cad_kit::cad_live_ids;
+use semio_s_artifact_cad_cad_kit::cad_select_all;
 use semio_s_artifact_cad_cad_kit::cad_io;
 use semio_s_artifact_cad_cad_kit::reset_document_effect;
 use semio_s_artifact_cad_cad_kit::export_solid_modelspace;
@@ -14,7 +17,7 @@ use semio_s_artifact_cad_cad_commands::view::{CAD_DISPLAY_MODE_WORDS, CAD_PICK_F
 
 //#region 🔖️PlayApp
 /// 🖱️ The context menu rows that need a selected object.
-const CAD_SELECTION_MENU_ROWS: [&str; 13] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
+const CAD_SELECTION_MENU_ROWS: [&str; 15] = ["translateSelection", "rotateSelection", "scaleSelection", "duplicateObject", "groupSelection", "ungroupSelection", "deleteObject", "copy", "cut", "hideSelection", "hideOthers", "isolateSelection", "lockSelection", "unlockSelection", "zoomSelection"];
 
 /// 🚫️ `item` and its submenu rows, each selection-scoped one disabled because of `reason`.
 fn cad_selection_gated(mut item: ContextMenuItemSpec, reason: &str) -> ContextMenuItemSpec {
@@ -236,6 +239,8 @@ impl ArtifactEditor for CadPlayApp {
             "patchSelection",
             "deleteObject",
             "duplicateObject",
+            "groupSelection",
+            "ungroupSelection",
             "translateSelection",
             "rotateSelection",
             "scaleSelection",
@@ -321,6 +326,8 @@ impl ArtifactEditor for CadPlayApp {
     }
 
     fn build_reserved_tool_job(request:&mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        let clipboard_resumed=body.as_ref().is_some_and(|job|(&**job as &dyn std::any::Any).is::<semio_plugin::plugin_app_close_prelude::ArtifactReservedRequestJob<EditorApp<CadPlayApp>,CadClipboardWork>>());
+        if clipboard_resumed||(body.is_none()&&request.as_ref().is_some_and(|request|matches!(request.tool_id.as_str(),"cut"|"paste")&&matches!(request.input,Some(semio_plugin::ArtifactReservedToolInput::Action{..})))){return semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,CadClipboardWork>(request,body,construction,cx)}
         if let Some(admitted)=semio_plugin::app::admit_editor_clipboard::<Self>(request,body,construction,cx)?{return Ok(admitted)}
         if body.is_none()&&!request.as_ref().is_some_and(|request|request.tool_id=="import-media"){return Ok(false)}
         semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,CadMediaWork>(request,body,construction,cx)
@@ -418,6 +425,23 @@ impl ArtifactEditor for CadPlayApp {
         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, false)
     }
 
+    /// 🫂️ Every shown member of a group of the model tree stands for the whole group when it is picked.
+    fn interaction_closed_groups(doc: &ArtifactView<'_, CadSnapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
+        if domain_id != CAD_INTERACTION_DOMAIN {
+            return Default::default();
+        }
+        cad_group_members(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children))
+    }
+
+    fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
+        cad_live_ids(&cad_pane_models(doc.snapshot, &doc.children), ids).filter(|_| domain_id == CAD_INTERACTION_DOMAIN)
+    }
+
+    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, view: Option<&semio_framework::ViewModel>, domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+        let pane = view.and_then(|view| semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view(view).ok());
+        (domain_id == CAD_INTERACTION_DOMAIN).then(|| cad_select_all(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children), pane))
+    }
+
     /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
     fn cut_fragment(doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
         cad_clipboard_fragment(doc.snapshot, &doc.children, &interaction.selection(CAD_INTERACTION_DOMAIN).ids, true)
@@ -436,6 +460,7 @@ impl ArtifactEditor for CadPlayApp {
         });
         let paste = cad_clipboard_paste(doc.snapshot, &doc.children, fragment, placement, target)?;
         let mut emit = cad_tool_entries_emit(doc, "paste", paste.entries).map_err(ClipboardError::Refused)?;
+        emit.artifact_mutations.extend(paste.groups.into_iter().map(|node| CadMutation::CreateNode(semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode { node, index: None })));
         emit.interaction_writes.push(semio_plugin::InteractionWrite::replace(CAD_INTERACTION_DOMAIN, "object", paste.ids));
         Ok(emit)
     }
@@ -527,7 +552,7 @@ impl ArtifactEditor for CadPlayApp {
             .action("rotateSelection")
             .action("scaleSelection")
             .command("duplicateObject")
-            .submenu("cad-clipboard", words("Clipboard", "Zwischenablage"), "clipboard", |menu| menu.command("copy").command("cut").command("paste"))
+            .submenu("cad-clipboard", words("Clipboard and groups", "Zwischenablage und Gruppen"), "clipboard", |menu| menu.command("copy").command("cut").command("paste").separator().command("groupSelection").command("ungroupSelection"))
             .submenu("cad-visibility", words("Visibility and lock", "Sichtbarkeit und Sperre"), "eye", |menu| {
                 menu.command("hideSelection").command("hideOthers").command("showAll").command("isolateSelection").command("endIsolation").separator().command("lockSelection").command("unlockSelection").command("unlockAll")
             })

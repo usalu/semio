@@ -609,9 +609,14 @@ pub fn framework_fault_notice(code: &str) -> Option<(&'static str, &'static str)
 
 /// 🗯️ The notice a fault earns: its own code, each cause's, then the identifier a carrier fault's message holds — each also
 /// under its [`refusal_notice_code`] — is looked up in the framework's tables, then the app's; a carrier fault none of them
-/// names takes the app's [`INTERNAL_FAULT_NOTICE_SUFFIX`] notice [Design notes](README.md#source-notes-546).
+/// names takes the app's [`INTERNAL_FAULT_NOTICE_SUFFIX`] notice, and a fault its app worded in both languages (`en`, `de`) is told in those words [Design notes](README.md#source-notes-546).
 pub fn fault_notice(fault: &Fault, notices: &[FaultNoticeDefinition], terminology: semio_ui_locale::Terminology, locale: semio_ui_locale::Locale) -> Option<FaultNotice> {
     let params = fault.params.as_deref();
+    let worded = |language: &str| params.and_then(|params| params.get(language)).filter(|text| !text.is_empty());
+    if let (Some(en), Some(de)) = (worded("en"), worded("de")) {
+        let text = match locale { semio_ui_locale::Locale::En => en, semio_ui_locale::Locale::De => de };
+        return Some(FaultNotice { code: fault.code.0.clone(), text: text.to_string() });
+    }
     let framework = |code: &str| history_notice(code).or_else(|| framework_fault_notice(code));
     let declared = |code: &str| framework(code).is_some() || notices.iter().any(|notice| notice.code == code);
     let carrier = CARRIER_FAULT_CODES.contains(&fault.code.0.as_str());

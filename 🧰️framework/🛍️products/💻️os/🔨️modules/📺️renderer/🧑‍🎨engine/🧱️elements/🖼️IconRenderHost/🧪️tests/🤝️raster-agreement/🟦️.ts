@@ -66,7 +66,7 @@ function glb(): Uint8Array {
 const cuts = new Map(sections.agreement.map((cut) => [`section-${cut.name}`, cut]));
 
 /** 🖼️ Shaded SVG and PNG of every scene and section through the React render port in Chromium. */
-async function render(): Promise<Map<string, { svg: Image; png: Image }>> {
+async function render() {
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, "🌐️entry.ts")], target: "browser", external: ["pdfjs-dist/build/pdf.worker.min.mjs?url"], define: { "process.env.NODE_ENV": JSON.stringify("production") } });
   if (!built.success) throw new AggregateError(built.logs, "build renderer port");
   const scenes = new Map<string, Uint8Array | Blob>([["quads", glb()], ...fixture.models.map((path, index): [string, Blob] => [`model-${index}`, Bun.file(join(root, path))])]);
@@ -103,7 +103,18 @@ async function render(): Promise<Map<string, { svg: Image; png: Image }>> {
       }
       images.set(name, shot as { svg: Image; png: Image });
     }
-    return images;
+    const rasters = await page.evaluate(async ({ shot }) => {
+      const { iconRenderPort } = await import("/entry.js" as string);
+      const request = {
+        assetUrl: "/quads.glb", format: "png" as const, width: shot[0]!, height: shot[1]!,
+        camera: { position: [0, -40, 0] as const, target: [0, 0, 0] as const, zoom: 1, projection: "orthographic" as const },
+        fit: { enabled: true }, background: "#ffffff",
+      };
+      const full = await iconRenderPort.render(request);
+      const preview = await iconRenderPort.render(request, undefined, undefined, { rasterPreview: true });
+      return { full: full.dataUrl, preview: preview.dataUrl };
+    }, fixture.rasterPreview);
+    return { images, rasters };
   } finally {
     await browser.close();
     await server.stop(true);
@@ -148,7 +159,7 @@ describe("shaded PNG and SVG agreement", () => {
   const shots = render();
 
   test("surfaces of equal depth show in document order in both, and a thin nearer layer stays in front", async () => {
-    const { svg, png } = (await shots).get("quads")!;
+    const { svg, png } = (await shots).images.get("quads")!;
     for (const image of [svg, png]) {
       const shares = visibleShares(image);
       for (const [name, expected] of Object.entries(fixture.visibleShares)) expect(Math.abs(shares[name]! - expected), name).toBeLessThan(fixture.shareTolerance);
@@ -156,10 +167,28 @@ describe("shaded PNG and SVG agreement", () => {
   }, 180_000);
 
   test("flat areas of PNG and SVG agree for the coplanar quads, the house and its sections", async () => {
-    for (const [name, { svg, png }] of await shots) {
+    for (const [name, { svg, png }] of (await shots).images) {
       const { compared, share } = differingShare(svg, png);
       expect(compared, name).toBeGreaterThan(5_000);
       expect(share, name).toBeLessThan(fixture.differingShare);
     }
+  }, 180_000);
+
+  test("raster previews preserve the shot framing and exports retain their requested size", async () => {
+    const { rasters } = await shots;
+    const decode = (url: string) => sharp(Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));
+    const full = decode(rasters.full);
+    const preview = decode(rasters.preview);
+    const dimensions = async (image: ReturnType<typeof sharp>) => {
+      const { width, height } = await image.metadata();
+      return [width, height];
+    };
+    expect(await dimensions(full)).toEqual(fixture.rasterPreview.shot);
+    expect(await dimensions(preview)).toEqual(fixture.rasterPreview.preview);
+    const [width, height] = fixture.rasterPreview.preview as [number, number];
+    const [reference, actual] = await Promise.all([full.resize(width, height), preview].map(image => image.removeAlpha().raw().toBuffer()));
+    const { compared, share } = differingShare({ data: reference, width, height }, { data: actual, width, height });
+    expect(compared).toBeGreaterThan(5_000);
+    expect(share).toBeLessThan(fixture.differingShare);
   }, 180_000);
 });

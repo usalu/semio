@@ -2,10 +2,13 @@ use crate::editor::forms::modes::responses::results::transient::FormsResultsWind
 use crate::editor::forms::modes::responses::results::*;
 use crate::editor::forms::terminology::forms_play_labels;
 use crate::schema::response::{FormsAnswer, FormsResponse};
+use crate::schema::response::report::ReportQuery;
 use crate::FormsSnapshot;
 use semio_framework_test_fixtures::fixture_text;
 use semio_plugin::{ViewModel, ViewWindowInstance};
 use semio_ui_locale::{Locale, Terminology};
+
+const REVISION: [u8; 32] = [1; 32];
 
 fn responses(count: usize, answers: usize) -> FormsSnapshot {
     let mut snapshot = FormsSnapshot::default();
@@ -21,8 +24,12 @@ fn view(locale: Locale) -> ViewModel {
 }
 
 fn rendered(snapshot: &FormsSnapshot, state: &FormsResultsWindowTransient, locale: Locale) -> String {
+    rendered_at(snapshot, Some(&REVISION), state, locale)
+}
+
+fn rendered_at(snapshot: &FormsSnapshot, revision: Option<&[u8; 32]>, state: &FormsResultsWindowTransient, locale: Locale) -> String {
     let view = view(locale);
-    let node = render(snapshot, state, forms_play_labels(&view), &view).unwrap();
+    let node = render(snapshot, revision, state, forms_play_labels(&view), &view).unwrap();
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap()
 }
 
@@ -35,10 +42,68 @@ fn shared_change_cases_move_the_window_state() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
     let snapshot = responses(fixture["responses"].as_u64().unwrap() as usize, 1);
     for case in fixture["changes"].as_array().unwrap() {
-        let next = change(&snapshot, FormsResultsWindowTransient::default(), case["field"].as_str(), case["value"].as_str(), case["id"].as_str(), Locale::En);
+        let next = change(&snapshot, &REVISION, FormsResultsWindowTransient::default(), case["field"].as_str(), case["value"].as_str(), case["id"].as_str(), Locale::En);
         let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&next)).unwrap();
         for (member, expected) in case["expect"].as_object().unwrap() { assert_eq!(&actual[member], expected, "{} {member}", case["field"]); }
     }
+}
+
+#[test]
+fn responses_declare_a_chrome_aware_surface() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let surface = definition().surface_kind;
+    assert_eq!(surface.as_str(), fixture["surfaceKind"].as_str().unwrap());
+    assert_eq!(serde_json::to_value(surface).unwrap(), fixture["surfaceKind"]);
+}
+
+#[test]
+fn imported_timestamps_order_table_single_and_open() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let case = &fixture["timestampOrder"];
+    let mut snapshot = responses(4, 1);
+    let revision = [7; 32];
+    for (response, timestamp) in snapshot.responses.iter_mut().zip(case["timestamps"].as_array().unwrap()) { response.submitted_at = timestamp.as_u64().unwrap(); }
+    let words = report_words(forms_play_labels(&view(Locale::En)), Locale::En);
+    for (oldest, key) in [(true, "ascending"), (false, "descending")] {
+        let state = FormsResultsWindowTransient { oldest_first: oldest, ..shown("table") };
+        let expected: Vec<u32> = serde_json::from_value(case[key].clone()).unwrap();
+        let report = crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, query_of(&state), &words);
+        assert_eq!(report.matched, expected);
+        let table = rendered_at(&snapshot, Some(&revision), &state, Locale::En);
+        let positions: Vec<_> = expected.iter().map(|position| table.find(&format!("response-{position}")).unwrap()).collect();
+        assert!(positions.windows(2).all(|pair| pair[0] < pair[1]));
+        for (index, position) in expected.iter().enumerate() {
+            let opened = change(&snapshot, &revision, state.clone(), Some("open"), None, Some(&format!("response-{position}")), Locale::En);
+            assert_eq!(opened.index, index as u32);
+            assert!(rendered_at(&snapshot, Some(&revision), &opened, Locale::En).contains(&format!("Answer {position}")));
+        }
+    }
+    for (response, timestamp) in snapshot.responses.iter_mut().zip(case["exactTimestamps"].as_array().unwrap()) { response.submitted_at = timestamp.as_str().unwrap().parse().unwrap(); }
+    snapshot.responses.truncate(3);
+    for (descending, key) in [(false, "exactAscending"), (true, "exactDescending")] {
+        let order = crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, ReportQuery { descending, ..Default::default() }, &words);
+        assert_eq!(order.matched, serde_json::from_value::<Vec<u32>>(case[key].clone()).unwrap());
+    }
+}
+
+#[test]
+fn large_unordered_results_keep_and_reuse_ordered_positions() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut snapshot = responses(10_000, 3);
+    let revision = [8; 32];
+    snapshot.responses.swap(0, 9999);
+    let state = shown("table");
+    assert!(needs_report(&snapshot, &revision, &state, Locale::En));
+    let words = report_words(forms_play_labels(&view(Locale::En)), Locale::En);
+    let report = crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, query_of(&state), &words);
+    let kept = keep(&revision, state, &report, Locale::En);
+    assert!(!needs_report(&snapshot, &revision, &kept, Locale::En));
+    let table = rendered_at(&snapshot, Some(&revision), &kept, Locale::En);
+    assert!(table.contains("response-9999") && !table.contains("response-0"));
+    let opened = change(&snapshot, &revision, kept, Some("open"), None, Some("response-9999"), Locale::En);
+    assert_eq!(opened.index, 0);
+    assert!(rendered_at(&snapshot, Some(&revision), &opened, Locale::En).contains("Answer 9999"));
 }
 
 #[test]
@@ -56,13 +121,26 @@ fn three_views_show_answers_dates_and_actions_without_raw_json() {
 }
 
 #[test]
+fn summary_shows_exact_wide_integer_range_and_bars() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut snapshot = responses(2, 1);
+    for (response, value) in snapshot.responses.iter_mut().zip([9_007_199_254_740_992u64, 9_007_199_254_740_993]) {
+        response.answers[0].kind = "number".into();
+        response.answers[0].value = semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(value));
+    }
+    let tree = rendered_at(&snapshot, None, &shown("summary"), Locale::En);
+    assert!(tree.contains("9007199254740992") && tree.contains("9007199254740993"));
+    assert!(tree.contains("9007199254740992 – 9007199254740993"));
+}
+
+#[test]
 fn large_sets_wait_for_statistics_and_keep_them_while_unchanged() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = responses(10_000, 3);
     let state = shown("summary");
-    assert!(!fits_inline(&snapshot) && needs_report(&snapshot, &state, Locale::En));
+    assert!(!fits_inline(&snapshot) && needs_report(&snapshot, &REVISION, &state, Locale::En));
     assert!(rendered(&snapshot, &state, Locale::En).contains("Calculate Statistics"));
-    assert!(!needs_report(&snapshot, &shown("table"), Locale::En));
+    assert!(!needs_report(&snapshot, &REVISION, &shown("table"), Locale::En));
     let windowed = rendered(&snapshot, &shown("table"), Locale::En);
     assert!(windowed.contains("response-9999") && !windowed.contains("response-5000"));
     let labels = forms_play_labels(&view(Locale::En));
@@ -70,8 +148,38 @@ fn large_sets_wait_for_statistics_and_keep_them_while_unchanged() {
     let mut builder = crate::schema::response::report::ReportBuilder::new(&snapshot.definition, query_of(&state), &words);
     let mut turns = 0;
     while !builder.advance(&snapshot.responses, &words, 250) { turns += 1; assert_eq!(builder.done(), turns * 250); }
-    let kept = keep(&snapshot, state, &builder.finish(), Locale::En);
-    assert!(!needs_report(&snapshot, &kept, Locale::En) && needs_report(&snapshot, &kept, Locale::De));
+    let kept = keep(&REVISION, state, &builder.finish(), Locale::En);
+    assert!(!needs_report(&snapshot, &REVISION, &kept, Locale::En) && needs_report(&snapshot, &REVISION, &kept, Locale::De));
+}
+
+#[test]
+fn a_large_report_is_invalidated_by_an_interior_response_edit() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let case = &fixture["reportInvalidation"];
+    let mut snapshot = responses(case["count"].as_u64().unwrap() as usize, case["answersPerResponse"].as_u64().unwrap() as usize);
+    let state = FormsResultsWindowTransient { search: case["query"].as_str().unwrap().into(), ..shown("summary") };
+    let words = report_words(forms_play_labels(&view(Locale::En)), Locale::En);
+    let calculate = |snapshot: &FormsSnapshot| crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, query_of(&state), &words);
+    let report = calculate(&snapshot);
+    assert!(report.matched.is_empty());
+    let kept = keep(&REVISION, state.clone(), &report, Locale::En);
+    assert!(!needs_report(&snapshot, &REVISION, &kept, Locale::En));
+    assert!(rendered(&snapshot, &kept, Locale::En).contains("No response matches"));
+    assert!(rendered_at(&snapshot, None, &kept, Locale::En).contains("Calculate Statistics"));
+    let edited = case["editedResponse"].as_u64().unwrap() as usize;
+    snapshot.responses[edited].answers[0].value = semio_framework_value::DslValue::String(case["editedAnswer"].as_str().unwrap().into());
+    let expected: Vec<u32> = serde_json::from_value(case["expectedMatches"].clone()).unwrap();
+    let edited_revision = [2; 32];
+    assert!(needs_report(&snapshot, &edited_revision, &kept, Locale::En));
+    assert!(rendered_at(&snapshot, Some(&edited_revision), &kept, Locale::En).contains("Calculate Statistics"));
+    let response_id = snapshot.responses[edited].id.as_str();
+    assert_eq!(change(&snapshot, &edited_revision, kept, Some("open"), None, Some(response_id), Locale::En).view, "summary");
+    let edited_report = calculate(&snapshot);
+    assert_eq!(edited_report.matched, expected);
+    let updated = keep(&edited_revision, state, &edited_report, Locale::En);
+    assert!(!needs_report(&snapshot, &edited_revision, &updated, Locale::En));
+    assert_eq!(change(&snapshot, &edited_revision, updated, Some("open"), None, Some(response_id), Locale::En).view, "single");
 }
 
 #[test]
@@ -91,7 +199,7 @@ fn kept_statistics_hold_positions_at_a_fixed_width_apart_from_the_summaries() {
     let snapshot = responses(10_000, 3);
     let state = shown("summary");
     let words = report_words(forms_play_labels(&view(Locale::En)), Locale::En);
-    let kept = keep(&snapshot, state.clone(), &crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, query_of(&state), &words), Locale::En);
+    let kept = keep(&REVISION, state.clone(), &crate::schema::response::report::report(&snapshot.definition, &snapshot.responses, query_of(&state), &words), Locale::En);
     assert_eq!(kept.matched.len(), 10_000 * 8);
     assert!(kept.report.contains("\"matched\":[]"), "a render parses the summaries without any position");
 }

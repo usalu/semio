@@ -1,0 +1,16 @@
+diff --git a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+index 8485107..43da6d9 100644
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+@@ -247,8 +247,9 @@ impl<'a> StepLedger<'a> {
+     }
+     /// 🪫️ Refuses typed a demand that the whole remaining finite stock of this Source can never supply, so a Source never idles on a step it can never pay; a narrow turn alone never counts as a misfit.
+     pub fn admit_supply(&self,demand:RetirementDemand)->Result<(),ValueError>{
+-        if retained_work::RetainedWorkBudget::new(self.original_source_total_grant()).can_enter(demand){return Ok(())}
+-        Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"step demand exceeds what the finite stock can ever supply"))
++        let stock=self.original_source_total_grant();
++        if retained_work::RetainedWorkBudget::new(stock).can_enter(demand){return Ok(())}
++        Err(ValueError::new(ValueRefusalKind::OwnershipLimit,format!("step demand exceeds what the finite stock can ever supply: copy {}/{} capacity {}/{} release {}/{} depth {}/{}",demand.copy_bytes,stock.maximum_copy_bytes,demand.capacity_bytes,stock.maximum_capacity_bytes,demand.release_bytes,stock.maximum_release_bytes,demand.depth,stock.maximum_depth)))
+     }
+     pub fn retained_recipient_is_admitted(&self)->bool{retained_delta(self.retained_progress(),self.reserved_return_progress).fits(self.retained)}
+     pub fn original_recipient_identity(&self)->usize{self.retained_progress as*const RetainedCloneProgress as usize}

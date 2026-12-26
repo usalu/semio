@@ -3,6 +3,7 @@ import type { MergeMode } from "@semio-tech/framework";
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 
 export type LocalPoint = readonly [number, number];
+type TextInkHit = (layer: CanvasLayerRecord, world: LocalPoint) => boolean;
 
 /** 📏️ Screen pixels around a point or a line that still count as a pick. */
 export const LOCAL_PICK_TOLERANCE_PX = 8;
@@ -55,10 +56,11 @@ export function picksOnClick(layers: readonly CanvasLayerRecord[]): boolean {
 }
 
 /** 🎯️ The `interactionSelect` arguments of a primary click under `world`: the topmost target there by `pickId` (else its own id), no target over empty canvas; `null` when the host does not select on this canvas. */
-export function pickSelectArgs(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number, merge: MergeMode): { readonly domainId: string; readonly targets: string; readonly merge: MergeMode; readonly method: "pick" } | null {
+export function pickSelectArgs(layers: readonly CanvasLayerRecord[], world: LocalPoint, toleranceWorld: number, merge: MergeMode, textInkHit?: TextInkHit): { readonly domainId: string; readonly targets: string; readonly merge: MergeMode; readonly method: "pick" } | null {
   const pick = picksOnClick(layers) ? layers.find((record) => record.role === "meta")!.pick! : undefined;
   if (!pick) return null;
-  const hit = hitLayersAt(layers, world, toleranceWorld)[0];
+  const hit = nearbyLayers(layers, world, toleranceWorld)[0] ?? layers.findLast(layer =>
+    pathHolds(layer, world, toleranceWorld) || (layer.text && selectable(layer) && textInkHit?.(layer, world)))?.id;
   const id = hit === undefined ? undefined : (layers.find((layer) => layer.id === hit)?.pickId ?? hit);
   return { domainId: pick.domainId, targets: JSON.stringify(id === undefined ? [] : [{ granularity: pick.granularity, id }]), merge, method: "pick" };
 }

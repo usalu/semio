@@ -105,6 +105,7 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     if (!el || !body) return;
     const previous = el.style.paddingBlockStart;
     const previousEnd = el.style.paddingBlockEnd;
+    const previousScrollEnd = el.style.scrollPaddingBlockEnd;
     const apply = () => {
       const edgeless = readWindowBodyEdgeless(el);
       const frame = body.getBoundingClientRect();
@@ -119,6 +120,7 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
       el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(top - viewport.top))}px`;
       const end = Math.max(0, Math.ceil(viewport.bottom - bottom));
       el.style.paddingBlockEnd = !edgeless && end > 0 ? `${end}px` : previousEnd;
+      el.style.scrollPaddingBlockEnd = !edgeless && end > 0 ? `${end}px` : previousScrollEnd;
     };
     const resize = new ResizeObserver(apply);
     const observe = () => {
@@ -131,7 +133,7 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     const mutations = new MutationObserver(observe);
     mutations.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-window-content-layout"] });
     observe();
-    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; };
+    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; el.style.scrollPaddingBlockEnd = previousScrollEnd; };
   }, []);
 }
 

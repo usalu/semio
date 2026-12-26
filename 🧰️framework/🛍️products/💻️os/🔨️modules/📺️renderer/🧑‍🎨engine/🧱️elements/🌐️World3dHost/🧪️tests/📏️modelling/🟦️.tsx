@@ -231,6 +231,16 @@ describe("📏️ annotation overlay", () => {
     expect(svg.querySelectorAll("path").length).toBeGreaterThan(0);
   });
 
+  it("writes the label of a toned annotation in the ink of its tone", () => {
+    const toned = { ...nearMixed, items: nearMixed.items.map((item) => ({ ...item, tone: "warning" as const })) };
+    const store = createWorld3dAnnotationStore();
+    const view = render(createElement(World3dAnnotationOverlay, { layer: toned, store, locale: "en" }));
+    act(() => store.set(projectWorld3dAnnotations(toned, recorded.camera!, recorded.size)));
+    const labels = [...view.container.querySelectorAll("[data-slot=world-annotation-label]")];
+    expect(labels.map((label) => (label as HTMLElement).style.color)).toEqual(labels.map(() => "var(--warning-ink)"));
+    expect(labels.length).toBeGreaterThan(0);
+  });
+
   it("draws nothing for an annotation the camera cannot see while still listing it", () => {
     const { view, store } = mount("en");
     const hidden: World3dProjectedAnnotation[] = nearMixed.items.map((item) => ({ id: item.id, kind: item.kind, tone: item.tone, visible: false, lines: [], arrows: [] }));

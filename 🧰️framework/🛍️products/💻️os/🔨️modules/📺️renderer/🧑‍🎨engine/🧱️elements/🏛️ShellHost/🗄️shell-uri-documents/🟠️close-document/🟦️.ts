@@ -1,6 +1,9 @@
 /** 🟠️ The close document phase of useShellUriAndDocuments. */
+import { forgetLastPictureV1 } from "../../../🌐️World3dHost/🖼️last-picture/🟦️.ts";
 import { admitProgramRetirementV1, type ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
+import { keptViewsV1 } from "../../../💾️kept-view/🟦️.ts";
+import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { attachWhileChangesWaitV1, FIRST_SAVE_QUIET_MS_V1 } from "../../🫸️first-save/🟦️.ts";
 import { awaitSavedV1, deriveSavedStateV1, guardDocumentCloseV1, type SavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1, type ClosePromptV1 } from "../../🚪️close-guard/🟦️.tsx";
@@ -16,7 +19,7 @@ import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePo
 import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
 import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
 import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
-import { documentChangeCountV1, watchFirstDocumentEditV1, whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
+import { documentChangeCountV1, documentPositionV1, watchDocumentPositionV1, watchFirstDocumentEditV1, whenTransfersEndV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -125,7 +128,12 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     for (const documentId of superseded) commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId));
     setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, attachLocalFolder(binding)));
   }, [scope.storage, core.localDataDir]);
-  const forgetLocalFolder = useCallback((documentId: string) => setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId))), [scope.storage]);
+  const forgetLocalFolder = useCallback((documentId: string) => {
+    forgetLastPictureV1(documentId);
+    keptViewsV1.forget(documentId);
+    void keptWindowConfigsV1.forget(documentId);
+    setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId)));
+  }, [scope.storage]);
 
   /** 🧷️ Attaches the focused program's document to a folder, a file or a hub. The document is addressed by the program's
    * own document identity — the id its store stamps on every envelope it publishes — so the actor admits the program's
@@ -370,6 +378,19 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
       edited: () => setEditedProgram(syncProgramKey),
     });
   }, [core.localDataDir, core.historyStore, syncProgramKey]);
+  useEffect(() => {
+    if (syncTargetProgram === null) return;
+    const { pluginId, instanceId } = syncTargetProgram, historyKey = programHistoryKeyV1(syncTargetProgram);
+    return watchDocumentPositionV1({
+      position: () => documentPositionV1(programHistoryProjectionV1(core.historyStore.get(), historyKey, EMPTY_SHELL_HISTORY_PROJECTION_V1)),
+      subscribe: core.historyStore.subscribe,
+      moved: () => {
+        for (const entry of openDocumentSessionsRef.current.values()) {
+          if (entry.session.instanceId === instanceId && entry.plugin.pluginId === pluginId && entry.persistence.writable) void entry.persistence.published(false).catch((error: unknown) => console.warn("[os-shell] the shown position could not be saved", error));
+        }
+      },
+    });
+  }, [core.historyStore, syncProgramKey]);
   const autoAttachLocalFolder = useCallback(() => {
     if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null) return;
     const key = `${syncTargetProgram.pluginId}#${syncTargetProgram.instanceId}@${syncProgramIdentity.documentId}`;

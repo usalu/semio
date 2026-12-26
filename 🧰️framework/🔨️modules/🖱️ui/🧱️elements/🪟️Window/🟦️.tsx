@@ -139,41 +139,68 @@ export function isToolValueOption(option: { readonly icon: EngagementOption["ico
   return isTextControlIcon(option.icon) && !compactControlText(option.icon).name;
 }
 
-/** 🪜️ The running tool's next step, its values and its keys at the bottom centre of its window, whether or not a panel is open. The step is announced by the window's live region, so it is not read twice. */
+/** 🪜️ The running tool's next step, its values and its keys, whether or not a panel is open. The step is announced by the window's live region, so it is not read twice.
+ * In a window wider than a phone it is one line: the step and the values keep their room, the key hints give theirs up first, and the whole text is the line's tooltip.
+ * In a narrower one it is a box that wraps. {@link WindowToolBand} places it. */
 export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; readonly result?: React.ReactNode }> = ({ engagement, result }) => {
   const step = engagement.status?.find((row) => row.id === "engagement-step");
   if (!engagement.sessionActive || !step) return null;
   const values = engagement.options?.filter(isToolValueOption) ?? [];
   const rows = engagement.status?.filter((row) => row.id !== "engagement-step" && row.id !== "engagement-progress" && row.id !== "engagement-result") ?? [];
+  const whole = [result, step.content, ...values.map((option) => (option.icon as { readonly text: string }).text), ...rows.map((row) => row.content)].filter((part) => typeof part === "string").join(" · ");
   return (
-    <div data-slot="window-tool-step" className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-single", getLevelZClass("pane"))} style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height))" }}>
-      <div className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground">
-        {result ? (
-          <span data-slot="window-tool-step-result" aria-hidden="true" className="max-w-full break-words">
-            {result}
-          </span>
-        ) : null}
-        <span data-slot="window-tool-step-text" aria-hidden="true" className="font-medium break-words">
-          {step.content}
+    <div data-slot="window-tool-step" title={whole} className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground @lg:pointer-events-auto @lg:h-full @lg:w-full @lg:flex-row @lg:justify-center @lg:gap-x-double @lg:overflow-hidden @lg:whitespace-nowrap @lg:border-0 @lg:py-0">
+      {result ? (
+        <span data-slot="window-tool-step-result" aria-hidden="true" className="max-w-full break-words @lg:min-w-0 @lg:truncate">
+          {result}
         </span>
-        {values.length || rows.length ? (
-          <span className="flex flex-wrap items-center justify-center gap-x-double gap-y-half">
-            {values.map((option) => (
-              <button {...sharedBorderlessBoxProps} key={option.id} type="button" data-slot="window-tool-value" className="pointer-events-auto font-mono underline" disabled={option.disabled || !option.onPress} onClick={option.onPress}>
-                {(option.icon as { readonly text: string }).text}
-              </button>
-            ))}
-            {rows.map((row) => (
-              <span key={row.id} data-slot="window-tool-step-row">
-                {row.content}
-              </span>
-            ))}
-          </span>
-        ) : null}
-      </div>
+      ) : null}
+      <span data-slot="window-tool-step-text" aria-hidden="true" className="font-medium break-words @lg:min-w-0 @lg:truncate">
+        {step.content}
+      </span>
+      {values.length || rows.length ? (
+        <span className="flex flex-wrap items-center justify-center gap-x-double gap-y-half @lg:contents">
+          {values.map((option) => (
+            <button
+              {...sharedBorderlessBoxProps}
+              key={option.id}
+              type="button"
+              data-slot="window-tool-value"
+              aria-pressed={option.pressed}
+              data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"}
+              className={cn("pointer-events-auto shrink-0 font-mono underline", option.pressed && interactiveActiveFillClass)}
+              disabled={option.disabled || !option.onPress}
+              onClick={option.onPress}
+            >
+              {(option.icon as { readonly text: string }).text}
+            </button>
+          ))}
+          {rows.map((row) => (
+            <span key={row.id} data-slot="window-tool-step-row" className="@lg:min-w-0 @lg:shrink-[1000] @lg:truncate">
+              {row.content}
+            </span>
+          ))}
+        </span>
+      ) : null}
     </div>
   );
 };
+
+/** 🪚️ Where the tool prompt and the last result go. In a window wider than a phone a band one line high is kept under the drawing, between the corner chips; its height
+ * never changes, so the view does not move when a tool starts or ends. In a narrower window they lie over the drawing and only their values take a tap. */
+export const WindowToolBand: React.FC<{ readonly engagement?: EngagementSpec; readonly result?: React.ReactNode }> = ({ engagement, result }) => (
+  <div data-slot="window-tool-band" className="@container relative shrink-0" style={{ paddingBottom: "var(--window-frame-bottom-clearance, 0px)" }}>
+    <div className={cn("pointer-events-none absolute inset-x-0 bottom-[calc(var(--window-frame-bottom-clearance,0px)+var(--chip-row-height))] flex justify-center px-single @lg:static @lg:h-6 @lg:px-[5.75rem]", getLevelZClass("pane"))}>
+      {engagement?.sessionActive && engagement.status?.some((row) => row.id === "engagement-step") ? (
+        <WindowToolPrompt engagement={engagement} result={result} />
+      ) : result ? (
+        <div data-slot="window-tool-result" aria-hidden="true" title={typeof result === "string" ? result : undefined} className="flex max-w-full items-center @lg:pointer-events-auto">
+          <span className="max-w-full truncate bg-background px-single text-xs text-foreground">{result}</span>
+        </div>
+      ) : null}
+    </div>
+  </div>
+);
 
 const Window: React.FC<WindowProps> = ({
   id,
@@ -521,6 +548,7 @@ const Window: React.FC<WindowProps> = ({
         {hasControls ? <div ref={controlsRef} data-slot="window-controls-anchor" className="absolute top-0 right-0 z-panel flex items-stretch">{controlsContent}</div> : null}
         <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
           <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
+          {engagementVisible ? <WindowToolBand engagement={engagementExpanded ? undefined : engagement} result={engagementExpanded ? undefined : checkResult?.content} /> : null}
           {measures ? (
             <Pane
               id={childElementId("framework.window", id, "measures")}
@@ -633,12 +661,6 @@ const Window: React.FC<WindowProps> = ({
           >
             {utilityBar}
           </Pane>
-          {engagement && !engagementExpanded ? <WindowToolPrompt engagement={engagement} result={checkResult?.content} /> : null}
-          {checkResult && !toolStep && !engagementExpanded ? (
-            <div data-slot="window-tool-result" aria-hidden="true" className={cn("pointer-events-none absolute inset-x-0 flex px-single", utilityExpanded ? "justify-end" : "justify-center", getLevelZClass("pane"))} style={utilityExpanded ? { top: "calc(var(--chip-row-height) + 1.25rem)" } : { bottom: paneBlockEndReserve }}>
-              <span className="max-w-full truncate bg-background px-single text-xs text-foreground">{checkResult.content}</span>
-            </div>
-          ) : null}
           <div data-slot="window-tool-announcement" role="status" aria-live="polite" aria-atomic="true" className="sr-only">
             {toolStep?.content}
           </div>

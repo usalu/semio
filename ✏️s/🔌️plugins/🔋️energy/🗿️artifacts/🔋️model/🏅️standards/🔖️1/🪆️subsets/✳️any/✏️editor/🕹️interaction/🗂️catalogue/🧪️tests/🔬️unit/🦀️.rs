@@ -36,6 +36,30 @@ fn created(snapshot: &EnergyModelSnapshot, family: &str, parent: &str) -> Energy
     apply(snapshot, &steps)
 }
 
+/// 🎄️ The optional holiday reference accepts an offered daily schedule and clears again.
+#[test]
+fn annual_holiday_reference_round_trips_an_offered_daily_schedule() {
+    let law = &law()["holidayReference"];
+    let snapshot = created(&snapshot_of(&demo()), "daily", "");
+    let snapshot = created(&snapshot, "annual", "");
+    let view = snapshot.model.read();
+    let family = families().iter().find(|family| family.family == "annual").unwrap();
+    let index = count(&view, "annual") - 1;
+    let row = row(&view, "annual", index).unwrap();
+    let target = target_id(family, &row, index);
+    let field = law["field"].as_str().unwrap();
+    let input = fields(family, &row).into_iter().find(|item| item.name == field).unwrap().input.unwrap();
+    assert!(input.optional);
+    assert_eq!(input.references, vec![law["kind"].as_str().unwrap()]);
+    let options = targets(&view, &input.references, Locale::En);
+    let selected = &options.last().unwrap().0;
+    let expected = parse_reference(selected).unwrap();
+    let next = apply(&snapshot, &set(&view, &target, field, selected).unwrap());
+    assert_eq!(plain(&next)["schedules"]["annual"][index][field].as_u64(), Some(expected.into()));
+    let cleared = apply(&next, &set(&next.model.read(), &target, field, law["empty"].as_str().unwrap()).unwrap());
+    assert!(plain(&cleared)["schedules"]["annual"][index][field].is_null());
+}
+
 /// 🆔️ Zones 1 and 2 with surface 3 must mint 4, checked against an independent walk over the serialised model.
 #[test]
 fn one_id_space_spans_every_entity_collection() {

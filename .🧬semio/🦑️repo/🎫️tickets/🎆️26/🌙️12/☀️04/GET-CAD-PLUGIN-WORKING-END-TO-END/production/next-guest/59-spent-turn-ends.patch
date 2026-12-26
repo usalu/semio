@@ -1,0 +1,395 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🦀️.rs	2026-12-26 04:36:26
+@@ -109,7 +109,7 @@
+ pub use semio_os_store_space_member::lifted_operation::{UnsupportedMemberFactoryOpen, UnsupportedMemberSnapshotOpen};
+ 
+ use semio_os_store_document::persisted_document_hydration;
+-pub use semio_os_store_document::persisted_document_hydration::{HydrationHead, PersistedDocumentHydrationIdentity,PersistedDocumentHydrationOutput, PersistedDocumentHydrationProgress, PersistedDocumentHydrationStep, PersistedDocumentStoreHydrationStep, PersistedDocumentHydrationTarget, RetainedPersistedDocumentHydration};
++pub use semio_os_store_document::persisted_document_hydration::{hydration_batch_open, HYDRATION_IDLE_UNIT_LIMIT, HydrationHead, PersistedDocumentHydrationIdentity,PersistedDocumentHydrationOutput, PersistedDocumentHydrationProgress, PersistedDocumentHydrationStep, PersistedDocumentStoreHydrationStep, PersistedDocumentHydrationTarget, RetainedPersistedDocumentHydration};
+ 
+ use semio_os_store_document::mounted_pack_session;
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🧭️prelude/🦀️.rs	2026-12-26 04:36:26
+@@ -72,7 +72,7 @@
+ pub use semio_os_store_envelope::owner::OwnerRef;
+ pub use semio_os_pack::{PackDecodeOptions, PackEncodeOptions, pack_rt, PackError, PackRefusal, VerificationLevel as PackVerificationLevel};
+ pub use semio_os_store_one_item_batch::paged_one_item::PagedOneItemEdit as _;
+-pub use semio_os_store_document::persisted_document_hydration::{HydrationHead, PersistedDocumentHydrationIdentity, PersistedDocumentHydrationOutput, PersistedDocumentHydrationStep, PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, RetainedPersistedDocumentHydration};
++pub use semio_os_store_document::persisted_document_hydration::{hydration_batch_open, HYDRATION_IDLE_UNIT_LIMIT, HydrationHead, PersistedDocumentHydrationIdentity, PersistedDocumentHydrationOutput, PersistedDocumentHydrationStep, PersistedDocumentHydrationTarget, PersistedDocumentStoreHydrationStep, RetainedPersistedDocumentHydration};
+ pub use std::marker::PhantomData;
+ pub use semio_framework_dsl_record::RecordSpecProducer;
+ pub use semio_framework_value::retained_clone::{RetainedCloneBirthDemand, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs	2026-12-26 04:36:26
+@@ -11,6 +11,7 @@
+ include!("📈️load-units-per-phase/🦀️.rs");
+ include!("🧹️history-retirement/🦀️.rs");
+ include!("📇️history-head/🦀️.rs");
++include!("🪫️spent-turn-grant/🦀️.rs");
+ include!("../🧪️history-lines/🦀️.rs");
+ include!("🌲️trunk-history-shape-and-command-decode-laws/🦀️.rs");
+ include!("↩️retraction-and-bounded-history-read-laws/🦀️.rs");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🪫️spent-turn-grant/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🪫️spent-turn-grant/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🪫️spent-turn-grant/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🪫️spent-turn-grant/🦀️.rs	2026-12-26 04:36:26
+@@ -0,0 +1,223 @@
++/// 🎛️ The grant of one interactive turn of a mounted guest.
++const GUEST_TURN: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
++
++/// ⏱️ The most units a law's turn may take before it counts as a turn that never ends.
++const ENDLESS_TURN: u64 = 1_000_000;
++
++/// 🎟️ What the turns of one batched hydration or retirement did.
++#[derive(Debug, Default)]
++struct Batched {
++    turns: u64,
++    longest: u64,
++    released: usize,
++    widened: u64,
++}
++
++fn spent_since(before: RetainedCloneProgress, now: RetainedCloneProgress) -> RetainedCloneProgress {
++    RetainedCloneProgress { copied_items: now.copied_items - before.copied_items, copied_bytes: now.copied_bytes - before.copied_bytes, retained_capacity_bytes: now.retained_capacity_bytes - before.retained_capacity_bytes, released_bytes: now.released_bytes - before.released_bytes }
++}
++
++fn grant_left(grant: RetainedCloneGrant, spent: RetainedCloneProgress) -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_items: grant.maximum_items.saturating_sub(spent.copied_items), maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(spent.copied_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(spent.released_bytes), maximum_depth: grant.maximum_depth }
++}
++
++fn grant_covering(grant: RetainedCloneGrant, demand: semio_framework_value::RetirementDemand) -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_items: grant.maximum_items.max(1), maximum_copy_bytes: grant.maximum_copy_bytes.max(demand.copy_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.max(demand.capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.max(demand.release_bytes), maximum_depth: grant.maximum_depth.max(demand.depth) }
++}
++
++fn law_caller() -> semio_framework_job::OriginalJobFixtureCaller {
++    let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: GUEST_TURN.maximum_depth };
++    semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(59), semio_framework_job::Generation(1), stock, || Some(1), u64::MAX, 1 << 50)
++}
++
++/// 🚜️ Hydrates the way a mounted guest does: a turn takes units under what is left of its one grant until
++/// [`hydration_batch_open`] closes the batch, with a clock that never ends the slice. `retiring` is the grant of a turn
++/// spent retiring. A turn that advanced nothing is followed by one that also grants the piece the hydration asks for.
++fn hydrate_in_batches(pack: Vec<u8>, history: semio_os_spr::HistoryLog, id: &str, dialect: semio_framework_artifact_reference::ArtifactDialect, retiring: RetainedCloneGrant) -> Result<Batched, String> {
++    let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_pack(pack, history, PersistedDocumentHydrationIdentity { id: id.into(), dialect: Some(dialect) }, None, "demo/v1".into(), fixture_demo_owners(), semio_framework_job::OperationId(59), semio_framework_job::Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Envelope, semio_os_spr::ActorId("client-loader".into()));
++    let mut caller = law_caller();
++    let mut decoder = caller.admitted_decoder();
++    let mut batched = Batched::default();
++    let (mut demanded, mut empty_turns) = (None, 0u64);
++    let outcome = loop {
++        let widen = demanded.take();
++        let offered = widen.map_or(GUEST_TURN, |demand| grant_covering(GUEST_TURN, demand));
++        let (units, spent, ended) = caller
++            .turn_with_decoder(offered, &mut decoder, |cx| {
++                let before = cx.retained_progress();
++                let (mut idle, mut units) = (0u32, 0u64);
++                loop {
++                    let spent = spent_since(before, cx.retained_progress());
++                    let budget = if format!("{:?}", hydration.phase).starts_with("Retire") { widen.map_or(retiring, |demand| grant_covering(retiring, demand)) } else { offered };
++                    let (unit_before, mark) = (cx.retained_progress(), hydration.progress_mark());
++                    let step = hydration.step(cx, grant_left(budget, spent));
++                    units += 1;
++                    let advanced = cx.retained_progress() != unit_before || hydration.progress_mark() != mark;
++                    idle = if advanced { 0 } else { idle + 1 };
++                    let spent = spent_since(before, cx.retained_progress());
++                    let ended = match step {
++                        PersistedDocumentHydrationStep::Pending(_) => None,
++                        PersistedDocumentHydrationStep::Ready(output) => {
++                            std::mem::forget(output);
++                            Some(Ok(()))
++                        }
++                        PersistedDocumentHydrationStep::Rejected(diagnostic) => Some(Err(format!("refused: {diagnostic:?}"))),
++                    };
++                    if ended.is_some() || !hydration_batch_open(false, grant_left(budget, spent).maximum_items, idle, Some(0), u64::MAX) {
++                        return Ok((units, spent, ended));
++                    }
++                    if units >= ENDLESS_TURN {
++                        return Ok((units, spent, Some(Err(format!("one turn does not end: {} items and {} released bytes of {budget:?}; {}", spent.copied_items, spent.released_bytes, hydration.diagnostic())))));
++                    }
++                }
++            })
++            .map_err(|failure| format!("turn failed: {failure:?}"))?;
++        batched.turns += 1;
++        batched.longest = batched.longest.max(units);
++        batched.released += spent.released_bytes;
++        batched.widened += u64::from(widen.is_some());
++        if let Some(ended) = ended {
++            break ended;
++        }
++        empty_turns = if spent == RetainedCloneProgress::default() { empty_turns + 1 } else { 0 };
++        if empty_turns == 64 {
++            break Err(format!("64 turns in a row spend nothing; {}", hydration.diagnostic()));
++        }
++        if spent == RetainedCloneProgress::default() {
++            demanded = hydration.active_retirement_demands(retiring.maximum_copy_bytes).map_err(|error| error.to_string())?;
++            if widen.is_some() && demanded == widen {
++                break Err(format!("stands still although its demand {widen:?} is granted alone; {}", hydration.diagnostic()));
++            }
++        }
++        if batched.turns >= ENDLESS_TURN {
++            break Err(format!("{batched:?}; {}", hydration.diagnostic()));
++        }
++    };
++    std::mem::forget(hydration);
++    std::mem::forget(decoder);
++    std::mem::forget(caller);
++    outcome.map(|()| batched)
++}
++
++async fn saved_parent_of_500() -> semio_os_spr::HistoryLog {
++    let mut history = semio_os_spr::decode_history(include_bytes!("../🧹️history-retirement/🗄️cad-500-parent.spr"), &semio_os_spr::DecodeOptions::default()).await.expect("the saved parent history decodes");
++    history.doc_id = "spent-turn".into();
++    history.schema = "demo/v1".into();
++    let composition = history.composition.as_mut().expect("a saved parent names its dialect");
++    composition.dialect = Some(("s.test.member".into(), "1".into(), "*".into()));
++    composition.owner = None;
++    history
++}
++
++fn spent_turn_dialect() -> semio_framework_artifact_reference::ArtifactDialect {
++    semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() }
++}
++
++/// 🌱️ A saved demo history of `steps` steps: edits, or one edit followed by undo and redo records.
++async fn saved_steps(steps: u32, records: bool) -> (Vec<u8>, Vec<u8>) {
++    let mut envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "spent-turn", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
++    envelope.dialect = Some(spent_turn_dialect());
++    let mut store = ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
++    apply(&mut store, vec![add(1)]).await;
++    for step in 1..steps {
++        if records {
++            fixture_author(&mut store, if step % 2 == 1 { ArtifactCommand::Undo } else { ArtifactCommand::Redo }).await.expect("undo and redo alternate");
++        } else {
++            apply(&mut store, vec![add(1)]).await;
++        }
++    }
++    let files = print_document_pack(store.envelope()).await.expect("the history saves");
++    (files.pack, files.spr)
++}
++
++/// 🪫️ LAW: the decoded history of the parent saved with 500 objects, whose retirement releases more than one turn may,
++/// hydrates under the guest's grants: a turn whose release is used up ends, and the next one goes on.
++#[semio_framework_async_macros::async_test]
++async fn a_hydration_that_spends_its_turn_goes_on_in_the_next() {
++    let (pack, _) = saved_steps(1, false).await;
++    let batched = hydrate_in_batches(pack, saved_parent_of_500().await, "spent-turn", spent_turn_dialect(), GUEST_TURN).unwrap_or_else(|reason| panic!("{reason}"));
++    eprintln!("saved parent of 500 objects under the guest's grant: {batched:?}");
++}
++
++/// ⚖️ LAW: a hydration whose retirement needs three and a half times the budget of a turn, in releases, items, copied or
++/// retained bytes, ends over several turns; a piece larger than the whole release budget is granted alone.
++#[semio_framework_async_macros::async_test]
++async fn a_retirement_larger_than_its_turn_budget_ends_over_several_turns() {
++    let (pack, _) = saved_steps(1, false).await;
++    let whole = hydrate_in_batches(pack.clone(), saved_parent_of_500().await, "spent-turn", spent_turn_dialect(), GUEST_TURN).unwrap_or_else(|reason| panic!("{reason}"));
++    let share = (whole.released * 2 / 7).max(1);
++    let scarce = [
++        ("release", RetainedCloneGrant { maximum_release_bytes: share, ..GUEST_TURN }),
++        ("items", RetainedCloneGrant { maximum_items: 512, ..GUEST_TURN }),
++        ("copy", RetainedCloneGrant { maximum_copy_bytes: 4096, ..GUEST_TURN }),
++        ("capacity", RetainedCloneGrant { maximum_capacity_bytes: 4096, ..GUEST_TURN }),
++        ("piece", RetainedCloneGrant { maximum_release_bytes: 1, ..GUEST_TURN }),
++    ];
++    let mut failed = Vec::new();
++    for (kind, retiring) in scarce {
++        match hydrate_in_batches(pack.clone(), saved_parent_of_500().await, "spent-turn", spent_turn_dialect(), retiring) {
++            Ok(batched) => {
++                eprintln!("{kind}: {batched:?}");
++                if kind == "release" && batched.turns < 4 {
++                    failed.push(format!("{kind}: three and a half budgets took {} turns", batched.turns));
++                }
++            }
++            Err(reason) => failed.push(format!("{kind}: {reason}")),
++        }
++    }
++    assert!(failed.is_empty(), "{failed:#?}");
++}
++
++/// 📏️ LAW: the fold of a saved history retires under the guest's grant at any number of steps, and every history hydrates.
++#[semio_framework_async_macros::async_test]
++async fn a_history_fold_retires_at_any_number_of_steps() {
++    let mut histories = vec![("saved parent of 500 objects".to_string(), None, saved_parent_of_500().await)];
++    for records in [false, true] {
++        for steps in [560u32, 580, 590, 600, 700, 1200] {
++            let (pack, spr) = saved_steps(steps, records).await;
++            let history = semio_os_spr::decode_history(&spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
++            histories.push((format!("{steps} {}", if records { "undo and redo records" } else { "edits" }), Some(pack), history));
++        }
++    }
++    for (name, pack, history) in histories {
++        let fold = history.fold().expect("the history folds");
++        let shape = format!("applied {} redo {} refused {} changes {} checkpoints {}", fold.applied.len(), fold.redo.len(), fold.refused.len(), fold.changes.len(), fold.checkpoints.len());
++        let mut pending = Some(fold);
++        let mut active: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>> = None;
++        let mut caller = law_caller();
++        let mut batched = Batched::default();
++        while pending.is_some() || active.is_some() {
++            let (units, released) = caller
++                .turn(GUEST_TURN, |cx| {
++                    let before = cx.retained_progress();
++                    let (mut idle, mut units) = (0u32, 0u64);
++                    loop {
++                        let left = grant_left(GUEST_TURN, spent_since(before, cx.retained_progress()));
++                        let unit_before = cx.retained_progress();
++                        if active.is_some() {
++                            semio_os_store_document::persisted_document_hydration::drive_hydration_retirement(&mut active, cx, left).expect("the retirement is not refused");
++                        } else {
++                            cx.with_original_effect(RetainedCloneGrant { maximum_items: left.maximum_items.min(1), ..left }, |_, effect| semio_os_store_read::artifact_retirement_admit_owned(&mut pending, &mut active, effect)).expect("the fold is admitted");
++                        }
++                        units += 1;
++                        idle = if cx.retained_progress() == unit_before { idle + 1 } else { 0 };
++                        let spent = spent_since(before, cx.retained_progress());
++                        if (pending.is_none() && active.is_none()) || units >= ENDLESS_TURN || !hydration_batch_open(false, grant_left(GUEST_TURN, spent).maximum_items, idle, Some(0), u64::MAX) {
++                            return Ok((units, spent.released_bytes));
++                        }
++                    }
++                })
++                .expect("one turn");
++            batched.turns += 1;
++            batched.longest = batched.longest.max(units);
++            batched.released += released;
++            assert!(units < ENDLESS_TURN && batched.turns < 10_000, "{name}: the fold does not retire: {batched:?}");
++        }
++        std::mem::forget(caller);
++        eprintln!("{name}: {shape}; fold {batched:?}");
++        if let Some(pack) = pack {
++            let hydrated = hydrate_in_batches(pack, history, "spent-turn", spent_turn_dialect(), GUEST_TURN).unwrap_or_else(|reason| panic!("{name}: {reason}"));
++            eprintln!("{name}: hydration {hydrated:?}");
++        }
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🦀️.rs	2026-12-26 04:36:26
+@@ -24,7 +24,7 @@
+ #[path = "🧬️hydration-types-constructors-and-drive/🦀️.rs"]
+ mod hydration_types_constructors_and_drive;
+ pub use hydration_types_constructors_and_drive::{
+-    drive_hydration_retirement, drive_hydration_runtime, hydration_fold_byte_grant,
++    drive_hydration_retirement, drive_hydration_runtime, hydration_batch_open, hydration_fold_byte_grant, HYDRATION_IDLE_UNIT_LIMIT,
+     PersistedDocumentHydrationIdentity, PersistedDocumentHydrationOutput, PersistedDocumentHydrationProgress,
+     PersistedDocumentHydrationStep, PersistedDocumentHydrationTarget,
+     PersistedDocumentStoreHydrationStep, Phase, RetainedPersistedDocumentHydration,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	2026-12-26 04:36:26
+@@ -35,6 +35,16 @@
+     grant.maximum_items != 0 && grant.maximum_depth >= 2 && grant.maximum_capacity_bytes >= semio_framework_value::retirement::owned_retirement_birth_bytes::<T>()
+ }
+ 
++/// 🪫️ The units in a row a batch takes that neither spend from their turn's grant nor move the cursor. Such a unit was
++/// denied: what it asks for is more than this turn has left, and only the next turn's fresh grant can pay it.
++pub const HYDRATION_IDLE_UNIT_LIMIT: u32 = 1_024;
++
++/// 🚜️ Whether a batch takes another hydration step: steps run until the turn yields or is cancelled, the item grant ends,
++/// the steps stop advancing or the slice is spent. Without a clock a batch takes one step.
++pub fn hydration_batch_open(stop: bool, items_left: usize, idle_units: u32, elapsed_us: Option<u64>, slice_us: u64) -> bool {
++    !stop && items_left > 0 && idle_units < HYDRATION_IDLE_UNIT_LIMIT && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
++}
++
+ /// 📦️ Forwards the supplied currencies to the current retained child.
+ pub fn drive_hydration_retirement(active: &mut Option<Box<dyn ErasedSnapshotRetirement>>, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {
+     if active.is_none() { return Ok(false); }
+@@ -540,6 +550,11 @@
+         let completed = self.progress_high_water.get().max(fold_completed.saturating_add(self.record_index as u64));
+         self.progress_high_water.set(completed);
+         PersistedDocumentHydrationProgress { completed, total: completed.max(fold_completed.saturating_add(total as u64)) }
++    }
++
++    /// 📏️ What the retirement in progress asks of one turn, so a driver can grant a piece larger than its batch grant alone.
++    pub fn active_retirement_demands(&self, body: usize) -> Result<Option<RetirementDemand>, ValueError> {
++        self.active.as_ref().map(|owner| semio_os_store_read::artifact_retirement_box_demands(owner, body)).transpose()
+     }
+ 
+     /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs	2026-12-26 04:36:26
+@@ -17,7 +17,7 @@
+ use semio_framework::{Fault, FaultFrom};
+ use std::future::Future;
+ use semio_plugin_instance_stores::stores_components::InstanceStores;
+-use store::{MemberFactory, Mutation, ReferenceSpaceMember};
++use store::{MemberFactory, Mutation, ReferenceSpaceMember, hydration_batch_open};
+ use protocol::OpText;
+ use semio_plugin_reactor_app::PluginApp;
+ use semio_plugin_ownership::bounded_ownership::{PluginLifecycleStep, plugin_retirement_fault};
+@@ -58,12 +58,6 @@
+ /// ⏱️ The shortest time one ladder call keeps taking hydration steps; a longer turn scales it.
+ pub const HYDRATION_BATCH_SLICE_US: u64 = 8_000;
+ 
+-/// 🚜️ Whether a ladder call takes another hydration step: a step is far cheaper than the guest turns around one call, so steps run until the turn
+-/// yields or is cancelled, the grant ends or the pass slice is spent. Without a clock a call takes one step.
+-pub fn hydration_batch_open(stop: bool, items_left: usize, elapsed_us: Option<u64>, slice_us: u64) -> bool {
+-    !stop && items_left > 0 && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
+-}
+-
+ /// 📇️ Checks the history head against the saved history bytes and decodes its snapshot, one step each. An absent or stale
+ /// head, and one whose snapshot does not decode, loads by replay.
+ fn verified_history_head<P: ArtifactPack>(paged: Option<&dyn protocol::RetainedWireByteSource>, whole: Option<&[u8]>) -> Option<store::HydrationHead<P>> {
+@@ -187,7 +181,11 @@
+                 if active.hydration.is_none() {
+                     item
+                 } else {
+-                    RetirementDemand { capacity_bytes: store::os_store::snapshot_read::retire_document_envelope_birth_bytes::<A::Snapshot, A::Mutation>() + size_of::<store::os_store::document_store_owners::DocumentStoreOwners<A::Snapshot, A::Mutation>>(), depth: 4, ..Default::default() }
++                    let handoff = RetirementDemand { capacity_bytes: store::os_store::snapshot_read::retire_document_envelope_birth_bytes::<A::Snapshot, A::Mutation>() + size_of::<store::os_store::document_store_owners::DocumentStoreOwners<A::Snapshot, A::Mutation>>(), depth: 4, ..Default::default() };
++                    match active.hydration.as_ref().map(|hydration| hydration.active_retirement_demands(body)).transpose()?.flatten() {
++                        Some(piece) => RetirementDemand { copy_bytes: piece.copy_bytes, capacity_bytes: handoff.capacity_bytes.max(piece.capacity_bytes), release_bytes: piece.release_bytes, depth: handoff.depth.max(piece.depth) },
++                        None => handoff,
++                    }
+                 }
+             }
+             ActiveDocumentArchiveLoadPhase::FillMember => {
+@@ -418,6 +416,7 @@
+                 let before=cx.retained_progress();
+                 let started=cx.now_us();
+                 let slice=semio_framework_trace::scaled_step_budget_us(HYDRATION_BATCH_SLICE_US,cx.deadline_us().saturating_sub(started.unwrap_or_default()));
++                let mut idle_units=0u32;
+                 let (envelope, spent, item) = loop {
+                     let owner=active.hydration.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("recursive document parent hydration is not retained"))?;
+                     owner.operation=cx.operation();
+@@ -441,10 +440,12 @@
+                                 return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());
+                             }
+                             if moved { active.note_hydration_work(); }
+-                            if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
++                            let advanced=moved||semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(unit_before,cx.retained_progress())?!=empty;
++                            idle_units=if advanced{0}else{idle_units.saturating_add(1)};
++                            if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,idle_units,started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
+                                 continue;
+                             }
+-                            return Ok(PluginLifecycleStep::Progress(item));
++                            return Ok(PluginLifecycleStep::Progress(if spent==empty{empty}else{item}));
+                         }
+                         store::PersistedDocumentHydrationStep::Rejected(diagnostic) => {
+                             let cause=owner.original_failure.as_ref().or(owner.original_context_failure.as_ref());
+@@ -675,7 +676,7 @@
+     fn a_ladder_call_batches_steps_as_the_shared_cases_say() {
+         let cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/hydration-batch.json")).expect("corpus");
+         for case in cases.as_array().expect("cases") {
+-            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
++            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["idle"].as_u64().expect("idle") as u32, case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
+             assert_eq!(open, case["open"].as_bool().expect("open"), "{}", case["id"]);
+         }
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json	2026-12-26 04:36:26
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json	2026-12-26 04:36:26
+@@ -1,7 +1,10 @@
+ [
+-  { "id": "inside-the-slice", "stop": false, "items": 4000, "elapsed": 10, "slice": 8000, "open": true },
+-  { "id": "the-slice-is-spent", "stop": false, "items": 4000, "elapsed": 8000, "slice": 8000, "open": false },
+-  { "id": "the-turn-yields-or-is-cancelled", "stop": true, "items": 4000, "elapsed": 10, "slice": 8000, "open": false },
+-  { "id": "the-grant-ended", "stop": false, "items": 0, "elapsed": 10, "slice": 8000, "open": false },
+-  { "id": "without-a-clock-one-step", "stop": false, "items": 4000, "elapsed": null, "slice": 8000, "open": false }
++  { "id": "inside-the-slice", "stop": false, "items": 4000, "idle": 0, "elapsed": 10, "slice": 8000, "open": true },
++  { "id": "the-slice-is-spent", "stop": false, "items": 4000, "idle": 0, "elapsed": 8000, "slice": 8000, "open": false },
++  { "id": "the-turn-yields-or-is-cancelled", "stop": true, "items": 4000, "idle": 0, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "the-grant-ended", "stop": false, "items": 0, "idle": 0, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "without-a-clock-one-step", "stop": false, "items": 4000, "idle": 0, "elapsed": null, "slice": 8000, "open": false },
++  { "id": "a-few-units-advanced-nothing", "stop": false, "items": 4000, "idle": 1023, "elapsed": 10, "slice": 8000, "open": true },
++  { "id": "the-units-stopped-advancing-so-the-turn-grant-is-used-up", "stop": false, "items": 4000, "idle": 1024, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "a-clock-that-never-ends-the-slice-still-ends-the-batch", "stop": false, "items": 4000, "idle": 1024, "elapsed": 0, "slice": 18446744073709551615, "open": false }
+ ]

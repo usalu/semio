@@ -173,3 +173,23 @@ fn clamp_map_zoom_and_for_viewport_stay_within_bounds() {
     let cover = super::projection::cover_zoom_for_viewport(&viewport);
     assert!(super::clamp_map_zoom_for_viewport(0.0, &viewport) >= cover);
 }
+
+/// 🖼️ LAW: the framing fixture states, per window size and current camera, the camera a framing request resolves to.
+#[test]
+fn framing_follows_the_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🖼️framing/🔣️.json")).expect("framing fixture");
+    let numbers = |value: &serde_json::Value| value.as_array().expect("numbers").iter().map(|number| number.as_f64().expect("number")).collect::<Vec<_>>();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let (size, at, framing, span) = (numbers(&case["viewport"]), numbers(&case["camera"]), numbers(&case["framing"]), numbers(&case["span"]));
+        let mut viewport = Viewport::default();
+        viewport.set_size(size[0] as u32, size[1] as u32, 1.0);
+        let framed = super::framing_camera(&Camera { x: at[0], y: at[1], zoom: at[2] }, &viewport, [framing[0], framing[1], framing[2]], [span[0], span[1]], case["keep"].as_bool().expect("keep"), case["focus"].as_bool().unwrap_or(false));
+        match framed {
+            None => assert_eq!(case["expected"], "stays", "{}", case["name"]),
+            Some(camera) => {
+                let expected = numbers(&case["expected"]);
+                assert!((camera.x - expected[0]).abs() < 1e-9 && (camera.y - expected[1]).abs() < 1e-9 && (camera.zoom - expected[2]).abs() < 1e-6, "{}: {} {} {}", case["name"], camera.x, camera.y, camera.zoom);
+            }
+        }
+    }
+}

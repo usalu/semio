@@ -38,22 +38,34 @@ struct PaneKey {
 }
 
 impl PaneKey {
-    fn of(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Self {
+    fn of(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId, breps: u64) -> Self {
         let child = cad_pane_model(snapshot, pane).map(|handle| handle.child_id.clone());
         let model = child.as_ref().and_then(|child| children.revision(cad_pane_model_slot(pane), child).ok());
-        let mut breps = std::collections::hash_map::DefaultHasher::new();
-        for brep in &snapshot.breps {
-            brep.child_id.hash(&mut breps);
-            children.revision("breps", &brep.child_id).ok().hash(&mut breps);
-        }
-        Self { document: snapshot.id.clone(), pane: pane.model_definition_id(), child, model, breps: breps.finish() }
+        Self { document: snapshot.id.clone(), pane: pane.model_definition_id(), child, model, breps }
     }
+}
+
+/// 📋️ The ordered BREP revision roster shared by the panes of this document view.
+pub(super) fn brep_roster_revision(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView) -> u64 {
+    let mut breps = std::collections::hash_map::DefaultHasher::new();
+    for brep in &snapshot.breps {
+        #[cfg(test)]
+        BREP_REVISION_READS.set(BREP_REVISION_READS.get() + 1);
+        brep.child_id.hash(&mut breps);
+        children.revision("breps", &brep.child_id).ok().hash(&mut breps);
+    }
+    breps.finish()
 }
 
 thread_local! {
     static PANES: RefCell<Vec<(PaneKey, Arc<CadComposedPane>)>> = const { RefCell::new(Vec::new()) };
     static COMPOSED: Cell<usize> = const { Cell::new(0) };
     static TESSELLATED: Cell<usize> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+thread_local! {
+    static BREP_REVISION_READS: Cell<usize> = const { Cell::new(0) };
 }
 
 /// 🔢️ How many panes this thread composed afresh.
@@ -78,7 +90,7 @@ pub(super) fn geometry_stamp(topology: Option<[u8; 32]>) -> u64 {
 
 /// 🔑️ The revision of everything `pane` is composed from, for caches derived from the composed pane.
 pub fn cad_pane_revision_key(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> u64 {
-    let key = PaneKey::of(snapshot, children, pane);
+    let key = PaneKey::of(snapshot, children, pane, brep_roster_revision(snapshot, children));
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     (key.document, key.pane, key.child, key.model, key.breps).hash(&mut hasher);
     hasher.finish()
@@ -118,7 +130,11 @@ impl CadComposedPane {
 
     /// 🗄️ [`Self::compose`] once per child revision.
     pub fn compose_cached(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId) -> Arc<Self> {
-        let key = PaneKey::of(snapshot, children, pane);
+        Self::compose_cached_with_brep_revision(snapshot, children, pane, brep_roster_revision(snapshot, children))
+    }
+
+    pub(super) fn compose_cached_with_brep_revision(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView, pane: CadPaneId, breps: u64) -> Arc<Self> {
+        let key = PaneKey::of(snapshot, children, pane, breps);
         let hit = PANES.with_borrow_mut(|cache| {
             let at = cache.iter().position(|(held, _)| *held == key)?;
             let entry = cache.remove(at);
@@ -141,5 +157,49 @@ impl CadComposedPane {
             cache.push((key, composed.clone()));
         });
         composed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use semio_s_artifact_cad_cad_model::snapshot::{cad_named_pane_child, cad_named_pane_topology_child, empty_cad_snapshot};
+
+    #[test]
+    fn a_batch_reads_the_brep_roster_once_and_reuses_single_pane_keys() {
+        let fixture: semio_framework_value::DslValue =
+            semio_framework_pack_json::from_json_str(include_str!("🧪️tests/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let expected = |key| fixture.get(key).unwrap().as_i64().unwrap() as usize;
+        assert_eq!(CadPaneId::all().len(), fixture.get("panes").unwrap().as_array().unwrap().len());
+        let mut document = empty_cad_snapshot();
+        document.id = "pane-roster-regression".into();
+        document.breps = fixture.get("breps").unwrap().as_array().unwrap().iter()
+            .map(|name| cad_named_pane_topology_child(name.as_str().unwrap(), CadPaneId::Shape))
+            .collect();
+        let children = semio_plugin::ChildContentView::EMPTY;
+        let start = BREP_REVISION_READS.get();
+        let first = super::super::CadComposedPanes::compose(&document, &children);
+        assert_eq!(BREP_REVISION_READS.get() - start, expected("rosterReadsPerBatch"));
+        let again = super::super::CadComposedPanes::compose(&document, &children);
+        assert_eq!(BREP_REVISION_READS.get() - start, 2 * expected("rosterReadsPerBatch"));
+        for pane in CadPaneId::all() {
+            let start = BREP_REVISION_READS.get();
+            let single = CadComposedPane::compose_cached(&document, &children, pane);
+            assert_eq!(BREP_REVISION_READS.get() - start, expected("rosterReadsPerSinglePane"));
+            assert!(Arc::ptr_eq(first.shared(pane), again.shared(pane)));
+            assert!(Arc::ptr_eq(first.shared(pane), &single));
+        }
+
+        let breps = brep_roster_revision(&document, &children);
+        let before = CadPaneId::all().map(|pane| PaneKey::of(&document, &children, pane, breps));
+        document.shape_model = Some(cad_named_pane_child(&document.id, CadPaneId::Shape));
+        let after = CadPaneId::all().map(|pane| PaneKey::of(&document, &children, pane, breps));
+        let changed: Vec<_> = before.iter().zip(after.iter()).enumerate()
+            .filter_map(|(index, (before, after))| (before != after).then_some(index))
+            .collect();
+        let expected_changed: Vec<_> = fixture.get("changedPaneKeyIndices").unwrap().as_array().unwrap().iter()
+            .map(|index| index.as_i64().unwrap() as usize)
+            .collect();
+        assert_eq!(changed, expected_changed);
     }
 }

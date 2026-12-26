@@ -26,8 +26,11 @@ fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
                     }
                     "raster-inspector.filter-amount.input" => {
                         amount_found = true;
-                        assert_eq!(node["component"]["min"], row["min"]);
-                        assert_eq!(node["component"]["max"], row["max"]);
+                        let input = row.get("input").unwrap_or(row);
+                        assert_eq!(node["component"]["min"].as_f64(), input["min"].as_f64());
+                        assert_eq!(node["component"]["max"].as_f64(), input["max"].as_f64());
+                        if let Some(value) = input.get("value") { assert_eq!(&node["component"]["value"], value); }
+                        assert_eq!(node["bindings"][0]["args"]["name"], input["name"].as_str().unwrap_or("amount"));
                         assert_eq!(node["bindings"][0]["action"]["name"], "setFilterParameter");
                         assert_eq!(node["bindings"][0]["trigger"], "commit");
                     }
@@ -178,8 +181,14 @@ fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
         let text=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
         let projection:serde_json::Value=serde_json::from_str(&text).unwrap();let mut pending=vec![&projection];let mut controls=0;
         while let Some(node)=pending.pop() {
-            if ["raster-inspector.brightness.input","raster-inspector.contrast.input"].contains(&node["key"].as_str().unwrap_or("")) {
-                assert_eq!(node["component"]["min"],-1.0);assert_eq!(node["component"]["max"],1.0);assert_eq!(node["component"]["step"],0.01);assert_eq!(node["component"]["value"],"0");assert_eq!(node["bindings"][0]["trigger"],editing["adjustmentField"]["trigger"]);assert_eq!(node["component"]["commit"],editing["adjustmentField"]["commit"]);controls+=1;
+            if let Some(parameter) = ["brightness", "contrast"].into_iter().find(|parameter| node["key"] == format!("raster-inspector.{parameter}.input")) {
+                let expected = &editing["adjustmentField"];
+                for key in ["min", "max", "step"] { assert_eq!(node["component"][key].as_f64(), expected[key].as_f64()); }
+                assert_eq!(node["component"]["value"], "0");
+                assert_eq!(node["bindings"][0]["trigger"], expected["trigger"]);
+                assert_eq!(node["component"]["commit"], expected["commit"]);
+                assert_eq!(node["bindings"][0]["args"]["field"], format!("{parameter}{}", expected["fieldSuffix"].as_str().unwrap()));
+                controls += 1;
             }
             pending.extend(node["children"].as_array().unwrap());
         }

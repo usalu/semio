@@ -21,7 +21,8 @@ export function treeNavigateV1(key: string, rows: readonly TreeNavRowV1[], curre
       for (let index = current - 1; index >= 0; index--) if (rows[index]!.level < row.level) return { kind: "focus", index };
       return null;
     }
-    case "Enter": return { kind: "click", index: current };
+    case "Enter":
+    case " ": return { kind: "click", index: current };
     default: return null;
   }
 }
@@ -91,10 +92,19 @@ function windowRowRequest(root: Element, rows: readonly HTMLElement[], current: 
   }
 }
 
-/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. A key that would leave a virtual window for a row that is not mounted is handed to `seek` instead of moving focus. Returns whether it handled the key. */
+const MOVE_KEYS: ReadonlySet<string> = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
+
+function pressRow(row: HTMLElement, modifiers: Pick<MouseEventInit, "ctrlKey" | "metaKey" | "shiftKey">): void {
+  row.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, ...modifiers }));
+}
+
+/** ⌨️ Handles one keydown on a tree root; only keys that land on the row itself count, so controls inside a row keep their own keys. A key that would leave a virtual window for a row that is not mounted is handed to `seek` instead of moving focus. In a multiple selection Ctrl or Cmd+Space toggles the row and Shift with a move key ranges to the row it reaches, both as the click with that modifier does. Returns whether it handled the key. */
 export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "key" | "target" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "preventDefault">, seek?: TreeWindowSeekV1): boolean {
   const target = event.target;
-  if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "treeitem" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+  if (!(target instanceof HTMLElement) || target.getAttribute("role") !== "treeitem" || event.altKey) return false;
+  const multiple = root.getAttribute("aria-multiselectable") === "true", moves = MOVE_KEYS.has(event.key);
+  const toggles = multiple && event.key === " " && (event.ctrlKey || event.metaKey) && !event.shiftKey, ranges = multiple && moves && event.shiftKey;
+  if (event.metaKey ? !toggles : event.ctrlKey ? !toggles && !(moves && !event.shiftKey) : event.shiftKey && !moves) return false;
   const nearest = target.closest('[role="tree"]');
   if (nearest !== null && nearest !== root) return false;
   const elements = visibleTreeRowsV1(root);
@@ -109,10 +119,13 @@ export function handleTreeKeyDownV1(root: Element, event: Pick<KeyboardEvent, "k
   event.preventDefault();
   const element = elements[intent.index]!;
   if (intent.kind === "click") {
-    element.click();
+    if (toggles) pressRow(element, { ctrlKey: true, metaKey: true });
+    else element.click();
     return true;
   }
+  if (ranges && !elements.some((row) => row.getAttribute("aria-selected") === "true")) target.click();
   applyRovingTabindexV1(root, element);
   element.focus();
+  if (ranges) pressRow(element, { shiftKey: true });
   return true;
 }

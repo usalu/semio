@@ -1,0 +1,5 @@
+{
+  "readAs": "dataUrl",
+  "importAction": "importAsset",
+  "extensions": [".glb", ".gltf", ".obj", ".stl", ".ply"]
+}

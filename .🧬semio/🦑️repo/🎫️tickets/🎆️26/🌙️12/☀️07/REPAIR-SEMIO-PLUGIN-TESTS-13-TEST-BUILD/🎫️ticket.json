@@ -1,7 +1,7 @@
 {
   "title": "Repair Semio Plugin Tests 13 Test Build",
   "emoji": "🩹",
-  "status": "closed",
+  "status": "open",
   "description": "`semio-plugin-tests-13` (Cargo.toml) no longer compiles its tests check at revision rollback-CM4b-20261206T173852-1a1b8a-20261206T173852-d0c66e: E0599 no method named `render` found for mutable reference `\u0026mut VcsArtifactApp\u003cToyRunApp\u003e` in the current scope (./🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥭️tests-13/📦️packages/🦀️rust/../../../../🧪️tests/🔬️tool-run-part-1/🧰️read-only-support/🦀️.rs:4). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 1 -p semio-plugin-tests-16 -p semio-plugin-tests-15 -p semio-plugin-tests-05-5 -p semio-plugin-tests-05-4 -p semio-plugin-tests-13 -p semio-plugin-test-support -p semio-plugin-tests-02-2 -p semio-plugin-tests-06-2 -p semio-plugin-tests-14-2 -p semio-plugin-tests-04-2 -p semio-plugin-tests-08-2 -p semio-plugin-tests-09-2 -p semio-plugin-tests-01-2 -p semio-plugin-tests-mounted-grant -p semio-plugin-tests-12-2 -p semio-plugin-tests-07-2 -p semio-plugin-tests-03-2 -p semio-plugin-tests-09 -p semio-plugin-tests-20 -p semio-plugin-tests-07-3 -p semio-plugin-tests-05-3 -p semio-plugin-child -p semio-plugin-instance-ladders -p semio-plugin-window-kits`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
   "summary": "`semio-plugin-tests-13` compiles its tests check again at revision OPS1c-20261208T120747-79edd9 (fleet compile health).",
   "goal": "🎯runningframework",
@@ -31,6 +31,15 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️07/REPAIR-SEMIO-PLUGIN-TESTS-13-TEST-BUILD/compile-health.json"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-25 16:52:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "`semio-plugin-tests-13` broke its tests check again at revision tree-20261225T1200: E0063 missing fields `document`, `restate` and `restating` in initializer of `semio_plugin_tests_06::tool_run_support_1::ToyRunJob` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥭️tests-13/../../🪝️mounts/👥️wp3-owners/🧪️test-hosts/👷️job/🧱️unit-3/../../../../../🧪️tests/🔬️tool-run-part-1/../🔬️tool-run/🚦️unit/🧪️tests/🦀️.rs:37). The first errors are in first-errors.md."
     }
   ]
 }

@@ -129,5 +129,5 @@ export interface IconRenderResult {
 }
 
 export interface IconRenderPort {
-  render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IconRenderResult>;
+  render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void, options?: { readonly rasterPreview?: boolean }): Promise<IconRenderResult>;
 }

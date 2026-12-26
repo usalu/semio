@@ -3,7 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowSessionAttach` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
  */
 
-import { useCallback, useEffect } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useState } from "../../⚛️react-port/🟦️.ts";
 import { EASED_SURFACE_TRAILING_WINDOW_MS, createDemandFrameScheduler } from "@semio-tech/framework/canvas/react-renderer";
 import { nodeGraphActions } from "@semio-tech/framework";
 import { createFlowSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
@@ -34,8 +34,16 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
     sceneSignature, sceneRef, dispatchRef, isGestureActive, deferredSceneRef, applyDeferredSceneRef, paintOverlays,
     renderFlow, syncSurfaceSize, interactionLedger, emitInteractionState
   } = core;
+  const [sessionUnavailable, setSessionUnavailable] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  const retrySession = useCallback(() => {
+    setSessionUnavailable(false);
+    setSessionAttempt((attempt) => attempt + 1);
+  }, []);
   useEffect(() => {
     let cancelled = false;
+    setSessionReady(false);
+    setSessionUnavailable(false);
     const retire = (session: NonNullable<typeof sessionRef.current>) => {
       cancelFlowTasks(session);
       void session.free().catch((error: unknown) => {
@@ -51,7 +59,9 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
       sessionRef.current = session;
       setSessionReady(true);
     }, (error: unknown) => {
-      if (!cancelled) console.error(`[flow] session unavailable on ${surfaceId}`, error);
+      if (cancelled) return;
+      console.error(`[flow] session unavailable on ${surfaceId}`, error);
+      setSessionUnavailable(true);
     });
     return () => {
       cancelled = true;
@@ -59,7 +69,7 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
       sessionRef.current = null;
       if (session) retire(session);
     };
-  }, [interactionLedger, surfaceId]);
+  }, [interactionLedger, surfaceId, sessionAttempt, setSessionReady]);
 
   useEffect(() => {
     if (!sessionReady) return;
@@ -184,7 +194,7 @@ export function useFlowSessionAttach(core: FlowCoreAfterFlowInteractionPublicati
     applyScene();
   }, [sceneSignature, applyScene, isGestureActive, paintOverlays, renderFlow, scene, sessionReady]);
 
-  return {};
+  return { sessionUnavailable, retrySession };
 }
 //#endregion FlowGraphCanvasHost
 //#endregion 🔖️flow-graph-canvas-host

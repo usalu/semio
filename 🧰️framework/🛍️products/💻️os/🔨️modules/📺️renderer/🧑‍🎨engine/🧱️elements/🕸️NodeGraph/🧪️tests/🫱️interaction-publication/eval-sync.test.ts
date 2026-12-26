@@ -19,6 +19,7 @@ it("waits for the matching snapshot and operator table and retries refused evalu
   let accepts = fixture.cases.find(row => row.id === "changed-scene")!.accepted;
   const session = {
     synchronizeSnapshotJson: () => task("snapshot", true),
+    setMarksJson: () => task("marks"),
     setNeuronKindInfosJson: () => task("operators", true),
     applyEvalOutputsJson: () => { calls.push("eval"); return { result: Promise.resolve(accepts), subscribe: () => () => {}, cancel: () => {} }; },
     setNodeStatuses: () => task("status"),
@@ -44,6 +45,7 @@ it("cancels a superseded evaluation and ignores its late completion", async () =
   const ready = () => ({ result: Promise.resolve(true), subscribe: () => () => {}, cancel: () => {} });
   const session = {
     synchronizeSnapshotJson: ready,
+    setMarksJson: ready,
     applyEvalOutputsJson: () => {
       let resolve!: (value: unknown) => void;
       const result = new Promise<unknown>(done => { resolve = done; });
@@ -74,6 +76,7 @@ it("does not apply an obsolete evaluation after a scene removes it", async () =>
   let applied = 0;
   const session = {
     synchronizeSnapshotJson: () => ({ result: new Promise(done => { resolve = done; }), subscribe: () => () => {}, cancel: () => {} }),
+    setMarksJson: () => ({ result: Promise.resolve(), subscribe: () => () => {}, cancel: () => {} }),
     applyEvalOutputsJson: () => { applied++; throw Error("unexpected evaluation"); },
   } as unknown as Parameters<typeof syncFlowSessionFromScene>[0];
   const scene = { hostSnapshotJson: "scene", evalJson: "old" } as unknown as Parameters<typeof syncFlowSessionFromScene>[1];

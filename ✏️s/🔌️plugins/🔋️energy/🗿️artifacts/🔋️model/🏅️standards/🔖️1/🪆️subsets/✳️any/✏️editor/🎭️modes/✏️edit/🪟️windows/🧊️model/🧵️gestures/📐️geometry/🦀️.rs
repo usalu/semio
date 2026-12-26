@@ -107,8 +107,12 @@ pub fn crosses(a: P2, b: P2, c: P2, d: P2) -> bool {
 }
 /// 🪢️ Whether a ring is simple: no repeated corner, no crossing or touching edges, a real area.
 pub fn simple(ring: &[P2]) -> bool {
+    ring.len() >= 3 && signed_area(ring).abs() >= MINIMUM_AREA_M2 && untangled(ring)
+}
+
+/// 🪢️ Whether the outline neither crosses nor touches itself, whatever its area: a bow tie has none because its halves cancel.
+pub fn untangled(ring: &[P2]) -> bool {
     let count = ring.len();
-    if count < 3 || signed_area(ring).abs() < MINIMUM_AREA_M2 { return false; }
     for first in 0..count {
         for second in first + 1..count {
             if apart(ring[first], ring[second]) < COINCIDENCE_M { return false; }

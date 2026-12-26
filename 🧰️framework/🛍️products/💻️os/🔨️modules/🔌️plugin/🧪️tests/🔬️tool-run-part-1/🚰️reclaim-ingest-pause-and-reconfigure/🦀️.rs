@@ -63,7 +63,8 @@ async fn tool_run_remote_ingest_rebases_and_a_revalidation_conflict_returns_to_c
     let mut remote = artifact_app_laws::new_registered_app::<ToyRunApp, _>(toy_manifest(), protocol::ActorId("remote".into()), caller.policy, &mut caller.identity).await;
     let mut remote_probe = attach_probe(&mut remote, "tool-run-conflict-remote").await;
     assert_eq!(remote.stores.store.local_actor_id(), &protocol::ActorId("remote".into()));
-    remote.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![SetCount { value: number(&expected["remoteCount"]) as i32 }.into()], transaction: None }, &mut caller.identity).await.expect("remote edit");
+    let apply = ArtifactCommand::Apply { mutations: vec![SetCount { value: number(&expected["remoteCount"]) as i32 }.into()], transaction: None };
+    semio_plugin_testing_laws::with_authoring_identity!(|identity| remote.stores.store.dispatch(apply, &mut identity).await).expect("remote edit");
     for message in remote_probe.receive().await.expect("remote outbox").into_iter().filter(|message| matches!(message, BackboneMessage::Mutations { .. })) {
         probe.send(message).await.expect("forward remote edit");
     }
@@ -171,11 +172,11 @@ async fn tool_run_pause_then_step_drives_exactly_one_unit_per_step() {
     for _ in 0..8 {
         advance_toy(&mut app, &mut caller).await.expect("paused turn");
     }
-    let mut provisional = app.tool_runs.provisional().len() as u64;
+    let mut provisional = computed_ops(&app);
     for _ in 0..number(&expected["steps"]) {
         assert_eq!(run_action(&mut app, "toolRunStep", &mut caller).await.get("toolRun").and_then(DslValue::as_str), Some("driveOneUnit"));
         pump_until(&mut app, "single step settles", |app| !app.tool_runs.has_pending_work(), &mut caller).await;
-        let after = app.tool_runs.provisional().len() as u64;
+        let after = computed_ops(&app);
         assert_eq!(after - provisional, number(&expected["opsPerStep"]), "one step is exactly one algorithm unit");
         let checkpoint = app.tool_runs.checkpoint().expect("a settled step preserves its checkpoint");
         assert_eq!(u64::from(u32::from_le_bytes(checkpoint.try_into().expect("checkpoint unit"))), after / number(&expected["opsPerStep"]));
@@ -183,7 +184,7 @@ async fn tool_run_pause_then_step_drives_exactly_one_unit_per_step() {
         for _ in 0..8 {
             advance_toy(&mut app, &mut caller).await.expect("paused turn");
         }
-        assert_eq!(app.tool_runs.provisional().len() as u64, provisional, "a paused run schedules nothing");
+        assert_eq!(computed_ops(&app), provisional, "a paused run schedules nothing");
     }
     assert_eq!(app.tool_runs.state(), Some(ToolRunState::Paused));
     assert_eq!(run_action(&mut app, "toolRunPause", &mut caller).await.get("toolRun").and_then(DslValue::as_str), Some("schedule"), "the shared mod+alt+enter chord binds toolRunPause, which resumes a paused run");
@@ -212,13 +213,13 @@ async fn tool_run_reconfigure_resumes_from_its_checkpoint_and_a_lowered_target_r
     pump_until(&mut app, "initial target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete), &mut caller).await;
     let run = app.tool_runs.slot().expect("slot").run;
     set_target(&mut app, number(&expected["raisedTarget"]), &mut caller).await;
-    pump_until(&mut app, "raised target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&expected["raisedTarget"]) * ops_per_unit, &mut caller).await;
+    pump_until(&mut app, "raised target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&expected["raisedTarget"]) * ops_per_unit, &mut caller).await;
     let slot = app.tool_runs.slot().expect("slot");
     assert_eq!((slot.run, u64::from(slot.generation)), (run, number(&expected["generationAfterRaise"])), "reconfigure keeps the run id and bumps the generation");
     assert_eq!(app.tool_runs.progress().expect("progress").counters.first().map(|counter| counter.value), Some(number(&expected["resumedFrom"])), "the job resumed from its checkpoint");
     assert!(render_text(&mut app, "main", &mut caller).await.contains(&format!("count={}", number(&expected["raisedTarget"]))));
     set_target(&mut app, number(&expected["loweredTarget"]), &mut caller).await;
-    pump_until(&mut app, "lowered target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&expected["loweredTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
+    pump_until(&mut app, "lowered target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&expected["loweredTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(u64::from(app.tool_runs.slot().expect("slot").generation), number(&expected["generationAfterLower"]));
     assert!(render_text(&mut app, "main", &mut caller).await.contains(&format!("count={}", number(&expected["loweredTarget"]))), "the retracted tail leaves the overlay");
     assert_eq!(app.snapshot().expect("committed").count, 0, "reconfigure never commits");

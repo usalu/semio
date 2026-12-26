@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { useCanvasAppearanceSync } from "@semio-tech/ui-react";
 import { createMapSession } from "../../🪪️WasmSessionLoader/🟦️.tsx";
-import { DEFAULT_CAMERA_JSON, type MapCamera, type MapRenderMode, parseCameraJson, parseMapScreenPoint } from "../📐️map-parsing/🟦️.ts";
+import { DEFAULT_CAMERA_JSON, type MapCamera, type MapRenderMode, parseCameraJson, parseMapFraming, parseMapScreenPoint } from "../📐️map-parsing/🟦️.ts";
 import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
 import { mapWheelTravelPx } from "../🎡️map-wheel/🟦️.ts";
 import type { MapCore1 } from "../🧰️map-state/🟦️.ts";
@@ -19,7 +19,7 @@ const KEYBOARD_ZOOM = new Map([["+", -120], ["=", -120], ["-", 120]]);
 // #region TiledMapHost
 /** 🎞️ Creates the renderer, keeps it in step with the scene lanes and installs the wheel zoom. */
 export function useMapRenderEffects(core: MapCore1) {
-  const { canvasRef, clampCamera, containerRef, dispatchCameraRef, frameListenersRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rendererRef, scene, setContextMenu, setMarqueeOverlay, setTileStatus, shellScope, userAdjustedCameraRef } = core;
+  const { applyKeptViewRef, canvasRef, clampCamera, containerRef, dispatchCameraRef, frameListenersRef, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, panningRef, popupFeature, popupRef, readContainerSize, rememberView, rendererRef, scene, setContextMenu, setMarqueeOverlay, setTileStatus, shellScope, userAdjustedCameraRef } = core;
   const [renderAttempt, setRenderAttempt] = useState(0);
   const [canvasRevision, setCanvasRevision] = useState(0);
   const [rendererFailure, setRendererFailure] = useState<MapRendererFailure | null>(null);
@@ -29,6 +29,17 @@ export function useMapRenderEffects(core: MapCore1) {
   const placePopup = useRef<(() => void) | null>(null);
   const latestScene = useRef(scene);
   latestScene.current = scene;
+  const shownCameraJson = useRef(scene?.cameraJson);
+  applyKeptViewRef.current = (kept) => {
+    const renderer = rendererRef.current;
+    const camera = renderer ? clampCamera(kept) : kept;
+    userAdjustedCameraRef.current = true;
+    if (renderer) {
+      renderer.applyCameraToSession(camera);
+      renderer.scheduleRefreshTiles();
+    } else recoveryCamera.current = camera;
+    dispatchCameraRef.current(camera);
+  };
   const retryRenderer = useCallback(() => {
     setRendererFailure(null);
     setCanvasRevision((revision) => revision + 1);
@@ -173,9 +184,16 @@ export function useMapRenderEffects(core: MapCore1) {
       rendererRef.current = next;
 
       const providedCamera = parseCameraJson(current.cameraJson);
+      const framing = parseMapFraming(current.cameraJson);
       if (recoveryCamera.current) {
         next.applyCameraToSession(clampCamera(recoveryCamera.current));
         recoveryCamera.current = null;
+      } else if (framing) {
+        const framed = next.frameCameraInSession(framing);
+        if (framed) {
+          userAdjustedCameraRef.current = true;
+          dispatchCameraRef.current(framed);
+        }
       } else if (!userAdjustedCameraRef.current) {
         if (current.cameraJson === DEFAULT_CAMERA_JSON) session.fitWorldCamera();
         else if (providedCamera) next.applyCameraToSession(clampCamera(providedCamera));
@@ -190,8 +208,10 @@ export function useMapRenderEffects(core: MapCore1) {
       const applySize = (): void => {
         const nextDpr = globalThis.devicePixelRatio || 1;
         const { w, h } = readContainerSize();
+        const before = next.session.cameraJson();
         if (!next.setSize(w, h, nextDpr)) return;
-        mirrorSessionCameraToReactRef.current();
+        if (next.session.cameraJson() === before) next.invalidate();
+        else mirrorSessionCameraToReactRef.current();
         next.scheduleRefreshTiles();
       };
 
@@ -271,10 +291,23 @@ export function useMapRenderEffects(core: MapCore1) {
 
   useEffect(() => {
     if (!scene || panningRef.current) return;
-    const camera = parseCameraJson(scene.cameraJson);
-    if (!camera) return;
-    rendererRef.current?.applyCameraToSession(clampCamera(camera));
-    rendererRef.current?.scheduleRefreshTiles();
+    const renderer = rendererRef.current;
+    const shown = shownCameraJson.current;
+    shownCameraJson.current = scene.cameraJson;
+    const framing = parseMapFraming(scene.cameraJson);
+    if (framing) {
+      const framed = renderer?.frameCameraInSession(framing);
+      if (framed) {
+        userAdjustedCameraRef.current = true;
+        dispatchCameraRef.current(framed);
+      }
+    } else {
+      const camera = parseCameraJson(scene.cameraJson);
+      if (!camera) return;
+      renderer?.applyCameraToSession(clampCamera(camera));
+      if (shown !== undefined && shown !== scene.cameraJson) rememberView(camera, userAdjustedCameraRef.current);
+    }
+    renderer?.scheduleRefreshTiles();
   }, [clampCamera, scene?.cameraJson]);
 
   useEffect(() => {

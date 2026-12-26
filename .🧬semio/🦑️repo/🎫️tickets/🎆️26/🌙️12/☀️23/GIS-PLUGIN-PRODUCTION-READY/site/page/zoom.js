@@ -1,0 +1,1 @@
+(()=>{const c=[...document.querySelectorAll('canvas')].sort((a,b)=>b.clientWidth-a.clientWidth)[0];const t=document.elementFromPoint(690,170);for(let i=0;i<6;i++)t.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,deltaY:-120,clientX:690,clientY:170}));})()

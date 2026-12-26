@@ -1,0 +1,140 @@
+{
+  "cases": [
+    {
+      "name": "a save is read back and a later one replaces it",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "read", "is": "one", "aside": 0 },
+        { "do": "save", "body": "two", "status": 200 },
+        { "do": "read", "is": "two" },
+        { "do": "stored", "copies": 2 }
+      ]
+    },
+    {
+      "name": "saving the same bytes again stores them once",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "opened" },
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "stored", "copies": 1 }
+      ]
+    },
+    {
+      "name": "no more than three copies stay",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "opened" },
+        { "do": "save", "body": "two", "status": 200 },
+        { "do": "save", "body": "three", "status": 200 },
+        { "do": "save", "body": "four", "status": 200 },
+        { "do": "stored", "copies": 3 }
+      ]
+    },
+    {
+      "name": "a damaged newest copy gives way to the one before it and stays downloadable",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "save", "body": "two", "status": 200 },
+        { "do": "load", "is": "two" },
+        { "do": "failed" },
+        { "do": "load", "is": "one", "aside": 1 },
+        { "do": "aside", "holds": ["two"] }
+      ]
+    },
+    {
+      "name": "with the newest two damaged the last copy that opened comes back",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "opened" },
+        { "do": "save", "body": "two", "status": 200 },
+        { "do": "save", "body": "three", "status": 200 },
+        { "do": "load", "is": "three" },
+        { "do": "failed" },
+        { "do": "load", "is": "two" },
+        { "do": "failed" },
+        { "do": "load", "is": "one", "aside": 2 },
+        { "do": "aside", "holds": ["three", "two"] }
+      ]
+    },
+    {
+      "name": "a load that never finishes is passed over at the next start",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "save", "body": "two", "status": 200 },
+        { "do": "load", "is": "two" },
+        { "do": "start", "setAside": 1 },
+        { "do": "load", "is": "one", "aside": 1 }
+      ]
+    },
+    {
+      "name": "a finished load and a plain read set nothing aside",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "opened" },
+        { "do": "read", "is": "one" },
+        { "do": "start", "setAside": 0 }
+      ]
+    },
+    {
+      "name": "a load the person cancels sets nothing aside and marks nothing as opened",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "cancelled" },
+        { "do": "start", "setAside": 0 },
+        { "do": "load", "is": "one", "aside": 0 }
+      ]
+    },
+    {
+      "name": "when every copy is set aside nothing is offered and nothing is lost",
+      "steps": [
+        { "do": "save", "body": "one", "status": 200 },
+        { "do": "load", "is": "one" },
+        { "do": "failed" },
+        { "do": "load", "is": null, "aside": 1 },
+        { "do": "save", "body": "blank", "status": 200 },
+        { "do": "aside", "holds": ["one"] }
+      ]
+    },
+    {
+      "name": "two saves at once both arrive",
+      "steps": [
+        { "do": "saveBoth", "bodies": ["one", "two"] },
+        { "do": "stored", "copies": 2 }
+      ]
+    },
+    {
+      "name": "a full store gives up the middle copy, never the one that opened",
+      "standInOnly": true,
+      "steps": [
+        { "do": "save", "body": "aaaaaaaaaa", "status": 200 },
+        { "do": "load", "is": "aaaaaaaaaa" },
+        { "do": "opened" },
+        { "do": "save", "body": "bbbbbbbbbb", "status": 200 },
+        { "do": "quota", "documentBytes": 20 },
+        { "do": "save", "body": "cccccccccc", "status": 200 },
+        { "do": "stored", "copies": 2 },
+        { "do": "load", "is": "cccccccccc" },
+        { "do": "failed" },
+        { "do": "load", "is": "aaaaaaaaaa" }
+      ]
+    },
+    {
+      "name": "a store with no room for a new copy keeps what it has and says so",
+      "standInOnly": true,
+      "steps": [
+        { "do": "save", "body": "aaaaaaaaaa", "status": 200 },
+        { "do": "load", "is": "aaaaaaaaaa" },
+        { "do": "opened" },
+        { "do": "quota", "documentBytes": 15 },
+        { "do": "save", "body": "bbbbbbbbbb", "status": 507 },
+        { "do": "read", "is": "aaaaaaaaaa" },
+        { "do": "stored", "copies": 1 }
+      ]
+    }
+  ]
+}

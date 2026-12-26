@@ -1,0 +1,49 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-26 04:21:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	2026-12-26 04:21:35
+@@ -53,11 +53,16 @@
+     /// 🧺️ The one-item units one maintenance turn may batch. It is a safety bound only: the maintenance ladder ends its pass on the turn's time slice and fuel long before.
+     pub const MAINTENANCE_SAFETY_ITEMS: usize = 4_096;
+ 
+-    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the preparation and close phases, [`Self::MAINTENANCE_SAFETY_ITEMS`] within the time-sliced maintenance phase, 16 MiB capacity so a whole-document clone fits one apply, 1 MiB release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
++    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the preparation and close phases, [`Self::MAINTENANCE_SAFETY_ITEMS`] within the time-sliced maintenance phase, 16 MiB capacity so a whole-document clone fits one apply, [`Self::INTERACTIVE_RELEASE_BYTES`] of release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
+     pub const INTERACTIVE_COMPONENT: Self = {
+-        let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: Self::covering_copy_bytes(Self::LARGEST_INDIVISIBLE_STEP_COPY_BYTES), maximum_capacity_bytes: 16_777_216, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++        let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: Self::covering_copy_bytes(Self::LARGEST_INDIVISIBLE_STEP_COPY_BYTES), maximum_capacity_bytes: 16_777_216, maximum_release_bytes: Self::INTERACTIVE_RELEASE_BYTES, maximum_depth: 4_096 };
+         Self { preparation: grant, maintenance: RetainedCloneGrant { maximum_items: Self::MAINTENANCE_SAFETY_ITEMS, ..grant }, close: grant }
+     };
++
++    /// 🗑️ The release one turn may perform. Releasing returns memory and costs no time (the item and time bounds limit a
++    /// turn's work), and one contiguous backing retires whole in one step: a backing larger than this could never be
++    /// released, so its retirement would ask for more turns for ever. 64 MiB is what the host issues per turn.
++    pub const INTERACTIVE_RELEASE_BYTES: usize = 64 << 20;
+ 
+     /// 📐️ The largest indivisible per-step copy demand any retained owner posts, measured: a mounted Drawing job close (688,784 B), a store-replacement member open (377,696 B), a member record receive (277,538 B) and a history-replay preparation step (33,976 B). A host grant below it leaves archive loads, undo and time travel unfundable forever.
+     pub const LARGEST_INDIVISIBLE_STEP_COPY_BYTES: usize = 688_784;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs	2026-12-26 04:21:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧪️tests/🦀️.rs	2026-12-26 04:21:35
+@@ -639,3 +639,13 @@
+     let schema: Value = serde_json::from_str(include_str!("../🧬️schema/command-ingress.json")).unwrap();
+     assert_eq!(schema["maximum"].as_u64().unwrap() as usize, MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.turn_release_share());
+ }
++
++/// 🗑️ LAW: no phase of the interactive mount holds a backing it could not release: a turn may release what the host issues
++/// per turn, far beyond any one list, log or projection a document holds.
++#[test]
++fn every_interactive_phase_releases_what_the_host_issues_in_one_turn() {
++    for phase in [MountedOwnerPhaseV1::Preparation, MountedOwnerPhaseV1::Maintenance, MountedOwnerPhaseV1::Close] {
++        assert_eq!(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.grant(phase).maximum_release_bytes, 64 << 20);
++    }
++    assert!(MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.validate().is_ok());
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json	2026-12-26 04:21:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🧬️schema/command-ingress.json	2026-12-26 04:21:35
+@@ -5,5 +5,5 @@
+   "description": "Largest contiguous catalog-command Pack backing that the interactive component mount can release in its ingress share of one turn.",
+   "type": "integer",
+   "minimum": 1,
+-  "maximum": 524288
++  "maximum": 33554432
+ }

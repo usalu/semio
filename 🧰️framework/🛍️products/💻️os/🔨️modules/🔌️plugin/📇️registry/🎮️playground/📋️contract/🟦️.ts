@@ -24,7 +24,7 @@ export type PlaygroundEntry = {
   readonly variant: string;
   readonly catalogDefault?: boolean;
   readonly pluginId: string;
-  /** 🤝️ Components a hosted row adds to its host shell (`hosted_by` in the declaring crate). */
+  /** 🤝️ Supplemental components a playground includes alongside its app or host. */
   readonly guests?: readonly string[];
   readonly cratePath: string;
   readonly app?: string;

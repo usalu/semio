@@ -43,27 +43,7 @@ pub mod standards {
     }
 }
 pub use semio_s_artifact_gis_gisterrain_operations::mutations;
-#[path = "."]
-pub mod examples {
-    #[path = "."]
-    pub mod demo {
-        #[path = "../../../📚️examples/🎬️demo/🦀️.rs"]
-        mod component;
-        pub use component::*;
-    }
-    #[path = "."]
-    pub mod alpine_valley {
-        #[path = "../../../📚️examples/🏞️alpine-valley/🦀️.rs"]
-        mod component;
-        pub use component::*;
-    }
-    #[path = "."]
-    pub mod volcano_crater {
-        #[path = "../../../📚️examples/🌋️volcano-crater/🦀️.rs"]
-        mod component;
-        pub use component::*;
-    }
-}
+pub use semio_s_artifact_gis_gisterrain_editor_presentation::examples;
 #[path = "."]
 pub mod editor {
     #[path = "."]
@@ -71,10 +51,8 @@ pub mod editor {
         #[path = "../../🦀️.rs"]
         mod component;
         pub use component::*;
-        #[path = "../../📌️panels/🗿️artifact/🦀️.rs"]
-        pub mod artifact_panel;
-        #[path = "../../📌️panels/🔍️terrain-data/🦀️.rs"]
-        pub mod terrain_data;
+        pub use semio_s_artifact_gis_gisterrain_editor_presentation::artifact_panel;
+        pub use semio_s_artifact_gis_gisterrain_editor_presentation::terrain_data;
         #[path = "."]
         pub mod presence {
             pub use semio_s_artifact_gis_gisterrain_terrain_descriptor::editor::gis3d::presence::*;
@@ -125,5 +103,15 @@ pub mod editor {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod presentation_integration {
+    #[test]
+    fn tab_is_first_in_the_workbench_group_of_the_manifest() {
+        let declaration = crate::editor::gis3d::create_gis3d_app();
+        let first = declaration.panel_tabs.iter().find(|tab| matches!(tab.group, semio_plugin::PanelGroup::Workbench)).expect("a workbench tab");
+        assert_eq!(first.body_key.as_deref(), Some(crate::editor::gis3d::artifact_panel::BODY_ARTIFACT));
     }
 }

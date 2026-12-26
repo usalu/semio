@@ -1,10 +1,12 @@
 //! 🔁️ Exchanges map features with GeoJSON, GPX, KML and CSV files through the Semio shell.
 
 use crate::editor::gis2d::commands::features::{create_operation, GIS_MAP_FEATURE_COLLECTIONS};
+use crate::editor::gis2d::geometry::vertices;
+use crate::editor::gis2d::terminology::gis2d_labels;
 use crate::editor::gis2d::GIS2D_PLAY_APP_ID;
 use crate::standards::v1::subsets::any::io::exchange::{csv_in, csv_out, gpx_in, gpx_out, kml_in, kml_out};
 use crate::standards::v1::subsets::any::io::export::serializers::artifacts::json::v_rfc8259::geojson as geojson_out;
-use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson as geojson_in;
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::{self as geojson_in, RenamedIds};
 use crate::standards::v1::subsets::any::io::export::serializers::artifacts::dwg::v_ac1024::any as dwg_out;
 use crate::standards::v1::subsets::any::io::export::serializers::artifacts::png::v1_2::any as png_out;
 use crate::standards::v1::subsets::any::io::export::serializers::artifacts::svg::v1_1::any as svg_out;
@@ -38,15 +40,15 @@ pub struct Format {
     pub label: &'static str,
     pub extensions: &'static [&'static str],
     pub mime: &'static str,
-    read: fn(&[u8]) -> Result<GisMapSnapshot, TextError>,
+    read: fn(&[u8]) -> Result<(GisMapSnapshot, RenamedIds), TextError>,
     write: fn(&GisMapSnapshot) -> Result<Vec<u8>, TextError>,
 }
 
 pub static FORMATS: [Format; 4] = [
-    Format { id: "geojson", label: "GeoJSON", extensions: &["geojson", "json"], mime: "application/geo+json", read: geojson_in::deserialize_bytes, write: geojson_out::serialize_bytes },
-    Format { id: "gpx", label: "GPX 1.1", extensions: &["gpx"], mime: "application/gpx+xml", read: gpx_in::deserialize_bytes, write: gpx_out::serialize_bytes },
-    Format { id: "kml", label: "KML 2.2", extensions: &["kml"], mime: "application/vnd.google-earth.kml+xml", read: kml_in::deserialize_bytes, write: kml_out::serialize_bytes },
-    Format { id: "csv", label: "CSV", extensions: &["csv"], mime: "text/csv", read: csv_in::deserialize_bytes, write: csv_out::serialize_bytes },
+    Format { id: "geojson", label: "GeoJSON", extensions: &["geojson", "json"], mime: "application/geo+json", read: geojson_in::read_bytes, write: geojson_out::serialize_bytes },
+    Format { id: "gpx", label: "GPX 1.1", extensions: &["gpx"], mime: "application/gpx+xml", read: gpx_in::read_bytes, write: gpx_out::serialize_bytes },
+    Format { id: "kml", label: "KML 2.2", extensions: &["kml"], mime: "application/vnd.google-earth.kml+xml", read: kml_in::read_bytes, write: kml_out::serialize_bytes },
+    Format { id: "csv", label: "CSV", extensions: &["csv"], mime: "text/csv", read: csv_in::read_bytes, write: csv_out::serialize_bytes },
 ];
 
 /// 🖼️ One picture or drawing format the map is written to and never read from.
@@ -86,7 +88,7 @@ pub fn targets() -> impl Iterator<Item = Target> {
 }
 
 fn target(id: &str) -> Result<Target, Fault> {
-    targets().find(|target| target.id == id).ok_or_else(|| Refusal::Export(format!("format \"{id}\"")).fault())
+    targets().find(|target| target.id == id).ok_or_else(|| refused("gis.map.export.invalid", &[("detail", format!("format \"{id}\""))]))
 }
 
 /// 🛬️ The file drop port of the file import: every extension of [`FORMATS`], read as text.
@@ -95,46 +97,66 @@ pub fn file_drop_arguments() -> Vec<ActionArgDef> {
     ActionArgDef::file_drop_text(&extensions.iter().map(String::as_str).collect::<Vec<_>>(), MAX_FILE_BYTES)
 }
 
-/// 🚫️ A refused file exchange.
-#[derive(Clone, Debug)]
-pub enum Refusal {
-    File,
-    Format(String),
-    Invalid(String),
-    Empty(String),
-    Features(String),
-    Export(String),
+/// 🚫️ The refusals of a file exchange: code, English and German text.
+const REFUSALS: [(&str, &str, &str); 15] = [
+    ("gis.map.import.file", "Choose one complete map file of 256 KB or smaller.", "Wähle eine vollständige Kartendatei mit höchstens 256 KB."),
+    ("gis.map.import.format", "Choose a GeoJSON, GPX, KML or CSV file: {detail}", "Wähle eine GeoJSON-, GPX-, KML- oder CSV-Datei: {detail}"),
+    ("gis.map.import.invalid", "The file cannot be read; it is damaged or not in the format its name says. Technical detail: {detail}", "Die Datei kann nicht gelesen werden; sie ist beschädigt oder hat nicht das Format ihres Namens. Technische Angabe: {detail}"),
+    ("gis.map.import.number", "The file cannot be imported: \"{value}\"{at} is not a number.", "Die Datei kann nicht importiert werden: „{value}“{at} ist keine Zahl."),
+    ("gis.map.import.coordinate", "The file cannot be imported: \"{value}\"{at} is not a coordinate of longitude, latitude and optional height.", "Die Datei kann nicht importiert werden: „{value}“{at} ist keine Koordinate aus Länge, Breite und optionaler Höhe."),
+    ("gis.map.import.shape", "The file cannot be imported: \"{value}\"{at} is not a WKT POINT, LINESTRING or POLYGON.", "Die Datei kann nicht importiert werden: „{value}“{at} ist kein WKT-POINT, -LINESTRING oder -POLYGON."),
+    ("gis.map.import.columns", "The file cannot be imported: a CSV file needs a header row with latitude and longitude columns or a wkt column.", "Die Datei kann nicht importiert werden: Eine CSV-Datei braucht eine Kopfzeile mit Spalten für Breite (latitude) und Länge (longitude) oder eine Spalte wkt."),
+    ("gis.map.import.root", "The file cannot be imported: it is not a {value} file.", "Die Datei kann nicht importiert werden: Sie ist keine {value}-Datei."),
+    ("gis.map.import.depth", "The file cannot be imported: its elements nest deeper than {limit} levels.", "Die Datei kann nicht importiert werden: Ihre Elemente sind tiefer als {limit} Ebenen verschachtelt."),
+    ("gis.map.import.geometry", "The file cannot be imported: feature \"{feature}\" has a \"{entry}\" that no map can draw.", "Die Datei kann nicht importiert werden: Das Objekt „{feature}“ hat einen Eintrag „{entry}“, den keine Karte zeichnen kann."),
+    ("gis.map.import.empty", "The file holds no map features: {detail}", "Die Datei enthält keine Kartenobjekte: {detail}"),
+    ("gis.map.import.features", "The file holds {count} features; one import takes at most {limit}. Split the file.", "Die Datei enthält {count} Objekte; ein Import nimmt höchstens {limit} auf. Teile die Datei auf."),
+    ("gis.map.import.size", "The features of the file take {size}; one import takes at most {limit}. Split the file.", "Die Objekte der Datei belegen {size}; ein Import nimmt höchstens {limit} auf. Teile die Datei auf."),
+    ("gis.map.export.invalid", "The map cannot be exported: {detail}", "Die Karte kann nicht exportiert werden: {detail}"),
+    ("gis.map.export.size", "The map file would take {size}; one export holds at most {limit}. Delete features or export a part.", "Die Kartendatei würde {size} belegen; ein Export fasst höchstens {limit}. Lösche Objekte oder exportiere einen Teil."),
+];
+
+/// 🚫️ A refused file exchange under its code, its English text filled from the language-neutral `params`.
+fn refused(code: &str, params: &[(&str, String)]) -> Fault {
+    let template = REFUSALS.iter().find(|(entry, _, _)| *entry == code).map_or(code, |(_, english, _)| *english);
+    let message = params.iter().fold(template.to_string(), |message, (name, value)| message.replace(&format!("{{{name}}}"), value));
+    params.iter().fold(Fault::new(FaultOrigin::App, FaultCode::new(code), message), |fault, (name, value)| fault.with_param(*name, value.clone()))
 }
 
-impl Refusal {
-    fn details(&self) -> (&'static str, &'static str, &'static str) {
-        match self {
-            Self::File => ("gis.map.import.file", "Choose one complete map file of 256 KiB or smaller.", "Wähle eine vollständige Kartendatei mit höchstens 256 KiB."),
-            Self::Format(_) => ("gis.map.import.format", "Choose a GeoJSON, GPX, KML or CSV file: {detail}", "Wähle eine GeoJSON-, GPX-, KML- oder CSV-Datei: {detail}"),
-            Self::Invalid(_) => ("gis.map.import.invalid", "The file cannot be imported: {detail}", "Die Datei kann nicht importiert werden: {detail}"),
-            Self::Empty(_) => ("gis.map.import.empty", "The file holds no map features: {detail}", "Die Datei enthält keine Kartenobjekte: {detail}"),
-            Self::Features(_) => ("gis.map.import.features", "The file is above the limit of one import: {detail}", "Die Datei überschreitet die Grenze eines Imports: {detail}"),
-            Self::Export(_) => ("gis.map.export.invalid", "The map cannot be exported: {detail}", "Die Karte kann nicht exportiert werden: {detail}"),
-        }
-    }
+/// 📏️ A byte size in KB, or in MB when it is a whole number of them.
+fn readable_size(bytes: usize) -> String {
+    const MEGABYTE: usize = 1024 * 1024;
+    if bytes % MEGABYTE == 0 { format!("{} MB", bytes / MEGABYTE) } else { format!("{} KB", bytes.div_ceil(1024)) }
+}
 
-    pub fn fault(self) -> Fault {
-        let (code, english, _) = self.details();
-        match self {
-            Self::File => Fault::new(FaultOrigin::App, FaultCode::new(code), english),
-            Self::Format(detail) | Self::Invalid(detail) | Self::Empty(detail) | Self::Features(detail) | Self::Export(detail) => Fault::new(FaultOrigin::App, FaultCode::new(code), english.replace("{detail}", &detail)).with_param("detail", detail),
-        }
+/// 🌐️ The bilingual refusal of one reader message; what no notice words is carried as technical detail.
+fn unreadable(message: &str) -> Fault {
+    let between = |open: &str, close: &str| message.split_once(open).and_then(|(_, rest)| rest.split_once(close)).map(|(value, _)| value.to_string());
+    let quoted = || message.find('"').zip(message.rfind('"')).filter(|(from, to)| from < to).map(|(from, to)| message[from + 1..to].to_string()).unwrap_or_default();
+    let at = between("row ", ":").map_or_else(String::new, |row| format!(" (CSV #{row})"));
+    let placed = |code: &str| refused(code, &[("value", quoted()), ("at", at.clone())]);
+    if message.ends_with("is not a number") {
+        placed("gis.map.import.number")
+    } else if message.ends_with("is not lon,lat[,alt]") || message.ends_with("is not lon lat [alt]") {
+        placed("gis.map.import.coordinate")
+    } else if message.ends_with("is not a WKT POINT, LINESTRING or POLYGON") {
+        placed("gis.map.import.shape")
+    } else if message.ends_with("the file has no header row") || message.ends_with("nor a wkt column") {
+        refused("gis.map.import.columns", &[])
+    } else if let Some(root) = between("the root element is not <", ">") {
+        refused("gis.map.import.root", &[("value", root.to_uppercase())])
+    } else if let Some((_, limit)) = message.split_once("elements nest deeper than ") {
+        refused("gis.map.import.depth", &[("limit", limit.to_string())])
+    } else if let (Some(feature), Some(entry)) = (between("feature \"", "\": Geometry entry"), between("Geometry entry \"", "\"")) {
+        refused("gis.map.import.geometry", &[("feature", feature), ("entry", entry)])
+    } else {
+        refused("gis.map.import.invalid", &[("detail", message.to_string())])
     }
 }
 
 /// 🔔️ The bilingual file exchange faults.
 pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
-    static NOTICES: std::sync::LazyLock<[(&'static str, LocalizedLabel); 6]> = std::sync::LazyLock::new(|| {
-        [Refusal::File, Refusal::Format(String::new()), Refusal::Invalid(String::new()), Refusal::Empty(String::new()), Refusal::Features(String::new()), Refusal::Export(String::new())].map(|refusal| {
-            let (code, english, german) = refusal.details();
-            (code, LocalizedLabel::native(english, german))
-        })
-    });
+    static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| REFUSALS.iter().map(|(code, english, german)| (*code, LocalizedLabel::native(*english, *german))).collect());
     NOTICES.as_slice()
 }
 
@@ -148,25 +170,31 @@ fn renamed(feature: MapFeature, id: String) -> MapFeature {
 
 /// 📥️ One `create-<noun>` per file feature, appended under ids no map feature holds, or why the file is refused.
 pub fn import_operations(document: &GisMapSnapshot, name: &str, source: &str) -> Result<Vec<GisMapMutation>, Fault> {
+    counted_import_operations(document, name, source).map(|(operations, _)| operations)
+}
+
+/// 🔢️ [`import_operations`] and how many features of the file got another id because theirs was already in use.
+pub fn counted_import_operations(document: &GisMapSnapshot, name: &str, source: &str) -> Result<(Vec<GisMapMutation>, usize), Fault> {
     let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).unwrap_or_default();
-    let format = FORMATS.iter().find(|format| format.extensions.contains(&extension.as_str())).ok_or_else(|| Refusal::Format(name.to_string()).fault())?;
-    let incoming = (format.read)(source.as_bytes()).map_err(|error| Refusal::Invalid(error.message).fault())?;
+    let format = FORMATS.iter().find(|format| format.extensions.contains(&extension.as_str())).ok_or_else(|| refused("gis.map.import.format", &[("detail", name.to_string())]))?;
+    let (incoming, renamed_in_file) = (format.read)(source.as_bytes()).map_err(|error| unreadable(&error.message))?;
     let added = [incoming.positions, incoming.routes, incoming.regions];
     let count: usize = added.iter().map(Vec::len).sum();
     if count == 0 {
-        return Err(Refusal::Empty(name.to_string()).fault());
+        return Err(refused("gis.map.import.empty", &[("detail", name.to_string())]));
     }
     if count > MAX_IMPORT_FEATURES {
-        return Err(Refusal::Features(format!("{count} > {MAX_IMPORT_FEATURES}")).fault());
+        return Err(refused("gis.map.import.features", &[("count", count.to_string()), ("limit", MAX_IMPORT_FEATURES.to_string())]));
     }
     let bytes: usize = added.iter().flatten().map(|feature| semio_framework_pack_json::to_json_string(&feature.data).len()).sum();
     if bytes > MAX_IMPORT_DATA_BYTES {
-        return Err(Refusal::Features(format!("{bytes} B > {MAX_IMPORT_DATA_BYTES} B")).fault());
+        return Err(refused("gis.map.import.size", &[("size", readable_size(bytes)), ("limit", readable_size(MAX_IMPORT_DATA_BYTES))]));
     }
     let existing = [&document.positions, &document.routes, &document.regions];
     let mut taken: HashSet<String> = existing.iter().flat_map(|features| features.iter().map(|feature| feature.id.clone())).collect();
     let mut operations = Vec::with_capacity(count);
-    for (((collection, ..), before), features) in GIS_MAP_FEATURE_COLLECTIONS.iter().zip(existing).zip(added) {
+    let mut renamed_count = 0;
+    for (family, (((collection, ..), before), features)) in GIS_MAP_FEATURE_COLLECTIONS.iter().zip(existing).zip(added).enumerate() {
         for (offset, feature) in features.into_iter().enumerate() {
             let mut id = feature.id.clone();
             let mut suffix = 0;
@@ -174,25 +202,53 @@ pub fn import_operations(document: &GisMapSnapshot, name: &str, source: &str) ->
                 suffix += 1;
                 id = format!("{}#{suffix}", feature.id);
             }
+            if format.id != "gpx" && (suffix > 0 || renamed_in_file.contains(&(family, feature.id.clone()))) {
+                renamed_count += 1;
+            }
             operations.extend(create_operation(collection, before.len() + offset, renamed(feature, id)));
         }
     }
-    Ok(operations)
+    Ok((operations, renamed_count))
+}
+
+/// 🧭️ The `"<west>,<south>,<east>,<north>"` area of the features `operations` create.
+fn created_area(operations: &[GisMapMutation]) -> Option<String> {
+    let places = operations.iter().flat_map(|operation| match operation {
+        GisMapMutation::CreatePosition(created) => vertices("positions", &created.item.data),
+        GisMapMutation::CreateRoute(created) => vertices("routes", &created.item.data),
+        GisMapMutation::CreateRegion(created) => vertices("regions", &created.item.data),
+        _ => Vec::new(),
+    });
+    let area = places.fold(None, |area: Option<[f64; 4]>, [lon, lat]| Some(area.map_or([lon, lat, lon, lat], |[west, south, east, north]| [west.min(lon), south.min(lat), east.max(lon), north.max(lat)])))?;
+    Some(area.map(|edge| edge.to_string()).join(","))
+}
+
+/// 📥️ The import of one picked file as one publication, telling the user how many ids had to change. It is followed by a
+/// fit of the importing window to the new features, a view change only.
+pub fn import_emit(document: &GisMapSnapshot, file: &import_map_file_content::ImportMapFileContent, view: Option<&semio_plugin::ViewModel>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+    let (operations, renamed) = counted_import_operations(document, &file.name, &file.payload)?;
+    let area = created_area(&operations);
+    let mut emit = Emit::mutations(operations);
+    emit.effects.extend(area.map(|area| Effect::DispatchAction { req: RequestId(0x47495346), action: "fitSelection".into(), args: Some(DslValue::object([("area".into(), DslValue::String(area))])), delay_ms: 0 }));
+    if let Some(view) = view.filter(|_| renamed > 0) {
+        emit.effects.push(Effect::Notify { message: gis2d_labels(view).imported_renamed.as_str().replace("{count}", &renamed.to_string()) });
+    }
+    Ok(emit)
 }
 
 /// 📤️ The format and complete file text of the map in the format `id`.
 pub fn export_file(document: &GisMapSnapshot, id: &str) -> Result<(&'static Format, String), Fault> {
-    let format = FORMATS.iter().find(|format| format.id == id).ok_or_else(|| Refusal::Export(format!("format \"{id}\"")).fault())?;
+    let format = FORMATS.iter().find(|format| format.id == id).ok_or_else(|| refused("gis.map.export.invalid", &[("detail", format!("format \"{id}\""))]))?;
     let (_, bytes) = export_bytes(document, id)?;
-    String::from_utf8(bytes).map(|text| (format, text)).map_err(|error| Refusal::Export(error.to_string()).fault())
+    String::from_utf8(bytes).map(|text| (format, text)).map_err(|error| refused("gis.map.export.invalid", &[("detail", error.to_string())]))
 }
 
 /// 📤️ The export choice `id` and the complete file bytes of the map in it.
 pub fn export_bytes(document: &GisMapSnapshot, id: &str) -> Result<(Target, Vec<u8>), Fault> {
     let target = target(id)?;
-    let bytes = (target.write)(document).map_err(|error| Refusal::Export(error.message).fault())?;
+    let bytes = (target.write)(document).map_err(|error| refused("gis.map.export.invalid", &[("detail", error.message)]))?;
     if bytes.len() > MAX_EXPORT_BYTES {
-        return Err(Refusal::Export(format!("{} B > {MAX_EXPORT_BYTES} B", bytes.len())).fault());
+        return Err(refused("gis.map.export.size", &[("size", readable_size(bytes.len())), ("limit", readable_size(MAX_EXPORT_BYTES))]));
     }
     Ok((target, bytes))
 }
@@ -230,7 +286,7 @@ fn download_effect(target: &Target, bytes: Vec<u8>) -> Result<Effect, Fault> {
     let (data, encoding) = if target.binary {
         (semio_framework_value::base64_standard_encode(&bytes), Some("base64".into()))
     } else {
-        (String::from_utf8(bytes).map_err(|error| Refusal::Export(error.to_string()).fault())?, None)
+        (String::from_utf8(bytes).map_err(|error| refused("gis.map.export.invalid", &[("detail", error.to_string())]))?, None)
     };
     Ok(Effect::DownloadMediaExport { filename: format!("map.{}", target.id), mime_type: target.mime.into(), data, encoding })
 }
@@ -261,7 +317,7 @@ pub mod import_map_file_content {
     impl ImportMapFileContent {
         /// 📨️ Moves the file name and text out of one complete picker callback.
         pub fn receive(args: &mut Option<DslValue>) -> Result<Self, Fault> {
-            let refused = || Refusal::File.fault();
+            let refused = || super::refused("gis.map.import.file", &[]);
             let Some(DslValue::Object(fields)) = args else { return Err(refused()) };
             let mut take = |key: &str| {
                 let mut matches = fields.iter_mut().filter(|(name, _)| name == key);

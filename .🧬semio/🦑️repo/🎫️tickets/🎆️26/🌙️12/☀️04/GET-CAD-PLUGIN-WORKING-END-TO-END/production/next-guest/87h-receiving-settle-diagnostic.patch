@@ -1,0 +1,16 @@
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 11:02:11
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 11:02:11
+@@ -238,7 +238,11 @@
+     /// 📩️ Closes a receiving scope whose semantic receipt equals its accepted physical spend.
+     pub fn settle_receiving_scope(&mut self)->Result<(),ValueError>{match self.receiving.issued(){Some(issued)=>{let spent=self.receiving.spent();self.consume_receiving_retained(issued,spent)}None=>Ok(())}}
+     /// 🧾 Debits the enclosing semantic receipt after its original construction child accepted physical spend.
+-    pub fn consume_receiving_retained(&mut self,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{let delta=self.receiving.settle(grant,progress)?;self.consume_retained(delta)}
++    pub fn consume_receiving_retained(&mut self,grant:RetainedCloneGrant,progress:RetainedCloneProgress)->Result<(),ValueError>{
++        let(issued,spent)=(self.receiving.issued(),self.receiving.spent());let delta=self.receiving.settle(grant,progress)?;
++        if !delta.fits(self.retained_grant()){eprintln!("[os-guest] receiving settle above the turn: scope opened with {issued:?}; semantic grant {grant:?}; receipt {progress:?}; spent inside the scope {spent:?}; the turn still holds {:?}; reserved {:?}",self.retained_grant(),self.reserved_return_progress)}
++        self.consume_retained(delta)
++    }
+     /// 🎟 Captures the replacement identity installed for this turn.
+     pub fn replacement_capture(&self)->Option<ReplacementIdentity>{self.replacement_current}
+     /// 🕰️ Reports whether a stored replacement identity is stale against the current one.

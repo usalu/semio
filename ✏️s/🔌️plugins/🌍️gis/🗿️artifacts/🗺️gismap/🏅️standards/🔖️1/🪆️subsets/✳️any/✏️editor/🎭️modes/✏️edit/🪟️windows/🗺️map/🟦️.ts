@@ -25,3 +25,4 @@ export * as layersOption from "./☑️options/👁️layers/🟦️";
 export * as layerWeightsOption from "./☑️options/📏️layer-weights/🟦️";
 export * as lodModeOption from "./☑️options/🔽️lod/🟦️";
 export * as renderModeOption from "./☑️options/🖼️render-mode/🟦️";
+export * as snappingOption from "./☑️options/🧲️snapping/🟦️";

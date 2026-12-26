@@ -10,6 +10,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactRe
 use semio_plugin::plugin_app_close_prelude::{Buildable,HasBase,HasChildren,InputKind};
 use crate::tools;
 use crate::editor_config::ResultField;
+use crate::editor_config::display_units::{Dimension, UnitSystem};
 use crate::session::{denver_summary, results_staleness, run_record, EnergyResultsStaleness, EnergyRunRecord, EnergyRunSettings, EnergySimulationRunReason, EnergyWeatherSource, WeatherSummary};
 use semio_plugin::app::{TreeNodeView, TreeView, TreeWindowKit, WindowKit};
 use semio_plugin::ActionArgDef;
@@ -31,7 +32,13 @@ pub const WINDOW_KIND_ID: &str = "energy.simulation";
 pub const BODY_KEY: &str = "energy.simulation";
 pub const SET_SETTINGS_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_SIMULATION_SETTINGS_ACTION_ID;
 pub const SET_RESULT_FIELD_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_RESULT_FIELD_ACTION_ID;
+pub const SET_UNIT_SYSTEM_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_UNIT_SYSTEM_ACTION_ID;
 //#endregion 🔖️Constants
+
+#[path = "🫧️transient/🦀️.rs"]
+pub mod transient;
+#[path = "🌦️epw-binding/🦀️.rs"]
+pub mod epw_binding;
 
 //#region 🔖️Definition
 /// ⚙️ The config verb this window owns: it publishes the run settings into the config store, whose
@@ -71,9 +78,16 @@ pub fn result_field_command() -> CommandDefinition {
     action
 }
 
-/// 📥️ The shell's own Open File verb: the picked EPW file becomes a new EPW artifact of the space, whose address binds it here.
-fn import_weather_action() -> semio_framework::ActionDefinition {
-    semio_framework::ActionDefinition::resumable_framework(semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID, LocalizedLabel::native("Import EPW file…", "EPW-Datei importieren…"), ActionKind::Shell, "folder-open").audience(semio_framework::CapabilityAudience::Chrome)
+/// 📏️ The unit system values are shown and typed in: a local display preference, never a document edit.
+pub fn unit_system_command() -> CommandDefinition {
+    let options = crate::editor_config::display_units::UnitSystem::ALL
+        .iter()
+        .map(|system| ActionArgOption::new(system.id(), LocalizedLabel::native(system.label(semio_ui_locale::Locale::En), system.label(semio_ui_locale::Locale::De))))
+        .collect();
+    let mut action = CommandDefinition::bounded_catalog(SET_UNIT_SYSTEM_ACTION_ID, LocalizedLabel::native("Set units", "Einheiten setzen"), "appearance", ActionKind::View)
+        .with_args(vec![ActionArgDef::select("system", LocalizedLabel::native("Units", "Einheiten"), options).required()]);
+    action.semantics.execution.interactive_job = InteractiveJobClassification::Migrated;
+    action
 }
 
 /// 📅️ The one DOCUMENT verb this window owns. The run period is model data, so it is an
@@ -99,7 +113,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::BlockList,
         icon_id: "activity".into(),
         options: WindowOptions::default(),
-        actions: vec![import_weather_action()],
+        actions: vec![epw_binding::import_weather_action()],
         utilities: Vec::new(),
         interactions: Vec::new(),
         params_schema: Some(<EnergyModelConfig as pack::snapshot::ArtifactDsl>::envelope_id().into()),
@@ -181,38 +195,44 @@ fn month_day((month, day): (u8, u8)) -> String {
 }
 
 /// 🔭️ Place, coverage, temperature and sun of one weather file.
-fn summary_nodes(summary: &WeatherSummary, locale: Locale) -> Vec<TreeNodeView> {
-    let months = summary.monthly_mean_dry_bulb_c.iter().enumerate().filter_map(|(index, mean)| mean.map(|mean| format!("{:02}: {mean:.1}", index + 1))).collect::<Vec<_>>().join(" · ");
+fn summary_nodes(summary: &WeatherSummary, system: UnitSystem, locale: Locale) -> Vec<TreeNodeView> {
+    let degrees = |celsius: f64| system.convert(Dimension::Temperature, celsius);
+    let temperature = system.symbol(Dimension::Temperature);
+    let sun = |kwh_m2: f64| system.convert(Dimension::EnergyPerArea, kwh_m2);
+    let months = summary.monthly_mean_dry_bulb_c.iter().enumerate().filter_map(|(index, mean)| mean.map(|mean| format!("{:02}: {:.1}", index + 1, degrees(mean)))).collect::<Vec<_>>().join(" · ");
     vec![
         leaf("energy-weather-location", format!("{}: {}", say(locale, "Location", "Standort"), summary.location)),
-        leaf("energy-weather-coordinates", format!("{}: {:.2}°, {:.2}° · {} {:.0} m · UTC{:+}", say(locale, "Latitude, longitude", "Breite, Länge"), summary.latitude_deg, summary.longitude_deg, say(locale, "elevation", "Höhe"), summary.elevation_m, summary.time_zone_hours)),
+        leaf("energy-weather-coordinates", format!("{}: {:.2}°, {:.2}° · {} {:.0} {} · UTC{:+}", say(locale, "Latitude, longitude", "Breite, Länge"), summary.latitude_deg, summary.longitude_deg, say(locale, "elevation", "Höhe"), system.convert(Dimension::Length, summary.elevation_m), system.symbol(Dimension::Length), summary.time_zone_hours)),
         leaf("energy-weather-coverage", format!("{}: {} {} · {} – {}", say(locale, "Coverage (month-day)", "Zeitraum (Monat-Tag)"), summary.hours, say(locale, "hours", "Stunden"), month_day(summary.first_month_day), month_day(summary.last_month_day))),
-        leaf("energy-weather-temperature", format!("{}: {:.1} / {:.1} / {:.1} °C", say(locale, "Dry bulb mean / minimum / maximum", "Trockentemperatur Mittel / Minimum / Maximum"), summary.mean_dry_bulb_c, summary.minimum_dry_bulb_c, summary.maximum_dry_bulb_c)),
-        leaf("energy-weather-monthly", format!("{} (°C): {months}", say(locale, "Monthly mean dry bulb", "Monatsmittel Trockentemperatur"))),
-        leaf("energy-weather-solar", format!("{}: {:.0} / {:.0} kWh/m²", say(locale, "Sun, direct normal / diffuse horizontal", "Sonne, direkt normal / diffus horizontal"), summary.direct_normal_kwh_m2, summary.diffuse_horizontal_kwh_m2)),
+        leaf("energy-weather-temperature", format!("{}: {:.1} / {:.1} / {:.1} {temperature}", say(locale, "Dry bulb mean / minimum / maximum", "Trockentemperatur Mittel / Minimum / Maximum"), degrees(summary.mean_dry_bulb_c), degrees(summary.minimum_dry_bulb_c), degrees(summary.maximum_dry_bulb_c))),
+        leaf("energy-weather-monthly", format!("{} ({temperature}): {months}", say(locale, "Monthly mean dry bulb", "Monatsmittel Trockentemperatur"))),
+        leaf("energy-weather-solar", format!("{}: {:.0} / {:.0} {}", say(locale, "Sun, direct normal / diffuse horizontal", "Sonne, direkt normal / diffus horizontal"), sun(summary.direct_normal_kwh_m2), sun(summary.diffuse_horizontal_kwh_m2), system.symbol(Dimension::EnergyPerArea))),
     ]
 }
 
 /// 📈️ The values a run recorded from its weather file.
-fn recorded_nodes(record: &EnergyRunRecord, locale: Locale) -> Vec<TreeNodeView> {
+fn recorded_nodes(record: &EnergyRunRecord, system: UnitSystem, locale: Locale) -> Vec<TreeNodeView> {
     let Some(weather) = record.weather else { return Vec::new() };
     let mut nodes = vec![leaf("energy-weather-used", format!("{}: {}", say(locale, "Weather used by this run", "Von diesem Lauf verwendetes Wetter"), source_text(weather.source, locale)))];
     if let (Some(hours), Some(latitude), Some(longitude), Some(elevation)) = (weather.hours, weather.latitude_deg, weather.longitude_deg, weather.elevation_m) {
-        nodes.push(leaf("energy-weather-used-place", format!("{hours} {} · {latitude:.2}°, {longitude:.2}° · {elevation:.0} m", say(locale, "hours", "Stunden"))));
+        nodes.push(leaf("energy-weather-used-place", format!("{hours} {} · {latitude:.2}°, {longitude:.2}° · {:.0} {}", say(locale, "hours", "Stunden"), system.convert(Dimension::Length, elevation), system.symbol(Dimension::Length))));
     }
     if let (Some(mean), Some(minimum), Some(maximum), Some(direct)) = (weather.mean_dry_bulb_c, weather.minimum_dry_bulb_c, weather.maximum_dry_bulb_c, weather.direct_normal_kwh_m2) {
-        nodes.push(leaf("energy-weather-used-statistics", format!("{}: {mean:.1} / {minimum:.1} / {maximum:.1} °C · {direct:.0} kWh/m²", say(locale, "Mean / minimum / maximum, direct normal sun", "Mittel / Minimum / Maximum, direkte Sonne"))));
+        let [mean, minimum, maximum] = [mean, minimum, maximum].map(|celsius| system.convert(Dimension::Temperature, celsius));
+        let direct = system.convert(Dimension::EnergyPerArea, direct);
+        nodes.push(leaf("energy-weather-used-statistics", format!("{}: {mean:.1} / {minimum:.1} / {maximum:.1} {} · {direct:.0} {}", say(locale, "Mean / minimum / maximum, direct normal sun", "Mittel / Minimum / Maximum, direkte Sonne"), system.symbol(Dimension::Temperature), system.symbol(Dimension::EnergyPerArea))));
     }
     nodes
 }
 
 /// 🔍️ What is known about the selected source before and after a run.
-fn preview_nodes(weather: Option<&store::ArtifactLink>, record: &EnergyRunRecord, document_changed: bool, locale: Locale) -> Option<TreeNodeView> {
+fn preview_nodes(weather: Option<&store::ArtifactLink>, station: Option<&epw_binding::Station>, record: &EnergyRunRecord, document_changed: bool, system: UnitSystem, locale: Locale) -> Option<TreeNodeView> {
     let source = EnergyWeatherSource::of(weather?);
     let children = match source {
-        EnergyWeatherSource::DenverTmy3 => denver_summary().map(|summary| summary_nodes(summary, locale)).unwrap_or_default(),
-        EnergyWeatherSource::Linked if !document_changed && record.weather.is_some_and(|used| used.source == source) => recorded_nodes(record, locale),
-        EnergyWeatherSource::Linked => vec![leaf("energy-weather-preview-pending", say(locale, "The preview appears once a run has read this artifact", "Die Vorschau erscheint, sobald ein Lauf dieses Artefakt gelesen hat").to_string())],
+        EnergyWeatherSource::Linked if station.and_then(epw_binding::Station::weather_summary).is_some() => station.and_then(epw_binding::Station::weather_summary).map(|summary| summary_nodes(&summary, system, locale)).unwrap_or_default(),
+        EnergyWeatherSource::DenverTmy3 => denver_summary().map(|summary| summary_nodes(summary, system, locale)).unwrap_or_default(),
+        EnergyWeatherSource::Linked if !document_changed && record.weather.is_some_and(|used| used.source == source) => recorded_nodes(record, system, locale),
+        EnergyWeatherSource::Linked => vec![leaf("energy-weather-preview-pending", say(locale, "The station of this artifact has not been read yet", "Die Station dieses Artefakts ist noch nicht gelesen").to_string())],
         _ => vec![leaf("energy-weather-preview-synthetic", say(locale, "Generated test conditions without a weather file; results do not describe a real place", "Erzeugte Testbedingungen ohne Wetterdatei; die Ergebnisse beschreiben keinen realen Ort").to_string())],
     };
     Some(TreeNodeView { id: "energy-weather-preview".into(), label: say(locale, "Weather preview", "Wettervorschau").into(), children })
@@ -284,15 +304,17 @@ fn keyboard_node(locale: Locale) -> TreeNodeView {
 
 /// 🪟️ The whole window. With no run the settings are still shown and editable, so a user can configure
 /// the run before starting it. `revision` is the document revision this frame renders.
-pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, revision: Option<[u8; 32]>, locale: Locale) -> BuiltNode {
+pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, revision: Option<[u8; 32]>, station: &transient::EnergySimulationWindowTransient, locale: Locale) -> BuiltNode {
+    let station = epw_binding::Station::of(station, weather);
     let run = run.filter(|run| run.tool_id == tools::simulation::TOOL_ID);
     let record = run.map(|run| run_record(run.progress)).unwrap_or_default();
     let current = EnergyRunSettings { zone_timestep_minutes: settings.zone_timestep_minutes, system_timestep_minutes: settings.system_timestep_minutes, warmup_days: settings.warmup_days };
     let staleness = run.map(|run| results_staleness(run.state, run.identity.base_revision, revision, &record, current)).unwrap_or_default();
     let busy = run.is_some_and(|run| !run.state.is_terminal());
-    let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, &record, staleness.document, locale)).chain([keyboard_node(locale)]).collect();
+    let read = !staleness.document && record.weather.is_some_and(|used| used.source == EnergyWeatherSource::Linked);
+    let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, station.as_ref(), &record, staleness.document, crate::editor_config::unit_system(settings), locale)).chain([keyboard_node(locale)]).collect();
     let mut tree = TreeWindowKit::render(&TreeView { roots }).unwrap_or_else(|_| semio_plugin::built_text_node(semio_ui_locale::Label::data("Energy simulation UI unavailable")).expect("static label is valid"));
-    if let Ok(mut section) = weather_section(weather, staleness, run.is_none(), locale) {
+    if let Ok(mut section) = weather_section(weather, staleness, run.is_none(), run.is_some_and(|run| run.state.is_terminal()), station.as_ref(), read, locale) {
         for child in tree.children.iter_mut() {
             std::mem::swap(child, &mut section);
         }
@@ -330,16 +352,17 @@ fn argument(key: &str, value: &str) -> semio_plugin::UiAssemblyResult<semio_ui_c
 
 /// 🌦️ Built-in choices, the artifact address, import and clear use the document's ordinary mutation history; a rerun is offered
 /// once results are outdated.
-fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
+fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, read: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
     use crate::editor_commands::{energy_model_action, ui_label, CLEAR_WEATHER_FILE_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID};
     use semio_plugin::{PluginAssemblyError, Trigger, UiText};
     let refusal = || PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut controls = Vec::new();
-    if idle || staleness.outdated() {
+    if (idle || finished || staleness.outdated()) && !station.is_some_and(epw_binding::Station::blocks_run) {
         let action = energy_model_action(ToolRunAction::Start.id(), Some(argument(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID, tools::simulation::TOOL_ID)?))?;
         let (id, label) = if idle { ("energy-run-start", say(locale, "Start simulation", "Simulation starten")) } else { ("energy-results-rerun", say(locale, "Run again", "Erneut simulieren")) };
         controls.push(semio_plugin::tree_item_with_action(id, ui_label(label)?, None, action)?);
     }
+    controls.extend(epw_binding::station_controls(weather, station, read, locale)?);
     let selected = weather.map(EnergyWeatherSource::of);
     for source in EnergyWeatherSource::BUILT_IN {
         let (Some(id), Some(uri)) = (source.artifact_id(), source.uri()) else { continue };
@@ -355,7 +378,7 @@ fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResu
         .try_id("energy-weather-address-input").map_err(|_| refusal())?.try_label(address_label).map_err(|_| refusal())?
         .try_on(Trigger::Commit, action).map_err(|_| refusal())?.try_build().map_err(|_| refusal())?;
     controls.push(semio_ui_contract::tree_item(ui_label(address_label)?).try_id("energy-weather-address").map_err(|_| refusal())?.try_child(input).map_err(|_| refusal())?.try_build().map_err(|_| refusal())?);
-    controls.push(semio_plugin::tree_item_with_action("energy-weather-import", ui_label(say(locale, "Import EPW file…", "EPW-Datei importieren…"))?, None, energy_model_action(semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID, None)?)?);
+    controls.push(epw_binding::import_tree_item(locale)?);
     let mut clear = semio_plugin::tree_item_with_action("energy-weather-clear", ui_label(say(locale, "Clear weather source", "Wetterquelle lösen"))?, None, energy_model_action(CLEAR_WEATHER_FILE_ACTION_ID, None)?)?;
     clear.disabled = weather.is_none();
     controls.push(clear);
@@ -363,11 +386,11 @@ fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResu
 }
 
 /// 🗂️ The controls as their own open section: a tree shows only what its sections hold.
-fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, read: bool, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     use crate::editor_commands::ui_label;
     let refusal = || semio_plugin::PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut section = semio_ui_contract::tree_section(ui_label(say(locale, "Weather and run", "Wetter und Lauf"))?).default_open(true).try_id("energy-weather-controls").map_err(|_| refusal())?;
-    for control in weather_controls(weather, staleness, idle, locale)? {
+    for control in weather_controls(weather, staleness, idle, finished, station, read, locale)? {
         section = section.try_child(control).map_err(|_| refusal())?;
     }
     section.try_build().map_err(|_| refusal())

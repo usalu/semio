@@ -322,27 +322,41 @@ fn every_catalogue_typology_and_tool_shortcut_has_a_tool() {
 }
 
 
-/// ⌨️ No declared shortcut is one the operating system, the browser or the shell keeps, none types another character on a
-/// German layout (Ctrl+Alt is AltGr there) and no two bindings share a chord.
+/// ⌨️ No declared shortcut is one the operating system or the browser keeps, none types another character on a German
+/// layout (Ctrl+Alt is AltGr there), no two bindings share a chord and none competes with the shell by the framework's
+/// rule, under which the bare chord of a shell overlay (Escape of a dialog) is the app's while no overlay is open.
+/// Escape has ONE declaration, the app's, which takes the framework's selection default over.
 #[semio_framework_async_macros::async_test]
 async fn declared_shortcuts_collide_with_nothing() {
+    use semio_framework::manifest::shortcuts::{app_shortcut_rows, shortcut_chords, shortcut_conflicts, ShortcutRow, ShortcutScope, ShortcutTopic};
     let parse = |text: &str| semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture parses");
     let fixture = parse(include_str!("../../../../🧪️tests/🧫️fixtures/⌨️shortcut-conflicts/🔣️.json"));
     let shell = parse(include_str!("../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json"));
     let words = |value: &semio_framework_value::DslValue| value.as_array().expect("a list").iter().filter_map(|entry| entry.as_str().map(str::to_string)).collect::<Vec<_>>();
     let reserved = fixture.get("reserved").expect("reserved");
     let taken: Vec<String> = ["macos", "windows", "linux", "browser"].into_iter().flat_map(|platform| words(reserved.get(platform).expect("platform"))).collect();
-    let held: Vec<String> = shell.as_array().expect("rows").iter().filter_map(|row| row.get("keys").and_then(|keys| keys.as_str())).flat_map(|keys| keys.split(',').map(|chord| chord.trim().to_string())).collect();
+    let shell_rows = shell.as_array().expect("rows").iter().map(|row| {
+        let word = |key: &str| row.get(key).and_then(semio_framework_value::DslValue::as_str).expect("a shell row names its control and keys").to_string();
+        let yields = row.get("yields").and_then(semio_framework_value::DslValue::as_bool).expect("a shell row says whether it yields");
+        ShortcutRow { control_id: word("controlId"), label: semio_ui_locale::LocalizedLabel::data(word("controlId")), keys: word("keys"), topic: ShortcutTopic::Application, scope: ShortcutScope::Shell, yields, contexts: Default::default() }
+    });
+    let app = create_cad_app();
+    let mut rows = app_shortcut_rows(&app);
+    let escape: Vec<&str> = rows.iter().filter(|row| shortcut_chords(&row.keys).any(|chord| chord == "escape")).map(|row| row.control_id.as_str()).collect();
+    assert_eq!(escape, ["engagementAbort"], "Escape ends the running tool and, without one, clears the selection");
+    rows.extend(shell_rows);
+    for apple in [false, true] {
+        assert_eq!(shortcut_conflicts(&rows, apple), Vec::new(), "apple keys: {apple}");
+    }
     let alt_gr = words(fixture.get("altGr").and_then(|value| value.get("keys")).expect("alt gr keys"));
     let mut seen = std::collections::BTreeMap::new();
-    for binding in &create_cad_app().keybindings {
+    for binding in &app.keybindings {
         for chord in binding.keys.split(',').map(str::trim) {
             let what = format!("{:?}", binding.action);
             if let Some(other) = seen.insert(chord.to_string(), what.clone()) {
                 assert_eq!(other, what, "{chord} is bound twice");
             }
             assert!(!taken.iter().any(|kept| kept == chord), "{chord} belongs to the system or the browser");
-            assert!(!held.iter().any(|kept| kept == chord), "{chord} belongs to the shell, bound to {what}");
             let parts: Vec<&str> = chord.split('+').collect();
             if parts.contains(&"alt") && !parts.contains(&"shift") {
                 assert!(!alt_gr.iter().any(|key| parts.last() == Some(&key.as_str())), "{chord} types another character with AltGr");
@@ -369,5 +383,33 @@ async fn the_catalogue_shows_only_chords_the_app_binds() {
                 }
             }
         }
+    }
+}
+
+/// 🧭️ LAW: every verb a key or a panel control can send is declared and reaches a CAD tool or the framework's clipboard; the delete
+/// keys send the verb that deletes what is selected; and a text, number or colour field of the inspector is bound to the trigger it fires.
+#[test]
+fn every_verb_the_page_can_send_has_a_route() {
+    const FRAMEWORK: [&str; 9] = ["undo", "redo", "copy", "cut", "paste", "interactionSelect", "clearSelection", "selectAll", "setActiveUtility"];
+    let definition = create_cad_app();
+    let declared: std::collections::BTreeSet<String> = definition.commands.iter().map(|command| command.id.to_string()).chain(definition.actions.iter().map(|action| action.id.to_string())).collect();
+    let panels = [include_str!("../../../📌️panels/🔍️inspection/🦀️.rs"), include_str!("../../../📌️panels/🗿️artifact/🦀️.rs")];
+    let keyed = definition.keybindings.iter().map(|binding| binding.action.action.to_string());
+    let shown = CAD_RETAINED_TOOL_IDS.iter().filter(|verb| panels.iter().any(|source| source.contains(&format!("\"{verb}\"")))).map(|verb| verb.to_string());
+    for verb in keyed.chain(shown) {
+        if FRAMEWORK.contains(&verb.as_str()) {
+            continue;
+        }
+        assert!(declared.contains(&verb), "{verb} is sent but not declared");
+        assert!(CAD_RETAINED_TOOL_IDS.contains(&verb.as_str()), "{verb} has no tool");
+        assert_eq!(command_from_action(&verb, None).command_id(), verb, "{verb} parses into its own command");
+    }
+    for keys in ["delete", "backspace"] {
+        let bound: Vec<_> = definition.keybindings.iter().filter(|binding| binding.keys.split(',').any(|chord| chord.trim() == keys)).map(|binding| binding.action.action.to_string()).collect();
+        assert_eq!(bound, ["deleteObject"], "{keys}");
+    }
+    for field in ["fn input_row(", "fn number_row("] {
+        let body = &panels[0][panels[0].find(field).expect("the inspector builds its fields")..];
+        assert!(body[..body.find("\n}\n").expect("the field builder ends")].contains("bound(control, Trigger::Commit, "), "{field} fires Commit");
     }
 }

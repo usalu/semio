@@ -62,6 +62,7 @@ pub struct Building {
     pub faces: Vec<Face>,
     pub apertures: Vec<Aperture>,
     pub pairs: Vec<(u32, u32)>,
+    pub concealed: Vec<u32>,
 }
 
 /// ✏️ One change of the document, in the order the reducer must apply them.
@@ -99,13 +100,14 @@ pub enum Refusal {
     RatioOutOfRange,
     RatioTooLarge,
     ZoneOverlaps,
+    HiddenZoneOverlaps,
     NothingSelected,
     NoSuchCorner,
 }
 
 impl Refusal {
     /// 🔤️ Every refusal, for lookups by code.
-    pub const ALL: [Self; 16] = [Self::TooFewPoints, Self::SelfIntersecting, Self::TooSmall, Self::BadHeight, Self::NotFinite, Self::NotPlanar, Self::WindowOutside, Self::WindowOverlaps, Self::WindowTooSmall, Self::NoWall, Self::NotAWall, Self::RatioOutOfRange, Self::RatioTooLarge, Self::ZoneOverlaps, Self::NothingSelected, Self::NoSuchCorner];
+    pub const ALL: [Self; 17] = [Self::TooFewPoints, Self::SelfIntersecting, Self::TooSmall, Self::BadHeight, Self::NotFinite, Self::NotPlanar, Self::WindowOutside, Self::WindowOverlaps, Self::WindowTooSmall, Self::NoWall, Self::NotAWall, Self::RatioOutOfRange, Self::RatioTooLarge, Self::ZoneOverlaps, Self::HiddenZoneOverlaps, Self::NothingSelected, Self::NoSuchCorner];
     /// 🆔️ Stable fault code.
     pub fn code(self) -> &'static str {
         match self {
@@ -123,6 +125,7 @@ impl Refusal {
             Self::RatioOutOfRange => "energy.gesture.ratio-out-of-range",
             Self::RatioTooLarge => "energy.gesture.ratio-too-large",
             Self::ZoneOverlaps => "energy.gesture.zone-overlaps",
+            Self::HiddenZoneOverlaps => "energy.gesture.hidden-zone-overlaps",
             Self::NothingSelected => "energy.gesture.nothing-selected",
             Self::NoSuchCorner => "energy.gesture.no-such-corner",
         }
@@ -144,6 +147,7 @@ impl Refusal {
             Self::RatioOutOfRange => ("The window-to-wall ratio must be above 0 and at most 0.95.", "Der Fensterflächenanteil muss über 0 und höchstens 0,95 liegen."),
             Self::RatioTooLarge => ("This wall is too small for that window-to-wall ratio.", "Diese Wand ist für diesen Fensterflächenanteil zu klein."),
             Self::ZoneOverlaps => ("Zones must not overlap.", "Zonen dürfen sich nicht überschneiden."),
+            Self::HiddenZoneOverlaps => ("A hidden zone overlaps here.", "Hier überlappt eine ausgeblendete Zone."),
             Self::NothingSelected => ("Select a zone, surface or window first.", "Zuerst eine Zone, Fläche oder ein Fenster auswählen."),
             Self::NoSuchCorner => ("This surface has no such corner.", "Diese Fläche hat keinen solchen Eckpunkt."),
         };
@@ -186,8 +190,10 @@ impl Building {
                 Some(Aperture { id: window.id.0, surface: host.id, name: window.name.to_string(), ring, area: window.area_m2, height: window.height_m, sill: window.sill_height_m, authored: !window.vertices_m.is_empty() })
             })
             .collect();
-        Self { zones, faces, apertures, pairs: Vec::new() }
+        Self { zones, faces, apertures, pairs: Vec::new(), concealed: Vec::new() }
     }
+    /// 🧲️ The faces a point or a move may snap to: none of a hidden zone.
+    pub fn snappable(&self) -> impl Iterator<Item = &Face> + Clone { self.faces.iter().filter(|face| !self.concealed.contains(&face.zone)) }
     /// 🔎️ One face by id.
     pub fn face(&self, id: u32) -> Option<&Face> { self.faces.iter().find(|face| face.id == id) }
     /// 🔎️ One window by id.
@@ -231,10 +237,8 @@ impl Building {
             if self.apertures_of(host.id).any(|other| other.id != window.id && other.authored && geometry::overlaps(&inner, &frame.flatten(&other.ring))) { return Some(Refusal::WindowOverlaps); }
         }
         let touched: std::collections::BTreeSet<u32> = changed.iter().map(|face| face.zone).collect();
-        for zone in &touched {
-            if self.zones.iter().any(|other| other.id != *zone && zones_overlap(self, *zone, other.id) && !zones_overlap(before, *zone, other.id)) { return Some(Refusal::ZoneOverlaps); }
-        }
-        None
+        let overlapping: Vec<u32> = touched.iter().flat_map(|zone| self.zones.iter().filter(move |other| other.id != *zone && zones_overlap(self, *zone, other.id) && !zones_overlap(before, *zone, other.id)).map(|other| other.id)).collect();
+        (!overlapping.is_empty()).then(|| if overlapping.iter().all(|id| before.concealed.contains(id)) { Refusal::HiddenZoneOverlaps } else { Refusal::ZoneOverlaps })
     }
 
     /// 🧾️ The edits that carry `before` to `self`.

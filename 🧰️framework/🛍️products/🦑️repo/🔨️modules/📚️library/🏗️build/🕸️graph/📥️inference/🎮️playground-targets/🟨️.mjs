@@ -9,7 +9,7 @@ import { catalogBuildContributionForManifestV1 } from "../../../../../../../💻
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
-import { frameworkOsEngineSourceOwnersV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { frameworkOsEngineSourceOwnersV1, frameworkOsDistributionEngineOwnersV1 } from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { memoizedObservedAsyncComputationV1, observedSourceAnalysisV1, observedFs, recordRegistryOwnerV1 } from "../../../../🏗️build/👁️observation/🟨️.mjs";
 import { generatedTargetNameV1, generatedTargetOutputsV1 } from "../../../📸️snapshot/🎯️source/🧬️generated/🟨️.mjs";
 const { existsSync, lstatSync, readFileSync } = observedFs;
@@ -239,7 +239,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
   const flowRoot="🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust", flowProject=projectAt(flowRoot);
   if(!flowProject?.name || !flowProject.targets?.wasm)throw new Error(`Flow must name its authored browser producer: ${flowRoot}`);
   const enginePrerequisites = owners => owners.map(root=>{const project=projectAt(root);if(!project?.name||!project.targets?.wasm)throw Error(`Engine must name its authored producer: ${root}`);return `${project.name}:wasm`;});
-  const rendererEngines=enginePrerequisites(frameworkOsEngineSourceOwnersV1("renderer")),distributionEngines=enginePrerequisites(frameworkOsEngineSourceOwnersV1("distribution"));
+  const rendererEngines=enginePrerequisites(frameworkOsEngineSourceOwnersV1("renderer"));
   const nativeHostView={kind:(path)=>{try{const stat=lstatSync(join(workspaceRoot,path));return stat.isSymbolicLink()?"symlink":stat.isDirectory()?"directory":stat.isFile()?"file":null;}catch(error){if(error.code==="ENOENT")return null;throw error;}},readText:(path)=>readFileSync(join(workspaceRoot,path),"utf8"),admitScript:(path)=>observedSourceAnalysisV1(prepareSourceAnalysesV1().nativeScript,join(workspaceRoot,path))};
   const nativeHostOwner = root => { if (!nativeHostOwners.has(root)) nativeHostOwners.set(root, loaded.nativeHostSourceFactsV1(root, nativeHostView)); return nativeHostOwners.get(root); };
   const result = {};
@@ -273,6 +273,7 @@ export async function playgroundPreparationTargets(configFiles, workspaceRoot, p
       return `${project.name}:wasm`;
     }));
     const contribution = playground.devContribution === undefined ? undefined : JSON.parse(readFileSync(join(workspaceRoot, playground.devContribution), "utf8"));
+    const distributionEngines=enginePrerequisites(frameworkOsDistributionEngineOwnersV1(contribution === undefined ? undefined : contribution.browserSessionFactories ?? []));
     const reactInputs = contribution === undefined
       ? liveInputs([], [`${devRoot}/🏗️builder/🌐️vite/🟦️.ts`, `${devRoot}/🚀️entry/🟦️.ts`])
       : liveInputs([playground.devContribution], [contribution.viteConfig, contribution.browserEntry]);

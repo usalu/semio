@@ -1,0 +1,7 @@
+{
+  "mutation": "changeMeshSettings",
+  "patch": {
+    "order": "quadratic",
+    "maxSize": 2.0
+  }
+}

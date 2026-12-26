@@ -1,0 +1,11 @@
+# Moving a glazed zone
+
+The staged Pages build moved a pointer-created, unglazed 3 × 3 × 3 m zone by exactly [1, -2, 0]. The same browser replay with an authored window in the first wall showed 28 primary preview segments and selected the right wall after releasing the drag. Every inspected vertex was unchanged, so the move delta was [0, 0, 0]. No browser errors were logged. Run `20261226T153517167Z-33870-9u8imr` reproduced the failure with `acceptance/new-zone-move.ts pointer --glazed`.
+
+The interactive planner moves the host face and authored aperture together when producing the preview. Commit currently lowers those edits to separate surface and fenestration mutations in the editor gesture reducer. The retained fenestration replacement checks its proposed vertices against the original host plane. The cold surface replacement also guards existing apertures against the proposed host plane. The editor needs the candidate host and candidate aperture in the same validation scope, independent of leaf order. This is separate from the inspector helper issue because the expected surface and its exact original vertices were observed after commit.
+
+The retained mutation path needs to commit coordinated host and aperture geometry together, and restore both exact former polygons in one undo. The existing cold MoveSelection diff demonstrates a coordinated patch, while the connected editor routes through the retained mutation aggregate. The cold inverse currently lowers exact geometry back to separate leaf mutations. The authored-window regression must exercise committed geometry and undo in the browser in addition to the planner preview.
+
+The broader draw replay passed 41 of 49 checks. It also exposed the crossing-outline diagnostic, corner gesture, and typed height, commit, and cancellation issues on this staged binary. No fresh component was available for source-only change verification.
+
+The later replay also measured the authored window at [11, 0, 0.8] both before and after the operation. The regression now checks the host vertices and the authored window coordinate after moving, and checks one undo after a successful move. The existing binary fails both forward geometry assertions. It exposed a transient notice that rendered its structured diagnostic as `[object Object] | [object Object]`.

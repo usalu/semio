@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧬️schema/🧬️mutations/🧲️set-free-placement",
+  "semanticKind": "set-free-placement",
+  "displayName": "Set Free Placement",
+  "emoji": "🧲️",
+  "aggregateVariant": "SetFreePlacement",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-free-placement",
+  "binaryTag": 7,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "apply-only",
+  "outcomeClasses": ["applied", "no-op"],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": ["rust", "json-schema", "text", "binary"]
+}

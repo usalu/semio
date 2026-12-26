@@ -40,6 +40,26 @@ use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command
 use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command::entry::MountedCommandEntrySource;
 use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
 
+/// 🎟️ Quotes one child publication step within the live turn and receiving scope setup.
+fn child_publication_receiving_quote(
+    requested: RetainedCloneGrant,
+    live: RetainedCloneGrant,
+    (scope_items, scope_copy, scope_work): (usize, usize, u64),
+    fuel: u64,
+) -> (RetainedCloneGrant, u64) {
+    let grant = requested.restricted_by(live);
+    let quote = RetainedCloneGrant {
+        maximum_items: grant.maximum_items.min(live.maximum_items.saturating_sub(scope_items)).min(1),
+        maximum_copy_bytes: grant.maximum_copy_bytes.min(live.maximum_copy_bytes.saturating_sub(scope_copy)),
+        ..grant
+    };
+    (quote, fuel.div_ceil(2).min(fuel.saturating_sub(scope_work)))
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;
+
 impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     fn advance_private_child_group(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
         use semio_plugin_ownership::bounded_ownership::{original_lifecycle_delta, original_lifecycle_net_after, original_lifecycle_step};
@@ -113,7 +133,50 @@ impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: Instan
         if owner.receipts.is_none(){let birth=MountedGroupMemberReceipts::frame_birth_bytes();if grant.maximum_capacity_bytes<birth{return Ok(RetainedCloneStep::Progress(Default::default()))}let receipts=MountedGroupMemberReceipts::new(group,&mounted.meta.actor,owner.parent_handle.unwrap()).map_err(error)?;*owner.receipts=Some(Box::new(receipts));return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:grant.maximum_items,retained_capacity_bytes:birth,..Default::default()}));}
         let receipts=owner.receipts.as_mut().unwrap();
         if let Some(index)=receipts.receipt_index(){if group.prepared_publication(index).is_some()||group.genesis_only(index){let _capacity=receipts.next_capacity_byte_demand(group,&mounted.meta.actor).map_err(error)?;let _release=receipts.next_release_byte_demand(group,&mounted.meta.actor).map_err(error)?;return semio_plugin_ownership::bounded_ownership::plugin_effect_close(cx,grant,|effect|receipts.advance_receipt(group,&self.child_composition.children,&mounted.meta.actor,effect)).map_err(error);}}
-        if !group.publications_ready(){let _capacity=group.next_publication_capacity_byte_demand(&*self.stores.store,&self.child_composition.children)?.max(4096);let mut scope=None;let mut stepped=None;if !cx.with_native_receiving(&mut scope,|receiving,_|{stepped=Some(group.advance_publications(&mut *self.stores.store,&mut self.child_composition.children,mounted.operation.operation,grant.maximum_copy_bytes,grant,receiving));Ok(())})?{return Ok(RetainedCloneStep::Progress(Default::default()))}let scope=scope.ok_or_else(||semio_framework_value::ValueError::invariant("original receiving scope vanished"))?;let result=stepped.ok_or_else(||semio_framework_value::ValueError::invariant("original receiving step did not run"))?;let progress=match &result{Ok(step)=>step.progress(),Err(fault)=>fault.retained_progress()};cx.consume_receiving_retained(grant,progress)?;if scope.source_refusal.is_some()||scope.call.is_err(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original child publication receiving scope refused").with_retained_progress(scope.retained_progress()).into())}return result.map_err(Into::into);}
+        if !group.publications_ready() {
+            group.next_publication_capacity_byte_demand(&*self.stores.store, &self.child_composition.children)?;
+            let headroom = if cx.original_receiving_scope_held() {
+                (0, 0, 0)
+            } else {
+                semio_framework_job::original_receiving_scope_headroom()
+            };
+            let (quote, work) = child_publication_receiving_quote(
+                grant, cx.retained_grant(), headroom, cx.fuel_remaining(),
+            );
+            if quote.maximum_items == 0 || quote.maximum_depth == 0 || work == 0 {
+                return Ok(RetainedCloneStep::Progress(Default::default()));
+            }
+            let mut scope = None;
+            let mut stepped = None;
+            let mut work_refusal = None;
+            if !cx.with_native_receiving_adaptive_work(&mut scope, (quote, work), &mut work_refusal, |receiving, issued, _| {
+                let funded = quote.restricted_by(issued);
+                let result = group.advance_publications(
+                    &mut *self.stores.store, &mut self.child_composition.children,
+                    mounted.operation.operation, funded.maximum_copy_bytes, funded, receiving,
+                );
+                stepped = Some((funded, result));
+                Ok(())
+            })? {
+                return Ok(RetainedCloneStep::Progress(Default::default()));
+            }
+            let scope = scope.ok_or_else(|| ValueError::invariant("original receiving scope vanished"))?;
+            let (funded, result) = stepped.ok_or_else(|| ValueError::invariant("original receiving step did not run"))?;
+            let progress = match &result {
+                Ok(step) => step.progress(),
+                Err(fault) => fault.retained_progress(),
+            };
+            let receipt = cx.consume_receiving_retained(funded, progress);
+            if scope.source_refusal.is_some() || scope.call.is_err() {
+                let mut failure = semio_framework_job::OriginalTurnFailure::from(
+                    semio_framework_job::OriginalTurnPrimary::NativeSource(scope),
+                );
+                failure.receipt_refusal = receipt.err();
+                return Err(failure.into());
+            }
+            receipt?;
+            return result.map_err(Into::into);
+        }
         if !group.projection_ready(){return group.advance_projection(&*self.stores.store,grant).map_err(Into::into);}
         if !group.entries_ready(){return group.advance_entries(&mut self.child_composition.children,&self.child_composition.child_content_root,grant).map_err(Into::into);}
         let step=group.close_displaced_view_step(&self.child_composition.child_content_root,grant)?;semio_framework_value::retained_clone::admit_retained_clone_progress(grant,step.progress(),"mounted private displaced view")?;if step.progress()!=Default::default()||!matches!(step,RetainedCloneStep::Complete(_)){return Ok(RetainedCloneStep::Progress(step.progress()));}

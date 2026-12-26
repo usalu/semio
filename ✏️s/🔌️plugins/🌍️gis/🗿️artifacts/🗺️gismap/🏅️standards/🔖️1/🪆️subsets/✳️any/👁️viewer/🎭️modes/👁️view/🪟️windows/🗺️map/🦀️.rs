@@ -9,9 +9,9 @@
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
-use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_lod_names, gis_map_overlays_value, gis_map_scene_descriptor_json, GIS_MAP_LAYER_KEYS};
+use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_lod_names, gis_map_overlays_value, gis_map_camera_box, gis_map_scene_descriptor_json, GIS_MAP_FRAMED_ZOOM_MAX, GIS_MAP_LAYER_KEYS, GIS_MAP_OVERLAY_POSITIONS, GIS_MAP_OVERLAY_REGIONS, GIS_MAP_OVERLAY_ROUTES};
 use crate::GisMapSnapshot;
-use semio_framework_surface::tiled_map::{MapHost, MAP_LOD_MODE_AUTOMATIC};
+use semio_framework_surface::tiled_map::{projection::WORLD_HALF, MapHost, MAP_LOD_MODE_AUTOMATIC};
 use semio_framework_value::DslValue;
 use semio_plugin::surface_name;
 use semio_plugin::ActionArgOption;
@@ -214,29 +214,26 @@ pub fn feature_kind(document: &GisMapSnapshot, id: &str) -> Option<&'static str>
     [("position", &document.positions), ("route", &document.routes), ("region", &document.regions)].into_iter().find(|(_, features)| features.iter().any(|feature| feature.id == id)).map(|(kind, _)| kind)
 }
 
-fn camera_of(host: &MapHost) -> config::GisMapViewerCamera {
-    let [x, y, zoom] = host.camera();
-    config::GisMapViewerCamera { x, y, zoom }
+fn framed([x, y]: [f64; 2], [span_x, span_y]: [f64; 2], focus: bool) -> config::GisMapViewerCamera {
+    config::GisMapViewerCamera { x, y, zoom: GIS_MAP_FRAMED_ZOOM_MAX, span_x, span_y, framed: true, focus }
 }
 
-/// 🌍️ The camera showing the whole world.
+/// 🌍️ The camera framing the whole world.
 pub fn world_camera() -> config::GisMapViewerCamera {
-    let mut host = MapHost::with_extension(gis_map_extension());
-    host.fit_world_camera();
-    camera_of(&host)
+    framed([0.0; 2], [2.0 * WORLD_HALF; 2], false)
 }
 
-/// 🔍️ The camera framing the document's feature `id` seen from `current`; `None` when the map cannot frame it.
-pub fn focus_camera(document: &GisMapSnapshot, current: config::GisMapViewerCamera, id: &str) -> Option<config::GisMapViewerCamera> {
-    let kind = feature_kind(document, id)?;
+/// 🔍️ The camera focusing the document's feature `id`; `None` when the map draws no such feature.
+pub fn focus_camera(document: &GisMapSnapshot, id: &str) -> Option<config::GisMapViewerCamera> {
+    let layer = match feature_kind(document, id)? {
+        "position" => GIS_MAP_OVERLAY_POSITIONS,
+        "route" => GIS_MAP_OVERLAY_ROUTES,
+        _ => GIS_MAP_OVERLAY_REGIONS,
+    };
     let mut host = MapHost::with_extension(gis_map_extension());
     host.sync_map_json(&semio_framework_pack_json::to_json_string(&DslValue::object([("overlays".to_string(), gis_map_overlays_value(document))]))).ok()?;
-    if current == config::GisMapViewerCamera::default() {
-        host.fit_world_camera();
-    } else {
-        host.set_camera(current.x, current.y, current.zoom);
-    }
-    host.focus_feature(kind, id).then(|| camera_of(&host))
+    let (centre, span) = gis_map_camera_box(&host.overlay_feature(layer, id)?.coordinates)?;
+    Some(framed(centre, span, true))
 }
 //#endregion 🔖️Camera
 

@@ -532,6 +532,26 @@
         "args": [],
         "en": "The weather file is not open: open the linked EPW weather file, then run the simulation again",
         "de": "Die Wetterdatei ist nicht geöffnet: die verknüpfte EPW-Wetterdatei öffnen und die Simulation erneut ausführen"
+      },
+      {
+        "code": 43,
+        "id": "variant",
+        "verdict": "success",
+        "args": [
+          "queue",
+          "round",
+          "entry"
+        ],
+        "en": "Parametric run: queue {0}, continuation {1}, entry {2}",
+        "de": "Parameterlauf: Folge {0}, Fortsetzung {1}, Eintrag {2}"
+      },
+      {
+        "code": 44,
+        "id": "parametricHold",
+        "verdict": "danger",
+        "args": [],
+        "en": "Parametric runs are in progress: wait for them or cancel them in the results window",
+        "de": "Parameterläufe sind unterwegs: warten oder im Ergebnisfenster abbrechen"
       }
     ],
     "receiving": {

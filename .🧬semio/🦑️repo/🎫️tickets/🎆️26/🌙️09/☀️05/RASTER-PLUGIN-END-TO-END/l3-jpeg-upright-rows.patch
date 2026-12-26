@@ -1,0 +1,335 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🟦️.ts	2026-12-24 20:29:45
+@@ -61,6 +61,22 @@
+   return [...header.componentBlocks.map(() => band), pixels, Math.floor(pixels / 8), header.width * TILE_SIDE * 4];
+ }
+ 
++/** 🧱️ The blocks held at once while a rotated picture is put upright line by line. */
++export function uprightBlocks(header: PictureHeader): number[] {
++  const pixels = header.width * header.height * 4;
++  const band = Math.ceil(header.width / 32) * 32 * 32;
++  return [...header.componentBlocks.map(() => band), pixels, Math.max(header.width, header.height) * TILE_SIDE * 4];
++}
++
++/** 🧭️ Admits a rotated JPEG whose lines are decoded straight to their upright place. */
++export function admitUpright(header: PictureHeader, hold: (blocks: number[]) => boolean): Refusal | null {
++  const { width, height } = header;
++  if (width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || width * height > MAXIMUM_PIXELS) return { kind: "format", width, height };
++  const blocks = uprightBlocks(header);
++  const needed = blocks.reduce((sum, bytes) => sum + bytes, 0);
++  return hold([...blocks, MARGIN_BYTES]) ? null : { kind: "memory", width, height, needed };
++}
++
+ /** 🚰️ Admits a JPEG that is handed on as rows. */
+ export function admitRows(header: PictureHeader, hold: (blocks: number[]) => boolean): Refusal | null {
+   const { width, height } = header;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🦀️.rs	2026-12-24 20:29:45
+@@ -123,6 +123,28 @@
+     if hold(&blocks) { Ok(()) } else { Err(Refusal::Memory { width, height, needed }) }
+ }
+ 
++/// 🧭️ Admits a rotated JPEG whose lines are decoded straight to their upright place: one MCU band per component, the
++/// upright picture and one tile row.
++pub fn admit_upright(header: &PictureHeader, mut hold: impl FnMut(&[u64]) -> bool) -> Result<(), Refusal> {
++    let (width, height) = (header.width, header.height);
++    if width > MAXIMUM_SIDE || height > MAXIMUM_SIDE || u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
++        return Err(Refusal::Format { width, height });
++    }
++    let mut blocks = upright_blocks(header);
++    let needed = blocks.iter().sum::<u64>();
++    blocks.push(MARGIN_BYTES);
++    if hold(&blocks) { Ok(()) } else { Err(Refusal::Memory { width, height, needed }) }
++}
++
++/// 🧱️ The blocks held at once while a rotated picture is put upright line by line.
++pub fn upright_blocks(header: &PictureHeader) -> Vec<u64> {
++    let pixels = u64::from(header.width) * u64::from(header.height) * 4;
++    let band = u64::from(header.width.next_multiple_of(32)) * 32;
++    let mut blocks = vec![band; header.component_blocks.len()];
++    blocks.extend([pixels, u64::from(header.width.max(header.height)) * u64::from(TILE_SIDE) * 4]);
++    blocks
++}
++
+ /// 🧱️ The blocks held at once on the row path.
+ pub fn row_blocks(header: &PictureHeader) -> Vec<u64> {
+     let pixels = u64::from(header.width) * u64::from(header.height) * 4;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/admission.test.ts	2026-12-24 20:29:45
+@@ -1,6 +1,6 @@
+ import { describe, expect, test } from "bun:test";
+ import sharp from "sharp";
+-import { MARGIN_BYTES, admit, admitRows, pictureHeader, type PictureHeader } from "../🟦️.ts";
++import { MARGIN_BYTES, admit, admitRows, admitUpright, pictureHeader, type PictureHeader } from "../🟦️.ts";
+ import law from "./fixture.json";
+ 
+ const within = (free: number) => (blocks: number[]) => blocks.reduce((sum, bytes) => sum + bytes, 0) <= free;
+@@ -32,6 +32,15 @@
+       expect(admitRows(header(row), within(row.neededRowsBytes + MARGIN_BYTES)), row.name).toBeNull();
+       expect(admitRows(header(row), within(row.neededRowsBytes + MARGIN_BYTES - 1)), row.name).not.toBeNull();
+       expect(admitRows(header(row), within(law.freeBytes)) === null, row.name).toBe(row.admittedAsRows!);
++    }
++  });
++  test("a rotated picture put upright line by line just fits and just does not", () => {
++    const rows = law.pictures.filter((row) => row.neededUprightBytes !== undefined);
++    expect(rows.length).toBeGreaterThan(0);
++    for (const row of rows) {
++      expect(admitUpright(header(row), within(row.neededUprightBytes! + MARGIN_BYTES)), row.name).toBeNull();
++      expect(admitUpright(header(row), within(row.neededUprightBytes! + MARGIN_BYTES - 1)), row.name).not.toBeNull();
++      expect(admitUpright(header(row), within(law.freeBytes)) === null, row.name).toBe(row.admittedUpright!);
+     }
+   });
+   test("the format limit is told before memory is asked", () => {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/fixture.json	2026-12-24 20:29:45
+@@ -58,7 +58,7 @@
+    "admittedAsRows": true
+   },
+   {
+-   "name": "24 MP 4:2:0 rotated",
++   "name": "24 MP 4:2:0 rotated", "neededUprightBytes": 99649536, "admittedUpright": true,
+    "width": 6000,
+    "height": 4000,
+    "componentBlocks": [
+@@ -86,7 +86,7 @@
+    "admittedAsRows": true
+   },
+   {
+-   "name": "24 MP 4:4:4 rotated",
++   "name": "24 MP 4:4:4 rotated", "neededUprightBytes": 99649536, "admittedUpright": true,
+    "width": 6000,
+    "height": 4000,
+    "componentBlocks": [
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️admission/🧪️tests/🦀️.rs	2026-12-24 20:29:45
+@@ -48,6 +48,22 @@
+ }
+ 
+ #[test]
++fn a_rotated_picture_put_upright_line_by_line_just_fits_and_just_does_not() {
++    let law = law();
++    let mut seen = 0;
++    for row in law["pictures"].as_array().unwrap() {
++        let Some(needed) = row["neededUprightBytes"].as_u64() else { continue };
++        let header = header(row);
++        let within = |free: u64| move |blocks: &[u64]| blocks.iter().sum::<u64>() <= free;
++        assert_eq!(admit_upright(&header, within(needed + MARGIN_BYTES)), Ok(()), "{}", row["name"]);
++        assert!(admit_upright(&header, within(needed + MARGIN_BYTES - 1)).is_err(), "{}", row["name"]);
++        assert_eq!(admit_upright(&header, within(law["freeBytes"].as_u64().unwrap())).is_ok(), row["admittedUpright"].as_bool().unwrap(), "{}", row["name"]);
++        seen += 1;
++    }
++    assert!(seen > 0);
++}
++
++#[test]
+ fn the_format_limit_is_told_before_memory_is_asked() {
+     for row in law()["format"].as_array().unwrap() {
+         let header = PictureHeader { width: row["width"].as_u64().unwrap() as u32, height: row["height"].as_u64().unwrap() as u32, component_blocks: Vec::new() };
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🚰️rows/🦀️.rs	2026-12-24 20:29:45
+@@ -1,6 +1,7 @@
+ //! 🚰️ A baseline JPEG handed to the tile store row by row, converted to sRGB on the way, so neither its coefficients
+ //! nor the whole picture are ever held.
+ 
++use semio_framework_pixels::Orientation;
+ use semio_framework_pixels_colour::ColourTransform;
+ use semio_framework_pixels_jpeg_rows::{JpegRow, JpegRows};
+ use semio_framework_pixels_tiles::MAXIMUM_PIXELS;
+@@ -18,12 +19,13 @@
+ pub struct JpegSource {
+     rows: JpegRows,
+     colour: Option<Box<ColourTransform>>,
++    line: usize,
+ }
+ 
+ impl JpegSource {
+     pub(super) fn new(data: Vec<u8>, colour: Option<Box<ColourTransform>>) -> Result<Self, &'static str> {
+         match JpegRows::new(data, MAXIMUM_PIXELS) {
+-            Ok(rows) => Ok(Self { rows, colour }),
++            Ok(rows) => Ok(Self { rows, colour, line: 0 }),
+             Err(_) => Err("Invalid JPEG"),
+         }
+     }
+@@ -35,6 +37,43 @@
+ 
+     pub(super) fn size(&self) -> (u32, u32) {
+         self.rows.extent()
++    }
++
++    /// 🧭️ Decodes at most `lines` further lines straight to their upright place in `upright`, the whole RGBA8 picture,
++    /// and answers the pixels placed and whether that was the last line.
++    pub(super) fn place(&mut self, upright: &mut [u8], orientation: Orientation, lines: usize) -> Result<(usize, bool), String> {
++        let (width, height) = self.rows.extent();
++        let (width, height) = (width as usize, height as usize);
++        let (origin, across, down) = placement(orientation, width, height);
++        let mut placed = 0;
++        while placed < lines && self.line < height {
++            let TileRow::Row(row) = self.next_row()? else { break };
++            let first = origin + self.line as isize * down;
++            for (x, pixel) in row.chunks_exact(4).take(width).enumerate() {
++                let at = (first + x as isize * across) as usize * 4;
++                upright[at..at + 4].copy_from_slice(pixel);
++            }
++            self.line += 1;
++            placed += 1;
++        }
++        Ok((placed * width, self.line == height))
++    }
++}
++
++/// 🗺️ Where a stored `width` × `height` picture lands once upright, in pixels: the place of its first pixel and the
++/// step along a stored line and from one line to the next.
++pub(super) fn placement(orientation: Orientation, width: usize, height: usize) -> (isize, isize, isize) {
++    let (width, height) = (width as isize, height as isize);
++    let last = width * height - 1;
++    match orientation {
++        Orientation::NoTransforms => (0, 1, width),
++        Orientation::FlipHorizontal => (width - 1, -1, width),
++        Orientation::Rotate180 => (last, -1, -width),
++        Orientation::FlipVertical => (last - (width - 1), 1, -width),
++        Orientation::Rotate90 => (height - 1, height, -1),
++        Orientation::Rotate270 => (last - (height - 1), -height, 1),
++        Orientation::Rotate90FlipHorizontal => (0, height, 1),
++        Orientation::Rotate270FlipHorizontal => (last, -height, -1),
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 20:29:44
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-24 20:29:45
+@@ -224,6 +224,41 @@
+   assert_eq!((decoded.width,decoded.height,decoded.pixels),(width,height,pixels));
+  }
+  #[test]
++ fn every_orientation_places_lines_where_the_whole_picture_way_puts_them(){
++  use semio_framework_pixels::Orientation::*;
++  for orientation in [NoTransforms,FlipHorizontal,Rotate180,FlipVertical,Rotate90,Rotate270,Rotate90FlipHorizontal,Rotate270FlipHorizontal]{
++   for(width,height)in[(1usize,1usize),(1,5),(5,1),(3,4),(7,2)]{
++    let stored=RasterImage{width:width as u32,height:height as u32,pixels:(0..width*height*4).map(|at|at as u8).collect()};
++    let mut expected=Vec::new();orient_pixels(&stored,orientation,&mut expected,width*height);
++    let(origin,across,down)=rows::placement(orientation,width,height);
++    let mut placed=vec![0u8;width*height*4];
++    for y in 0..height{for x in 0..width{let at=(origin+x as isize*across+y as isize*down) as usize*4;placed[at..at+4].copy_from_slice(&stored.pixels[(y*width+x)*4..][..4]);}}
++    assert_eq!(placed,expected,"{orientation:?} {width}x{height}");
++   }
++  }
++ }
++ #[test]
++ fn a_rotated_row_import_gives_the_pixels_of_the_whole_decoder_and_no_rows_to_the_store(){
++  let law:serde_json::Value=serde_json::from_str(include_str!("🚰️rows/fixture.json")).unwrap();
++  let hex=law["jpeg"].as_str().unwrap();
++  let plain:Vec<u8>=(0..hex.len()/2).map(|at|u8::from_str_radix(&hex[2*at..2*at+2],16).unwrap()).collect();
++  let exif=[0xff,0xe1,0x00,0x22,b'E',b'x',b'i',b'f',0,0,b'I',b'I',42,0,8,0,0,0,1,0,0x12,0x01,3,0,1,0,0,0,6,0,0,0,0,0,0,0];
++  let mut rotated=plain[..2].to_vec();rotated.extend_from_slice(&exif);rotated.extend_from_slice(&plain[2..]);
++  let decode=|admit:bool|{
++   let mut source=Some(rotated.clone());
++   let grant=OriginalWorkFixture::stock();let mut caller=OriginalWorkFixture::new();let mut png=PngIngress::default();
++   if admit{png.admit_header(source.as_deref()).unwrap();assert!(png.upright_rows.is_some());}
++   for _ in 0..200000{if png.ready(){break}caller.work_turn(grant,4096,|cx|png.step(&mut source,cx).map(|_|())).unwrap();}
++   assert!(png.ready());assert!(png.take_rows().is_none());
++   let image=png.image.as_ref().unwrap();let seen=(image.width,image.height,image.pixels.clone());
++   for _ in 0..10000{if png.empty(){break}caller.work_turn(grant,4096,|cx|{if !png.construction.terminal_is_empty(){png.construction.close_step(cx)?;return Ok(())}let demand=png.close_demands(cx.retained_grant().maximum_copy_bytes)?;semio_framework_job::close_original_effect_step(cx,demand,|effect|png.close_step(effect.grant().maximum_copy_bytes,effect))?;Ok(())}).unwrap();}
++   assert!(png.empty());caller.finish();seen
++  };
++  let whole=decode(false);
++  assert_eq!((whole.0,whole.1),(11,19));
++  assert_eq!(decode(true),whole);
++ }
++ #[test]
+  fn a_row_import_closes_to_empty_whether_or_not_the_store_took_the_rows(){
+   let law:serde_json::Value=serde_json::from_str(include_str!("🚰️rows/fixture.json")).unwrap();
+   let hex=law["jpeg"].as_str().unwrap();
+@@ -320,12 +355,12 @@
+ pub struct PngIngress{
+  pub construction:OriginalConstructionAdmission,
+  pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
+- jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,admitted:bool,row_source:Option<Box<rows::JpegSource>>,row_file:Option<Vec<u8>>,by_rows:Option<u64>,pub header:AssetMetadata,
++ jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,admitted:bool,row_source:Option<Box<rows::JpegSource>>,row_file:Option<Vec<u8>>,by_rows:Option<u64>,upright_rows:Option<u64>,pub header:AssetMetadata,
+ }
+ impl PngIngress{
+  pub fn started(&self)->bool{self.job.is_some()||self.foreign()}
+  /// 🚰️ The picture as rows, taken once by the store when it was not decoded whole.
+- pub fn take_rows(&mut self)->Option<Box<rows::JpegSource>>{self.row_source.take()}
++ pub fn take_rows(&mut self)->Option<Box<rows::JpegSource>>{if self.upright_rows.is_some(){return None}self.row_source.take()}
+  /// 🏷️ The stored form of what the file of `image` stated, taken once.
+  pub fn described(&mut self,image:&SemioImageSnapshot)->Option<String>{let mut header=std::mem::take(&mut self.header);header.add_text(image.metadata.iter().map(|entry|(entry.key.clone(),entry.value.clone())));header.line()}
+  /// 📏️ Judges a PNG or JPEG from its header before a decoder exists; an admitted picture may reach the tile format's size.
+@@ -338,6 +373,9 @@
+   if jpeg&&!rotated&&rows::readable(bytes){
+    admission::admit_rows(&header,admission::hold).map_err(admission::Refusal::fault)?;
+    self.by_rows=Some(u64::from(header.width)*u64::from(header.height)*4);
++  }else if rotated&&rows::readable(bytes){
++   admission::admit_upright(&header,admission::hold).map_err(admission::Refusal::fault)?;
++   self.upright_rows=Some(u64::from(header.width)*u64::from(header.height)*4);
+   }else{
+    admission::admit(&header,rotated,admission::hold).map_err(admission::Refusal::fault)?;
+   }
+@@ -345,10 +383,10 @@
+   Ok(())
+  }
+  fn pixel_limit(&self)->usize{if self.admitted{semio_framework_pixels_tiles::MAXIMUM_PIXELS as usize}else{MAX_IMAGE_PIXELS}}
+- fn foreign(&self)->bool{(self.by_rows.is_some()&&self.phase==5)||self.stored.is_some()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
++ fn foreign(&self)->bool{(self.by_rows.is_some()&&self.phase==5)||(self.upright_rows.is_some()&&(self.row_source.is_some()||self.phase==5))||self.stored.is_some()||self.jpeg.is_some()||self.gif.is_some()||self.bmp.is_some()||self.tiff.is_some()||self.webp.is_some()}
+  pub fn ready(&self)->bool{self.phase==5&&!self.colour.pending()}
+  /// 📏️ RGBA8 bytes of the picture being decoded; `0` until its header is read.
+- pub fn decoded_bytes(&self)->u64{if let Some(bytes)=self.by_rows{return bytes}let pixels=if let Some(job)=self.job.as_ref(){job.progress().total_pixels}else if let Some(job)=self.jpeg.as_ref(){job.progress().total_pixels}else if let Some(job)=self.gif.as_ref(){job.progress().total_pixels}else{still_machine(&self.bmp,&self.tiff,&self.webp).map_or(0,|job|job.progress().total_pixels)};pixels as u64*4}
++ pub fn decoded_bytes(&self)->u64{if let Some(bytes)=self.by_rows.or(self.upright_rows){return bytes}let pixels=if let Some(job)=self.job.as_ref(){job.progress().total_pixels}else if let Some(job)=self.jpeg.as_ref(){job.progress().total_pixels}else if let Some(job)=self.gif.as_ref(){job.progress().total_pixels}else{still_machine(&self.bmp,&self.tiff,&self.webp).map_or(0,|job|job.progress().total_pixels)};pixels as u64*4}
+  pub fn diagnostic(&self)->String{match self.job.as_ref(){Some(job)=>{let p=job.progress();format!("phase={} decode={}:{} /{} pixels={} /{} work={} last_work={} last_progress={:?} done={} crc={} demand=({:?},{:?},{:?}) metadata_demand={:?} metadata_work={} metadata_progress={:?} properties={} metadata={} image={}",self.phase,p.phase,p.bytes,p.total_bytes,p.pixels,p.total_pixels,p.work,job.last_turn_work(),job.last_turn_progress(),p.done,job.crc_bytes_remaining(),job.next_copy_byte_demand(),job.next_capacity_byte_demand(),job.next_depth_demand(),job.text_metadata_demands(),job.text_metadata_last_work(),job.text_metadata_last_progress(),self.properties.is_some(),self.metadata.is_some(),self.image.is_some())},None=>format!("phase={} job=none",self.phase)}}
+  pub fn step(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if let Some(error)=self.failure.as_ref(){return Err(png_refusal(error).into())}
+@@ -434,11 +472,12 @@
+  fn step_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if !self.foreign(){self.begin_foreign(bytes,cx)?;return Ok(false)}
+   if cx.fuel_remaining()==0{return Ok(false)}
+-  if self.phase==0{self.decode_foreign(cx)}else{self.orient(cx)}
++  if self.phase==0{self.decode_foreign(cx)}else if self.upright_rows.is_some(){self.place_upright(cx)}else{self.orient(cx)}
+  }
+  fn begin_foreign(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+   let source=bytes.as_deref().ok_or_else(||ValueError::invariant("Raster image bytes are absent"))?;
+   if self.by_rows.is_some(){return self.begin_rows(bytes,cx)}
++  if self.upright_rows.is_some(){return self.begin_upright(bytes,cx)}
+   if source.starts_with(&[255,216,255]){
+    let copy=size_of::<JpegDecodeJob>()+size_of::<JpegDecodeInput>();
+    let max_pixels=self.pixel_limit();
+@@ -491,6 +530,35 @@
+   self.image=Some(RasterImage{width,height,pixels:Vec::new()});
+   self.phase=5;
+   Ok(())
++ }
++ /// 🧭️ Reads the headers of a rotated picture whose lines go straight to their upright place.
++ fn begin_upright(&mut self,bytes:&mut Option<Vec<u8>>,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++  let copy=size_of::<rows::JpegSource>();
++  admit_original_construction_settled(cx,&mut self.construction,&mut self.row_source,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
++   let data=bytes.take().unwrap();self.orientation=encoded_orientation(&data);
++   let result=match rows::JpegSource::new(data,self.colour.take_transform()){Ok(source)=>Ok((Box::new(source),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err(message)=>{let error=PngDecodeError::Invalid(message);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))}};
++   RetainedWorkOutcome{result,work:1}
++  })?;
++  if self.row_source.is_some(){self.phase=6;}
++  Ok(())
++ }
++ /// 🧭️ Allocates the upright picture, then places a few decoded lines a turn until every line has its place.
++ fn place_upright(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  let(width,height)=self.row_source.as_ref().map(|source|source.size()).ok_or_else(||ValueError::invariant("Raster row source is absent"))?;
++  let(width,height)=(width as usize,height as usize);let total=width*height;
++  if self.phase==6{
++   let phase=&mut self.phase;admit_original_construction_settled(cx,&mut self.construction,&mut self.upright,OriginalConstructionDemand{items:1,copy_bytes:size_of::<Vec<u8>>(),capacity_bytes:total*4,release_bytes:0,depth:1},1,|_,_|{let mut pixels=Vec::new();let result=match pixels.try_reserve_exact(total*4){Ok(())=>{pixels.resize(total*4,0);*phase=7;let actual=pixels.capacity();Ok((pixels,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u8>>(),retained_capacity_bytes:actual,..Default::default()}))},Err(_)=>Err(ValueError::invariant("Raster orientation allocation refused"))};RetainedWorkOutcome{result,work:1}})?;return Ok(false)
++  }
++  let lines=(cx.retained_grant().maximum_copy_bytes/(width*4).max(1)).min(16);if lines==0{return Ok(false)}
++  let(out_width,out_height)=oriented_extent(width,height,self.orientation);
++  let copy=lines*width*4;let mut output=None;let(upright,source,orientation,phase,image,properties,metadata,failure)=(&mut self.upright,&mut self.row_source,self.orientation,&mut self.phase,&mut self.image,&mut self.properties,&mut self.metadata,&mut self.failure);
++  admit_original_construction_settled(cx,&mut self.construction,&mut output,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
++   let result=match source.as_mut().unwrap().place(upright.as_mut().unwrap(),orientation,lines){
++    Ok((placed,done))=>{if done{*image=Some(RasterImage{width:out_width as u32,height:out_height as u32,pixels:upright.take().unwrap()});*properties=Some(PngDecodedProperties{width:out_width as u32,height:out_height as u32,color_type:2,bit_depth:8});*metadata=Some(Vec::new());*phase=5;}Ok(((),RetainedCloneProgress{copied_items:1,copied_bytes:placed*4,..Default::default()}))},
++    Err(_)=>{let error=PngDecodeError::Invalid("Invalid JPEG");let primary=png_refusal(&error);*failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,..Default::default()}))}};
++   RetainedWorkOutcome{result,work:1}
++  })?;
++  Ok(self.ready())
+  }
+  fn decode_foreign(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   let still=still_machine(&self.bmp,&self.tiff,&self.webp);

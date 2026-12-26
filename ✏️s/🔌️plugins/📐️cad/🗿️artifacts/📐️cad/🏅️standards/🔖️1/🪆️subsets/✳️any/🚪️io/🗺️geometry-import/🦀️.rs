@@ -460,7 +460,8 @@ impl CadComposedPanes {
     /// 🧲️ Composes `snapshot`'s pane handles with their live child content, each pane once per child revision
     /// ([`CadComposedPane::compose_cached`]).
     pub fn compose(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView) -> Self {
-        Self(CadPaneId::all().map(|pane| CadComposedPane::compose_cached(snapshot, children, pane)))
+        let breps = pane_cache::brep_roster_revision(snapshot, children);
+        Self(CadPaneId::all().map(|pane| CadComposedPane::compose_cached_with_brep_revision(snapshot, children, pane, breps)))
     }
 
     /// 🧱️ Exactly these panes, in [`CadPaneId::all`] order.

@@ -172,7 +172,7 @@ pub fn run_format(root: &Path, language: Option<&str>, segments: &[String], runn
             Ok(130) => return 130,
             Ok(code) => {
                 result = 1;
-                let message = if plan.write { Text::new(format!("prettier exited with status {code}"), format!("prettier endete mit Status {code}")) } else { Text::new(format!("prettier found files that are not formatted (status {code}); run repo format --write to rewrite them"), format!("prettier fand nicht formatierte Dateien (Status {code}); mit repo format --write umschreiben")) };
+                let message = Text::new(format!("prettier {mode} exited with status {code}"), format!("prettier {mode} endete mit Status {code}"));
                 eprintln!("[format] {}", message.render(language));
             }
             Err(error) => return failure("format", language, error),

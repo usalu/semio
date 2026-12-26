@@ -50,15 +50,16 @@ fn with_state(window: &config::FormsTryWindowConfig, state: AnswerState) -> conf
 }
 
 /// 💾️ After a reload the working copy is empty and the persisted answers stand in until the first edit restores them.
-pub fn stored<'a>(window: &config::FormsTryWindowConfig, transient: &'a transient::FormsTryWindowTransient) -> impl Fn(&str) -> Option<Value> + 'a {
-    let restored = if transient.try_values.is_empty() { persisted_answers(&window.answers_json) } else { Object::new() };
+pub fn stored<'a>(definition: &FormsDefinition, window: &config::FormsTryWindowConfig, transient: &'a transient::FormsTryWindowTransient) -> impl Fn(&str) -> Option<Value> + 'a {
+    let restored = if transient.try_values.is_empty() { persisted_answers(definition, &window.answers_json) } else { Object::new() };
     move |key| transient.try_values.value(key).or_else(|| restored.get(key).cloned())
 }
 
 /// 📂️ The persisted answers that can be restored: a file whose content was left out has to be chosen again.
-pub fn persisted_answers(answers_json: &str) -> Object {
+pub fn persisted_answers(definition: &FormsDefinition, answers_json: &str) -> Object {
     let Ok(Value::Object(answers)) = semio_framework_pack_json::parse(answers_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Object::new() };
-    answers.into_entries().into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+    let files: std::collections::HashSet<&str> = definition.steps.iter().flat_map(|step| &step.blocks).filter(|question| question.kind == "file").map(|question| question.id.as_str()).collect();
+    answers.into_entries().into_iter().filter(|(id, value)| !files.contains(id.as_str()) || !is_unkept_file(value)).collect()
 }
 
 fn is_unkept_file(value: &Value) -> bool {
@@ -192,7 +193,7 @@ pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, in
 /// 🧭️ One navigation command of this window; `None` asks the caller to commit the response.
 pub fn navigate(command: Command, target: Option<&str>, spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig, transient: &transient::FormsTryWindowTransient, offered: &[String]) -> Option<config::FormsTryWindowConfig> {
     let definition = &spec.definition;
-    let stored = stored(window, transient);
+    let stored = stored(definition, window, transient);
     let values = answering::step_values(definition, &[], &stored);
     let navigation = answering::navigate(definition, &answer_state(window), &values, command, target, spec.responses.len(), &mut |index| failing_pages(definition, index, &stored, offered));
     match navigation {
@@ -482,7 +483,7 @@ pub fn render(
     let form = form(&bind, &contributions, view);
     let submitted = window_config.submitted_response_id.as_ref().is_some_and(|id| spec.responses.iter().any(|response| &response.id == id));
     let pending = window_config.submitted_response_id.is_some() && !submitted;
-    let stored = stored(window_config, transient);
+    let stored = stored(&spec.definition, window_config, transient);
     let values = answering::step_values(definition, &[], &stored);
     let phase = answering::phase(definition, &AnswerState { pending, ..answer_state(window_config) }, &values, spec.responses.len(), submitted);
     let title = spec.title.as_deref().unwrap_or(labels.form_fallback_title.as_str());

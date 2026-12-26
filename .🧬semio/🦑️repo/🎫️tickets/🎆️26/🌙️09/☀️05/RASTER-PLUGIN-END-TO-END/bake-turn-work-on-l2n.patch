@@ -1,0 +1,63 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json	2026-12-24 22:07:39
+@@ -5,7 +5,7 @@
+   ],
+   "maximumRawBytes": 65536,
+   "maximumChunkBytes": 4096,
+-  "maximumWorkUnitsPerStep": 1024,
++  "maximumWorkUnitsPerStep": 65536,
+   "maximumOutputBytes": 372842496,
+   "maximumStepMicros": 7500,
+   "maximumDepth": 64,
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json	2026-12-24 22:07:39
+@@ -3,7 +3,7 @@
+   "title": "Flatten Raster Layers",
+   "description": "Replaces all original layers with one pixel layer containing the visible composite at the same world position. Hidden layers are removed; undo restores the complete original layer tree and assets.",
+   "type": "object",
+-  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
++  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":65536,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
+   "required": [
+     "name"
+   ],
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json	2026-12-24 22:07:39
+@@ -3,7 +3,7 @@
+   "title": "Merge Raster Layer Down",
+   "description": "Merges a visible layer and the preceding visible normal-blend sibling into one pixel layer at their original parent position. Other layers and shared assets remain editable. Backdrop-dependent blend modes and adjustment siblings are refused. Undo restores both source layers.",
+   "type": "object",
+-  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
++  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":65536,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
+   "required": [
+     "layerId"
+   ],
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-24 22:07:39
+@@ -59,7 +59,10 @@
+ }
+ pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit","strokeShape"];
+ pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
+-pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
++/// ⛽️ The work one step of a whole-picture pixel tool may perform: about one unit per pixel, so a turn moves a
++/// block of 256 × 256 pixels and is still ended by its time grant; fewer leaves a 12 MP action running for minutes.
++pub const RASTER_PIXEL_TURN_WORK_UNITS:u64=1<<16;
++pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+ 
+ pub(super) const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs	2026-12-24 22:15:14
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs	2026-12-24 22:15:14
+@@ -7,7 +7,7 @@
+ use std::mem::ManuallyDrop;
+ 
+ /// ⏱️ Most compositing units one turn requests; the turn grant and fuel bound it further.
+-const COMPOSITE_TURN_UNITS:usize=1<<16;
++const COMPOSITE_TURN_UNITS:usize=1<<14;
+ 
+ /// 🧩️ Job, private retirement and output are separate roots, so each close admission fits one bounded copy grant.
+ pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,job:ManuallyDrop<Option<RasterStackJob>>,retired:ManuallyDrop<Option<RasterStackRetirement>>,output:ManuallyDrop<Option<RasterStackResult>>,phase:u8,retirement:RetainedCloneClose,banded:bool,grid:Option<[f64;2]>,frame:Option<([f64;2],[u32;2])>,closing:bool,failed:bool,styles:BTreeMap<String,semio_s_artifact_raster_raster_model::LayerStyle>,styling:Option<StyledStackJob>}

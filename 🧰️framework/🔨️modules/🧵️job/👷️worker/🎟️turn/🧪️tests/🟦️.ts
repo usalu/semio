@@ -5,3 +5,14 @@ test('original worker turn intersects full policy and exchanges its physical rec
 
 test("original Batch mutable job access preserves the same paid Worker receipt and descriptor fence",()=>{const source=readFileSync(new URL("../../🧰️mounted-and-batch-sessions/🦀️.rs",import.meta.url),"utf8");const batch=source.slice(source.indexOf("impl<J: InteractiveJob + 'static> BatchJobSession<J>"));expect(batch).not.toContain("self.checked_out.as_mut()?.authority.as_mut()?.job.original_mut()");expect(batch).toContain("WorkerJobOutcome::job_mut");});
 
+
+test("a refused worker turn is handed back uncharged", async () => {
+  const law = await Bun.file(new URL("🧫️fixtures/♻️handback.json", import.meta.url)).json();
+  const db = new Database(":memory:");
+  try {
+    expect(db.query("SELECT ?>? AS refused").get(law.spent, law.lent)).toEqual({ refused: 1 });
+    expect(law.handback).toEqual({ items: 0, bytes: 0 });
+  } finally {
+    db.close();
+  }
+});

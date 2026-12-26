@@ -43,6 +43,17 @@ describe("select shared boundaries", () => {
     }
   });
 
+  it("leaves Control and Meta chords to the shell and stays closed", () => {
+    const { getByRole } = render(<Select id="chord-select"><SelectTrigger aria-label="Mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="alpha">Alpha</SelectItem></SelectContent></Select>);
+    const trigger = getByRole("combobox");
+    for (const chord of [{ key: "Enter", metaKey: true }, { key: "Enter", ctrlKey: true }, { key: " ", ctrlKey: true }, { key: "ArrowDown", metaKey: true }]) {
+      expect(fireEvent.keyDown(trigger, chord)).toBe(true);
+      expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    }
+    expect(fireEvent.keyDown(trigger, { key: "Enter" })).toBe(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("keeps the shell portal and listbox focus and keyboard contract", () => {
     const layer = document.createElement("div");
     document.body.append(layer);

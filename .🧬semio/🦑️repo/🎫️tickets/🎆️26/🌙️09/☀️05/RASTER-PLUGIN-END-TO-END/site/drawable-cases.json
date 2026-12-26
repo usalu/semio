@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "no WebGPU at all", "gpu": "absent", "drawable": false },
+    { "name": "no adapter", "gpu": "null", "drawable": false },
+    { "name": "the adapter request fails", "gpu": "rejects", "drawable": false },
+    { "name": "an adapter", "gpu": "adapter", "drawable": true },
+    { "name": "no answer in time", "gpu": "silent", "drawable": true }
+  ]
+}

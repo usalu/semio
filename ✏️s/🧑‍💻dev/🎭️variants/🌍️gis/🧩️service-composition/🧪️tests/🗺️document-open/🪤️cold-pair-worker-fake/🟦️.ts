@@ -47,7 +47,6 @@ export function createColdPairWorkerClass({ vitest, dependencies, fakes, probe, 
   const owedSurfaces: Record<string, any>[] = [];
   let lazyPending = false;
   class ColdPairWorker {
-    private readonly viewSequences = new Map<string, bigint>();
     port!: MessagePort;
     binding!: { schema: string; nonce: string; generation: string };
     postMessage(init: Record<string, any>): void {
@@ -120,11 +119,7 @@ export function createColdPairWorkerClass({ vitest, dependencies, fakes, probe, 
         if (panelRefresh) {
           if (!continuation) owedSurfaces.push(...panelVisible(state.browserActorViewState!), ...sectionVisible(state.browserActorViewState!, false));
           const expected = owedSurfaces.shift()!;
-          const actual = events[0].val;
-          expect(typeof actual.viewSequence).toBe("bigint");
-          expect(actual.viewSequence > (this.viewSequences.get(actual.surface.surface) ?? 0n)).toBe(true);
-          this.viewSequences.set(actual.surface.surface, actual.viewSequence);
-          expect(events).toEqual([{ ...expected, val: { ...expected.val, viewSequence: actual.viewSequence } }]);
+          expect(events).toEqual([expected]);
           probe.panelRefreshes++;
         }
         const visible = events[0]?.tag === "surface-visible" && !panelRefresh ? events[0].val : null;
@@ -246,7 +241,7 @@ export function createColdPairWorkerClass({ vitest, dependencies, fakes, probe, 
                   diff: { schemaId: fields.artifact.schema, payload: { sequenceNumber: 3 } },
                   inverse: { targetOperation: mutationId, inverseDiff: { schemaId: fields.artifact.schema, payload: null }, baseVersion: 0, dependencies: [], undoPolicy: "exactBaseOnly" },
                 };
-              commandBackbone = exactDocumentBackboneMessage(envelope, forward, { actor: 7n, physical_ms: 8n, logical: 9n });
+              commandBackbone = exactDocumentBackboneMessage(envelope, forward, { actor: 7n, physical_ms: 8n, logical: 9n }, new Uint8Array());
               return { mutations: Array.from(encodePackValue([mutation])), inverseGroup: Array.from(encodePackValue({ invocationId, mutations: [mutationId], inverseMutations: [mutation.inverse] })) };
             })()
           : null;

@@ -22,6 +22,7 @@ import type { ResolvedPluginViewState } from "@semio-tech/framework";
 // #endregion 🧲️Header
 
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+import { backgroundWorkOvertakenV1 } from "../🏁️operation-settle/🟦️.ts";
 
 //#region 🪪️Provenance
 /** 🪪️ Who issued an input. `user` is a CONTROL press (a button, a menu row, a keybinding, a picker) — the
@@ -241,10 +242,10 @@ export function inputRefusalNotifiesV1(outcome: Extract<InputOutcomeV1, { kind: 
 /** ✍️ Gestures whose release commits: a refused one is a lost edit, so it is shown like a refused command. */
 const COMMITTING_GESTURES_V1: ReadonlySet<string> = new Set(["worldPointerDown", "worldPointerUp", "engagementSubmit", "previewResult"]);
 
-/** 🧯️ What a person is told when an operation ends in a fault, whoever started it; `null` for one that did not. */
+/** 🧯️ What a person is told when an operation ends in a fault, whoever started it; `null` for one that did not, and for an overtaken attempt, which its dispatch gives again and refuses by itself when every attempt was overtaken. */
 export function refusedCompletionNoticeV1(completion: { readonly fault?: { readonly fault: { readonly code: string } } } | null, locale: string): string | null {
   const code = completion?.fault?.fault.code;
-  if (code === undefined) return null;
+  if (code === undefined || backgroundWorkOvertakenV1(code)) return null;
   return locale.toLowerCase().startsWith("de") ? `Die letzte Änderung wurde nicht durchgeführt (${code}).` : `The last change was not made (${code}).`;
 }
 //#endregion 🚦️Outcome
@@ -500,7 +501,13 @@ export type GestureSampleLanePortsV1<Sample, Extra> = Readonly<{
   readonly overflow?: "split" | "newest";
 }>;
 
-export type GestureSampleLaneV1<Sample, Extra> = {
+/** 🚧️ A viewport queue whose outstanding input must settle before a key command can run. */
+export type GestureBarrierLaneV1 = Readonly<{
+  pending(): boolean;
+  after(run: () => void | Promise<unknown>): void;
+}>;
+
+export type GestureSampleLaneV1<Sample, Extra> = GestureBarrierLaneV1 & {
   /** 🖱️ pointerdown: opens gesture `gestureId` (the ledger `inputSeq` of the press). */
   readonly begin: (gestureId: number, sample: Sample, extra: Extra) => void;
   /** 🖱️ pointermove: appended to the owed live batch (inside or outside a gesture — hover moves batch too). */
@@ -511,8 +518,6 @@ export type GestureSampleLaneV1<Sample, Extra> = {
   readonly cancel: (sample: Sample | null) => void;
   /** 🤫️ pointerup the utility declared pointless (its press already did the work and nothing moved): closes the active gesture with NO wire item. No-op outside a gesture. */
   readonly drop: () => void;
-  /** 🖱️ A discrete command that is not a gesture phase (a double-click): runs after every owed item, never beside the one in flight. */
-  readonly after: (run: () => void | Promise<unknown>) => void;
   readonly inFlight: () => boolean;
   readonly owed: () => number;
   readonly sent: () => number;
@@ -600,6 +605,7 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       owed.push({ phase: "task", run });
       pump();
     },
+    pending: () => inFlight || owed.length > 0,
     inFlight: () => inFlight,
     owed: () => owed.reduce((count, item) => count + (item.phase === "live" ? item.samples.length : 1), 0),
     sent: () => sent,
@@ -607,25 +613,31 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
   };
 }
 /** 🧭️ The canvas gesture lanes of this renderer realm, held weakly. Key-initiated commands that act on gesture state (Enter commits a draft, Escape cancels it, Delete deletes what a drag selected) must run in input order with the presses and releases the lane still owes, so they register a barrier here instead of racing the lane. */
-const gestureLanesV1: WeakRef<GestureSampleLaneV1<never, never>>[] = [];
+const gestureLanesV1: WeakRef<GestureBarrierLaneV1>[] = [];
 
-export function registerGestureLaneV1(lane: GestureSampleLaneV1<never, never>): void {
+export function registerGestureLaneV1(lane: GestureBarrierLaneV1): () => void {
   for (let index = gestureLanesV1.length - 1; index >= 0; index -= 1) if (gestureLanesV1[index]!.deref() === undefined) gestureLanesV1.splice(index, 1);
-  gestureLanesV1.push(new WeakRef(lane));
+  const reference = new WeakRef(lane);
+  gestureLanesV1.push(reference);
+  return () => {
+    const index = gestureLanesV1.indexOf(reference);
+    if (index >= 0) gestureLanesV1.splice(index, 1);
+  };
 }
 
-/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. The lane waits for `run` before it sends what comes after it, so the guest sees the key between the presses that preceded it and the ones that follow. */
+/** 🚧️ Runs `run` after every press, move and release a lane has already been given (the lane owes them or has one in flight), and returns its promise; with no busy lane it runs at once. Each lane waits for `run` before sending what comes after the barrier, so the guest sees the key between the presses that preceded it and the ones that follow. */
 export function runAfterGestureLanesV1<T>(run: () => Promise<T>): Promise<T> {
-  const busy = gestureLanesV1.map((reference) => reference.deref()).filter((lane): lane is GestureSampleLaneV1<never, never> => lane !== undefined && (lane.inFlight() || lane.owed() > 0));
+  const busy = gestureLanesV1.map((reference) => reference.deref()).filter((lane): lane is GestureBarrierLaneV1 => lane !== undefined && lane.pending());
   if (busy.length === 0) return run();
+  const unblock = Promise.withResolvers<void>();
   return new Promise<T>((resolve, reject) => {
     let remaining = busy.length;
     for (const lane of busy) {
       lane.after(() => {
         remaining -= 1;
-        if (remaining !== 0) return undefined;
-        const done = run();
-        done.then(resolve, reject);
+        if (remaining !== 0) return unblock.promise;
+        const done = Promise.resolve().then(run);
+        void done.finally(unblock.resolve).then(resolve, reject);
         return done;
       });
     }

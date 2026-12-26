@@ -1,0 +1,9 @@
+# BIM Pages startup inventory
+
+Measured on the existing staged Pages checkout, before the new release build completed. The release output at `.cache/b/p/m/vite/release/e7b5bcd7dcfad6ef/out` was absent at measurement time. These are stored byte counts and estimates embedded by that older release, not a network trace of the new release.
+
+The existing tree excluding .git has 1,355 files and 145,103,480 bytes. Its plugin tree has 42,301,228 bytes; bundles 49,355,391 bytes; assets 48,997,824 bytes; renderer modules 4,330,888 bytes. The largest files are the compressed BIM component (35,313,342 bytes), graph engine (20,824,271 bytes), surface engine (10,914,783 bytes), main JS bundle (6,557,770 bytes), and editor engine (6,230,397 bytes).
+
+The existing page explicitly lists 29 files for prefetch when a service worker controls the page, before importing its bootstrap. Their embedded estimates sum to 37,785,615 wire bytes and 45,842,877 decoded bytes. The BIM compressed core alone is 35,313,342 bytes, about 93.5% of the estimated prefetch. File presence does not establish whether the unlisted engines are downloaded on initial navigation. The new publisher and startup may have different behavior, so removing these files without proving they are unnecessary would be unsafe.
+
+For the new output, capture a cold browser network trace with empty cache and a warm repeat for root `?example=demo`, marking response transfer size, request initiator, and timing through editor readiness. Compare the total to the loading-page estimate; inspect whether a prefetch is fetched again despite the service-worker cache, and compare viewer/house only after demo succeeds. Record browser, host compression headers and cache/service-worker state. This distinguishes required component download from duplicate or unused transfers before changing startup.

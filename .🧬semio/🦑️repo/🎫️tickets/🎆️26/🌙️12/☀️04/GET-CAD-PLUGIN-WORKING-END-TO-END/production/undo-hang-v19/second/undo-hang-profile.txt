@@ -1,0 +1,170 @@
+profiled 5861 ms of wall time; busy ms per thread: 2495, 2039, 0
+
+== thread 1: 2495 ms busy
+-- self
+    168 ms   6.7 %  %F0%9F%9F%A8%EF%B8%8Fshard-worker.js:781
+    133 ms   5.3 %  _RINvCshmMxSO7bArt_29semio_plugin_runtime_ops_wire23drive_self_waking_readyNCINvNtCs51T2cyxUrES_31semio_plugin_reactor_wit_bridge10wit_bridge4pollNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0ECs3
+    111 ms   4.4 %  (garbage collector)
+    101 ms   4.0 %  postMessage
+     91 ms   3.7 %  encode
+     75 ms   3.0 %  _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4JU3CYjmO75_25semio_plugin_reactor_turn29turn_execution_and_poll_entry9execution25with_turn_execution_clockINtNtB9_6result6Resul
+     74 ms   3.0 %  now
+     74 ms   3.0 %  AsyncTask
+     61 ms   2.4 %  _lowerImportBackwardsCompat
+     60 ms   2.4 %  receiveOriginal
+     60 ms   2.4 %  _RINvMs2_NtNtCs6CpmuQmYb6k_3std6thread5localINtB6_8LocalKeyINtNtCsdyMMEJZnYKs_4core4cell7RefCellINtNtNtCsegarq4a2jx_21semio_framework_async9component10lazy_slots9LazySlotsNtNtCs1JVF9x2McBV_33semio_plu
+     51 ms   2.0 %  hopEpochNow
+     50 ms   2.0 %  _RINvMs2_NtNtCs6CpmuQmYb6k_3std6thread5localINtB6_8LocalKeyINtNtCsdyMMEJZnYKs_4core4cell7RefCellINtNtNtCsegarq4a2jx_21semio_framework_async9component10lazy_slots9LazySlotsNtCs6xi4OR7BGbr_38semio_plugi
+     48 ms   1.9 %  _liftFlatRecordInner
+     47 ms   1.9 %  reply
+     45 ms   1.8 %  admitWire
+     44 ms   1.8 %  _liftFlatU64
+     44 ms   1.8 %  _withGlobalCurrentTaskMeta
+     37 ms   1.5 %  createSubtask
+     36 ms   1.4 %  _RNCINvNtCs52mBB49lCEd_33semio_plugin_runtime_ops_document14atomic_receive32advance_atomic_document_backboneNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0Cs3nuAsql44FI_23semio_hub_cad_component
+     30 ms   1.2 %  _RNCINvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn14event_dispatch26advance_original_receivingNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0Cs3nuAsql44FI_23semio_hub_cad_component
+     26 ms   1.1 %  _RNvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn29turn_execution_and_poll_entry20take_turn_patch_page
+     25 ms   1.0 %  clearCurrentTask
+     24 ms   1.0 %  _RINvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn32cold_pair_loads_and_process_pool20fill_turn_patch_pageNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsECs3nuAsql44FI_23semio_hub_cad_component
+     23 ms   0.9 %  js-to-wasm::i
+     21 ms   0.8 %  _RINvMNtNtCs4gYLLjNA0F1_16semio_plugin_abi16persistent_local26component_persistent_localINtB3_24ComponentPersistentLocalINtNtCsdyMMEJZnYKs_4core4cell7RefCellNtNtCs4IQXQllBH1c_30semio_plugin_reactor_li
+     20 ms   0.8 %  inline
+     20 ms   0.8 %  _trampoline23
+     19 ms   0.8 %  fn
+     19 ms   0.7 %  originalReceiptFromWit
+-- inclusive
+   2495 ms 100.0 %  (root)
+   1448 ms  58.0 %  _RNvNtNtCsdlkeZjWdWEr_11wit_bindgen2rt13async_support8callback
+   1442 ms  57.8 %  _RNvMNtNtCsdlkeZjWdWEr_11wit_bindgen2rt13async_supportNtB2_11FutureState8callback
+   1404 ms  56.3 %  _RINvNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports5semio9framework7reactor17__export_poll_cabiNtCs3nuAsql44FI_23semio_hub_cad_component21___SemioComponentGuestEB1H_
+   1404 ms  56.3 %  [async-lift]semio:framework/reactor@1.0.0#poll
+   1397 ms  56.0 %  _RNCINvNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports5semio9framework7reactor17__export_poll_cabiNtCs3nuAsql44FI_23semio_hub_cad_component21___SemioComponentGuestE0B1J_
+   1277 ms  51.2 %  _RINvMNtNtCs4gYLLjNA0F1_16semio_plugin_abi16persistent_local26component_persistent_localINtB3_24ComponentPersistentLocalNtCs6xi4OR7BGbr_38semio_plugin_reactor_extension_ingress16ReactorTurnStateE4with
+   1277 ms  51.2 %  _RINvNtCsdDfdrfewif4_28semio_plugin_reactor_context7exports8poll_witNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsECs3nuAsql44FI_23semio_hub_cad_component
+   1243 ms  49.8 %  _RINvMs0_NtCs7yBCGqXZjdu_38semio_framework_value_control_physical10allocationINtB6_25NativeAllocationAuthorityNtNtCs4gYLLjNA0F1_16semio_plugin_abi19operation_authority14HostAllocationE14with_send_loan
+   1219 ms  48.9 %  _RINvNtCsdDfdrfewif4_28semio_plugin_reactor_context7exports10with_entryINtCs16VncheyxnP_38semio_framework_actor_retained_context17OriginalActorCallNtNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27e
+   1219 ms  48.9 %  _RINvMNtNtCs4gYLLjNA0F1_16semio_plugin_abi16persistent_local26component_persistent_localINtB3_24ComponentPersistentLocalINtNtCsdyMMEJZnYKs_4core4cell7RefCellNtNtCs8wgXm9biay9_35semio_plugin_original_a
+   1219 ms  48.8 %  _RINvMNtCs8wgXm9biay9_35semio_plugin_original_actor_context11guest_entryNtB3_23OriginalActorGuestEntry19dispatch_value_stepNtNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports5semio9framework7r
+   1218 ms  48.8 %  _RINvMs6_Cs16VncheyxnP_38semio_framework_actor_retained_contextNtB6_24OriginalActorContextSlot13dispatch_stepNtNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports5semio9framework7reactor10TurnRe
+   1149 ms  46.0 %  _RINvCshmMxSO7bArt_29semio_plugin_runtime_ops_wire23drive_self_waking_readyNCINvNtCs51T2cyxUrES_31semio_plugin_reactor_wit_bridge10wit_bridge4pollNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0ECs3
+   1006 ms  40.3 %  _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4JU3CYjmO75_25semio_plugin_reactor_turn29turn_execution_and_poll_entry9execution25with_turn_execution_clockINtNtB9_6result6Resul
+    574 ms  23.0 %  wasm-to-js
+    531 ms  21.3 %  semio_hub_cad_component.js?v=1798257013299:5331
+    355 ms  14.2 %  %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:1171
+    330 ms  13.2 %  _lowerImportBackwardsCompat
+    307 ms  12.3 %  %F0%9F%9F%A8%EF%B8%8Fshard-worker.js:781
+    282 ms  11.3 %  admitWire
+    256 ms  10.2 %  _RINvMsa_NtCsdvUvCQmWDyX_32semio_framework_job_context_step9componentNtB6_11StepContext24with_original_retirementbNCINvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn30entry_lifecycle_and_retirement21driv
+    253 ms  10.1 %  _RNvMNtCs6CpmuQmYb6k_3std4timeNtB2_7Instant7elapsed
+    192 ms   7.7 %  _trampoline23
+    166 ms   6.7 %  encode
+    155 ms   6.2 %  semio_hub_cad_component.js?v=1798257013299:5307
+    151 ms   6.1 %  taskReturn
+    137 ms   5.5 %  fn
+    133 ms   5.3 %  _liftFlatRecordInner
+    131 ms   5.3 %  receiveOriginal
+-- callers of the heaviest
+    168 ms  %F0%9F%9F%A8%EF%B8%8Fshard-worker.js:781  <  (root)
+    133 ms  _RINvCshmMxSO7bArt_29semio_plugin_runtime_ops_wire23drive_self_waking_readyNCINv  <  _RINvMs6_Cs16VncheyxnP_38semio_framework_actor_retained_contextNtB6_24OriginalActorContextSlot13dispatch_stepNtNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports5semio9framework7reactor10TurnResultNtNtCs2Bs0CQ5Zioa_27semio_framework_job_failure9componen
+    111 ms  (garbage collector)  <  (root)
+     50 ms  postMessage  <  receiveOriginal < %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:1171 < (root)
+     38 ms  postMessage  <  admitWire < (root)
+     17 ms  encode  <  inline < write < encode < admitWire
+     16 ms  encode  <  admitWire < %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:1171 < (root)
+     74 ms  _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4JU3CYjm  <  _RINvCshmMxSO7bArt_29semio_plugin_runtime_ops_wire23drive_self_waking_readyNCINvNtCs51T2cyxUrES_31semio_plugin_reactor_wit_bridge10wit_bridge4pollNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0ECs3nuAsql44FI_23semio_hub_cad_component < _RINvMs6_Cs16Vncheyxn
+      1 ms  _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4JU3CYjm  <  _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4JU3CYjmO75_25semio_plugin_reactor_turn29turn_execution_and_poll_entry9execution25with_turn_execution_clockINtNtB9_6result6ResultNtNtNtNtNtNtCs4gYLLjNA0F1_16semio_plugin_abi6wasip27exports
+     24 ms  now  <  semio_hub_cad_component.js?v=1798257013299:7198 < _trackHostOperation < fn < _withGlobalCurrentTaskMeta
+     20 ms  now  <  operationClockUs < operationClockUs < %F0%9F%9F%A8%EF%B8%8F.js?v=1798257013299:24 < semio_hub_cad_component.js?v=1798257013299:5331
+     52 ms  AsyncTask  <  createNewCurrentTask < _trampoline23 < _lowerImportBackwardsCompat < semio_hub_cad_component.js?v=1798257013299:5331
+      4 ms  AsyncTask  <  createNewCurrentTask < poll$1 < %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:742 < %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:1171
+     17 ms  _lowerImportBackwardsCompat  <  semio_hub_cad_component.js?v=1798257013299:5331 < wasm-to-js < _RNvMNtCs6CpmuQmYb6k_3std4timeNtB2_7Instant7elapsed < _RNvNtNtCs6hkBRWufyoX_21semio_framework_trace9component5clock16default_clock_us
+     10 ms  _lowerImportBackwardsCompat  <  semio_hub_cad_component.js?v=1798257013299:5331 < wasm-to-js < _RNvMNtCs6CpmuQmYb6k_3std4timeNtB2_7Instant7elapsed < _RNCINvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn12spawned_jobs18drive_spawned_jobsNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0Cs3nuAsql
+     60 ms  receiveOriginal  <  %F0%9F%8C%89%EF%B8%8Fbridge.js?v=1798257013299:1171 < (root)
+      0 ms  receiveOriginal  <  (root)
+     60 ms  _RINvMs2_NtNtCs6CpmuQmYb6k_3std6thread5localINtB6_8LocalKeyINtNtCsdyMMEJZnYKs_4c  <  _RNCINvNtCs4JU3CYjmO75_25semio_plugin_reactor_turn14event_dispatch26advance_original_receivingNtNtCscIF3mxMAmQt_13semio_hub_cad6plugin7CadAppsE0Cs3nuAsql44FI_23semio_hub_cad_component < _RNvXs0_NtNtCsdyMMEJZnYKs_4core6future7poll_fnINtB5_6PollFnNCNCINvNtNtCs4J
+     37 ms  hopEpochNow  <  %F0%9F%9F%A8%EF%B8%8Fshard-worker.js:781 < (root)
+     13 ms  hopEpochNow  <  reply < %F0%9F%9F%A8%EF%B8%8Fshard-worker.js:781 < (root)
+
+== thread 2: 2039 ms busy
+-- self
+   1213 ms  59.5 %  n
+    253 ms  12.4 %  BDHa2EP_.js:30733
+    171 ms   8.4 %  n.onmessage
+    115 ms   5.6 %  measure
+     51 ms   2.5 %  postMessage
+     45 ms   2.2 %  (garbage collector)
+     22 ms   1.1 %  Kxe
+     20 ms   1.0 %  rcn
+     18 ms   0.9 %  receive
+     10 ms   0.5 %  BDHa2EP_.js:30808
+      8 ms   0.4 %  handleMessage
+      7 ms   0.3 %  recordInstanceTurn
+      6 ms   0.3 %  queueMicrotask
+      6 ms   0.3 %  getBoundingClientRect
+      5 ms   0.3 %  :0
+      4 ms   0.2 %  ll
+      4 ms   0.2 %  runTurn
+      4 ms   0.2 %  l5n
+      3 ms   0.2 %  enqueue
+      3 ms   0.2 %  now
+      3 ms   0.2 %  BDHa2EP_.js:3
+      3 ms   0.2 %  submitTurn
+      3 ms   0.2 %  n.port1.onmessage
+      3 ms   0.1 %  record
+      2 ms   0.1 %  :undefined
+      2 ms   0.1 %  ee
+      2 ms   0.1 %  s
+      2 ms   0.1 %  C1
+      2 ms   0.1 %  clearMeasures
+      2 ms   0.1 %  fe
+-- inclusive
+   2039 ms 100.0 %  (root)
+   1553 ms  76.2 %  n.onmessage
+   1382 ms  67.8 %  handleMessage
+   1355 ms  66.4 %  o
+   1354 ms  66.4 %  gcn
+   1332 ms  65.3 %  record
+   1329 ms  65.2 %  n
+    321 ms  15.7 %  BDHa2EP_.js:30733
+    117 ms   5.7 %  measure
+     78 ms   3.8 %  BDHa2EP_.js:3
+     76 ms   3.7 %  runTurn
+     65 ms   3.2 %  send
+     51 ms   2.5 %  postMessage
+     50 ms   2.5 %  BDHa2EP_.js:30808
+     45 ms   2.2 %  (garbage collector)
+     31 ms   1.5 %  k1
+     25 ms   1.2 %  Kxe
+     23 ms   1.1 %  li
+     23 ms   1.1 %  Yt
+     23 ms   1.1 %  Dn
+     23 ms   1.1 %  BDHa2EP_.js:10
+     22 ms   1.1 %  Jc
+     22 ms   1.1 %  f
+     22 ms   1.1 %  BDHa2EP_.js:1
+     22 ms   1.1 %  yieldContinuation
+     21 ms   1.0 %  ds
+     20 ms   1.0 %  rcn
+     20 ms   1.0 %  C1
+     20 ms   1.0 %  postMacrotask
+     19 ms   0.9 %  as
+-- callers of the heaviest
+   1213 ms  n  <  record < o < gcn < handleMessage
+      0 ms  n  <  handleMessage < n.onmessage < (root)
+    226 ms  BDHa2EP_.js:30733  <  (root)
+     22 ms  BDHa2EP_.js:30733  <  send < BDHa2EP_.js:30733 < runTurn < BDHa2EP_.js:3
+    171 ms  n.onmessage  <  (root)
+     58 ms  measure  <  n < record < o < gcn
+     56 ms  measure  <  measure < n < record < o
+     33 ms  postMessage  <  BDHa2EP_.js:30733 < send < BDHa2EP_.js:30733 < runTurn
+     18 ms  postMessage  <  C1 < postMacrotask < f < BDHa2EP_.js:1
+     45 ms  (garbage collector)  <  (root)
+     14 ms  Kxe  <  handleMessage < n.onmessage < (root)
+      8 ms  Kxe  <  BDHa2EP_.js:30733 < send < BDHa2EP_.js:30733 < runTurn
+     20 ms  rcn  <  o < gcn < handleMessage < n.onmessage
+     12 ms  receive  <  BDHa2EP_.js:30733 < (root)
+      6 ms  receive  <  receive < BDHa2EP_.js:30733 < (root)
+     10 ms  BDHa2EP_.js:30808  <  (root)
+      8 ms  handleMessage  <  n.onmessage < (root)
+      0 ms  handleMessage  <  (root)
+      7 ms  recordInstanceTurn  <  BDHa2EP_.js:30733 < (root)

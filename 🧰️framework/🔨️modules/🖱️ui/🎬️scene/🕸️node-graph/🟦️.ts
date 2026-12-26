@@ -132,6 +132,13 @@ export type AppCatalogueTranslation = {
 /** 🧩️ The part of one installed flow extension a node-graph surface reads — mirrors the Rust `FlowExtensionSurface`. */
 export type AppCatalogueControlKind = "slider" | "number" | "toggle" | "text" | "choice" | "color" | "date" | "button" | "file";
 
+/** 🔀️ One direct value type conversion an extension declares — mirrors the Rust `FlowConversion`. */
+export type AppCatalogueConversion = {
+  readonly from: string;
+  readonly to: string;
+  readonly operator: string;
+};
+
 /** 🕹️ The control one operator input declares — mirrors the Rust `FlowControl`. */
 export type AppCatalogueControl = {
   readonly operator: string;
@@ -148,6 +155,7 @@ export type AppCatalogueExtension = {
   readonly id: string;
   readonly name: string;
   readonly translations?: Readonly<Record<string, AppCatalogueTranslation>>;
+  readonly conversions?: readonly AppCatalogueConversion[];
   readonly controls?: readonly AppCatalogueControl[];
   readonly displays?: readonly AppCatalogueDisplay[];
   readonly templates?: readonly AppCatalogueTemplate[];

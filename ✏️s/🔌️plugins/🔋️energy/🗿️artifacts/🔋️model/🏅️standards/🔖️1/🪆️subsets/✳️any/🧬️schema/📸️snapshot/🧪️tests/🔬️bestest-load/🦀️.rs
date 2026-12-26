@@ -54,3 +54,47 @@ fn a_refused_cold_diff_leaves_the_native_base_untouched() {
     done(before);
     done(base);
 }
+
+/// ⚖️ The bounded receiver is the independent judge: the directly built document equals the one it gives, down to the packed bytes.
+#[test]
+fn every_case_is_built_like_the_bounded_receiver_gives_it() {
+    for case in semio_s_plugin_energy_engine_bestest::CASES {
+        let value = EnergyModelSnapshot::document_value(&semio_s_plugin_energy_engine_bestest::model(case).expect("registered case"));
+        let direct = EnergyModelSnapshot::from_document(value.clone()).expect("built directly");
+        let received = semio_s_artifact_energy_model_snapshot_bridge::receive_stepped::<EnergyModelSnapshot>(value).expect("received");
+        assert_eq!(direct, received, "{case}");
+        assert_eq!(direct.encode_pack(), received.encode_pack(), "{case}");
+        done(direct);
+        done(received);
+    }
+}
+
+#[test]
+fn an_edit_shares_the_branches_it_leaves_alone() {
+    let before = case_600();
+    let mut reference = before.to_reference().expect("projects to plain rows");
+    reference.model.zones[0].name = "Renamed".into();
+    let after = before.following(&reference).expect("one branch is built");
+    let whole = EnergyModelSnapshot::from_reference(&reference).expect("the whole document is built");
+    assert_eq!(after, whole);
+    assert_eq!(after.model.materials.identity(), before.model.materials.identity());
+    assert_ne!(after.model.geometry.identity(), before.model.geometry.identity());
+    for owner in [before, after, whole] {
+        done(owner);
+    }
+}
+
+#[test]
+fn a_wrong_or_unknown_field_is_refused_by_name() {
+    use semio_framework_value::DslValue;
+    let with = |key: &str, value: DslValue| {
+        let mut document = EnergyModelSnapshot::document_value(&semio_s_plugin_energy_engine_bestest::model("600").expect("registered case"));
+        let DslValue::Object(fields) = &mut document else { unreachable!("a document is a record") };
+        let DslValue::Object(model) = &mut fields[1].1 else { unreachable!("a model is a record") };
+        model.retain(|(name, _)| name != key);
+        model.push((key.into(), value));
+        EnergyModelSnapshot::from_document(document).map(done).expect_err("refused").to_string()
+    };
+    assert!(with("zones", DslValue::Null).contains("zones"));
+    assert!(with("colour", DslValue::Bool(true)).contains("colour"));
+}

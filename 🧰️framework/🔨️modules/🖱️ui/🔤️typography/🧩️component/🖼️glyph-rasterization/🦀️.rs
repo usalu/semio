@@ -2,6 +2,28 @@
 
 use super::*;
 
+/// 🔬️ One measured glyph, with logical bearings and atlas-pixel dimensions but no atlas coordinates.
+#[derive(Clone, Copy, Debug)]
+pub struct GlyphProbe {
+    pub width: u32,
+    pub height: u32,
+    pub advance: f32,
+    pub bearing_x: f32,
+    pub bearing_y: f32,
+    pub raster_scale: f32,
+    pub is_color: bool,
+}
+
+impl GlyphProbe {
+    /// ↔️ The glyph's width in logical pixels.
+    pub fn logical_width(&self) -> f32 { self.width as f32 / self.raster_scale.max(f32::MIN_POSITIVE) }
+    /// ↕️ The glyph's height in logical pixels.
+    pub fn logical_height(&self) -> f32 { self.height as f32 / self.raster_scale.max(f32::MIN_POSITIVE) }
+}
+
+/// 🛑️ A probe processes one scalar and refuses a device size above this bound.
+pub const GLYPH_PROBE_MAX_DEVICE_PX: f32 = 128.0;
+
 // #region text
 impl FontAtlas {
     /// 🔍️ Fetches (rasterizing on first use) the glyph for `ch` at LOGICAL `size_px`, keyed by
@@ -39,22 +61,33 @@ impl FontAtlas {
     /// is blank and zero-advance; a [`SYMBOL_FACE`] codepoint is drawn from this crate's own outlines
     /// (no shipped face carries one, in EITHER mode, on native or wasm); everything else goes to the
     /// atlas mode's own pipeline.
-    fn rasterize_glyph(&mut self, key: (TextFace, char, u32)) {
+    /// 🔬️ Measures one bounded glyph without packing or retaining its temporary bitmap in either atlas page.
+    pub fn probe_glyph_for(&mut self, face: TextFace, ch: char, size_px: f32) -> Option<GlyphProbe> {
+        let device = size_px * self.raster_scale;
+        if !device.is_finite() || device <= 0.0 || device > GLYPH_PROBE_MAX_DEVICE_PX { return None; }
+        let key = (face, ch, Self::quantize_size(device));
+        if let Some(glyph) = self.glyphs.get(&key) {
+            return Some(GlyphProbe { width: glyph.width, height: glyph.height, advance: glyph.advance_em * size_px, bearing_x: glyph.bearing_x, bearing_y: glyph.bearing_y, raster_scale: glyph.raster_scale, is_color: glyph.is_color });
+        }
+        let glyph = self.rasterize_key(key);
+        let logical_size = Self::grid_px(key.2) / self.raster_scale;
+        let advance = if logical_size > 0.0 { glyph.advance / logical_size * size_px } else { 0.0 };
+        Some(GlyphProbe { width: glyph.width, height: glyph.height, advance, bearing_x: glyph.bearing_x, bearing_y: glyph.bearing_y, raster_scale: glyph.raster_scale, is_color: glyph.is_color })
+    }
+
+    fn rasterize_key(&mut self, key: (TextFace, char, u32)) -> RasterizedGlyph {
         let (face, ch, device_size_px) = key;
-        if is_zero_width_format_char(ch) {
-            let glyph = self.blank_glyph();
-            self.pack_glyph(key, glyph);
-            return;
-        }
+        if is_zero_width_format_char(ch) { return self.blank_glyph(); }
         let raster_px = Self::grid_px(device_size_px);
-        if let Some(glyph) = symbol_face_path(ch).and_then(|path| self.rasterize_symbol_glyph(path, raster_px)) {
-            self.pack_glyph(key, glyph);
-            return;
-        }
-        let glyph = match self.mode {
+        if let Some(glyph) = symbol_face_path(ch).and_then(|path| self.rasterize_symbol_glyph(path, raster_px)) { return glyph; }
+        match self.mode {
             AtlasMode::Bitmap => self.rasterize_bitmap_glyph(ch, raster_px),
             AtlasMode::Shaped => self.rasterize_shaped_glyph(face, ch, raster_px),
-        };
+        }
+    }
+
+    fn rasterize_glyph(&mut self, key: (TextFace, char, u32)) {
+        let glyph = self.rasterize_key(key);
         self.pack_glyph(key, glyph);
     }
 
@@ -170,3 +203,7 @@ impl FontAtlas {
 
 }
 // #endregion text
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod probe_tests;

@@ -1,0 +1,33 @@
+{
+  "title": "Repair Semio Plugin Tests 07 3 Test Build",
+  "emoji": "🩹",
+  "status": "closed",
+  "description": "`semio-plugin-tests-07-3` (Cargo.toml) no longer compiles its tests check at revision tree-20261225T1200: unexpected token, expected `;` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫑️tests-07-3/../../🧪️tests/🧪️gesture/✊️tool-run-live-edits/🦀️.rs:34). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-plugin-tests-09 -p semio-plugin-tests-20 -p semio-plugin-tests-07-3 -p semio-plugin-tests-05-3 -p semio-plugin-child -p semio-plugin-instance-ladders -p semio-plugin-window-kits -p semio-plugin-window-kits-rich -p semio-plugin-window-config-contract -p semio-plugin-window-config -p semio-plugin-window-config-mutation -p semio-plugin-window-config-registry -p semio-plugin-window-config-replace -p semio-plugin-window-config-original -p semio-plugin-window-transient -p semio-plugin-identity -p semio-plugin-transient-publication -p semio-os-shell -p semio-os-kernel-dsl-derive -p semio-os-kernel-dsl-derive-expand -p semio-os-kernel-dsl-derive-tests -p semio-os-dsl -p semio-os-dsl-module-tests -p semio-os-dsl-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "summary": "`semio-plugin-tests-07-3` compiles its tests check again at revision tree-20261226T1200 (fleet compile health).",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-25 17:09:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "`semio-plugin-tests-07-3` (Cargo.toml) no longer compiles its tests check at revision tree-20261225T1200: unexpected token, expected `;` (🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫑️tests-07-3/../../🧪️tests/🧪️gesture/✊️tool-run-live-edits/🦀️.rs:34). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --jobs 4 -p semio-plugin-tests-09 -p semio-plugin-tests-20 -p semio-plugin-tests-07-3 -p semio-plugin-tests-05-3 -p semio-plugin-child -p semio-plugin-instance-ladders -p semio-plugin-window-kits -p semio-plugin-window-kits-rich -p semio-plugin-window-config-contract -p semio-plugin-window-config -p semio-plugin-window-config-mutation -p semio-plugin-window-config-registry -p semio-plugin-window-config-replace -p semio-plugin-window-config-original -p semio-plugin-window-transient -p semio-plugin-identity -p semio-plugin-transient-publication -p semio-os-shell -p semio-os-kernel-dsl-derive -p semio-os-kernel-dsl-derive-expand -p semio-os-kernel-dsl-derive-tests -p semio-os-dsl -p semio-os-dsl-module-tests -p semio-os-dsl-tests`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 13:22:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "summary": "`semio-plugin-tests-07-3` compiles its tests check again at revision tree-20261226T1200 (fleet compile health).",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️25/REPAIR-SEMIO-PLUGIN-TESTS-07-3-TEST-BUILD/compile-health.json"
+        }
+      ]
+    }
+  ]
+}

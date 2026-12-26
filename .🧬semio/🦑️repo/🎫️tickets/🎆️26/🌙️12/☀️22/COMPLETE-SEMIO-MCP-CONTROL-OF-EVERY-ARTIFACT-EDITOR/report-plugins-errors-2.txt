@@ -1,0 +1,1813 @@
+error[E0432]: unresolved import `semio_os_infinite_world_model`
+ --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:5:9
+  |
+5 | pub use semio_os_infinite_world_model::{tool_run_trace, TOOL_RUN_TRACE_LANE_BYTES_MAX, World3dBuildContext, World3dBuildRejected, Wor...
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_model`
+  |
+help: there is a crate or module with a similar name
+  |
+5 - pub use semio_os_infinite_world_model::{tool_run_trace, TOOL_RUN_TRACE_LANE_BYTES_MAX, World3dBuildContext, World3dBuildRejected, World3dEdgeLayer, World3dSourceLayers, World3dMeshAppearance, World3dMeshAsset, World3dPrimitiveMaterial, world_scene_raster_pool, WorldCancelReason, WorldCursorWakeAuthority, WorldCursorWakeToken, WorldDrawRebuildStep, WorldDynamicFault, WorldInteractionIntent, Wor
+5 + pub use semio_os_infinite_board::{tool_run_trace, TOOL_RUN_TRACE_LANE_BYTES_MAX, World3dBuildContext, World3dBuildRejected, World3dEdgeLayer, World3dSourceLayers, World3dMeshAppearance, World3dMeshAsset, World3dPrimitiveMaterial, world_scene_raster_pool, WorldCancelReason, WorldCursorWakeAuthority, WorldCursorWakeToken, WorldDrawRebuildStep, WorldDynamicFault, WorldInteractionIntent, WorldInte
+  |
+
+error[E0432]: unresolved import `semio_os_infinite_world_components`
+ --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:6:9
+  |
+6 | pub use semio_os_infinite_world_components::{decode_mesh_surface_image_bytes, world3d_escape_cancels_gesture, world3d_click_step, Wor...
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_components`
+  |
+  = help: if you wanted to use a crate named `semio_os_infinite_world_components`, use `cargo add semio_os_infinite_world_components` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `semio_os_infinite_world_cursors`
+ --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:7:9
+  |
+7 | pub use semio_os_infinite_world_cursors::WorldInteractionAuthorityStep;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_cursors`
+  |
+  = help: if you wanted to use a crate named `semio_os_infinite_world_cursors`, use `cargo add semio_os_infinite_world_cursors` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `semio_os_infinite_world_scene`
+ --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:8:9
+  |
+8 | pub use semio_os_infinite_world_scene::{apply_world3d_terrain_tile_bytes, begin_world3d_asset_close, close_world3d_asset_step, collec...
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_scene`
+  |
+help: there is a crate or module with a similar name
+  |
+8 - pub use semio_os_infinite_world_scene::{apply_world3d_terrain_tile_bytes, begin_world3d_asset_close, close_world3d_asset_step, collect_world3d_asset_bytes, decode_reference_image_bytes, DecodedReferenceImage, finish_world3d_asset, mark_world3d_asset_miss, publish_world3d_asset_mesh, reserve_world3d_asset_request, reserve_world3d_asset_response, retire_cancelled_world3d_asset_step, return_world
+8 + pub use semio_os_infinite_board::{apply_world3d_terrain_tile_bytes, begin_world3d_asset_close, close_world3d_asset_step, collect_world3d_asset_bytes, decode_reference_image_bytes, DecodedReferenceImage, finish_world3d_asset, mark_world3d_asset_miss, publish_world3d_asset_mesh, reserve_world3d_asset_request, reserve_world3d_asset_response, retire_cancelled_world3d_asset_step, return_world3d_ass
+  |
+
+error[E0432]: unresolved import `semio_os_infinite_world_scene`
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:11:9
+   |
+11 | pub use semio_os_infinite_world_scene::{mesh_id_from_url, RetainedSource, SourceReader, WORLD_ASSET_INLINE_SOURCE_BYTE_CAPACITY};
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_scene`
+   |
+help: there is a crate or module with a similar name
+   |
+11 - pub use semio_os_infinite_world_scene::{mesh_id_from_url, RetainedSource, SourceReader, WORLD_ASSET_INLINE_SOURCE_BYTE_CAPACITY};
+11 + pub use semio_os_infinite_board::{mesh_id_from_url, RetainedSource, SourceReader, WORLD_ASSET_INLINE_SOURCE_BYTE_CAPACITY};
+   |
+
+error[E0432]: unresolved import `semio_os_infinite_world_bridge`
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:12:9
+   |
+12 | pub use semio_os_infinite_world_bridge::{apply_world3d_initial_projection_seed, apply_world3d_projection_mode, apply_world3d_project...
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_bridge`
+   |
+help: there is a crate or module with a similar name
+   |
+12 - pub use semio_os_infinite_world_bridge::{apply_world3d_initial_projection_seed, apply_world3d_projection_mode, apply_world3d_projection_spec, begin_world3d_dynamic_retirement, close_world3d_draw_rebuild_step, publish_world3d_asset_mesh_lease, world3d_admit_native_mesh_step, world3d_camera_projection, world3d_draw_rebuild_terminal_is_empty, world3d_live_camera_json, world3d_projection_orientat
+12 + pub use semio_os_infinite_board::{apply_world3d_initial_projection_seed, apply_world3d_projection_mode, apply_world3d_projection_spec, begin_world3d_dynamic_retirement, close_world3d_draw_rebuild_step, publish_world3d_asset_mesh_lease, world3d_admit_native_mesh_step, world3d_camera_projection, world3d_draw_rebuild_terminal_is_empty, world3d_live_camera_json, world3d_projection_orientation, Wo
+   |
+
+error[E0432]: unresolved import `semio_os_infinite_world_interaction`
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:15:9
+   |
+15 | pub use semio_os_infinite_world_interaction::{apply_decoded_reference_raster, enqueue_world3d_event, enqueue_world3d_events, step_wo...
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_interaction`
+   |
+   = help: if you wanted to use a crate named `semio_os_infinite_world_interaction`, use `cargo add semio_os_infinite_world_interaction` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `semio_os_infinite_world_bridge`
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:16:9
+   |
+16 | pub use semio_os_infinite_world_bridge::{world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_clear_catalogue_drop_p...
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_bridge`
+   |
+help: there is a crate or module with a similar name
+   |
+16 - pub use semio_os_infinite_world_bridge::{world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_clear_catalogue_drop_preview, world3d_update_catalogue_drop_preview};
+16 + pub use semio_os_infinite_board::{world3d_cancel_relocate_drag, world3d_catalogue_drop_origin, world3d_clear_catalogue_drop_preview, world3d_update_catalogue_drop_preview};
+   |
+
+error[E0432]: unresolved import `semio_os_infinite_world_host`
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/../../🌍️world/🦀️.rs:17:9
+   |
+17 | pub use semio_os_infinite_world_host::{step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_worl...
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_os_infinite_world_host`
+   |
+help: there is a crate or module with a similar name
+   |
+17 - pub use semio_os_infinite_world_host::{step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
+17 + pub use semio_os_infinite_board::{step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
+   |
+
+error: could not compile `semio-os-infinite` (lib) due to 9 previous errors; 2 warnings emitted
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🎬️action/📦️packages/🦀️rust/../../🪟️window-command-work/🦀️.rs:99:241
+    |
+ 99 | ...ch export_snapshot::puzzle3d_export_publication(snapshot.typed(), &puzzle3d_scene_snapshot_from_document(snapshot.typed()), &runtime.active_example_id, &export_snapshot::puzzle3d_export_format(command.args()), &view.locale)? {
+    |       -------------------------------------------- arguments to this function are incorrect                                                                                                                          ^^^^^^^^^^^^ expected `&str`, found `&Locale`
+    |
+    = note: expected reference `&str`
+               found reference `&dsl::Locale`
+note: function defined here
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧊️document/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:107:8
+    |
+107 | pub fn puzzle3d_export_publication(document: &Puzzle3dSnapshot, scene_snapshot: &Puzzle3dSceneSnapshot, active_example_id: &str, fo...
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+error: could not compile `semio-s-artifact-puzzle-3d-retained-action` (lib) due to 1 previous error; 8 warnings emitted
+error[E0433]: cannot find `schema` in `semio_s_artifact_stdio_semio_table`
+  --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:18:41
+   |
+18 | use semio_s_artifact_stdio_semio_table::schema::snapshot::{SemioTableCellKind, SemioTableColumn, SemioTableRow, SemioTableSnapshot};
+   |                                         ^^^^^^ could not find `schema` in `semio_s_artifact_stdio_semio_table`
+
+error[E0277]: the trait bound `GisMapSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:493:54
+    |
+493 | ...serializer_entry::<GisMapSnapshot, DrawingHub>(NATIVE), deserializer_entry::<GisMapSnapshot, TableHub>(NATIVE), serializer_entry...
+    |                       ^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisMapSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `GisMapSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:493:112
+    |
+493 | ...serializer_entry::<GisMapSnapshot, TableHub>(NATIVE), serializer_entry::<GisMapSnapshot, DrawingHub>(NATIVE), serializer_entry::...
+    |                       ^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisMapSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `GisMapSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:493:166
+    |
+493 | ...serializer_entry::<GisMapSnapshot, DrawingHub>(NATIVE), serializer_entry::<GisMapSnapshot, TableHub>(NATIVE)]).as_slice()
+    |                       ^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisMapSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `GisMapSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:493:222
+    |
+493 | ...serializer_entry::<GisMapSnapshot, TableHub>(NATIVE)]).as_slice()
+    |                       ^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisMapSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error: could not compile `semio-s-artifact-gis-gismap` (lib) due to 5 previous errors; 5 warnings emitted
+error[E0433]: cannot find module or crate `semio_framework_value_ordered` in this scope
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/🪞️mirror/../../../../../✍️answering/🦀️.rs:237:68
+    |
+237 | ...d).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { <semio_framework_value::DslValue as semio_framework_v...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_framework_value_ordered`
+    |
+help: there is a crate or module with a similar name
+    |
+237 -             if let Some(value) = values.remove(&block.id).and_then(semio_framework_value_ordered::ordered::Removal::into_owned) { <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(value); }
+237 +             if let Some(value) = values.remove(&block.id).and_then(semio_framework_value_derive::ordered::Removal::into_owned) { <semio_framework_value::DslValue as semio_framework_value::FromValue>::retire_decoded(value); }
+    |
+
+error[E0277]: can't compare `&str` with `str`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/🪞️mirror/../../../../../✍️answering/🦀️.rs:405:130
+    |
+405 | ....clone().into_iter().filter(|(name, _)| name != "content").collect()),
+    |                                                 ^^ no implementation for `&str == str`
+    |
+    = help: the trait `PartialEq<str>` is not implemented for `&str`
+    = note: required for `&&str` to implement `PartialEq<&str>`
+help: consider dereferencing here
+    |
+405 |             Value::Object(object) if question.kind == "file" => Value::Object(object.clone().into_iter().filter(|(name, _)| *name != "content").collect()),
+    |                                                                                                                             +
+
+error[E0277]: a value of type `semio_framework_pack_json::Object` cannot be built from an iterator over elements of type `(&str, &JsonValue)`
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust/🪞️mirror/../../../../../✍️answering/🦀️.rs:405:144
+     |
+ 405 | ...o_iter().filter(|(name, _)| name != "content").collect()),
+     |                                                   ^^^^^^^ value of type `semio_framework_pack_json::Object` cannot be built from `std::iter::Iterator<Item=(&str, &JsonValue)>`
+     |
+help: the trait `FromIterator<(&str, &Value)>` is not implemented for `semio_framework_pack_json::Object`
+      but trait `FromIterator<(std::string::String, Value)>` is implemented for it
+    --> 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/../../../🧱️object-and-value/🦀️.rs:103:1
+     |
+ 103 | impl FromIterator<(String, Value)> for Object {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for that trait implementation, expected `std::string::String`, found `&str`
+error: could not compile `semio-s-artifact-forms-forms-diff` (lib) due to 3 previous errors; 6 warnings emitted
+error[E0560]: struct `Iso16757SelectionConstraintsRows` has no field named `removed`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️selection/📦️packages/🦀️rust/../.././../🔓️remove-selection-constraint/🔺️diff/🦀️.rs:14:114
+   |
+14 | ...6757SelectionConstraintsRows { removed: vec![payload.index], ..Default::default() }), ..Default::default() })
+   |                                   ^^^^^^^ `Iso16757SelectionConstraintsRows` does not have this field
+   |
+   = note: available fields are: `steps`
+
+error: could not compile `semio-s-artifact-norm-iso16757-mut-selection` (lib) due to 1 previous error; 18 warnings emitted
+error[E0080]: evaluation panicked: 📡️.protocol.semio declares no `record <kind> tag=<n>` for this mutation kind
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/../../../../🚪️io/💾️binary/🧬️mutations/🦀️.rs:109:41
+    |
+109 | const TAG_REPLACE_PRODUCT_RECORDS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-product-records");
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ evaluation of `binary::native_codec::TAG_REPLACE_PRODUCT_RECORDS` failed inside this call
+    |
+note: inside `tag_u8`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/../../🦀️.rs:142:19
+    |
+142 |         let tag = tag(protocol, kind);
+    |                   ^^^^^^^^^^^^^^^^^^^
+note: inside `tag`
+   --> /rustc/9f36de775bc636c8e88c31a173c2bcb6995956a0/library/core/src/panic.rs:62:9
+error: could not compile `semio-s-artifact-norm-vdi3805-mutations` (lib) due to 1 previous error; 3 warnings emitted
+error[E0432]: unresolved import `crate::standards::v1::subsets::any::io::tables`
+ --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗜️archive-codecs/📦️packages/🦀️rust/../.././././././././././././../📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs:9:45
+  |
+9 | use crate::standards::v1::subsets::any::io::tables::{definition_rows, response_table, DEFINITION_SHEET, RESPONSES_SHEET};
+  |                                             ^^^^^^ could not find `tables` in `io`
+
+error: could not compile `semio-s-artifact-forms-forms-archive-codecs` (lib) due to 1 previous error
+error[E0432]: unresolved import `semio_s_artifact_process_process3d_io::Process3dLoss`
+ --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️media/🦀️.rs:4:93
+  |
+4 | use semio_s_artifact_process_process3d_io::{export_process3d_model, import_process3d_model, Process3dLoss};
+  |                                                                                             ^^^^^^^^^^^^^ no `Process3dLoss` in the root
+  |
+help: a similar name exists in the module
+  |
+4 - use semio_s_artifact_process_process3d_io::{export_process3d_model, import_process3d_model, Process3dLoss};
+4 + use semio_s_artifact_process_process3d_io::{export_process3d_model, import_process3d_model, Process3dParts};
+  |
+
+error[E0432]: unresolved import `semio_s_artifact_norm_vdi3805_inferences_check_evidence`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/../../🦀️.rs:75:5
+   |
+75 | use semio_s_artifact_norm_vdi3805_inferences_check_evidence::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_norm_vdi3805_inferences_check_evidence`
+   |
+   = help: if you wanted to use a crate named `semio_s_artifact_norm_vdi3805_inferences_check_evidence`, use `cargo add semio_s_artifact_norm_vdi3805_inferences_check_evidence` to add it to your `Cargo.toml`
+
+error[E0432]: unresolved import `semio_s_artifact_norm_vdi3805_inferences_sheet_checks`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/../../🦀️.rs:76:5
+   |
+76 | use semio_s_artifact_norm_vdi3805_inferences_sheet_checks::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_norm_vdi3805_inferences_sheet_checks`
+   |
+help: there is a crate or module with a similar name
+   |
+76 - use semio_s_artifact_norm_vdi3805_inferences_sheet_checks::*;
+76 + use semio_s_artifact_norm_vdi3805_checks::*;
+   |
+
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️media/🦀️.rs:33:38
+    |
+ 33 | ...   match export_process3d_model(doc.snapshot, cfg.snapshot.resolved_up_to, &payload.format).map_err(|error| Fault::new(FaultOrig...
+    |             ---------------------- ^^^^^^^^^^^^ expected `&ProcessWorkingScene`, found `&Process3dSnapshot`
+    |             |
+    |             arguments to this function are incorrect
+    |
+    = note: expected reference `&semio_s_artifact_process_process3d_model::snapshot::ProcessWorkingScene`
+               found reference `&semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot`
+note: function defined here
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:238:8
+    |
+error[E0609]: no field `losses` on type `Process3dModelExport`
+  --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️media/🦀️.rs:44:53
+   |
+44 |                 effects.extend(loss_notices(&export.losses, ctx.locale()));
+   |                                                     ^^^^^^ unknown field
+   |
+   = note: available fields are: `filename`, `data`, `mime_type`, `encoding`
+
+error[E0609]: no field `snapshot` on type `semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️media/🦀️.rs:102:120
+    |
+102 |                 let mut effects = vec![semio_s_artifact_process_process3d_kit::reset_process3d_document_effect(&import.snapshot)];
+    |                                                                                                                        ^^^^^^^^ unknown field
+    |
+    = note: available fields are: `workshop`, `stock_id`, `stock_label`, `stock_pose`, `stock_payload` ... and 4 others
+
+error[E0609]: no field `losses` on type `semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️media/🦀️.rs:103:53
+    |
+103 |                 effects.extend(loss_notices(&import.losses, ctx.locale()));
+    |                                                     ^^^^^^ unknown field
+    |
+    = note: available fields are: `workshop`, `stock_id`, `stock_label`, `stock_pose`, `stock_payload` ... and 4 others
+
+error: could not compile `semio-s-artifact-norm-vdi3805-inferences` (lib) due to 2 previous errors; 16 warnings emitted
+error: could not compile `semio-s-artifact-process-process3d-commands` (lib) due to 5 previous errors; 40 warnings emitted
+error[E0433]: cannot find `pack` in `semio_os_kernel`
+ --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/📦️packages/🦀️rust/../../🌦️weather/📚️sources/🦀️.rs:7:22
+  |
+7 | use semio_os_kernel::pack::snapshot::ArtifactPack;
+  |                      ^^^^ could not find `pack` in `semio_os_kernel`
+
+error[E0599]: no method named `encode_pack` found for struct `EpwSnapshot` in the current scope
+  --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/📦️packages/🦀️rust/../../🌦️weather/📚️sources/🦀️.rs:76:214
+   |
+76 | ...y::io::decode_epw(DENVER_TMY3_EPW).map(|snapshot| snapshot.encode_pack()).map_err(|error| error.to_string()));
+   |                                                               ^^^^^^^^^^^
+   |
+  ::: 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/../💾️binary/📸️snapshot/🦀️.rs:42:8
+   |
+42 |     fn encode_pack(&self) -> Vec<u8> {
+   |        ----------- the method is available for `EpwSnapshot` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: there is a method `encode_pack_with` with a similar name, but with different arguments
+error[E0624]: method `step_owned` is private
+   --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/📦️packages/🦀️rust/../../💡️inference/🦀️.rs:213:31
+    |
+213 |                 match run.job.step_owned(cx).map_err(original)? {
+    |                               ^^^^^^^^^^ private method
+    |
+   ::: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📦️packages/🦀️rust/../../🔚️close/🦀️.rs:272:5
+    |
+272 |     pub(crate) fn step_owned<'a>(&'a mut self, context: &mut StepContext<'_>) -> Result<Option<JobOutcomeBorrow<'a>>, OriginalTurnFailure> {
+    |     -------------------------------------------------------------------------------------------------------------------------------------- private method defined here
+
+error: could not compile `semio-s-artifact-energy-model-session` (lib) due to 3 previous errors; 132 warnings emitted
+error[E0425]: cannot find function `scene_surface_within_credits` in crate `semio_plugin`
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust/././././././../../🧊️model/🪟️windows/🧊️model/🦀️.rs:173:46
+    |
+173 | ...   if let Some(surface) = semio_plugin::scene_surface_within_credits(REMODELING_PLAY_SURFACE_MAIN, ContractSurfaceKind::World3d,...
+    |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/../../🦀️.rs:376:1
+    |
+376 | pub fn scene_surface_within_limits<T: semio_ui_scene::SceneDoc>(id: &str, kind: SurfaceKind, scene: &T, name: &str, description: Option<&str>) -> UiAssemblyResult<Option<BuiltNode>> {
+    | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- similarly named function `scene_surface_within_limits` defined here
+    |
+help: a function with a similar name exists
+    |
+error: could not compile `semio-s-artifact-remodel-remodeling-modes` (lib) due to 1 previous error; 33 warnings emitted
+error[E0432]: unresolved import `semio_framework_job::OriginalObservedReceivingOutcomeExt`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:45:87
+   |
+45 | ...activeJobCloseStep, OriginalObservedReceivingOutcomeExt, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ no `OriginalObservedReceivingOutcomeExt` in the root
+   |
+help: a similar name exists in the module
+   |
+45 - use semio_framework_job::{close_original_source_effect_step, InteractiveJobCloseStep, OriginalObservedReceivingOutcomeExt, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
+45 + use semio_framework_job::{close_original_source_effect_step, InteractiveJobCloseStep, OriginalNativeReceivingOutcome, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
+   |
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:660:17
+    |
+660 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+    |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+    |                                      |
+    |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:927:17
+    |
+927 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+    |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+    |                                      |
+    |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_s_plugin_norm_app_surface::evidence_draft`
+ --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../airflow-evidence-draft.rs:6:39
+  |
+6 | use semio_s_plugin_norm_app_surface::{evidence_draft::{self, DraftCopy}, handcrafted_panels::stack};
+  |                                       ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0432]: unresolved import `semio_s_plugin_norm_app_surface::evidence_draft`
+ --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../steady-pressure-draft.rs:6:38
+  |
+6 | use semio_s_plugin_norm_app_surface::evidence_draft::{self, DraftCopy};
+  |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:963:17
+    |
+963 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+    |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+    |                                      |
+    |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:990:17
+    |
+990 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+    |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+    |                                      |
+    |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1017:17
+     |
+1017 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+     |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+     |                                      |
+     |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1044:17
+     |
+1044 |             use semio_framework_job::OriginalNativeFrameStatus as Status;
+     |                 ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+     |                                      |
+     |                                      no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1155:13
+     |
+1155 |         use semio_framework_job::OriginalNativeFrameStatus as Status;
+     |             ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+     |                                  |
+     |                                  no `OriginalNativeFrameStatus` in the root
+
+error[E0432]: unresolved import `semio_framework_job::OriginalNativeFrameStatus`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1216:9
+     |
+1216 |     use semio_framework_job::OriginalNativeFrameStatus as Status;
+     |         ^^^^^^^^^^^^^^^^^^^^^-------------------------^^^^^^^^^^
+     |                              |
+     |                              no `OriginalNativeFrameStatus` in the root
+
+error[E0433]: cannot find `OriginalObservedReceivingPoll` in `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:270:80
+    |
+270 | ...amework_job::OriginalObservedReceivingPoll::reconcile_equal_demand() } else { ZoneRecoveryPostOwner::birth_demand() });
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalObservedReceivingPoll` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalObservedReceivingPoll` in `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:705:47
+    |
+705 |             let demand = semio_framework_job::OriginalObservedReceivingPoll::reconcile_equal_demand();let mut outcome = None;
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalObservedReceivingPoll` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:820:83
+    |
+820 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:829:83
+    |
+829 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:838:83
+    |
+838 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1067:83
+     |
+1067 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1082:83
+     |
+1082 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1094:83
+     |
+1094 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1106:83
+     |
+1106 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1118:83
+     |
+1118 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1130:83
+     |
+1130 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0433]: cannot find `OriginalNativeFrameStatus` in `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1187:79
+     |
+1187 | ...o_framework_job::OriginalNativeFrameStatus::Pending).map_err(Into::into), work }.into())
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^ could not find `OriginalNativeFrameStatus` in `semio_framework_job`
+
+error[E0425]: cannot find function `raster_document_append_mutations` in crate `formats`
+   --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎞️reserved-import/📂️file/🦀️.rs:113:33
+    |
+113 |             let rows = formats::raster_document_append_mutations(input.snapshot, imported).map_err(|_| refused())?;
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `formats`
+
+error[E0425]: cannot find type `OriginalObservedReceivingPoll` in crate `semio_framework_job`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/⚠️observed-failure.rs:35:61
+   |
+35 |   Source(&'a ObservedSource), Poll(&'a semio_framework_job::OriginalObservedReceivingPoll),
+   |                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_framework_job`
+
+error[E0425]: cannot find function `project_original_native_decoder_failure` in crate `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/⚠️observed-failure.rs:70:48
+    |
+ 70 |     Node::Decoder(error)=>semio_framework_job::project_original_native_decoder_failure(error,path),
+    |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: 🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/../../🫴️projection/🦀️.rs:125:1
+    |
+125 | pub fn project_original_retirement_failure<'a>(error:&'a OriginalRetirementFailure,path:&[usize])->Result<V<'a>,ValueError>{view(No...
+    | --------------------------------------------------------------------------------------------------------------------------- similarly named function `project_original_retirement_failure` defined here
+    |
+help: a function with a similar name exists
+    |
+error[E0425]: cannot find function `key_original_native_decoder_failure` in crate `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/⚠️observed-failure.rs:84:48
+    |
+ 84 |     Node::Decoder(error)=>semio_framework_job::key_original_native_decoder_failure(error,path,index),
+    |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: 🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/../../🫴️projection/🦀️.rs:127:1
+    |
+127 | pub fn key_original_retirement_failure<'a>(error:&'a OriginalRetirementFailure,path:&[usize],index:usize)->Result<&'a str,ValueError>{ke...
+    | ------------------------------------------------------------------------------------------------------------------------------------- similarly named function `key_original_retirement_failure` defined here
+    |
+help: a function with a similar name exists
+    |
+error[E0425]: cannot find type `NativeRetirementDecodeControl` in crate `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🛑️cancellation.rs:107:48
+    |
+107 |     run: impl FnOnce(&mut semio_framework_job::NativeRetirementDecodeControl<'_, '_>)
+    |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_framework_job`
+    |
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::one_item_publication::NativeRetirementDecodeControl;
+    |
+  3 + use semio_framework_pack_json::native_decoding::NativeRetirementDecodeControl;
+    |
+  3 + use semio_framework_value::native_decoding::NativeRetirementDecodeControl;
+error[E0425]: cannot find type `OriginalObservedReceivingPoll` in crate `semio_framework_job`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:71:96
+   |
+71 | type ObservedSource = semio_framework_job::OriginalNativeReceivingOutcome<semio_framework_job::OriginalObservedReceivingPoll>;
+   |                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_framework_job`
+
+error[E0425]: cannot find type `OriginalNativeFrameSource` in crate `semio_framework_job`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:937:56
+    |
+937 | ...   let Some(outcome): Option<semio_framework_job::OriginalNativeFrameSource> = outcome else { return Ok(InteractiveJobCloseStep:...
+    |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+   ::: 🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/../../🛬️receiving/native-decoder.rs:35:1
+    |
+ 35 | pub type OriginalNativeDecodeSource=OriginalNativeReceivingOutcome<OriginalNativeDecodePoll>;
+    | ----------------------------------- similarly named type alias `OriginalNativeDecodeSource` defined here
+    |
+help: a type alias with a similar name exists
+    |
+error[E0425]: cannot find type `OriginalNativeFrameSource` in crate `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1168:56
+     |
+1168 | ...   let Some(outcome): Option<semio_framework_job::OriginalNativeFrameSource> = outcome else { return Ok(InteractiveJobCloseStep...
+     |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+    ::: 🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/../../🛬️receiving/native-decoder.rs:35:1
+     |
+  35 | pub type OriginalNativeDecodeSource=OriginalNativeReceivingOutcome<OriginalNativeDecodePoll>;
+     | ----------------------------------- similarly named type alias `OriginalNativeDecodeSource` defined here
+     |
+help: a type alias with a similar name exists
+     |
+error[E0425]: cannot find type `OriginalNativeFrameOutcome` in crate `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1215:140
+     |
+1215 | ...eError>) -> semio_framework_job::OriginalNativeFrameOutcome {
+     |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_framework_job`
+
+error[E0425]: cannot find type `OriginalNativeFrameSource` in crate `semio_framework_job`
+    --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:1226:60
+     |
+1226 | fn settle_frame_scope(outcome: Option<semio_framework_job::OriginalNativeFrameSource>) -> Result<InteractiveJobCloseStep, Original...
+     |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+    ::: 🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust/../../🛬️receiving/native-decoder.rs:35:1
+     |
+  35 | pub type OriginalNativeDecodeSource=OriginalNativeReceivingOutcome<OriginalNativeDecodePoll>;
+     | ----------------------------------- similarly named type alias `OriginalNativeDecodeSource` defined here
+     |
+help: a type alias with a similar name exists
+     |
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:180:5
+    |
+180 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(Din16798Command, live, semio_s_artifact_norm_din16798_io::text::snapshot::decode_din16798_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no variant, associated function, or constant named `OptionalInt` found for enum `FieldKind` in the current scope
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🏷️field-meta/🦀️.rs:328:71
+    |
+328 | ...dSpec { kind: FieldKind::OptionalInt, range: Some(FieldRange::new(0.0, u32::MAX as f64)), step: Some(1.0), precision: 0, ..Field...
+    |                             ^^^^^^^^^^^ variant, associated function, or constant not found in `FieldKind`
+
+error[E0433]: cannot find `semio` in `artifacts`
+  --> ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../🚪️io/🦀️.rs:49:125
+   |
+49 | ...::any::io::export::serializers::artifacts::semio::v1::table::VcsIntoTable>(VCS_DIALECT),
+   |                                               ^^^^^ could not find `semio` in `artifacts`
+   |
+help: consider importing this module
+   |
+74 + use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::semio::v1::table;
+   |
+help: if you import `table`, refer to it directly
+   |
+49 -                     serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::semio::v1::table::VcsIntoTable>(VCS_DIALECT),
+error[E0433]: cannot find `semio` in `artifacts`
+  --> ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../🚪️io/🦀️.rs:50:129
+   |
+50 | ...any::io::import::deserializers::artifacts::semio::v1::table::TableIntoVcs>(VCS_DIALECT),
+   |                                               ^^^^^ could not find `semio` in `artifacts`
+   |
+help: consider importing this module
+   |
+74 + use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::table;
+   |
+help: if you import `table`, refer to it directly
+   |
+50 -                     deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::table::TableIntoVcs>(VCS_DIALECT),
+error[E0433]: cannot find `semio` in `artifacts`
+  --> ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../🚪️io/🦀️.rs:51:125
+   |
+51 | ...::any::io::export::serializers::artifacts::semio::v1::graph::VcsIntoGraph>(VCS_DIALECT),
+   |                                               ^^^^^ could not find `semio` in `artifacts`
+   |
+help: consider importing this module
+   |
+74 + use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::export::serializers::artifacts::semio::v1::graph;
+   |
+help: if you import `graph`, refer to it directly
+   |
+51 -                     serializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::export::serializers::artifacts::semio::v1::graph::VcsIntoGraph>(VCS_DIALECT),
+error[E0433]: cannot find `semio` in `artifacts`
+  --> ✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../🚪️io/🦀️.rs:52:129
+   |
+52 | ...any::io::import::deserializers::artifacts::semio::v1::graph::GraphIntoVcs>(VCS_DIALECT),
+   |                                               ^^^^^ could not find `semio` in `artifacts`
+   |
+help: consider importing this module
+   |
+74 + use semio_s_artifact_vcs_vcs_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::graph;
+   |
+help: if you import `graph`, refer to it directly
+   |
+52 -                     deserializer_entry::<VcsSnapshot, crate::standards::v1::subsets::any::io::import::deserializers::artifacts::semio::v1::graph::GraphIntoVcs>(VCS_DIALECT),
+error: could not compile `semio-s-artifact-vcs-vcs-tests` (lib) due to 4 previous errors; 4 warnings emitted
+error[E0509]: cannot move out of type `ImageExportWork`, which implements the `Drop` trait
+  --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:36:45
+   |
+36 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `Vec<u8>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `ImageExportWork`, which implements the `Drop` trait
+  --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:36:45
+   |
+36 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `ManuallyDrop<std::option::Option<RasterCompositeWork>>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `ImageExportWork`, which implements the `Drop` trait
+  --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:36:45
+   |
+36 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `std::option::Option<ImageRowEncoder>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `ImageExportWork`, which implements the `Drop` trait
+  --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:36:45
+   |
+36 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `ManuallyDrop<std::option::Option<ExportData>>`, which does not implement the `Copy` trait
+
+error[E0509]: cannot move out of type `ImageExportWork`, which implements the `Drop` trait
+  --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:36:45
+   |
+36 |  pub fn document(kind:DocumentExport)->Self{Self{document_kind:Some(kind),..Self::default()}}
+   |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                                             |
+   |                                             cannot move out of here
+   |                                             move occurs because value has type `RetainedCloneClose`, which does not implement the `Copy` trait
+
+error[E0502]: cannot borrow `*self` as immutable because it is also borrowed as mutable
+   --> ✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📤️export/🧵️work/🦀️.rs:177:474
+    |
+177 | ...ta=self.data.as_mut().unwrap();let page=data.page.take().unwrap();let encoded=self.encoded();self.done=encoded&&data.pending.is_...
+    |       --------- mutable borrow occurs here                                       ^^^^ immutable borrow occurs here ------------ mutable borrow later used here
+
+error[E0433]: cannot find `gltf` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:3:66
+  |
+3 | use semio_s_artifact_block_3d_io_write::serializers::artifacts::{gltf::v2_0::any as gltf, json::v_rfc8259::any::json_text, obj::v3_0:...
+  |                                                                  ^^^^ could not find `gltf` in `artifacts`
+
+error[E0433]: cannot find `obj` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:3:124
+  |
+3 | ...ny as gltf, json::v_rfc8259::any::json_text, obj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::an...
+  |                                                 ^^^ could not find `obj` in `artifacts`
+
+error[E0433]: cannot find `ply` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:3:147
+  |
+3 | ...8259::any::json_text, obj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8:...
+  |                                                 ^^^ could not find `ply` in `artifacts`
+
+error[E0433]: cannot find `png` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:3:170
+  |
+3 | ...bj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8::any::dsl_text, zip::v2...
+  |                                                 ^^^ could not find `png` in `artifacts`
+
+error[E0433]: cannot find `stl` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:3:193
+  |
+3 | ...ly::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8::any::dsl_text, zip::v2_0::any::archive_of};
+  |                                                 ^^^ could not find `stl` in `artifacts`
+
+error[E0433]: cannot find `gltf` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📥️import-snapshot/🦀️.rs:3:67
+  |
+3 | use semio_s_artifact_block_3d_io_read::deserializers::artifacts::{gltf::v2_0::any as gltf, json::v_rfc8259::any::from_json_text, txt:...
+  |                                                                   ^^^^ could not find `gltf` in `artifacts`
+
+error[E0599]: no method named `drive_after_retirement` found for struct `ZoneRecoveryPostOwner` in the current scope
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🛑️cancellation.rs:47:42
+   |
+47 |                     self.local_reconcile.drive_after_retirement(&self.local_take, demand, control, |proof, effect, reply| {
+   |                     ---------------------^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: there is a method `drive_after_live` with a similar name
+   |
+47 -                     self.local_reconcile.drive_after_retirement(&self.local_take, demand, control, |proof, effect, reply| {
+47 +                     self.local_reconcile.drive_after_live(&self.local_take, demand, control, |proof, effect, reply| {
+   |
+
+Some errors have detailed explanations: E0425, E0502, E0509.
+error: could not compile `semio-s-artifact-raster-raster-editor` (lib) due to 7 previous errors; 93 warnings emitted
+error[E0599]: no method named `drive_owned_take_retirement` found for struct `ZoneRecoveryPostOwner` in the current scope
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🛑️cancellation.rs:94:33
+    |
+ 94 | ...   self.local_take.drive_owned_take_retirement(&mut self.receiver, &self.local_transfer, &mut self.local_handoff, control)
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `drive_owned_consumer_retirement` with a similar name, but with different arguments
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/../../🧮️units/zones-none-admission.rs:144:2
+    |
+144 |  pub fn drive_owned_consumer_retirement(&mut ...esult<NativeReceivingEffectState,ValueError>{
+    |  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0277]: the size for values of type `[u8]` cannot be known at compilation time
+  --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../📤️export-snapshot/🦀️.rs:44:13
+   |
+44 |         Ok((bytes, notice)) => publication(filename, &format, &bytes, notice),
+   |             ^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `[u8]`
+   = note: all local variables must have a statically known size
+
+error: could not compile `semio-s-artifact-block-3d-editor-commands` (lib) due to 7 previous errors; 5 warnings emitted
+error: could not compile `semio-s-artifact-norm-din16798-editor` (lib) due to 4 previous errors; 9 warnings emitted
+error: couldn't find file `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust/../.././././././././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/🌊️flow/🦀️.rs`
+   --> ✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/📦️packages/🦀️rust/../../🦀️.rs:167:41
+    |
+167 | ...                   mod component;
+    |                       ^^^^^^^^^^^^^^
+
+error: could not compile `semio-s-artifact-flow-flow` (lib) due to 1 previous error
+error[E0624]: method `sliced_receiving_quote` is private
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:584:37
+    |
+584 |         let (mut grant, units) = cx.sliced_receiving_quote(floor, slice);
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^ private method
+    |
+   ::: 🧰️framework/🔨️modules/🧵️job/⏱️context/🧱️step/📦️packages/🦀️rust/../../../🛬️owned/🦀️.rs:159:2
+    |
+159 |  pub(super) fn sliced_receiving_quote(&self,floor:RetirementDemand,slice:G)->(G,u64){
+    |  ----------------------------------------------------------------------------------- private method defined here
+
+error[E0599]: no method named `drive_owned_clear_retirement` found for struct `ZoneRecoveryPostOwner` in the current scope
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🎯️evaluation-work/🦀️.rs:766:87
+    |
+766 |                     return retire_native_frame(cx, demand, |control| self.local_clear.drive_owned_clear_retirement(
+    |                                                                      -----------------^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `drive_owned_consumer_retirement` with a similar name, but with different arguments
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/../../🧮️units/zones-none-admission.rs:144:2
+    |
+144 |  pub fn drive_owned_consumer_retirement(&mut ...esult<NativeReceivingEffectState,ValueError>{
+    |  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:188:5
+    |
+188 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(Din4108Command, live, semio_s_artifact_norm_din4108_io::text::snapshot::decode_din4108_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0063]: missing field `src` in initializer of `PlaybookBlockOption`
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🦀️.rs:490:13
+    |
+490 |             PlaybookBlockOption { value: of("value"), label: of("label") }
+    |             ^^^^^^^^^^^^^^^^^^^ missing `src`
+
+error[E0063]: missing fields `allow_other`, `alt`, `appearance` and 2 other fields in initializer of `PlaybookBlock`
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🦀️.rs:500:5
+    |
+500 |     PlaybookBlock {
+    |     ^^^^^^^^^^^^^ missing `allow_other`, `alt`, `appearance` and 2 other fields
+
+error[E0063]: missing field `condition` in initializer of `PlaybookStep`
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🦀️.rs:525:5
+    |
+525 |     PlaybookStep { id: mint(None, "steps", taken, losses), title: "Steps".into(), description: None, blocks: Vec::new() }
+    |     ^^^^^^^^^^^^ missing `condition`
+
+error[E0063]: missing field `condition` in initializer of `PlaybookStep`
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/🔀️exchange/🦀️.rs:579:29
+    |
+579 | ...   spec.steps.push(PlaybookStep { id: mint(id, &title, &mut step_ids, &mut losses), title, description: joined(description, &sec...
+    |                       ^^^^^^^^^^^^ missing `condition`
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:16:38
+    |
+ 16 |                 deserializer_entry::<PlaybookSnapshot, import::txt::v_utf_8::any::TxtIntoPlaybook>(PLAYBOOK_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:17:36
+    |
+ 17 |                 serializer_entry::<PlaybookSnapshot, export::txt::v_utf_8::any::PlaybookIntoTxt>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:18:38
+    |
+ 18 |                 deserializer_entry::<PlaybookSnapshot, import::json::v_rfc8259::any::JsonIntoPlaybook>(PLAYBOOK_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:19:36
+    |
+ 19 |                 serializer_entry::<PlaybookSnapshot, export::json::v_rfc8259::any::PlaybookIntoJson>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:20:38
+    |
+ 20 |                 deserializer_entry::<PlaybookSnapshot, import::md::v_commonmark::any::MdIntoPlaybook>(PLAYBOOK_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:21:36
+    |
+ 21 |                 serializer_entry::<PlaybookSnapshot, export::md::v_commonmark::any::PlaybookIntoMd>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:22:38
+    |
+ 22 |                 deserializer_entry::<PlaybookSnapshot, import::docx::v_ecma_376::any::DocxIntoPlaybook>(PLAYBOOK_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:23:36
+    |
+ 23 |                 serializer_entry::<PlaybookSnapshot, export::docx::v_ecma_376::any::PlaybookIntoDocx>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:24:38
+    |
+ 24 |                 deserializer_entry::<PlaybookSnapshot, import::html::v_5::any::HtmlIntoPlaybook>(PLAYBOOK_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:25:36
+    |
+ 25 |                 serializer_entry::<PlaybookSnapshot, export::html::v_5::any::PlaybookIntoHtml>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error[E0277]: the trait bound `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../🚪️io/🦀️.rs:26:36
+    |
+ 26 |                 serializer_entry::<PlaybookSnapshot, export::pdf::v1_7::any::PlaybookIntoPdf>(PLAYBOOK_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `semio_s_artifact_playbook_playbook_snapshot::PlaybookSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+error: could not compile `semio-s-artifact-playbook-playbook-inferences` (lib) due to 15 previous errors; 33 warnings emitted
+error: could not compile `semio-s-artifact-norm-din4108-editor` (lib) due to 35 previous errors; 9 warnings emitted
+error[E0433]: cannot find `gltf` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:3:66
+  |
+3 | use semio_s_artifact_block_5d_io_write::serializers::artifacts::{gltf::v2_0::any as gltf, json::v_rfc8259::any::json_text, obj::v3_0:...
+  |                                                                  ^^^^ could not find `gltf` in `artifacts`
+
+error[E0433]: cannot find `obj` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:3:124
+  |
+3 | ...ny as gltf, json::v_rfc8259::any::json_text, obj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::an...
+  |                                                 ^^^ could not find `obj` in `artifacts`
+
+error[E0433]: cannot find `ply` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:3:147
+  |
+3 | ...8259::any::json_text, obj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8:...
+  |                                                 ^^^ could not find `ply` in `artifacts`
+
+error[E0433]: cannot find `png` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:3:170
+  |
+3 | ...bj::v3_0::any as obj, ply::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8::any::dsl_text, zip::v2...
+  |                                                 ^^^ could not find `png` in `artifacts`
+
+error[E0433]: cannot find `stl` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:3:193
+  |
+3 | ...ly::v1_0::any as ply, png::v1_2::any as png, stl::v_ascii::any as stl, txt::v_utf_8::any::dsl_text, zip::v2_0::any::archive_of};
+  |                                                 ^^^ could not find `stl` in `artifacts`
+
+error[E0433]: cannot find `gltf` in `artifacts`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📥️import-snapshot/🦀️.rs:3:67
+  |
+3 | use semio_s_artifact_block_5d_io_read::deserializers::artifacts::{gltf::v2_0::any as gltf, json::v_rfc8259::any::from_json_text, txt:...
+  |                                                                   ^^^^ could not find `gltf` in `artifacts`
+
+error[E0432]: unresolved import `semio_s_artifact_block_2d_io_write::picture`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:4:41
+  |
+4 | use semio_s_artifact_block_2d_io_write::picture::{write_drawing, write_pdf};
+  |                                         ^^^^^^^ could not find `picture` in `semio_s_artifact_block_2d_io_write`
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_semio_drawing` in this scope
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:8:5
+  |
+8 | use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_semio_drawing`
+  |
+help: there is a crate or module with a similar name
+  |
+8 - use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+8 + use semio_s_artifact_stdio_zip::io::SemioDrawingFormat;
+  |
+
+error[E0432]: unresolved import `semio_s_artifact_block_2d_io_read::picture`
+ --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📥️import-snapshot/🦀️.rs:7:40
+  |
+7 | use semio_s_artifact_block_2d_io_read::picture::{read_picture, PictureFormat};
+  |                                        ^^^^^^^ could not find `picture` in `semio_s_artifact_block_2d_io_read`
+
+error[E0277]: the size for values of type `[u8]` cannot be known at compilation time
+  --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:44:13
+   |
+44 |         Ok((bytes, notice)) => publication(filename, &format, &bytes, notice),
+   |             ^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `[u8]`
+   = note: all local variables must have a statically known size
+
+error[E0277]: the size for values of type `[u8]` cannot be known at compilation time
+  --> ✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../.././🎮️commands/📤️export-snapshot/🦀️.rs:39:13
+   |
+39 |         Ok((bytes, notices)) => {
+   |             ^^^^^ doesn't have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `[u8]`
+   = note: all local variables must have a statically known size
+
+error: could not compile `semio-s-artifact-block-5d-editor` (lib) due to 7 previous errors; 13 warnings emitted
+error: could not compile `semio-s-artifact-block-2d-editor` (lib) due to 4 previous errors; 16 warnings emitted
+error[E0050]: method `command_from_action` has 2 parameters but the declaration in trait `semio_plugin::ArtifactEditor::command_from_action` has 3
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:592:36
+    |
+592 |     fn command_from_action(action: &str, args: Option<&Value>) -> Result<ArchitectCommand, Fault> {
+    |                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected 3 parameters, found 2
+    |
+    = note: `command_from_action` from trait: `fn(&str, &mut std::option::Option<DslValue>, &mut std::option::Option<semio_plugin::Fault>) -> Result<<Self as ArtifactEditor>::Command, semio_plugin::Fault>`
+help: add the missing parameter from the trait
+    |
+592 |     fn command_from_action(action: &str, args: Option<&Value>, original_fault: &mut std::option::Option<semio_plugin::Fault>) -> Result<ArchitectCommand, Fault> {
+    |                                                              +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:554:24
+    |
+554 |             return Err(Fault::from("architect-window-command-mismatch-or-capacity"));
+    |                    --- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `OriginalTurnFailure`, found `Fault`
+    |                    |
+    |                    arguments to this enum variant are incorrect
+    |
+help: the type constructed contains `semio_plugin::Fault` due to the type of the argument passed
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:554:20
+    |
+554 |             return Err(Fault::from("architect-window-command-mismatch-or-capacity"));
+    |                    ^^^^------------------------------------------------------------^
+error: could not compile `semio-s-artifact-architect-program-architect` (lib) due to 2 previous errors; 5 warnings emitted
+error[E0063]: missing field `air_change_rate` in initializer of `semio_s_artifact_bim_model_entity_records::SpaceConditions`
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/././././././../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs:96:287
+    |
+ 96 |  fn read_at(r:&mut Reader<'_,'_,'_>,row:&SqliteRow,start:usize)->Result<Self>{r.native.charge(std::mem::size_of::<Self>())?;let mut i=start;$(let $field=<$kind as Scalar>::read(row,&mut i,r.native)?;)+if i!=row.values.len(){return Err(invalid("BIM entity has extra scalar columns"))}Ok(Self{$(...
+    |                                                                                                                                                                                                                                                                                               ^^^^ missing `air_change_rate`
+...
+101 | entity!(SpaceConditions;occupancy:Option<String>,occupancy_density:Option<f64>,heating_setpoint:Option<f64>,cooling_setpoint:Option<f64>,ventilation_rate:Option<f64>,lighting_power_density:Option<f64>,equipment_power_density:Option<f64>,schedule:Option<String>);
+    | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `entity` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0063]: missing field `visible_transmittance` in initializer of `semio_s_artifact_bim_model_entity_records::WindowType`
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/././././././../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs:96:287
+    |
+ 96 |  fn read_at(r:&mut Reader<'_,'_,'_>,row:&SqliteRow,start:usize)->Result<Self>{r.native.charge(std::mem::size_of::<Self>())?;let mut i=start;$(let $field=<$kind as Scalar>::read(row,&mut i,r.native)?;)+if i!=row.values.len(){return Err(invalid("BIM entity has extra scalar columns"))}Ok(Self{$(...
+    |                                                                                                                                                                                                                                                                                               ^^^^ missing `visible_transmittance`
+...
+121 | entity!(WindowType;name:String,width:f64,height:f64,sill:f64,frame_width:f64,frame_depth:f64,panes:u32,material:String,u_value:Option<f64>,g_value:Option<f64>,frame_fraction:Option<f64>);
+    | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ in this macro invocation
+    |
+    = note: this error originates in the macro `entity` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0063]: missing field `table` in initializer of `semio_s_artifact_bim_model_entity_records::Viewport`
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/././././././../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs:96:287
+    |
+ 96 |  fn read_at(r:&mut Reader<'_,'_,'_>,row:&SqliteRow,start:usize)->Result<Self>{r.native.charge(std::mem::size_of::<Self>())?;let mut i=start;$(let $field=<$kind as Scalar>::read(row,&mut i,r.native)?;)+if i!=row.values.len(){return Err(invalid("BIM entity has extra scalar columns"))}Ok(Self{$(...
+    |                                                                                                                                                                                                                                                                                               ^^^^ missing `table`
+...
+130 | entity!(Viewport;sheet:String,view:String,position:Point2,scale:u32,crop:Option<ViewCrop>,label:Option<String>);
+    | --------------------------------------------------------------------------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `entity` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0063]: missing field `visible_transmittance` in initializer of `semio_s_artifact_bim_model_entity_records::CurtainWallType`
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/././././././../../../../🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs:96:287
+    |
+ 96 |  fn read_at(r:&mut Reader<'_,'_,'_>,row:&SqliteRow,start:usize)->Result<Self>{r.native.charge(std::mem::size_of::<Self>())?;let mut i=start;$(let $field=<$kind as Scalar>::read(row,&mut i,r.native)?;)+if i!=row.values.len(){return Err(invalid("BIM entity has extra scalar columns"))}Ok(Self{$($field,)+$( $($child:$read(r,row.rowid,$ra)?,)+ )?})}
+    |                                                                                                                                                                                                                                                                                               ^^^^ missing `visible_transmittance`
+...
+157 | entity!(CurtainWallType;name:String,panel:Cu...n:Profile=>write_profile(3),read_profile(3));
+    | --------------------------------------------...-------------------------------------------- in this macro invocation
+    |
+    = note: this error originates in the macro `entity` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `semio-s-artifact-bim-model-snapshot` (lib) due to 4 previous errors; 17 warnings emitted
+error[E0080]: evaluation panicked: ordered Mutations requires one kind per group leaf
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/../../🦀️.rs:21:35
+   |
+21 | #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned...
+   |                                   ^^^^^^^^^^^^^^ evaluation of `En1997Mutation::MUTATION_GROUP_ORDER` failed here
+
+note: erroneous constant encountered
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/../../🦀️.rs:21:35
+   |
+21 | #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned...
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: this note originates in the derive macro `dsl::Mutations` (in Nightly builds, run with -Z macro-backtrace for more info)
+error[E0433]: cannot find module or crate `reset_window_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🧾️retained-command-contracts-and-work/🦀️.rs:249:55
+    |
+249 |         Fem2dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
+    |                                                       ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `reset_window_settings`
+    |
+    = help: if you wanted to use a crate named `reset_window_settings`, use `cargo add reset_window_settings` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use crate::editor::fem2d::commands::reset_window_settings;
+    |
+
+error[E0433]: cannot find module or crate `set_support_node_pair` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:533:73
+    |
+533 | ...:SetSupportNodePair(set_support_node_pair::SetSupportNodePair { support_id: text("supportId").unwrap_or_default(), start_node_id...
+    |                        ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `set_support_node_pair`
+    |
+    = help: if you wanted to use a crate named `set_support_node_pair`, use `cargo add set_support_node_pair` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_support_node_pair;
+    |
+
+error[E0433]: cannot find module or crate `request_support_node_pair` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:534:81
+    |
+534 | ...SupportNodePair(request_support_node_pair::RequestSupportNodePair { support_id: text("supportId").unwrap_or_default() })),
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_support_node_pair`
+    |
+    = help: if you wanted to use a crate named `request_support_node_pair`, use `cargo add request_support_node_pair` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::request_support_node_pair;
+    |
+
+error[E0433]: cannot find module or crate `request_edge_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:535:67
+    |
+535 | ...ommand::RequestEdgeLoad(request_edge_load::RequestEdgeLoad { region_id: text("regionId").unwrap_or_default(), edge: count("edge"...
+    |                            ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_edge_load`
+    |
+    = help: if you wanted to use a crate named `request_edge_load`, use `cargo add request_edge_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::request_edge_load;
+    |
+
+error[E0433]: cannot find module or crate `entity_load_dialog` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:536:71
+    |
+536 | ...and::RequestEntityLoad(entity_load_dialog::RequestEntityLoad { target_kind: text("targetKind").unwrap_or_default(), target_id: t...
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `entity_load_dialog`
+    |
+    = help: if you wanted to use a crate named `entity_load_dialog`, use `cargo add entity_load_dialog` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::entity_load_dialog;
+    |
+
+error[E0433]: cannot find module or crate `set_mesh_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:537:67
+    |
+537 | ...ommand::SetMeshSettings(set_mesh_settings::SetMeshSettings { order: text("order").filter(|value| !value.is_empty()), size: numbe...
+    |                            ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `set_mesh_settings`
+    |
+    = help: if you wanted to use a crate named `set_mesh_settings`, use `cargo add set_mesh_settings` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::set_mesh_settings;
+    |
+
+error[E0433]: cannot find module or crate `add_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:538:59
+    |
+538 | ...   "addMeshSize" => Ok(Fem2dCommand::AddMeshSize(add_mesh_size::AddMeshSize { id: text("id").filter(|value| !value.is_empty()), ...
+    |                                                     ^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_mesh_size`
+    |
+    = help: if you wanted to use a crate named `add_mesh_size`, use `cargo add add_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `patch_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:539:63
+    |
+539 | ...m2dCommand::PatchMeshSize(patch_mesh_size::PatchMeshSize { id: text("id").unwrap_or_default(), field: text("field").unwrap_or_de...
+    |                              ^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `patch_mesh_size`
+    |
+    = help: if you wanted to use a crate named `patch_mesh_size`, use `cargo add patch_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::patch_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `remove_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:540:65
+    |
+540 | ...dCommand::RemoveMeshSize(remove_mesh_size::RemoveMeshSize { id: text("id").unwrap_or_default() })),
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `remove_mesh_size`
+    |
+    = help: if you wanted to use a crate named `remove_mesh_size`, use `cargo add remove_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::remove_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `add_edge_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:541:59
+    |
+541 | ...   "addEdgeLoad" => Ok(Fem2dCommand::AddEdgeLoad(add_edge_load::AddEdgeLoad { region_id: text("regionId").unwrap_or_default(), e...
+    |                                                     ^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_edge_load`
+    |
+    = help: if you wanted to use a crate named `add_edge_load`, use `cargo add add_edge_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_edge_load;
+    |
+
+error[E0433]: cannot find module or crate `add_point_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:542:61
+    |
+542 | ...   "addPointLoad" => Ok(Fem2dCommand::AddPointLoad(add_point_load::AddPointLoad { region_id: text("regionId").unwrap_or_default(...
+    |                                                       ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_point_load`
+    |
+    = help: if you wanted to use a crate named `add_point_load`, use `cargo add add_point_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_point_load;
+    |
+
+error[E0433]: cannot find module or crate `add_thermal_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:543:65
+    |
+543 | ...dCommand::AddThermalLoad(add_thermal_load::AddThermalLoad { region_id: text("regionId").filter(|value| !value.is_empty()), eleme...
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_thermal_load`
+    |
+    = help: if you wanted to use a crate named `add_thermal_load`, use `cargo add add_thermal_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_thermal_load;
+    |
+
+error[E0433]: cannot find module or crate `add_prescribed_displacement` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:544:87
+    |
+544 | ...dDisplacement(add_prescribed_displacement::AddPrescribedDisplacement { node_id: text("nodeId").unwrap_or_default(), dof: fem2d_d...
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_prescribed_displacement`
+    |
+    = help: if you wanted to use a crate named `add_prescribed_displacement`, use `cargo add add_prescribed_displacement` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_prescribed_displacement;
+    |
+
+error[E0433]: cannot find module or crate `add_edge_support` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:545:65
+    |
+545 | ...dCommand::AddEdgeSupport(add_edge_support::AddEdgeSupport { region_id: text("regionId").filter(|value| !value.is_empty()), edge:...
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_edge_support`
+    |
+    = help: if you wanted to use a crate named `add_edge_support`, use `cargo add add_edge_support` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::add_edge_support;
+    |
+
+error[E0433]: cannot find module or crate `reset_window_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:546:75
+    |
+546 | ...ResetWindowSettings(reset_window_settings::ResetWindowSettings { window_id: text("windowId").filter(|value| !value.is_empty()) })),
+    |                        ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `reset_window_settings`
+    |
+    = help: if you wanted to use a crate named `reset_window_settings`, use `cargo add reset_window_settings` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use crate::editor::fem2d::commands::reset_window_settings;
+    |
+
+error[E0433]: cannot find module or crate `node_support_dialog` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:547:73
+    |
+547 | ...d::RequestNodeSupport(node_support_dialog::RequestNodeSupport { node_id: text("nodeId").unwrap_or_default() })),
+    |                          ^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `node_support_dialog`
+    |
+    = help: if you wanted to use a crate named `node_support_dialog`, use `cargo add node_support_dialog` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::node_support_dialog;
+    |
+
+error[E0433]: cannot find module or crate `edge_support_dialog` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:548:73
+    |
+548 | ...d::RequestEdgeSupport(edge_support_dialog::RequestEdgeSupport { region_id: text("regionId").unwrap_or_default(), edge: count("ed...
+    |                          ^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `edge_support_dialog`
+    |
+    = help: if you wanted to use a crate named `edge_support_dialog`, use `cargo add edge_support_dialog` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_2d_editor_commands::editor::fem2d::commands::edge_support_dialog;
+    |
+
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🧾️retained-command-contracts-and-work/🦀️.rs:249:23
+    |
+249 |           Fem2dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
+    |                         ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:180:27
+    |
+180 |   ...and::ResetWindowSettings(payload) => return payload.target(Some(view), model_window::WINDOW_KIND_ID, results_window::WINDOW_KI...
+    |           ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `SetSupportNodePair` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:533:54
+    |
+533 |   ...mand::SetSupportNodePair(set_support_node_pair::SetSupportNodePair { support_id: text("supportId").unwrap_or_default(), start_...
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RequestSupportNodePair` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:534:58
+    |
+534 |   ...nd::RequestSupportNodePair(request_support_node_pair::RequestSupportNodePair { support_id: text("supportId").unwrap_or_default...
+    |          ^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RequestEdgeLoad` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:535:51
+    |
+535 |   ...mmand::RequestEdgeLoad(request_edge_load::RequestEdgeLoad { region_id: text("regionId").unwrap_or_default(), edge: count("edge...
+    |             ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RequestEntityLoad` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:536:53
+    |
+536 |   ...mand::RequestEntityLoad(entity_load_dialog::RequestEntityLoad { target_kind: text("targetKind").unwrap_or_default(), target_id...
+    |            ^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `SetMeshSettings` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:537:51
+    |
+537 |   ...mmand::SetMeshSettings(set_mesh_settings::SetMeshSettings { order: text("order").filter(|value| !value.is_empty()), size: numb...
+    |             ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddMeshSize` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:538:47
+    |
+538 |   ...Command::AddMeshSize(add_mesh_size::AddMeshSize { id: text("id").filter(|value| !value.is_empty()), target_kind: text("targetK...
+    |               ^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `PatchMeshSize` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:539:49
+    |
+539 |   ...ommand::PatchMeshSize(patch_mesh_size::PatchMeshSize { id: text("id").unwrap_or_default(), field: text("field").unwrap_or_defa...
+    |              ^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RemoveMeshSize` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:540:50
+    |
+540 |   ...ommand::RemoveMeshSize(remove_mesh_size::RemoveMeshSize { id: text("id").unwrap_or_default() })),
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddEdgeLoad` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:541:47
+    |
+541 |   ...Command::AddEdgeLoad(add_edge_load::AddEdgeLoad { region_id: text("regionId").unwrap_or_default(), edge: count("edge")?.ok_or_...
+    |               ^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddPointLoad` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:542:48
+    |
+542 |   ...Command::AddPointLoad(add_point_load::AddPointLoad { region_id: text("regionId").unwrap_or_default(), x: number("x").unwrap_or...
+    |               ^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddThermalLoad` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:543:50
+    |
+543 |   ...ommand::AddThermalLoad(add_thermal_load::AddThermalLoad { region_id: text("regionId").filter(|value| !value.is_empty()), eleme...
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddPrescribedDisplacement` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:544:61
+    |
+544 |   ...scribedDisplacement" => Ok(Fem2dCommand::AddPrescribedDisplacement(add_prescribed_displacement::AddPrescribedDisplacement { no...
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `AddEdgeSupport` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:545:50
+    |
+545 |   ...ommand::AddEdgeSupport(add_edge_support::AddEdgeSupport { region_id: text("regionId").filter(|value| !value.is_empty()), edge:...
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:546:55
+    |
+546 |   ...and::ResetWindowSettings(reset_window_settings::ResetWindowSettings { window_id: text("windowId").filter(|value| !value.is_emp...
+    |           ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RequestNodeSupport` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:547:54
+    |
+547 |   ...mand::RequestNodeSupport(node_support_dialog::RequestNodeSupport { node_id: text("nodeId").unwrap_or_default() })),
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `RequestEdgeSupport` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:548:54
+    |
+548 |   ...mand::RequestEdgeSupport(edge_support_dialog::RequestEdgeSupport { region_id: text("regionId").unwrap_or_default(), edge: coun...
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error[E0599]: no variant, associated function, or constant named `CanvasBoundaryCommit` found for enum `editor::fem2d::component::Fem2dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:645:34
+    |
+645 |                   Ok(Fem2dCommand::CanvasBoundaryCommit(payload))
+    |                                    ^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem2d::component::Fem2dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:121:1
+    |
+121 | / semio_plugin::app_commands! {
+122 | |     /// 🎯️ `Fem2dPlayApp::Command` — the SOLE dispatch surface for fem2d's own behavior, assembled from
+123 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+124 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+error: this function depends on never type fallback being `()`
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:492:5
+    |
+492 |     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: specify the types explicitly
+note: in edition 2024, the requirement `!: dsl::FromValue` will fail
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:644:31
+    |
+644 |                 let payload = semio_framework_value::FromValue::from_value(value).map_err(|_| Fault::from("fem2d.boundary.stale"))?;
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in Rust 2024 and in a future release in all editions!
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:851:17
+    |
+851 | ...   mesh_panel::render_with_adaptive(doc.snapshot, Vec::new(), None, semio_s_fem_app_surface::fem_mesh_labels(labels.locale()), &...
+    |       ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:851:190
+    |
+851 | ...eWindows::for_body(view_state, mesh_panel::BODY_KEY))
+    |                                   ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🚀️ui-helpers-and-app-assembly/🦀️.rs:356:28
+    |
+356 |             .panel_tab_def(mesh_panel::definition())
+    |                            ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🎛️play-app-editor/🦀️.rs:850:13
+    |
+850 |             mesh_panel::BODY_KEY => {
+    |             ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+Some errors have detailed explanations: E0433, E0599.
+For more information about an error, try `rustc --explain E0433`.
+error: could not compile `semio-s-artifact-fem-2d-editor` (lib) due to 42 previous errors; 17 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1997-mutations` (lib) due to 1 previous error; 5 warnings emitted
+error[E0432]: unresolved import `semio_s_plugin_norm_app_surface::evidence_draft`
+ --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../wind-production-draft.rs:7:38
+  |
+7 | use semio_s_plugin_norm_app_surface::evidence_draft::DraftCopy;
+  |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0432]: unresolved import `semio_s_plugin_norm_app_surface::evidence_draft`
+ --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../facade-daylight-draft.rs:6:38
+  |
+6 | use semio_s_plugin_norm_app_surface::evidence_draft::DraftCopy;
+  |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0432]: unresolved import `semio_s_plugin_norm_app_surface::evidence_draft`
+ --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../room-index-draft.rs:7:38
+  |
+7 | use semio_s_plugin_norm_app_surface::evidence_draft::DraftCopy;
+  |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0433]: cannot find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../wind-production-draft.rs:99:38
+   |
+99 |     semio_s_plugin_norm_app_surface::evidence_draft::render(
+   |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0433]: cannot find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../facade-daylight-draft.rs:64:38
+   |
+64 |     semio_s_plugin_norm_app_surface::evidence_draft::render(
+   |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+error[E0433]: cannot find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+  --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../room-index-draft.rs:60:38
+   |
+60 |     semio_s_plugin_norm_app_surface::evidence_draft::render(
+   |                                      ^^^^^^^^^^^^^^ could not find `evidence_draft` in `semio_s_plugin_norm_app_surface`
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:188:5
+    |
+188 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(Din18599Command, live, semio_s_artifact_norm_din18599_io::text::snapshot::decode_din18599_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:189:5
+    |
+189 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1992Command, live, semio_s_artifact_norm_en1992_io::text::snapshot::decode_en1992_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:202:5
+    |
+202 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1996Command, live, semio_s_artifact_norm_en1996_io::text::snapshot::decode_en1996_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:179:5
+    |
+179 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1994Command, live, semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:194:5
+    |
+194 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1990Command, live, semio_s_artifact_norm_en1990_io::text::snapshot::decode_en1990_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:196:5
+    |
+196 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1993Command, live, semio_s_artifact_norm_en1993_io::text::snapshot::decode_en1993_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:209:5
+    |
+209 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1998Command, live, semio_s_artifact_norm_en1998_io::text::snapshot::decode_en1998_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `semio-s-artifact-norm-din18599-editor` (lib) due to 7 previous errors; 12 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1992-editor` (lib) due to 1 previous error; 11 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1994-editor` (lib) due to 1 previous error; 10 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1996-editor` (lib) due to 1 previous error; 11 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1993-editor` (lib) due to 1 previous error; 14 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1998-editor` (lib) due to 1 previous error; 11 warnings emitted
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:197:5
+    |
+197 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1995Command, live, semio_s_artifact_norm_en1995_io::text::snapshot::decode_en1995_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `semio-s-artifact-norm-en1990-editor` (lib) due to 1 previous error; 12 warnings emitted
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:215:5
+    |
+215 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1991Command, live, semio_s_artifact_norm_en1991_io::text::snapshot::decode_en1991_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `semio-s-artifact-norm-en1995-editor` (lib) due to 1 previous error; 10 warnings emitted
+error: could not compile `semio-s-artifact-norm-en1991-editor` (lib) due to 1 previous error; 13 warnings emitted
+error[E0560]: struct `EvaluateUnitsArguments` has no field named `units_json`
+   --> ✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:197:5
+    |
+197 |     semio_s_plugin_norm_app_surface::norm_command_from_action!(En1999Command, live, semio_s_artifact_norm_en1999_io::text::snapshot::decode_en1999_snapshot_json);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `EvaluateUnitsArguments` does not have this field
+    |
+    = note: all struct fields are already assigned
+    = note: this error originates in the macro `semio_s_plugin_norm_app_surface::norm_command_from_action` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `semio-s-artifact-norm-en1999-editor` (lib) due to 1 previous error; 10 warnings emitted

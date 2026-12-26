@@ -185,7 +185,12 @@ pub fn parse_correct(question: &crate::FormQuestion, text: &str) -> Option<semio
     use semio_framework_value::{DslValue, Number};
     let text = text.trim();
     if text.is_empty() { return Some(DslValue::Null); }
-    let number = |text: &str| text.trim().parse::<f64>().ok().filter(|number| number.is_finite()).map(|number| if number.fract() == 0.0 && number.abs() < 9.0e15 { DslValue::Number(Number::Int(number as i64)) } else { DslValue::float(number) });
+    let number = |text: &str| {
+        let text = text.trim();
+        if let Ok(number) = text.parse::<i64>() { return Some(DslValue::Number(Number::Int(number))); }
+        if let Ok(number) = text.parse::<u64>() { return Some(DslValue::Number(Number::UInt(number))); }
+        text.parse::<f64>().ok().filter(|number| number.is_finite()).map(|number| if number.fract() == 0.0 && number.abs() < 9.0e15 { DslValue::Number(Number::Int(number as i64)) } else { DslValue::float(number) })
+    };
     let options = question.options.as_deref();
     let chosen = |text: &str| choice(options, text.trim()).map(|value| DslValue::String(value.to_string()));
     let listed = || text.split(';').filter(|part| !part.trim().is_empty());
@@ -215,14 +220,15 @@ pub fn parse_correct(question: &crate::FormQuestion, text: &str) -> Option<semio
 /// ✍️ The correct answer as the text [`parse_correct`] reads; choices show their labels.
 pub fn correct_text(question: &crate::FormQuestion, correct: &semio_framework_value::DslValue) -> String {
     use semio_framework_value::DslValue;
+    use crate::standards::v1::subsets::any::schema::value::number_text;
     let label = |choices: Option<&[crate::playbook::PlaybookBlockOption]>, value: &str| choices.unwrap_or_default().iter().find(|option| option.value == value).map_or_else(|| value.to_string(), |option| option.label.clone());
     let options = question.options.as_deref();
     match correct {
         DslValue::Bool(flag) => flag.to_string(),
-        DslValue::Number(_) => correct.as_f64().map(|number| number.to_string()).unwrap_or_default(),
+        DslValue::Number(_) => number_text(correct).unwrap_or_default(),
         DslValue::String(text) if question.kind == "single" => label(options, text),
         DslValue::String(text) => text.clone(),
-        DslValue::Array(items) => items.iter().map(|item| item.as_str().map_or_else(|| item.as_f64().map(|number| number.to_string()).unwrap_or_default(), |value| label(options, value))).collect::<Vec<_>>().join("; "),
+        DslValue::Array(items) => items.iter().map(|item| item.as_str().map_or_else(|| number_text(item).unwrap_or_default(), |value| label(options, value))).collect::<Vec<_>>().join("; "),
         DslValue::Object(entries) => entries.iter().map(|(row, value)| format!("{}={}", label(question.rows.as_deref(), row), label(options, value.as_str().unwrap_or_default()))).collect::<Vec<_>>().join("; "),
         _ => String::new(),
     }

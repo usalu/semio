@@ -1,10 +1,10 @@
 /** 🧭️ Wave A row 16: an empty model says so over the 3D window and offers "Draw zone", "Load example", "Import model" and "Choose weather". */
-import {shows, until, type Context, type Scenario} from "../lib.ts";
+import {click, shows, until, type Context, type Scenario} from "../lib.ts";
 import {fresh, german, language} from "./90-weather.ts";
 
 const HINT = {en: /No zones yet\. Draw one/u, de: /Noch keine Zonen\. Zone zeichnen/u};
 const STARTS = {en: ["Draw zone", "Load example", "Import model", "Choose weather"], de: ["Zone zeichnen", "Beispiel laden", "Modell importieren", "Wetter wählen"]};
-const ENTRY = {en: /Import weather file…/u, de: /Wetterdatei importieren…/u};
+const ENTRY = {en: /Import EPW file…/u, de: /EPW-Datei importieren…/u};
 const OVERLAY = "[data-surface-empty-state]";
 
 const start = (context: Context, name: string) => context.page.locator(OVERLAY).getByRole("button", {name, exact: true}).first();
@@ -20,21 +20,29 @@ async function activate(context: Context, name: string): Promise<boolean> {
 }
 
 /** 📂️ Activates a start by keyboard and reads the extensions of the file dialog it opens. */
-async function offered(context: Context, name: string): Promise<string> {
-  const chooser = context.page.waitForEvent("filechooser", {timeout: 5000}).then(async (opened: any) => await opened.element().getAttribute("accept") ?? "", () => "");
-  return await activate(context, name) ? chooser : "";
+async function offered(context: Context, name: string): Promise<{accept: string} | null> {
+  const chooser = context.page.waitForEvent("filechooser", {timeout: 5000}).then(async (opened: any) => ({accept: await opened.element().getAttribute("accept") ?? ""}), () => null);
+  return await activate(context, name) ? chooser : null;
 }
 
 export const scenario: Scenario = {id: "guidance", title: "Guidance on an empty model", async run(context) {
   await fresh(context, async empty => {
-    await language(empty, "en");
+    if (!empty.check("English interface ready", await shows(empty, /\bFile\b/u, 800) || await language(empty, "en"))) return;
+    if (!await shows(empty, HINT.en, 800)) {
+      if (!empty.check("File menu opens", await click(empty, "ui.menuBar.file"))) return;
+      const items = empty.page.getByRole("menuitem"), newDocument = items.filter({hasText: /^New\b/u}).first();
+      const offeredNew = await newDocument.waitFor({state: "visible", timeout: 5000}).then(() => true, () => false);
+      if (!empty.check("File menu offers New", offeredNew, (await items.allTextContents()).join(" | "))) return;
+      const opened = await newDocument.click({timeout: 5000}).then(() => true, () => false);
+      if (!empty.check("File menu creates a blank document", opened && await shows(empty, HINT.en, 15_000))) return;
+    }
     empty.pending("hint shown", await shows(empty, HINT.en));
     empty.pending("four starts offered", await offers(empty, STARTS.en));
     empty.pending("weather import entry", await shows(empty, ENTRY.en));
     await empty.shot("guidance");
     empty.pending("guidance in German", await german(empty, async () => await shows(empty, HINT.de) && await shows(empty, ENTRY.de) && await offers(empty, STARTS.de)));
-    empty.pending("choose weather opens a dialog that takes .epw", (await offered(empty, "Choose weather")).includes(".epw"));
-    empty.pending("import model opens a file dialog", (await offered(empty, "Import model")) !== "");
+    empty.pending("choose weather opens a dialog that takes .epw", (await offered(empty, "Choose weather"))?.accept.includes(".epw"));
+    empty.pending("import model opens a file dialog", await offered(empty, "Import model") !== null);
     empty.pending("draw zone by keyboard frees the viewport", await activate(empty, "Draw zone") && await gone(empty));
     await empty.page.keyboard.press("v");
     empty.pending("select tool brings the guidance back", await offers(empty, STARTS.en));

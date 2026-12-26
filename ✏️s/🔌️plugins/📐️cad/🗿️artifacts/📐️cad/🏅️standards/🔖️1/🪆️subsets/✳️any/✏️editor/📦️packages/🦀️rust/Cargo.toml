@@ -44,6 +44,10 @@ name = "cad_editor_import_media"
 path = "../../🧪️tests/🧩️suites/📥️import-media/🦀️.rs"
 
 [[test]]
+name = "cad_editor_json_import"
+path = "../../🧪️tests/📥️json-import/🦀️.rs"
+
+[[test]]
 name = "cad_editor_history_convergence"
 path = "../../🧪️tests/🧩️suites/⏪️history-convergence/🦀️.rs"
 
@@ -94,6 +98,7 @@ semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-s-artifact-cad-cad-model = { workspace = true }
 semio-s-artifact-cad-cad-modes = { workspace = true }
+semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-panels = { workspace = true }
 semio-s-artifact-cad-cad-play = { workspace = true }
@@ -103,8 +108,13 @@ semio-s-artifact-cad-cad-transient = { workspace = true }
 semio-s-artifact-stdio-semio = { workspace = true }
 semio-s-artifact-stdio-semio-model = { workspace = true }
 semio-framework-trace = { workspace = true }
+semio-framework-tool-machine = { workspace = true }
 
 [dev-dependencies]
+semio-s-artifact-cad-cad = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-plugin-reactor-app = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust" }
+semio-plugin-instance-jobs = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust" }
 semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
 semio-plugin-host-configuration = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/📨️emission/🏛️host/📦️packages/🦀️rust", features = ["testkit"] }
 semio-framework-async-macros = { workspace = true }
@@ -120,14 +130,13 @@ semio-s-artifact-stdio-semio-base = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-s-artifact-cad-cad-picking = { workspace = true }
 machine = { workspace = true }
-semio-framework-tool-machine = { workspace = true }
 semio-framework-trace = { workspace = true }
 semio-s-artifact-cad-cad-testing = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-ui-scene = { workspace = true }
-semio-s-artifact-cad-cad-mut-nodes = { workspace = true }
 semio-s-artifact-cad-cad-typology = { workspace = true }
 semio-s-artifact-stdio-semio-brep = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-artifact-cad-cad-editor-fixture-dispatch = { workspace = true }
 semio-s-artifact-cad-cad-editor-fixture-actions = { workspace = true }

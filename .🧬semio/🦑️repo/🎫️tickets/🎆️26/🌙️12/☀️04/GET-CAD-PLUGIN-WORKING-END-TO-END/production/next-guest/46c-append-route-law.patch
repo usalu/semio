@@ -1,0 +1,43 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs	2026-12-25 19:03:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs	2026-12-25 19:03:29
+@@ -89,3 +89,39 @@
+     assert_eq!(history_head_due(&file).await.unwrap(), Some(counts(&log)));
+     assert_eq!(history_head_record(&file, b"state", edits + 100, transitions).await.unwrap(), None, "a head never covers more than the log holds");
+ }
++
++/// ⚖️ LAW: a history saved as 500 appends, with undo and redo records between the edits, reads as the history written
++/// whole; the last append cut off at any byte reads as the history before it or not at all, never as part of it.
++#[semio_framework_async_macros::async_test]
++async fn five_hundred_appends_read_like_the_whole_history_and_a_torn_one_never_reads_in_part() {
++    let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
++    let full = DecodeOptions { verification: VerificationLevel::Full, ..Default::default() };
++    let template = sample_log().await;
++    let mut log = template.clone();
++    let mut file = encode_history(&log, &options).await.unwrap();
++    let (mut before, mut settled) = (log.clone(), file.len());
++    for serial in 0..500 {
++        before = log.clone();
++        settled = file.len();
++        let mut edit = template.edits.iter().next().unwrap().clone();
++        edit.id = format!("appended-edit-{serial}");
++        log.edits.push(edit);
++        if serial % 10 == 9 {
++            let mut transition = template.transitions[0].clone();
++            transition.id = format!("appended-transition-{serial}");
++            log.transitions.push(transition);
++        }
++        let next = encode_history(&log, &options).await.unwrap();
++        file.extend_from_slice(&history_tail(&file, &next).await.unwrap().expect("an append has a tail"));
++    }
++    let whole = encode_history(&log, &options).await.unwrap();
++    let appended = decode_history(&file, &full).await.unwrap();
++    assert_eq!(appended, decode_history(&whole, &full).await.unwrap());
++    println!("500 appends: {} bytes, whole: {} bytes", file.len(), whole.len());
++    let before = decode_history(&encode_history(&before, &options).await.unwrap(), &full).await.unwrap();
++    for cut in settled + 1..file.len() {
++        if let Ok(read) = decode_history(&file[..cut], &full).await {
++            assert!(read == before, "cut at {cut}");
++        }
++    }
++}

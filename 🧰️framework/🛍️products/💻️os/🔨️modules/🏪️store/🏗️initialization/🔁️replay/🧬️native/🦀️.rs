@@ -156,7 +156,7 @@ where P:ToValue+RetireOwned+Send+Sync+'static,M:Mutation<P>+ToValue+FromValue+Op
         if let Some(owner)=self.owner.as_ref(){return if owner.terminal_is_empty(){Ok(demand::<Option<ArtifactDerivedOperation<P,M>>>())}else{owner.demands(owner.context.generation,owner.context.base_revision,body,u64::MAX)};}
         if self.input.occupied(){return if self.input.terminal_is_empty(){Ok(demand::<Option<RetainedOwnedProjection<M>>>())}else{self.input.close_demand(body)};}
         if let Some(owner)=self.next_close.as_ref(){return semio_framework_value::factory_ticket_demands(owner,body);}
-        if self.closing&&self.next.is_some(){return Ok(RetirementDemand{capacity_bytes:ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(),depth:1,..Default::default()});}
+        if self.closing&&self.next.is_some(){return Ok(RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() });}
         if self.replacement_key.is_some(){return self.replacement.close_demands(body);}
         if let Some(history)=self.history.as_ref(){return if history.terminal_is_empty(){Ok(demand::<Option<OriginalHistorySource<Edit<M>>>>())}else{history.close_demands(&envelope.vcs.edits,body)};}
         let read=runtime.native_read_retirement_demands(body)?;
@@ -192,7 +192,7 @@ where P:ToValue+RetireOwned+Send+Sync+'static,M:Mutation<P>+ToValue+FromValue+Op
             Self::close_poll(cx,grant,|cx,effect|cx.with_native_retirement(|control|Ok(semio_framework_value::close_factory_ticket_controlled(&mut self.next_close,effect.grant().maximum_copy_bytes,effect,control))))?;return Ok(false);
         }
         if self.closing&&self.next.is_some(){
-            let quote=RetirementDemand{capacity_bytes:ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(),depth:1,..Default::default()};
+            let quote=RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() };
             Self::physical_work(cx,quote,|effect|{let Some(factory)=owners.initial_snapshot_retirement.as_ref()else{return semio_framework_value::RetainedWorkOutcome{result:Err(invalid("initialization original snapshot issuer absent")),work:0}};let mut alias=Some(Arc::clone(factory));let outcome=poll_outcome(ReturnedSnapshotReadRetirement::<P>::admit_original(&mut self.next,&mut alias,&mut self.next_close,effect));drop(alias);outcome})?;return Ok(false);
         }
         if let Some((edit,mutation))=self.replacement_key{

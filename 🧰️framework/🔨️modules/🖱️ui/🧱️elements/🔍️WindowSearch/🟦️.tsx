@@ -49,12 +49,71 @@ export interface SearchPossible {
   detail?: string;
   /** 🔑️ Comma-separated chords that select this row at once while the window runs the tool. */
   shortcut?: string;
+  /** 📚️ A command of the palette listed below the window's own rows. */
+  command?: boolean;
+  /** 🌐️ The command's names in every language it is declared in. */
+  words?: readonly string[];
+  /** ⌨️ The keys that run a command row from anywhere, shown beside it. */
+  keys?: string;
   onSelect?: () => void;
 }
 
-/** 🔎️ Filters {@link SearchPossible} rows for the window search action line, ranked by {@link filterEngagementOptions}. */
+/** 🔤️ A name as it can be typed on any keyboard: umlauts and ß written out, accents dropped, case aside. */
+export function foldSearchText(text: string): string {
+  return text.toLocaleLowerCase().replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue").replaceAll("ß", "ss").normalize("NFD").replace(/\p{M}/gu, "");
+}
+/** 🗣️ The words of a command name or of a typed query. */
+function searchWords(text: string): string[] {
+  return foldSearchText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+/** 🎯️ How well a typed query names a command: 2 from its start, 1 by the starts of its words, 0 not at all. Stricter than the
+ * ranking of the window's own rows, so that a typed line the program reads is not taken for a command. */
+export function searchCommandScore(query: string, label: string): number {
+  const typed = searchWords(query);
+  const words = searchWords(label);
+  if (!typed.length) return 0;
+  if (words.join("").startsWith(typed.join(""))) return 2;
+  return typed.every((part) => words.some((word) => word.startsWith(part))) ? 1 : 0;
+}
+/** 🌐️ A command is found by its name in every language; a match in the name shown comes before one in another language. */
+function searchRowScore(query: string, item: SearchPossible): number {
+  const shown = searchCommandScore(query, item.label);
+  const other = Math.max(0, ...(item.words ?? []).map((name) => searchCommandScore(query, name)));
+  return Math.max(shown ? shown * 2 + 1 : 0, other * 2);
+}
+/** 🔎️ Filters {@link SearchPossible} rows for the window search action line: the window's own rows ranked by
+ * {@link filterEngagementOptions}, then the commands the query names. A command named from its start goes before rows of the
+ * window that the query only resembles, so that a command's name never runs something else. */
 export function filterSearchPossibles(query: string, items: readonly SearchPossible[]): SearchPossible[] {
-  return filterEngagementOptions(query, items);
+  const tools = items.filter((item) => !item.command);
+  const ranked = filterEngagementOptions(query, tools);
+  const own = !query.trim() ? ranked : [...ranked, ...tools.filter((item) => !ranked.includes(item) && (item.words ?? []).some((name) => searchCommandScore(query, name) > 0))];
+  const commands = items.filter((item) => item.command);
+  if (!query.trim()) return [...own, ...commands];
+  const found = commands.map((item) => ({ item, score: searchRowScore(query, item) })).filter((row) => row.score > 0).sort((a, b) => b.score - a.score);
+  const typed = foldSearchText(query.trim());
+  const named = own.filter((item) => [item.label, item.id, item.detail ?? "", ...(item.words ?? [])].some((name) => foldSearchText(name).startsWith(typed)));
+  const first = named.length ? [] : found.filter((row) => row.score >= 4).map((row) => row.item);
+  return [...named, ...first, ...own.filter((item) => !named.includes(item)), ...found.map((row) => row.item).filter((item) => !first.includes(item))];
+}
+/** 📛️ Whether the typed text names this row: its label, one of its names, its key or alias — from the start, or each typed
+ * word from the start of a word of the name. */
+export function searchNamesRow(query: string, item: SearchPossible): boolean {
+  return [item.label, ...(item.words ?? []), item.detail ?? "", item.shortcut ?? ""].some((name) => searchCommandScore(query, name) > 0);
+}
+
+/** ⏎️ The row Enter or Space takes on its own: the one chosen with the arrow keys, else the first the typed text names. A row
+ * that merely resembles the text is offered, never run: a slip of the fingers would start something. An empty line keeps
+ * the active row. */
+export function searchConfirmedRow(query: string, matches: readonly SearchPossible[], activeIndex: number, chosen: boolean): SearchPossible | undefined {
+  if (chosen || !query.trim()) return matches[activeIndex] ?? matches[0];
+  const active = matches[activeIndex];
+  return active && searchNamesRow(query, active) ? active : matches.find((item) => searchNamesRow(query, item));
+}
+
+/** ␣️ How many rows Space may take: a command is taken by Space only from the open list, since a typed line may hold spaces. */
+export function searchSpaceCandidates(showPossiblesList: boolean, matches: readonly SearchPossible[]): number {
+  return showPossiblesList ? matches.length : matches.filter((item) => !item.command).length;
 }
 
 /** 🔖️ Inline completion segments for one {@link SearchPossible} using label casing for the matched name prefix. */
@@ -458,11 +517,14 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     [applyDraft],
   );
 
+  /** 🏹️ The line the arrow keys last chose a row for; typing anything else takes the choice back. */
+  const chosenForRef = reactHostPort.useRef<string | null>(null);
   const activatePossible = reactHostPort.useCallback((): boolean => {
-    if (!filteredPossibles.length) return false;
-    selectPossible(filteredPossibles[activePossibleIndex] ?? filteredPossibles[0]!);
+    const row = searchConfirmedRow(draft, filteredPossibles, activePossibleIndex, chosenForRef.current === draft);
+    if (!row) return false;
+    selectPossible(row);
     return true;
-  }, [activePossibleIndex, filteredPossibles, selectPossible]);
+  }, [activePossibleIndex, draft, filteredPossibles, selectPossible]);
 
   const wasActiveRef = reactHostPort.useRef(false);
   reactHostPort.useEffect(() => {
@@ -564,17 +626,19 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                     }
                     if (event.key === "ArrowDown" && filteredPossibles.length) {
                       event.preventDefault();
+                      chosenForRef.current = draft;
                       setActivePossibleIndex((index) => (index + 1) % filteredPossibles.length);
                       return;
                     }
                     if (event.key === "ArrowUp" && filteredPossibles.length) {
                       event.preventDefault();
+                      chosenForRef.current = draft;
                       setActivePossibleIndex((index) => (index - 1 + filteredPossibles.length) % filteredPossibles.length);
                       return;
                     }
                     if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
                       const keyed = sessionActive && engagementIsKeyed(possibles ?? []);
-                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activatePossible()) {
+                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, searchSpaceCandidates(showPossiblesList, filteredPossibles)) && activatePossible()) {
                         event.preventDefault();
                         return;
                       }
@@ -587,8 +651,9 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                       event.preventDefault();
                       const text = event.currentTarget.value;
                       const matches = text === draft ? filteredPossibles : filterSearchPossibles(text, possibles ?? []);
-                      if (shouldActivateSearchPossibleOnConfirm(text, showPossiblesList, matches.length)) {
-                        selectPossible(matches[text === draft ? activePossibleIndex : 0] ?? matches[0]!);
+                      const row = shouldActivateSearchPossibleOnConfirm(text, showPossiblesList, matches.length) ? searchConfirmedRow(text, matches, text === draft ? activePossibleIndex : 0, chosenForRef.current === text) : undefined;
+                      if (row) {
+                        selectPossible(row);
                         return;
                       }
                       input!.onSubmit?.(text.trim());
@@ -643,7 +708,8 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                           onMouseEnter={() => setActivePossibleIndex(index)}
                           onSelect={() => selectPossible(item)}
                         >
-                          <span className="truncate">{searchHighlightedLabel(item.label, draft, item.detail)}</span>
+                          <span className="truncate">{item.command ? item.label : searchHighlightedLabel(item.label, draft, item.detail)}</span>
+                          {item.keys ? <kbd className="ms-auto truncate text-xs text-muted-foreground">{item.keys}</kbd> : null}
                           {item.detail ? <span className="ms-auto truncate text-xs text-muted-foreground">{item.detail}</span> : null}
                         </CommandItem>
                       ))}

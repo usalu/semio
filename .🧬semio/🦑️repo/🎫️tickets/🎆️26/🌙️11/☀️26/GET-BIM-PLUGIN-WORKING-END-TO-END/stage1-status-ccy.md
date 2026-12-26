@@ -55,3 +55,8 @@ Patch beside ccy (61 files, 10 framework), made from `~/.frz/ccy-numbers`; repor
 
 - 25.12. 00:35: `undo-names`, `choices`, `numbers` (remade, 62 files) APPLIED to `~/.frz/ccy` in that order, no rejects; 359 BIM crates within limits, locks clean, 65 changed Rust files parse; combined second reading done (one label fix in ccy). Not compiled.
 - 25.12.: `point_in` in ccy now refuses English `1,000` as a point (found by the live second reading; in ccy only, not in the patch file). Live patch `numbers-live-core-1224.patch` (49 files) second-read, dry run clean, NOT applied, not compiled.
+- 3D placement faults and framework number fields: `placement-3d-causes-1225.md` (ccx: surface pick for window/door/void; ccy: plus wgpu host and opening drag), `numbers-framework-fields-1225.md` (ccy), second reading `second-reading-1225.md`. None compiled; `semio-os-infinite-world-interaction` is at 255,644 of 262,144 bytes.
+- 25.12. 21:25: rows 12, 13, 13b, 14 as patches beside ccy (`rows-12-14-ccy-1225.md`), not applied, not compiled.
+- 25.12. 22:10: rows 15 and 27 added as patches; order for all in `rows-ccy-1225.md` (replaces rows-12-14).
+- 25.12. 22:35: rows 6 and 1 added as patches (`rows-ccy-1225.md`).
+- 25.12. 22:57: eight patches read by fresh agents and remade; row 1 measures faces; new open-rows list `open-rows-ccy-1225.md`.

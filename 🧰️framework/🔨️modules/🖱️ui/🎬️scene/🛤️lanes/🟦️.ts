@@ -22,7 +22,7 @@ export type World3dSceneLane = SceneLane<World3dScene>;
  * collide with an app-authored node id. */
 export const WORLD3D_SCENE_LANE_KEY_PREFIX = "framework.scene.world3d.";
 
-/** 🛤️ The twenty-five world-3d payload fields that ride OUTSIDE the fixed-capacity surface doc, each as
+/** 🛤️ The world-3d payload fields that ride OUTSIDE the fixed-capacity surface doc, each as
  * its own retained, individually paged text carrier. `SurfaceDoc.bytes` is a hard 32 KiB
  * `UiFixedBytes` ceiling that cannot page, so a world whose payload scales with its document (a
  * measured 57 281-byte Nakagin Capsule Tower) can only publish with the payload split out; keeping the
@@ -57,6 +57,8 @@ export const WORLD3D_SCENE_LANES: readonly World3dSceneLane[] = [
   { lane: "annotations", field: "annotations", bodyKey: "framework.scene.world3d.annotations", optional: true, encoding: "json" },
   { lane: "scalarField", field: "scalarField", bodyKey: "framework.scene.world3d.scalarField", optional: true, encoding: "json" },
   { lane: "modellingOptions", field: "modellingOptions", bodyKey: "framework.scene.world3d.modellingOptions", optional: true, encoding: "json" },
+  { lane: "drawingPlanes", field: "drawingPlanesJson", bodyKey: "framework.scene.world3d.drawingPlanes", optional: true },
+  { lane: "selectionOutline", field: "selectionOutlineJson", bodyKey: "framework.scene.world3d.selectionOutline", optional: true },
 ];
 
 /** 🗝️ Resolves a retained node key back to the lane it carries, `undefined` for every other key. */

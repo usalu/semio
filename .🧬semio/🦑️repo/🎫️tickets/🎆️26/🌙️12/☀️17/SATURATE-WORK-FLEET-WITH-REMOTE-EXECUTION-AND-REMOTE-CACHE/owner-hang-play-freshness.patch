@@ -1,0 +1,282 @@
+--- a/🏢️semio-tech/🎡️play/📋️project.json
++++ b/🏢️semio-tech/🎡️play/📋️project.json
+@@ -1163,7 +1163,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "🌎️hub/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1205,7 +1206,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1247,7 +1249,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1289,7 +1292,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1331,7 +1335,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1373,7 +1378,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1415,7 +1421,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1457,7 +1464,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1499,7 +1507,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1541,7 +1550,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1583,7 +1593,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🔩️metal/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1625,7 +1636,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🤖️robotic/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1667,7 +1679,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🧱️concrete/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1709,7 +1722,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🏭️process/🧩️extensions/🪵️wood/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1751,7 +1765,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1793,7 +1808,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1835,7 +1851,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1877,7 +1894,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1919,7 +1937,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -1961,7 +1980,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🎮️control/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2003,7 +2023,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📝️text/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2045,7 +2066,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/📣️effect/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2087,7 +2109,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧠️logic/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2129,7 +2152,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/📜️imperative/🧩️extensions/🧮️math/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2171,7 +2195,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2213,7 +2238,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2255,7 +2281,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },
+@@ -2297,7 +2324,8 @@
+           "componentPassV1": {
+             "version": 1,
+             "workspace": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml"
+-          }
++          },
++          "sourceInputObservation": "freshness"
+         }
+       }
+     },

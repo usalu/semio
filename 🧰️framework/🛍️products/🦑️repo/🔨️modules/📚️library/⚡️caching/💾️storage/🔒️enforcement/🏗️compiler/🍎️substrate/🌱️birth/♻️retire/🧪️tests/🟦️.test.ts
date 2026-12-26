@@ -1,12 +1,13 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {renameSync,rmdirSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync,linkSync} from "node:fs";
+import {closeSync,openSync,renameSync,rmdirSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync,linkSync} from "node:fs";
+import {spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {nativeDirectoryAnchorBytesV1,nativeDirectoryLayoutV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {selectAnchoredNativeStorageBackendV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
 import {observeOriginalCompilerCaseV1,quarantineOrphanedCompilerStoreV1,retireFoldSafeOriginalCompilerV1,retireOrphanedOriginalCompilerV1,strandedCompilerStoresV1,removeQuarantinedCompilerStoreV1,selectOriginalCompilerRetirementV1} from "../🟦️.ts";
-import {compilerStoreInUseV1} from "../🔒️usage.ts";
+import {compilerStoreInUseV1,compilerStoreLockOwnerV1,openHoldersV1,openTableNamesV1} from "../🔒️usage.ts";
 import {disposeNativeRecomputablePayloadV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -67,6 +68,21 @@ test("a compiler store is in use while a lane lock has a live owner or a process
    expect(compilerStoreInUseV1(directory,pid=>row.alive.includes(pid),()=>row.holders===null?undefined:row.holders),row.id).toBe(row.inUse);
   }finally{rmSync(directory,{recursive:true,force:true});}
  }
+});
+
+test("a lock owner is the process that wrote it, never a later process with the same pid",()=>{
+ for(const row of fixture.owners)expect(compilerStoreLockOwnerV1(100,row.startMs??undefined,()=>row.alive,()=>row.started as number|"gone"|"unknown"),row.id).toBe(row.owner);
+});
+
+test("the open-file table is searched for the directory itself and everything below it",()=>{
+ for(const row of fixture.openTables)expect(openTableNamesV1(row.table,row.directory),row.id).toBe(row.held);
+ if(process.platform==="win32")return;
+ const directory=mkdtempSync(join(tmpdir(),"open-")),file=join(directory,"held");writeFileSync(file,"x");
+ try{
+  expect(openHoldersV1(directory)).toBe(false);
+  const held=openSync(file,"r");
+  try{expect(spawnSync("lsof",["-t","--",file],{encoding:"utf8"}).stdout.trim()).toBe(String(process.pid));expect(openHoldersV1(directory)).toBe(true);}finally{closeSync(held);}
+ }finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test("an anchor-less store is quarantined and removed, hard links included, only while nothing uses it",async()=>{

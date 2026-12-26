@@ -32,11 +32,15 @@ fn open_ring(ring: &[GeoJsonPosition]) -> Value {
     json!(open)
 }
 
+/// 🪪️ The `(family, new id)` of every feature a reader renamed because the file repeats its id.
+pub type RenamedIds = HashSet<(usize, String)>;
+
 /// 🧩️ The families a map feature lands in, and the id bookkeeping that keeps each family's ids unique.
 #[derive(Default)]
 struct Families {
     document: GisMapSnapshot,
     taken: [HashSet<String>; 3],
+    renamed: RenamedIds,
 }
 
 impl Families {
@@ -46,6 +50,9 @@ impl Families {
         while !self.taken[family].insert(unique.clone()) {
             unique = format!("{id}#{suffix}");
             suffix += 1;
+        }
+        if unique != id {
+            self.renamed.insert((family, unique.clone()));
         }
         let mut payload = properties.clone();
         payload.extend(geometry);
@@ -100,6 +107,11 @@ fn polygon(rings: &[Vec<GeoJsonPosition>]) -> Map<String, Value> {
 /// 🗺️ Map features from GeoJSON features read under the stdio CRS policy.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn gis_map_snapshot_from_geojson(features: &[GeoJsonFeature]) -> GisMapSnapshot {
+    gis_map_features_from_geojson(features).0
+}
+
+/// 🔢️ [`gis_map_snapshot_from_geojson`] with the ids it had to change.
+pub fn gis_map_features_from_geojson(features: &[GeoJsonFeature]) -> (GisMapSnapshot, RenamedIds) {
     let mut families = Families::default();
     for (index, feature) in features.iter().enumerate() {
         let Some(geometry) = &feature.geometry else { continue };
@@ -111,11 +123,17 @@ pub fn gis_map_snapshot_from_geojson(features: &[GeoJsonFeature]) -> GisMapSnaps
         let properties = feature.properties.clone().unwrap_or_default().into_iter().filter(|(key, _)| !GEOMETRY_MEMBERS.contains(&key.as_str())).map(|(key,value)|(key,semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::io::text::snapshot::exact_serde_value(&value))).collect();
         families.geometry(geometry, &id, &properties);
     }
-    gis_map_snapshot_with_derived_children(families.document)
+    (gis_map_snapshot_with_derived_children(families.document), families.renamed)
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, semio_framework_diagnostic::TextError> {
+    read_bytes(bytes).map(|(snapshot, _)| snapshot)
+}
+
+/// 📥️ [`deserialize_bytes`] with the ids it had to change.
+pub fn read_bytes(bytes: &[u8]) -> Result<(GisMapSnapshot, RenamedIds), semio_framework_diagnostic::TextError> {
     let text = crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::utf8_source("gismap←geojson", bytes)?;
     let read = read_geojson_text(text).map_err(|failure| error(failure.to_string()))?;
-    crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::checked_import("gismap←geojson", gis_map_snapshot_from_geojson(&read.features))
+    let (snapshot, renamed) = gis_map_features_from_geojson(&read.features);
+    crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::checked_import("gismap←geojson", snapshot).map(|snapshot| (snapshot, renamed))
 }

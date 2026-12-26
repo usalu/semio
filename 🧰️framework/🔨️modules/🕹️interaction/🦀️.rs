@@ -18,7 +18,7 @@ pub use ::replication::wire::{encode_scoped_identity, decode_scoped_identity, va
 //#region 🔖️Definition
 pub use ::replication::{next_hover, next_selection, validate_state, HoverInput, PresenceDomain, PresenceInteraction, SelectionInput};
 
-pub use ::replication::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
+pub use ::replication::{DomainHover, DomainSelection, DomainTopology, HierarchyProvider, HoverSpec, InteractionOutline, InteractionState, InteractionTarget, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode, closed_group_targets, MEMBER_GRANULARITY};
 
 /// 🖱️ One interaction domain an app declares (e.g. "graph", "mesh", "ast", "world"): the target
 /// universe/hierarchy shared by both its hover and selection sub-specs. `AppDefinition.interactions`

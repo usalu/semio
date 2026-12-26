@@ -3,16 +3,9 @@
  "crate": "semio-framework-repo-cargo-request",
  "family": "tests",
  "workspace": "Cargo.toml",
- "status": "broken",
- "revision": "tree-20261222T0000",
- "origin": "g1-m02",
- "atMs": 1797916692143,
- "digest": "3dc614a20aa3b8ab",
- "firstError": {
-  "code": "E0425",
-  "target": "lib:semio_framework_repo_cargo_request",
-  "message": "cannot find function `transaction_check` in this scope",
-  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
-  "line": 106
- }
+ "status": "ok",
+ "revision": "tree-20261225T1200",
+ "origin": "g1-m14",
+ "atMs": 1798213554342,
+ "digest": ""
 }

@@ -196,7 +196,9 @@ Run one target at a time, debug build. "open" rows have a fix in the test tree t
 
 | target or test | result |
 |---|---|
-| commands_engagement (with 23) | 82 pass, 1 fail (the dead-id law, fixed by 28, run pending), 13 ignored |
+| commands_engagement (with 28 and 29) | 85 / 0, 13 ignored; Select All of 544 objects 217 ms |
+| flow and draw editors | `cargo check` clean with the new `interaction_select_all` signature |
+| page overlay-cover test (patch 32, web and live trees) | 13 / 0 |
 | cad-interaction lib | 127 / 0, 2 ignored |
 | framework interaction lib (own manifest) | 22 / 0, includes the 9 closed-group cases |
 | cad-io lib | 42 / 0 |
@@ -215,3 +217,21 @@ Run one target at a time, debug build. "open" rows have a fix in the test tree t
 | cad-io meshes_import_as_faces | an open mesh imports as a surface | decision | notice with count (27), no boolean on it; passes |
 
 Not run: `cad_mounted_runtime`, panes, view_model, view_scene, history_forest, commands_operations, commands_lanes, import_progress with these changes, the other CAD crates' lib tests, BREP blend/offset, payload validator tests. The IFC export check needs `ifcopenshell`, which is not installed.
+
+Patches of this pass, in apply order: 22, 25, 26, 27, 23, 28, 29 (30 belongs to the JSON import work and follows 29). Patch 32 is page-only (World3dHost, applied to `~/.sbc/w` and the live tree).
+
+Test corrections made in `~/.sbct/s` and not yet carried to the live tree: all rows marked "open" above and the laws added with patches 22-29.
+
+## 26 Dec 05:55: stale test units in `~/.sbct/ct/b`
+
+Observed: units of `semio-os-store*` built at 04:06 were treated as fresh after their sources changed (04:36, touched again 05:47). `cargo test` answered "Finished" in 5 s and ran the old binary (`running 0 tests`, 62 filtered out); after moving that binary the test crate compiled against the old store library (`hydration_batch_open` not found). Touching sources did not help. Removing `debug/build/semio-os-store*` and `semio-os-kernel*` forces the rebuild.
+
+Cause not established. Check before trusting any result from a shared build folder: the log says `Compiling` for every changed crate, and the law's name appears in `running N tests`. A filtered run with 0 tests is not a pass.
+
+Probable cause of the stale units (26 Dec, inferred): several trees (`~/.sbct/s`, `~/.sbcd/s`, ...) build into one folder `~/.sbct/ct/b`. Their units have the same relative paths and so the same hashes; a unit built from one tree after the other tree's sources were written is newer than those sources and is taken for fresh. One build folder per tree avoids it.
+
+## 26 Dec: a cloned tree compiles the original (absolute links)
+
+A clone of a source tree (`cp -Rc`) keeps 134 absolute links into the tree it came from (`~/.sbc/s`), so cargo compiles the ORIGINAL, not the patched clone. After every clone run `relink.sh <clone>` (next to this file; it proves that no link into another tree is left).
+
+A law counts only with proof that the patched file was compiled: its path in the dep-info of the test binary, or a text of the patch found in the binary; besides `running N tests` with N > 0 and a binary newer than the patch.

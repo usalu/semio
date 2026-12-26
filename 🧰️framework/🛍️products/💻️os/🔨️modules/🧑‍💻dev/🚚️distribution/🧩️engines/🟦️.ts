@@ -1,8 +1,19 @@
 /** 🧩️ The staged inputs one distribution build asks for: everything but the engines it leaves out, so none of those is built or requested. */
 import { join } from "node:path";
 import { frameworkOsViteArtifactInputsV1, frameworkOsViteArtifactPathsV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🟦️.ts";
-import { frameworkOsEngineDeliveriesV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+import { frameworkOsEngineDeliveriesV1, frameworkOsEngineFacetV1 } from "../../🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
 import { declaredEnginesV1, omittedEnginesV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+
+/** 🎛️ Applies a site's declared engines unless the caller explicitly selected engines. */
+export function siteEngineEnvironmentV1(site: unknown, environment: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string | undefined>> {
+  if (environment.SEMIO_SITE_ENGINES !== undefined || site === undefined) return environment;
+  if (site === null || typeof site !== "object" || Array.isArray(site)) throw new Error("Invalid site declaration");
+  const engines = (site as { engines?: unknown }).engines;
+  if (engines === undefined) return environment;
+  if (!Array.isArray(engines) || engines.some(engine => typeof engine !== "string")) throw new Error("Invalid site engines");
+  omittedEnginesV1(engines);
+  return { ...environment, SEMIO_SITE_ENGINES: engines.join(",") };
+}
 
 /** 🧱️ Where each engine package specifier stands in a distribution: the file its chunk rule names, whether the engine ships or a refusing module takes its place. */
 export function distributionEngineModulesV1(productsRoot: string, mode: "prototype" | "release"): Readonly<Record<string, string>> {
@@ -14,11 +25,12 @@ export function distributionEngineModulesV1(productsRoot: string, mode: "prototy
   });
 }
 
-export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>) {
+export function distributionArtifactInputsV1(productsRoot: string, mode: "prototype" | "release", environment: Readonly<Record<string, string | undefined>>, browserSessionFactories?: unknown) {
+  const facet = browserSessionFactories === undefined ? "distribution" : frameworkOsEngineFacetV1(browserSessionFactories);
   const omitted: readonly string[] = omittedEnginesV1(declaredEnginesV1(environment));
   const absent = new Set([
-    ...frameworkOsEngineDeliveriesV1(productsRoot, { version: 1, mode, facet: "distribution" }).filter(row => omitted.includes(row.id)).map(row => row.request.path),
+    ...frameworkOsEngineDeliveriesV1(productsRoot, { version: 1, mode, facet }).filter(row => omitted.includes(row.id)).map(row => row.request.path),
     ...(omitted.includes("flow") ? [frameworkOsViteArtifactPathsV1(productsRoot, mode).flow] : []),
   ]);
-  return frameworkOsViteArtifactInputsV1(productsRoot, { version: 1, mode, renderer: "react", command: "build", engines: "distribution" }).filter(row => !absent.has(row.path));
+  return frameworkOsViteArtifactInputsV1(productsRoot, { version: 1, mode, renderer: "react", command: "build", engines: facet }).filter(row => !absent.has(row.path));
 }

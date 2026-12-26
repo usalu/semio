@@ -1,0 +1,74 @@
+[
+  {
+    "name": "one stop",
+    "opening": [
+      true
+    ],
+    "restorable": false,
+    "says": {
+      "en": "Everything that was reported as saved is kept in this browser. Restart to open it again.",
+      "de": "Alles, was als gespeichert gemeldet wurde, ist in diesem Browser erhalten. Starten Sie neu, um es wieder zu öffnen."
+    }
+  },
+  {
+    "name": "twice while drawing",
+    "opening": [
+      false,
+      false
+    ],
+    "restorable": false,
+    "says": {
+      "en": "The editor stopped twice within a few minutes. Your saved document stays unchanged. You can restart, download it or start a new document.",
+      "de": "Der Editor wurde innerhalb weniger Minuten zweimal beendet. Ihr gespeichertes Dokument bleibt unverändert. Sie können neu starten, es herunterladen oder ein neues Dokument beginnen."
+    }
+  },
+  {
+    "name": "once while opening, once while drawing",
+    "opening": [
+      true,
+      false
+    ],
+    "restorable": true,
+    "says": {
+      "en": "The editor stopped twice within a few minutes. Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.",
+      "de": "Der Editor wurde innerhalb weniger Minuten zweimal beendet. Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand."
+    }
+  },
+  {
+    "name": "both while opening",
+    "opening": [
+      true,
+      true
+    ],
+    "restorable": true,
+    "says": {
+      "en": "Opening this document stops the editor. Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.",
+      "de": "Beim Öffnen dieses Dokuments wird der Editor beendet. Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand."
+    }
+  },
+  {
+    "name": "both while opening, no working copy",
+    "opening": [
+      true,
+      true
+    ],
+    "restorable": false,
+    "says": {
+      "en": "Opening this document stops the editor. Your saved document stays unchanged. You can restart, download it or start a new document.",
+      "de": "Beim Öffnen dieses Dokuments wird der Editor beendet. Ihr gespeichertes Dokument bleibt unverändert. Sie können neu starten, es herunterladen oder ein neues Dokument beginnen."
+    }
+  },
+  {
+    "name": "three, the last while drawing",
+    "opening": [
+      true,
+      true,
+      false
+    ],
+    "restorable": false,
+    "says": {
+      "en": "The editor stopped several times within a few minutes. Your saved document stays unchanged. You can restart, download it or start a new document.",
+      "de": "Der Editor wurde innerhalb weniger Minuten mehrmals beendet. Ihr gespeichertes Dokument bleibt unverändert. Sie können neu starten, es herunterladen oder ein neues Dokument beginnen."
+    }
+  }
+]

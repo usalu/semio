@@ -1,0 +1,4 @@
+[
+  { "name": "asset beside nested page", "asset": "nested/app.js", "valid": true },
+  { "name": "asset only at site root", "asset": "app.js", "valid": false }
+]

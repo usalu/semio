@@ -216,6 +216,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         if let Some(handle) = active.replacement {
             if let Some(replacement) = self.store_replacement_jobs.get(handle.operation.0) {
                 active.note_replacement_decoded(replacement.decoded);
+                    active.note_replacement_work(replacement.member_work);
                 if target != ActiveDocumentArchiveLoadState::Ready {
                     self.cancel_artifact_store_replacement(handle)?;
                 }
@@ -518,6 +519,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     active.stage = active.stage.max(replacement.state.stage());
                     active.members_done = active.members_done.max(replacement.member_progress());
                     active.note_replacement_decoded(replacement.decoded);
+                    active.note_replacement_work(replacement.member_work);
                     if replacement.refusal.is_some() {
                         active.phase = ActiveDocumentArchiveLoadPhase::AwaitReplacement;
                         return Ok(PluginLifecycleStep::Progress(item));
@@ -624,6 +626,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     active.stage = active.stage.max(replacement.state.stage());
                     active.members_done = active.members_done.max(replacement.member_progress());
                     active.note_replacement_decoded(replacement.decoded);
+                    active.note_replacement_work(replacement.member_work);
                 }
                 let target = match self.poll_artifact_store_replacement(handle) {
                     ArtifactEnvelopeDecodeOperationPoll::Pending | ArtifactEnvelopeDecodeOperationPoll::Progress => {

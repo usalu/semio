@@ -35,6 +35,10 @@
       "type": "string",
       "pattern": "^([a-f0-9]{64})(?:\\.authority)?\\.json$"
     },
+    "SelectedOrphanFile": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{64})(?:\\.admission|\\.partial\\.[0-9]{6})\\.json$"
+    },
     "CleanupCase": {
       "type": "object",
       "additionalProperties": false,

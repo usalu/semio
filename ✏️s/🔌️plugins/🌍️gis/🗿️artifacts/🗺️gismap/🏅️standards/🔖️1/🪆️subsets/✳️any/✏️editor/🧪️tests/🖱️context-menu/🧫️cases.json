@@ -1,0 +1,137 @@
+{
+  "surfaceCoordinate": "8.54,47.37",
+  "cases": [
+    {
+      "name": "one selected route",
+      "selected": [
+        "routeA"
+      ],
+      "hit": {
+        "domain": "route",
+        "feature": "routeA"
+      },
+      "coordinate": true,
+      "present": [
+        "focusFeature",
+        "duplicateSelection",
+        "fitSelection",
+        "splitRoute",
+        "deleteFeature"
+      ],
+      "absent": [
+        "joinRoutes",
+        "deleteSelection",
+        "openSource"
+      ]
+    },
+    {
+      "name": "two selected routes",
+      "selected": [
+        "routeA",
+        "routeB"
+      ],
+      "hit": {
+        "domain": "route",
+        "feature": "routeA"
+      },
+      "coordinate": true,
+      "present": [
+        "focusFeature",
+        "duplicateSelection",
+        "fitSelection",
+        "joinRoutes",
+        "splitRoute",
+        "deleteSelection"
+      ],
+      "absent": [
+        "deleteFeature",
+        "openSource"
+      ]
+    },
+    {
+      "name": "two selected routes on empty ground",
+      "selected": [
+        "routeA",
+        "routeB"
+      ],
+      "hit": null,
+      "coordinate": true,
+      "present": [
+        "addFeatureHere",
+        "selectAll",
+        "fitWorld",
+        "clearSelection",
+        "joinRoutes",
+        "duplicateSelection",
+        "fitSelection",
+        "deleteSelection"
+      ],
+      "absent": [
+        "deleteFeature",
+        "splitRoute"
+      ]
+    },
+    {
+      "name": "a mixed selection",
+      "selected": [
+        "position",
+        "routeA"
+      ],
+      "hit": {
+        "domain": "position",
+        "feature": "position"
+      },
+      "coordinate": false,
+      "present": [
+        "focusFeature",
+        "openSource",
+        "duplicateSelection",
+        "fitSelection",
+        "deleteSelection"
+      ],
+      "absent": [
+        "joinRoutes",
+        "splitRoute",
+        "deleteFeature"
+      ]
+    },
+    {
+      "name": "nothing selected",
+      "selected": [],
+      "hit": null,
+      "coordinate": true,
+      "present": [
+        "addFeatureHere",
+        "selectAll",
+        "fitWorld",
+        "clearSelection"
+      ],
+      "absent": [
+        "joinRoutes",
+        "duplicateSelection",
+        "deleteSelection",
+        "deleteFeature",
+        "splitRoute"
+      ]
+    }
+  ],
+  "joined": {
+    "selected": [
+      "routeA",
+      "routeB"
+    ],
+    "hit": {
+      "domain": "route",
+      "feature": "routeA"
+    },
+    "coordinate": true,
+    "present": [
+      "duplicateSelection",
+      "deleteFeature"
+    ],
+    "absent": [
+      "joinRoutes",
+      "deleteSelection"
+    ]
+  }
+}

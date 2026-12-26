@@ -32,7 +32,7 @@ fn plan(law: &serde_json::Value) -> LedgerPlan {
     let mut series = vec![SeriesSpec { quantity: Quantity::OutdoorTemperature, zone: None, period: Period::Hour }];
     series.extend((0..zones.len() as u16).map(|zone| SeriesSpec { quantity: Quantity::AirTemperature, zone: Some(zone), period: Period::Day }));
     let start = law["start"].as_array().expect("start");
-    LedgerPlan { zones, series, ignored_outputs: vec!["Zone Magic".into()], approximations: vec![Approximation::new("ventilation-fan", true, vec!["Office #3".into()])], location: "Zürich".into(), synthetic_weather: true, start: (number(&start[0]) as u16, number(&start[1]) as u8, number(&start[2]) as u8), hours: number(&law["hours"]) as u32 }
+    LedgerPlan { zones, series, ignored_outputs: vec!["Zone Magic".into()], approximations: vec![Approximation::new("ventilation-fan", true, vec!["Office #3".into()])], location: "Zürich".into(), synthetic_weather: true, start: (number(&start[0]) as u16, number(&start[1]) as u8, number(&start[2]) as u8), hours: number(&law["hours"]) as u32, sizing: None, faces: 0 }
 }
 
 fn run(law: &serde_json::Value, hours: u32) -> Ledger {
@@ -58,6 +58,8 @@ fn run(law: &serde_json::Value, hours: u32) -> Ledger {
                     equipment_cooling_w: 0.0,
                     unmet_heating_w: unmet,
                     unmet_cooling_w: 0.0,
+                    heating_setpoint_c: Some(20.0),
+                    cooling_setpoint_c: Some(26.0),
                 },
             );
             for (end_use, key) in [(EndUse::InteriorLighting, "lightingW"), (EndUse::InteriorEquipment, "equipmentW"), (EndUse::Fans, "fanW")] {
@@ -128,6 +130,7 @@ fn published_figures_match_the_sqlite_recomputation() {
         close(zone.maximum_temperature_c, &row["maximumC"], "maximum");
         assert_eq!(u64::from(zone.unmet_heating_hours), row["unmetHeatingHours"].as_u64().expect("unmet"));
         peak(zone.heating_peak, &row["heatingPeak"], "zone heating peak");
+        assert_eq!((zone.below_heating_setpoint_hours, zone.above_cooling_setpoint_hours), [(8, 15), (19, 16)][index]);
         let daily = figures.series_values(&source, 1 + index);
         assert_eq!(daily.len(), 2);
         for (value, expected) in daily.iter().zip(row["dailyAirC"].as_array().expect("daily")) {
@@ -244,4 +247,41 @@ fn real_equipment_books_purchased_energy_under_its_fuel() {
     let figures = LedgerFigures::read(&source).expect("readable ledger");
     assert_eq!(figures.fuels_kwh(), vec![(Carrier::NaturalGas, 2.0), (Carrier::OtherFuel, 0.5)]);
     assert_eq!(figures.load(Load::Heating).peak.watts, 0.0);
+}
+
+#[test]
+fn faces_publish_one_closed_month_after_the_other_with_their_scales() {
+    let plan = LedgerPlan { zones: Vec::new(), series: Vec::new(), ignored_outputs: Vec::new(), approximations: Vec::new(), location: String::new(), synthetic_weather: true, start: (2026, 1, 31), hours: 48, sizing: None, faces: 2 };
+    let mut ledger = Ledger::admit(&plan).expect("admitted");
+    assert_eq!(ledger.bytes().len(), Ledger::extent(&plan).expect("extent"));
+    for hour in 0..48 {
+        ledger.begin_hour(date_of(plan.start, hour).1, 0.0);
+        if hour % 24 == 23 {
+            let total = f64::from(hour + 1) * 3_600_000.0;
+            ledger.record_face(0, [total, 0.0, 0.0, 0.0]);
+            ledger.record_face(1, [0.0, 0.0, 0.0, 2.0 * total]);
+        }
+        ledger.end_hour();
+        if hour == 22 {
+            assert!(FaceMonths::read(&ledger.bytes()).expect("faces").periods.is_empty());
+        }
+    }
+    let source = ledger.bytes();
+    let months = FaceMonths::read(&source).expect("faces");
+    assert_eq!(months.periods, vec![(2026, 1), (2026, 2)]);
+    assert_eq!(months.kwh(&source, 0, 1), Some([24.0, 0.0, 0.0, 0.0]));
+    assert_eq!(months.kwh(&source, 1, 0), Some([0.0, 0.0, 0.0, 48.0]));
+    assert_eq!((months.bounds[0], months.bounds[3]), ([0.0, 24.0], [0.0, 48.0]));
+    assert_eq!(months.kwh(&source, 2, 0), None);
+    assert!(LedgerFigures::read(&source).is_some());
+}
+
+#[test]
+fn design_loads_appear_zone_by_zone() {
+    let law = law();
+    let mut ledger = run(&law, 48);
+    let sizing = ZoneSizing { heating: SizedLoad { load_w: 1000.0, flow_m3_s: 0.1 }, cooling: SizedLoad { load_w: 500.0, flow_m3_s: 0.05 } };
+    ledger.record_sizing(0, sizing);
+    let figures = LedgerFigures::read(&ledger.bytes()).expect("readable ledger");
+    assert_eq!((figures.zones[0].sizing, figures.zones[1].sizing), (Some(sizing), None));
 }

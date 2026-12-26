@@ -1,0 +1,2031 @@
+Error blocks of round 7, plugin group A, copy of live-next of 15:11.
+Complete logs: .cache/f/remote-operations/day/crates-r7-a/cargo.log, .cache/f/remote-operations/day/crates-r7-first1/cargo.log
+
+🔱️trinity ♻️rewriting: 1
+🌀️procedural 🧊️generation3d: 4
+🧩️puzzle ◻️2d: 3
+🀄️wfc ◻️2d: 1
+📋️forms 📋️forms: 6
+🏭️process 🧊️process3d: 5
+🪐️space 🏠️home: 2
+🌍️gis 🏔️gisterrain: 4
+🌀️procedural 🌀️generation2d: 8
+🔋️energy 🔋️model: 1
+🎬️sequence 🎬️sequence: 9
+🕸️dag 🕸️dag: 2
+📖️playbook 📖️playbook: 1
+📸️remodel 📸️remodeling: 6
+🏛️architect 🏛️program: 5
+🏗️fem 🧊️3d: 84
+
+
+######## 🔱️trinity ♻️rewriting (1)
+
+error: couldn't find file `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust/././././././../../../../../../🤖️generated/🫲️rewrite-rule/🦀️.rs`
+  --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust/🦀️.rs:24:25
+   |
+24 |                         pub mod rewrite_rule;
+   |                         ^^^^^^^^^^^^^^^^^^^^^
+
+######## 🌀️procedural 🧊️generation3d (4)
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_dxf` in this scope
+  --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:66:170
+   |
+66 | ..., descriptors: semio_s_artifact_stdio_dxf::formats },
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_dxf`
+   |
+help: there is a crate or module with a similar name
+   |
+66 -         Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dxf::formats },
+66 +         Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+   |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_step` in this scope
+  --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:67:179
+   |
+67 | ... descriptors: semio_s_artifact_stdio_step::formats },
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_step`
+   |
+help: there is a crate or module with a similar name
+   |
+67 -         Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
+67 +         Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+   |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_dxf` in this scope
+  --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:80:170
+   |
+80 | ..., descriptors: semio_s_artifact_stdio_dxf::formats },
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_dxf`
+   |
+help: there is a crate or module with a similar name
+   |
+80 -         Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dxf::formats },
+80 +         Generation3dFormatRow { id: "dxf", label_en: "DXF Drawing", label_de: "DXF-Zeichnung", kind_id: "s.stdio.dxf.standard.r12.representation.document", descriptors: semio_s_artifact_stdio_dwg::formats },
+   |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_step` in this scope
+  --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:81:179
+   |
+81 | ... descriptors: semio_s_artifact_stdio_step::formats },
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_step`
+   |
+help: there is a crate or module with a similar name
+   |
+81 -         Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_step::formats },
+81 +         Generation3dFormatRow { id: "step", label_en: "STEP Solids", label_de: "STEP-Volumenkörper", kind_id: "s.stdio.step.standard.ap214.representation.document", descriptors: semio_s_artifact_stdio_stl::formats },
+   |
+
+######## 🧩️puzzle ◻️2d (3)
+
+error[E0277]: the trait bound `Puzzle2dCompatSpecificity: std::default::Default` is not satisfied
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/↩️inverse/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/📇️routes/🔀️hubs/🦀️.rs:154:230
+    |
+154 | ...pecificity: Default::default() }).collect();
+    |                ^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `Puzzle2dCompatSpecificity`
+
+error[E0063]: missing fields `any` and `free` in initializer of `PatternPort`
+  --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🔨️modules/♻️rewriting/📦️packages/🦀️rust/../../🌱️creation/🦀️.rs:98:29
+   |
+98 |             node.ports.push(PatternPort { id, kind: (!kind.is_empty()).then_some(kind), direction: Some(PortDirection::Undirected) });
+   |                             ^^^^^^^^^^^ missing `any` and `free`
+
+error[E0004]: non-exhaustive patterns: `&Outcome::Completed` not covered
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🔨️modules/♻️rewriting/📦️packages/🦀️rust/../../🦀️.rs:94:15
+    |
+ 94 |     Err(match outcome {
+    |               ^^^^^^^ pattern `&Outcome::Completed` not covered
+    |
+note: `Outcome` defined here
+   --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🔨️modules/🕸️port-graph-rewriting/📦️packages/🦀️rust/../../✍️rewrite/🦀️.rs:20:1
+    |
+ 20 | pub enum Outcome {
+    | ^^^^^^^^^^^^^^^^
+...
+ 23 |     Completed,
+    |     --------- not covered
+    = note: the matched value is of type `&Outcome`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+    |
+101 ~         Outcome::Refused(diagnostic) => Puzzle2dRefusal::Rule(diagnostic.clone()),
+102 ~         &Outcome::Completed => todo!(),
+    |
+
+######## 🀄️wfc ◻️2d (1)
+
+error[E0252]: the name `Wfc2dSnapshot` is defined multiple times
+  --> ✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🧪️tests/🔬️unit/📦️packages/🦀️rust/🦀️.rs:15:9
+   |
+ 5 | pub use semio_s_artifact_wfc_2d_v1::{schema, Wfc2dSnapshot};
+   |                                              ------------- previous import of the type `Wfc2dSnapshot` here
+...
+15 | pub use semio_s_artifact_wfc_2d_v1::Wfc2dSnapshot;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `Wfc2dSnapshot` reimported here
+   |
+   = note: `Wfc2dSnapshot` must be defined only once in the type namespace of this module
+
+######## 📋️forms 📋️forms (6)
+
+error[E0425]: cannot find function `ui_value_bool` in this scope
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../../✏️editor/📌️panels/🗿️artifact/🦀️.rs:98:107
+   |
+98 | ...   Some((format, responses)) => Some(ui_value_map([("format", ui_value_text(format)?), ("responses", ui_value_bool(responses))])?),
+   |                                                                                                         ^^^^^^^^^^^^^
+   |
+  ::: ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/✅️validation/🧪️tests/📦️packages/🦀️rust/././../../../../../✏️editor/🧰️support/🦀️.rs:55:1
+   |
+55 | pub fn ui_value_map(values: impl IntoIterator<Item = (&'static str, semio_plugin::UiValue)>) -> semio_plugin::UiAssemblyResult<semio_plugin::UiValue> {
+   | ----------------------------------------------------------------------------------------------------------------------------------------------------- similarly named function `ui_value_map` defined here
+   |
+help: a function with a similar name exists
+   |
+98 -         Some((format, responses)) => Some(ui_value_map([("format", ui_value_text(format)?), ("responses", ui_value_bool(responses))])?),
+98 +         Some((format, responses)) => Some(ui_value_map([("format", ui_value_text(format)?), ("responses", ui_value_map(responses))])?),
+   |
+help: consider importing one of these functions
+   |
+13 + use crate::editor::forms::support::ui_value_bool;
+   |
+13 + use semio_s_artifact_forms_forms_diff::editor::forms::support::ui_value_bool;
+   |
+13 + use semio_s_artifact_forms_forms_schema::editor::forms::support::ui_value_bool;
+   |
+13 + use semio_s_artifact_forms_forms_tests::editor::forms::support::ui_value_bool;
+   |
+
+error[E0277]: a value of type `semio_framework_pack_json::Object` cannot be built from an iterator over elements of type `(&str, &semio_framework_pack_json::Value)`
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:54:69
+     |
+  54 |     answers.into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+     |                                                                     ^^^^^^^ value of type `semio_framework_pack_json::Object` cannot be built from `std::iter::Iterator<Item=(&str, &semio_framework_pack_json::Value)>`
+     |
+help: the trait `FromIterator<(&str, &Value)>` is not implemented for `semio_framework_pack_json::Object`
+      but trait `FromIterator<(std::string::String, Value)>` is implemented for it
+    --> 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/../../../🧱️object-and-value/🦀️.rs:103:1
+     |
+ 103 | impl FromIterator<(String, Value)> for Object {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for that trait implementation, expected `std::string::String`, found `&str`
+note: the method call chain might not have had the expected associated types
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:54:13
+     |
+  54 |     answers.into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+     |     ------- ^^^^^^^^^^^ ------------------------------------------- `Iterator::Item` remains `(&str, &Value)` here
+     |     |       |
+     |     |       `Iterator::Item` is `(&str, &Value)` here
+     |     this expression has type `Object`
+note: required by a bound in `std::iter::Iterator::collect`
+    --> /rustc/9f36de775bc636c8e88c31a173c2bcb6995956a0/library/core/src/iter/traits/iterator.rs:2077:19
+     |
+2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+
+error[E0277]: can't compare `&str` with `str`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:95:116
+   |
+95 | ...ect(file.into_iter().filter(|(name, _)| name != "content").collect()));
+   |                                                 ^^ no implementation for `&str == str`
+   |
+   = help: the trait `PartialEq<str>` is not implemented for `&str`
+   = note: required for `&&str` to implement `PartialEq<&str>`
+help: consider dereferencing here
+   |
+95 |                 raw = semio_framework_pack_json::to_string(&Value::Object(file.into_iter().filter(|(name, _)| *name != "content").collect()));
+   |                                                                                                               +
+
+error[E0277]: a value of type `semio_framework_pack_json::Object` cannot be built from an iterator over elements of type `(&str, &semio_framework_pack_json::Value)`
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:95:130
+     |
+  95 | ...o_iter().filter(|(name, _)| name != "content").collect()));
+     |                                                   ^^^^^^^ value of type `semio_framework_pack_json::Object` cannot be built from `std::iter::Iterator<Item=(&str, &semio_framework_pack_json::Value)>`
+     |
+help: the trait `FromIterator<(&str, &Value)>` is not implemented for `semio_framework_pack_json::Object`
+      but trait `FromIterator<(std::string::String, Value)>` is implemented for it
+    --> 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/../../../🧱️object-and-value/🦀️.rs:103:1
+     |
+ 103 | impl FromIterator<(String, Value)> for Object {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for that trait implementation, expected `std::string::String`, found `&str`
+note: the method call chain might not have had the expected associated types
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:95:80
+     |
+  95 | ...alue::Object(file.into_iter().filter(|(name, _)| name != "content").collect()));
+     |                 ---- ^^^^^^^^^^^ ------------------------------------- `Iterator::Item` remains `(&str, &Value)` here
+     |                 |    |
+     |                 |    `Iterator::Item` is `(&str, &Value)` here
+     |                 this expression has type `Object`
+note: required by a bound in `std::iter::Iterator::collect`
+    --> /rustc/9f36de775bc636c8e88c31a173c2bcb6995956a0/library/core/src/iter/traits/iterator.rs:2077:19
+     |
+2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+
+error[E0277]: a value of type `semio_framework_pack_json::Object` cannot be built from an iterator over elements of type `(&str, &semio_framework_pack_json::Value)`
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:54:69
+     |
+  54 |     answers.into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+     |                                                                     ^^^^^^^ value of type `semio_framework_pack_json::Object` cannot be built from `std::iter::Iterator<Item=(&str, &semio_framework_pack_json::Value)>`
+     |
+help: the trait `FromIterator<(&str, &Value)>` is not implemented for `semio_framework_pack_json::Object`
+      but trait `FromIterator<(std::string::String, Value)>` is implemented for it
+    --> 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/../../../🧱️object-and-value/🦀️.rs:103:1
+     |
+ 103 | impl FromIterator<(String, Value)> for Object {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for that trait implementation, expected `std::string::String`, found `&str`
+note: the method call chain might not have had the expected associated types
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:54:13
+     |
+  54 |     answers.into_iter().filter(|(_, value)| !is_unkept_file(value)).collect()
+     |     ------- ^^^^^^^^^^^ ------------------------------------------- `Iterator::Item` remains `(&str, &Value)` here
+     |     |       |
+     |     |       `Iterator::Item` is `(&str, &Value)` here
+     |     this expression has type `Object`
+note: required by a bound in `std::iter::Iterator::collect`
+    --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/iterator.rs:2077:19
+     |
+2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+
+error[E0277]: a value of type `semio_framework_pack_json::Object` cannot be built from an iterator over elements of type `(&str, &semio_framework_pack_json::Value)`
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:95:130
+     |
+  95 | ...o_iter().filter(|(name, _)| name != "content").collect()));
+     |                                                   ^^^^^^^ value of type `semio_framework_pack_json::Object` cannot be built from `std::iter::Iterator<Item=(&str, &semio_framework_pack_json::Value)>`
+     |
+help: the trait `FromIterator<(&str, &Value)>` is not implemented for `semio_framework_pack_json::Object`
+      but trait `FromIterator<(std::string::String, Value)>` is implemented for it
+    --> 🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/../../../🧱️object-and-value/🦀️.rs:103:1
+     |
+ 103 | impl FromIterator<(String, Value)> for Object {
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for that trait implementation, expected `std::string::String`, found `&str`
+note: the method call chain might not have had the expected associated types
+    --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/🧪️tests/🔬️events/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs:95:80
+     |
+  95 | ...alue::Object(file.into_iter().filter(|(name, _)| name != "content").collect()));
+     |                 ---- ^^^^^^^^^^^ ------------------------------------- `Iterator::Item` remains `(&str, &Value)` here
+     |                 |    |
+     |                 |    `Iterator::Item` is `(&str, &Value)` here
+     |                 this expression has type `Object`
+note: required by a bound in `std::iter::Iterator::collect`
+    --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/iterator.rs:2077:19
+     |
+2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+
+######## 🏭️process 🧊️process3d (5)
+
+error[E0425]: cannot find value `PROCESS3D_EXPORT_CHOICES` in crate `semio_s_artifact_process_process3d_io`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🪟️editor-impl/🦀️.rs:567:60
+    |
+567 |                 if !semio_s_artifact_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().any(|choice| choice.format == format) {
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_process_process3d_io`
+
+error[E0425]: cannot find value `PROCESS3D_EXPORT_CHOICES` in crate `semio_s_artifact_process_process3d_io`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🪟️editor-impl/🦀️.rs:568:166
+    |
+568 | ...ct_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().map(|choice| choice.format).collect::<Vec<_>>().join(", "))));
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_process_process3d_io`
+
+error[E0425]: cannot find value `PROCESS3D_EXPORT_CHOICES` in crate `semio_s_artifact_process_process3d_io`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🦀️.rs:491:131
+    |
+491 | ...ct_process_process3d_io::PROCESS3D_EXPORT_CHOICES.iter().map(|choice| ActionArgOption::new(choice.format, LocalizedLabel::native...
+    |                             ^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_process_process3d_io`
+
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🪟️editor-impl/🦀️.rs:247:95
+    |
+247 | ... "brep:out" => match semio_s_artifact_process_process3d_io::export_process3d_model(doc.snapshot, None, "step").map_err(|error| M...
+    |                         ------------------------------------------------------------- ^^^^^^^^^^^^ expected `&ProcessWorkingScene`, found `&Process3dSnapshot`
+    |                         |
+    |                         arguments to this function are incorrect
+    |
+    = note: expected reference `&ProcessWorkingScene`
+               found reference `&semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot`
+note: function defined here
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:238:8
+    |
+238 | pub fn export_process3d_model(scene: &ProcessWorkingScene, resolved_up_to: Option<usize>, format: &str) -> Result<Option<Process3dM...
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0609]: no field `snapshot` on type `semio_s_artifact_process_process3d_model::snapshot::Process3dSnapshot`
+   --> ✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../🪟️editor-impl/🦀️.rs:280:99
+    |
+280 |                     Ok(import) => Ok(Emit { effects: vec![reset_process3d_document_effect(&import.snapshot)], ..Default::default() }),
+    |                                                                                                   ^^^^^^^^ unknown field
+    |
+    = note: available fields are: `workshop`, `stock_id`, `stock_label`, `stock_pose`, `stock_payload` ... and 4 others
+
+######## 🪐️space 🏠️home (2)
+
+error[E0425]: cannot find value `HOME_EXPORT_STDIO_KINDS` in this scope
+  --> ✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/💾️binary/📸️snapshot/🦀️.rs:72:29
+   |
+72 |         export_stdio_kinds: HOME_EXPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing this constant through its public re-export
+   |
+55 + use crate::standards::v1::subsets::any::schema::snapshot::HOME_EXPORT_STDIO_KINDS;
+   |
+
+error[E0425]: cannot find value `HOME_IMPORT_STDIO_KINDS` in this scope
+  --> ✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/🪞️mirror/././././././../../../../../🚪️io/💾️binary/📸️snapshot/🦀️.rs:73:29
+   |
+73 |         import_stdio_kinds: HOME_IMPORT_STDIO_KINDS.iter().map(|kind| (*kind).into()).collect(),
+   |                             ^^^^^^^^^^^^^^^^^^^^^^^ not found in this scope
+   |
+help: consider importing this constant through its public re-export
+   |
+55 + use crate::standards::v1::subsets::any::schema::snapshot::HOME_IMPORT_STDIO_KINDS;
+   |
+
+######## 🌍️gis 🏔️gisterrain (4)
+
+error[E0277]: the trait bound `GisTerrainSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:280:54
+    |
+280 | ...alizer_entry::<GisTerrainSnapshot, ImageHub>(NATIVE), deserializer_entry::<GisTerrainSnapshot, MeshHub>(NATIVE), serializer_entr...
+    |                   ^^^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisTerrainSnapshot`
+    |
+help: the following other types implement trait `ArtifactNativeSnapshot`
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/./././././././../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs:57:1
+    |
+ 57 | impl pack::snapshot::ArtifactNativeSnapshot for GisMapSnapshot {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `GisMapSnapshot`
+    |
+   ::: 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `DslValue`
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `GisTerrainSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:280:114
+    |
+280 | ...alizer_entry::<GisTerrainSnapshot, MeshHub>(NATIVE), serializer_entry::<GisTerrainSnapshot, ImageHub>(NATIVE), serializer_entry:...
+    |                   ^^^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisTerrainSnapshot`
+    |
+help: the following other types implement trait `ArtifactNativeSnapshot`
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/./././././././../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs:57:1
+    |
+ 57 | impl pack::snapshot::ArtifactNativeSnapshot for GisMapSnapshot {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `GisMapSnapshot`
+    |
+   ::: 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `DslValue`
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `GisTerrainSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:280:171
+    |
+280 | ...alizer_entry::<GisTerrainSnapshot, ImageHub>(NATIVE), serializer_entry::<GisTerrainSnapshot, MeshHub>(NATIVE)]).as_slice()
+    |                   ^^^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisTerrainSnapshot`
+    |
+help: the following other types implement trait `ArtifactNativeSnapshot`
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/./././././././../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs:57:1
+    |
+ 57 | impl pack::snapshot::ArtifactNativeSnapshot for GisMapSnapshot {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `GisMapSnapshot`
+    |
+   ::: 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `DslValue`
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `GisTerrainSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/📦️packages/🦀️rust/../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🛤️hubs/🦀️.rs:280:229
+    |
+280 | ...alizer_entry::<GisTerrainSnapshot, MeshHub>(NATIVE)]).as_slice()
+    |                   ^^^^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `GisTerrainSnapshot`
+    |
+help: the following other types implement trait `ArtifactNativeSnapshot`
+   --> ✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/./././././././../../../../🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs:57:1
+    |
+ 57 | impl pack::snapshot::ArtifactNativeSnapshot for GisMapSnapshot {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `GisMapSnapshot`
+    |
+   ::: 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `DslValue`
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+######## 🌀️procedural 🌀️generation2d (8)
+
+error[E0428]: the name `dwg` is defined multiple times
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:529:13
+    |
+481 |             pub mod dwg {
+    |             ----------- previous definition of the module `dwg` here
+...
+529 |             pub mod dwg {
+    |             ^^^^^^^^^^^ `dwg` redefined here
+    |
+    = note: `dwg` must be defined only once in the type namespace of this module
+
+error[E0428]: the name `pdf` is defined multiple times
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:541:13
+    |
+493 |             pub mod pdf {
+    |             ----------- previous definition of the module `pdf` here
+...
+541 |             pub mod pdf {
+    |             ^^^^^^^^^^^ `pdf` redefined here
+    |
+    = note: `pdf` must be defined only once in the type namespace of this module
+
+error[E0433]: cannot find `dwg` in `artifacts`
+ --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../.././📤️export/🗂️formats/🦀️.rs:3:48
+  |
+3 | pub use crate::export::serializers::artifacts::dwg::v_ac1018::any::DWG_EXPORT;
+  |                                                ^^^ could not find `dwg` in `artifacts`
+
+error[E0433]: cannot find `pdf` in `artifacts`
+ --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../.././📤️export/🗂️formats/🦀️.rs:6:48
+  |
+6 | pub use crate::export::serializers::artifacts::pdf::v1_4::any::PDF_EXPORT;
+  |                                                ^^^ could not find `pdf` in `artifacts`
+
+error[E0433]: cannot find `dwg` in `artifacts`
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:168:66
+    |
+168 |             let noticed = crate::export::serializers::artifacts::dwg::v_ac1018::any::serialize_noticed(&snapshot);
+    |                                                                  ^^^ could not find `dwg` in `artifacts`
+    |
+help: consider importing one of these modules
+    |
+ 89 +     use crate::export::serializers::artifacts::dxf::v_r12::any;
+    |
+ 89 +     use crate::export::serializers::artifacts::png::v1_2::any;
+    |
+ 89 +     use crate::export::serializers::artifacts::svg::v1_1::any;
+    |
+ 89 +     use crate::import::deserializers::artifacts::dwg::v_ac1018::any;
+    |
+    = and 1 other candidate
+help: if you import `any`, refer to it directly
+    |
+168 -             let noticed = crate::export::serializers::artifacts::dwg::v_ac1018::any::serialize_noticed(&snapshot);
+168 +             let noticed = any::serialize_noticed(&snapshot);
+    |
+
+error[E0433]: cannot find `pdf` in `artifacts`
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../../🦀️.rs:177:66
+    |
+177 |             let noticed = crate::export::serializers::artifacts::pdf::v1_4::any::serialize_noticed(&snapshot);
+    |                                                                  ^^^ could not find `pdf` in `artifacts`
+    |
+help: consider importing one of these modules
+    |
+ 89 +     use crate::export::serializers::artifacts::dxf::v_r12::any;
+    |
+ 89 +     use crate::export::serializers::artifacts::png::v1_2::any;
+    |
+ 89 +     use crate::export::serializers::artifacts::svg::v1_1::any;
+    |
+ 89 +     use crate::import::deserializers::artifacts::dwg::v_ac1018::any;
+    |
+    = and 1 other candidate
+help: if you import `any`, refer to it directly
+    |
+177 -             let noticed = crate::export::serializers::artifacts::pdf::v1_4::any::serialize_noticed(&snapshot);
+177 +             let noticed = any::serialize_noticed(&snapshot);
+    |
+
+error[E0425]: cannot find value `decode_bytes` in module `dwg`
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../.././📥️import/🖊️drawing/🦀️.rs:123:23
+    |
+123 |         "dwg" => dwg::decode_bytes,
+    |                       ^^^^^^^^^^^^ not found in `dwg`
+    |
+help: consider importing one of these functions
+    |
+  7 + use crate::import::deserializers::artifacts::dxf::v_r12::any::decode_bytes;
+    |
+  7 + use crate::import::deserializers::artifacts::svg::v1_1::any::decode_bytes;
+    |
+help: if you import `decode_bytes`, refer to it directly
+    |
+123 -         "dwg" => dwg::decode_bytes,
+123 +         "dwg" => decode_bytes,
+    |
+
+error[E0425]: cannot find value `decode_bytes` in module `pdf`
+   --> ✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/../.././📥️import/🖊️drawing/🦀️.rs:125:19
+    |
+125 |         _ => pdf::decode_bytes,
+    |                   ^^^^^^^^^^^^ not found in `pdf`
+    |
+help: consider importing one of these functions
+    |
+  7 + use crate::import::deserializers::artifacts::dxf::v_r12::any::decode_bytes;
+    |
+  7 + use crate::import::deserializers::artifacts::svg::v1_1::any::decode_bytes;
+    |
+help: if you import `decode_bytes`, refer to it directly
+    |
+125 -         _ => pdf::decode_bytes,
+125 +         _ => decode_bytes,
+    |
+
+######## 🔋️energy 🔋️model (1)
+
+error[E0432]: unresolved import `semio_plugin_window_kits::chart_kit`
+ --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📊️results/📦️packages/🦀️rust/../../📑️report/🦀️.rs:9:31
+  |
+9 | use semio_plugin_window_kits::chart_kit::{ChartKind, ChartSeries, ChartView};
+  |                               ^^^^^^^^^ could not find `chart_kit` in `semio_plugin_window_kits`
+
+######## 🎬️sequence 🎬️sequence (9)
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_semio_table_model` in this scope
+  --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs:10:5
+   |
+10 | use semio_s_artifact_stdio_semio_table_model::schema::snapshot::SemioTableSnapshot;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_semio_table_model`
+   |
+help: there is a crate or module with a similar name
+   |
+10 - use semio_s_artifact_stdio_semio_table_model::schema::snapshot::SemioTableSnapshot;
+10 + use semio_s_artifact_stdio_xlsx_base_model::schema::snapshot::SemioTableSnapshot;
+   |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_semio_value_model` in this scope
+  --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs:11:5
+   |
+11 | use semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValue;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_semio_value_model`
+   |
+help: there is a crate or module with a similar name
+   |
+11 - use semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValue;
+11 + use semio_s_artifact_stdio_xlsx_base_model::schema::snapshot::SemioValue;
+   |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_semio_table_model` in this scope
+ --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs:7:5
+  |
+7 | use semio_s_artifact_stdio_semio_table_model::schema::snapshot::{SemioTableCellKind, SemioTableColumn, SemioTableRow, SemioTableSnaps...
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_semio_table_model`
+  |
+help: there is a crate or module with a similar name
+  |
+7 - use semio_s_artifact_stdio_semio_table_model::schema::snapshot::{SemioTableCellKind, SemioTableColumn, SemioTableRow, SemioTableSnapshot, STDIO_SEMIOTABLE_DOCUMENT_SCHEMA};
+7 + use semio_s_artifact_stdio_xlsx_base_model::schema::snapshot::{SemioTableCellKind, SemioTableColumn, SemioTableRow, SemioTableSnapshot, STDIO_SEMIOTABLE_DOCUMENT_SCHEMA};
+  |
+
+error[E0433]: cannot find module or crate `semio_s_artifact_stdio_semio_value_model` in this scope
+ --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧿️semio/🔖️v1/📊️table/🦀️.rs:8:5
+  |
+8 | use semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValue;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_s_artifact_stdio_semio_value_model`
+  |
+help: there is a crate or module with a similar name
+  |
+8 - use semio_s_artifact_stdio_semio_value_model::schema::snapshot::SemioValue;
+8 + use semio_s_artifact_stdio_xlsx_base_model::schema::snapshot::SemioValue;
+  |
+
+error[E0425]: cannot find value `SEQUENCE_IMPORT_STDIO_KINDS` in crate `semio_s_artifact_sequence_sequence_schema`
+  --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🦀️.rs:67:48
+   |
+67 |     semio_s_artifact_sequence_sequence_schema::SEQUENCE_IMPORT_STDIO_KINDS
+   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_sequence_sequence_schema`
+   |
+help: consider importing this constant
+   |
+18 + use semio_s_artifact_sequence_sequence_schema::standards::v1::subsets::any::schema::SEQUENCE_IMPORT_STDIO_KINDS;
+   |
+help: if you import `SEQUENCE_IMPORT_STDIO_KINDS`, refer to it directly
+   |
+67 -     semio_s_artifact_sequence_sequence_schema::SEQUENCE_IMPORT_STDIO_KINDS
+67 +     SEQUENCE_IMPORT_STDIO_KINDS
+   |
+
+error[E0425]: cannot find value `SEQUENCE_EXPORT_STDIO_KINDS` in crate `semio_s_artifact_sequence_sequence_schema`
+  --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🦀️.rs:72:48
+   |
+72 |     semio_s_artifact_sequence_sequence_schema::SEQUENCE_EXPORT_STDIO_KINDS
+   |                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_sequence_sequence_schema`
+   |
+help: consider importing this constant
+   |
+18 + use semio_s_artifact_sequence_sequence_schema::standards::v1::subsets::any::schema::SEQUENCE_EXPORT_STDIO_KINDS;
+   |
+help: if you import `SEQUENCE_EXPORT_STDIO_KINDS`, refer to it directly
+   |
+72 -     semio_s_artifact_sequence_sequence_schema::SEQUENCE_EXPORT_STDIO_KINDS
+72 +     SEQUENCE_EXPORT_STDIO_KINDS
+   |
+
+error[E0433]: cannot find `text` in `semio_s_artifact_stdio_csv`
+   --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🔀️exchange/🦀️.rs:347:42
+    |
+347 |             (semio_s_artifact_stdio_csv::text::snapshot::encode_csv_with(&csv, "\r\n").into_bytes(), losses)
+    |                                          ^^^^ could not find `text` in `semio_s_artifact_stdio_csv`
+    |
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot;
+    |
+help: if you import `snapshot`, refer to it directly
+    |
+347 -             (semio_s_artifact_stdio_csv::text::snapshot::encode_csv_with(&csv, "\r\n").into_bytes(), losses)
+347 +             (snapshot::encode_csv_with(&csv, "\r\n").into_bytes(), losses)
+    |
+
+error[E0433]: cannot find `text` in `semio_s_artifact_stdio_csv`
+   --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🔀️exchange/🦀️.rs:377:65
+    |
+377 |         Format::Csv => host_of_csv(&semio_s_artifact_stdio_csv::text::snapshot::decode_csv_with(text, true)),
+    |                                                                 ^^^^ could not find `text` in `semio_s_artifact_stdio_csv`
+    |
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot;
+    |
+help: if you import `snapshot`, refer to it directly
+    |
+377 -         Format::Csv => host_of_csv(&semio_s_artifact_stdio_csv::text::snapshot::decode_csv_with(text, true)),
+377 +         Format::Csv => host_of_csv(&snapshot::decode_csv_with(text, true)),
+    |
+
+error[E0599]: no method named `to_host_snapshot` found for struct `ColdOwner<semio_s_artifact_sequence_sequence_schema::SequenceSnapshot>` in the current scope
+   --> ✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././././../../../../../../../🚪️io/🔀️exchange/🦀️.rs:383:26
+    |
+383 |             Ok((snapshot.to_host_snapshot(), Vec::new()))
+    |                          ^^^^^^^^^^^^^^^^
+    |
+help: there is a method `try_to_host_snapshot` with a similar name
+    |
+383 |             Ok((snapshot.try_to_host_snapshot(), Vec::new()))
+    |                          ++++
+
+######## 🕸️dag 🕸️dag (2)
+
+error[E0609]: no field `document` on type `(exchange::DagDocument, Vec<semio_s_artifact_stdio_exchange_graph::Notice>)`
+ --> ✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/./././././../../../../🚪️io/🔀️exchange/../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs:9:14
+  |
+9 |     Ok((read.document, imported.notices.into_iter().chain(read.notices).collect()))
+  |              ^^^^^^^^ unknown field
+  |
+  = note: available fields are: `0`, `1`
+
+error[E0609]: no field `notices` on type `(exchange::DagDocument, Vec<semio_s_artifact_stdio_exchange_graph::Notice>)`
+ --> ✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/./././././../../../../🚪️io/🔀️exchange/../📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/✳️any/🦀️.rs:9:64
+  |
+9 |     Ok((read.document, imported.notices.into_iter().chain(read.notices).collect()))
+  |                                                                ^^^^^^^ unknown field
+  |
+  = note: available fields are: `0`, `1`
+
+######## 📖️playbook 📖️playbook (1)
+
+error[E0425]: cannot find function `entries` in module `io`
+  --> ✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/📦️packages/🦀️rust/././././../../🪆️subsets/✳️any/🦀️.rs:41:22
+   |
+41 |         entries: io::entries(),
+   |                      ^^^^^^^ not found in `io`
+   |
+help: consider importing one of these functions
+   |
+12 + use semio_s_artifact_playbook_playbook_inferences::standards::v1::subsets::any::io::entries;
+   |
+12 + use semio_s_artifact_stdio_json::io_registry::entries;
+   |
+12 + use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::base::io::io_registry::entries;
+   |
+12 + use semio_s_artifact_stdio_semio::io::io_registry::entries;
+   |
+help: if you import `entries`, refer to it directly
+   |
+41 -         entries: io::entries(),
+41 +         entries: entries(),
+   |
+
+######## 📸️remodel 📸️remodeling (6)
+
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🚧️retained-commands/🦀️.rs:308:105
+    |
+308 |             let (emit, transient) = remodeling_time_cursor(input.command, input.snapshot, window, view, current)?;
+    |                                     ---------------------- arguments to this function are incorrect     ^^^^^^^ expected `&RemodelingTransient`, found `&NoTransient`
+    |
+    = note: expected reference `&RemodelingTransient`
+               found reference `&NoTransient`
+note: function defined here
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🚧️retained-commands/🦀️.rs:218:4
+    |
+218 | fn remodeling_time_cursor(
+    |    ^^^^^^^^^^^^^^^^^^^^^^
+...
+223 |     current: &transient::RemodelingTransient,
+    |     ----------------------------------------
+
+error[E0271]: type mismatch resolving `<EditorApp<_> as ArtifactApp>::TransientMutation == RemodelingTransientMutation`
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🚧️retained-commands/🦀️.rs:310:137
+    |
+310 | ...hemeral: EphemeralEmit { transient, ..Default::default() } });
+    |                             ^^^^^^^^^ expected `RemodelingTransientMutation`, found `NoTransientMutation`
+    |
+    = note: the full name for the type has been written to '/Users/ueli/Documents/semio/.cache/b/r/m/u/l/pef5cc/wasm32-wasip2/debug/build/semio-s-artifact-remodel-remodeling-editor/3cd6bd2bf1da0d7c/out/semio_s_artifact_remodel_remodeling_editor-3cd6bd2bf1da0d7c.long-type-17361106660822334410.txt'
+    = note: consider using `--verbose` to print the full type name to the console
+
+error[E0061]: this function takes 4 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🎛️artifact-editor/🦀️.rs:311:65
+    |
+311 | ...DY_MAIN => model::windows::model::render(scene, &model::windows::model::config::current(cfg), view_state.locale),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                                                      ----------------- argument #3 of type `&RemodelingTransient` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust/././././././../../🧊️model/🪟️windows/🧊️model/🦀️.rs:122:8
+    |
+122 | pub fn render(scene: &RemodelingSnapshot, config: &RemodelingModelWindowConfig, cursor: &RemodelingTransient, locale: semio_plugin:...
+    |        ^^^^^^
+help: provide the argument
+    |
+311 |             model::windows::model::REMODELING_PLAY_BODY_MAIN => model::windows::model::render(scene, &model::windows::model::config::current(cfg), /* &RemodelingTransient */, view_state.locale),
+    |                                                                                                                                                    +++++++++++++++++++++++++++
+
+error[E0061]: this function takes 5 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🎛️artifact-editor/🦀️.rs:312:70
+    |
+312 | ...RAMES => capture::windows::frames::render(scene, &capture::windows::frames::config::current(cfg), view_state.locale),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^---------------------------------------------------------------------------
+    |                                             |                                                        |
+    |                                             |                                                        argument #3 of type `bool` is missing
+    |                                             argument #5 of type `&RemodelingLabels` is missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust/././././././../../📷️capture/🪟️windows/🖼️frames/🦀️.rs:220:8
+    |
+220 | pub fn render(scene: &RemodelingSnapshot, config: &RemodelingFramesWindowConfig, playing: bool, locale: semio_plugin::Locale, label...
+    |        ^^^^^^
+help: provide the arguments
+    |
+312 -             capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render(scene, &capture::windows::frames::config::current(cfg), view_state.locale),
+312 +             capture::windows::frames::REMODELING_PLAY_BODY_FRAMES => capture::windows::frames::render(scene, &capture::windows::frames::config::current(cfg), /* bool */, view_state.locale, /* &RemodelingLabels */),
+    |
+
+error[E0061]: this function takes 5 arguments but 3 arguments were supplied
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🎛️artifact-editor/🦀️.rs:313:70
+    |
+313 | ...EPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), view_state.locale),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^--------------------------------------------------------------------------- two arguments of type `&RemodelingTransient` and `&RemodelingLabels` are missing
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📦️packages/🦀️rust/././././././../../🔍️analyze/🪟️windows/📊️report/🦀️.rs:147:8
+    |
+147 | pub fn render(scene: &RemodelingSnapshot, config: &RemodelingReportWindowConfig, cursor: &RemodelingTransient, labels: &RemodelingL...
+    |        ^^^^^^
+help: provide the arguments
+    |
+313 |             analyze::windows::report::REMODELING_PLAY_BODY_REPORT => analyze::windows::report::render(scene, &analyze::windows::report::config::current(cfg), /* &RemodelingTransient */, /* &RemodelingLabels */, view_state.locale),
+    |                                                                                                                                                               ++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+error[E0308]: mismatched types
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/././../../🎛️artifact-editor/🦀️.rs:317:86
+    |
+317 | ..._PLAY_BODY_PARAMETERS => parameters::render(scene, labels, &semio_plugin::TreeWindows::for_body(view_state, parameters::REMODELI...
+    |                             ------------------        ^^^^^^ expected `Locale`, found `&RemodelingLabels`
+    |                             |
+    |                             arguments to this function are incorrect
+    |
+note: function defined here
+   --> ✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/./././../../⚙️parameters/🦀️.rs:79:8
+    |
+ 79 | pub fn render(scene: &RemodelingSnapshot, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    |        ^^^^^^
+
+######## 🏛️architect 🏛️program (5)
+
+error[E0432]: unresolved import `semio_framework_value`
+ --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/📑️document/🦀️.rs:7:5
+  |
+7 | use semio_framework_value::{DslValue, ToValue};
+  |     ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_framework_value`
+  |
+help: there is a crate or module with a similar name
+  |
+7 - use semio_framework_value::{DslValue, ToValue};
+7 + use semio_framework_dsl::{DslValue, ToValue};
+  |
+
+error[E0432]: unresolved import `semio_framework_value`
+  --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:22:5
+   |
+22 | use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
+   |     ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_framework_value`
+   |
+help: there is a crate or module with a similar name
+   |
+22 - use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
+22 + use semio_framework_dsl::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
+   |
+
+error[E0433]: cannot find `tsv` in `import`
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:198:27
+    |
+198 |     let program = import::tsv::v_iana::any::deserialize_bytes(text_of(payload)?.as_bytes()).map_err(refused)?;
+    |                           ^^^ could not find `tsv` in `import`
+    |
+help: consider importing one of these modules
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any;
+    |
+ 14 + use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+    = and 16 other candidates
+help: if you import `any`, refer to it directly
+    |
+198 -     let program = import::tsv::v_iana::any::deserialize_bytes(text_of(payload)?.as_bytes()).map_err(refused)?;
+198 +     let program = any::deserialize_bytes(text_of(payload)?.as_bytes()).map_err(refused)?;
+    |
+
+error[E0433]: cannot find `zip` in `import`
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:203:13
+    |
+203 |     import::zip::v2_0::any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+    |             ^^^ could not find `zip` in `import`
+    |
+help: consider importing one of these modules
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any;
+    |
+ 14 + use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+    = and 16 other candidates
+help: if you import `any`, refer to it directly
+    |
+203 -     import::zip::v2_0::any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+203 +     any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+    |
+
+error[E0433]: cannot find `xlsx` in `import`
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:207:13
+    |
+207 |     import::xlsx::v_ecma_376::any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+    |             ^^^^ could not find `xlsx` in `import`
+    |
+help: consider importing one of these modules
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+ 14 + use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::txt::v_utf_8::any;
+    |
+ 14 + use semio_s_artifact_architect_program_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any;
+    |
+    = and 16 other candidates
+help: if you import `any`, refer to it directly
+    |
+207 -     import::xlsx::v_ecma_376::any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+207 +     any::deserialize_bytes(bytes).map(IoOutcome::clean).map_err(refused)
+    |
+
+######## 🏗️fem 🧊️3d (84)
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:173:29
+    |
+173 |         registry.register::<draw_solid::transient::DraftOwner>()?;
+    |                             ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:735:40
+    |
+735 |         let draft = transient.window::<draw_solid::transient::DraftOwner>();
+    |                                        ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:776:24
+    |
+776 |         draft: Option<&draw_solid::transient::DraftWindow>,
+    |                        ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:789:29
+    |
+789 | ...                   draw_solid::render::render(scene, draft, view_state.locale, resources.as_ref())
+    |                       ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:793:29
+    |
+793 | ...                   draw_solid::render::render(scene, draft, view_state.locale, resources.as_ref())
+    |                       ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `reset_window_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:262:55
+    |
+262 |         Fem3dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
+    |                                                       ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `reset_window_settings`
+    |
+    = help: if you wanted to use a crate named `reset_window_settings`, use `cargo add reset_window_settings` to add it to your `Cargo.toml`
+help: consider importing one of these modules
+    |
+  3 + use crate::editor::fem3d::commands::reset_window_settings;
+    |
+  3 + use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::reset_window_settings;
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:279:55
+    |
+279 |         Fem3dCommand::DrawSolidPoint(payload) => Some(draw_solid_command::Edit::Point(payload)),
+    |                                                       ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::Edit;
+    |
+  3 + use semio_os_command::Edit;
+    |
+  3 + use semio_os_kernel::Edit;
+    |
+help: if you import `Edit`, refer to it directly
+    |
+279 -         Fem3dCommand::DrawSolidPoint(payload) => Some(draw_solid_command::Edit::Point(payload)),
+279 +         Fem3dCommand::DrawSolidPoint(payload) => Some(Edit::Point(payload)),
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:280:57
+    |
+280 |         Fem3dCommand::CancelSolidDraft(payload) => Some(draw_solid_command::Edit::Cancel(payload)),
+    |                                                         ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::Edit;
+    |
+  3 + use semio_os_command::Edit;
+    |
+  3 + use semio_os_kernel::Edit;
+    |
+help: if you import `Edit`, refer to it directly
+    |
+280 -         Fem3dCommand::CancelSolidDraft(payload) => Some(draw_solid_command::Edit::Cancel(payload)),
+280 +         Fem3dCommand::CancelSolidDraft(payload) => Some(Edit::Cancel(payload)),
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:281:56
+    |
+281 |         Fem3dCommand::FinishSolidRing(payload) => Some(draw_solid_command::Edit::Ring(payload)),
+    |                                                        ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::Edit;
+    |
+  3 + use semio_os_command::Edit;
+    |
+  3 + use semio_os_kernel::Edit;
+    |
+help: if you import `Edit`, refer to it directly
+    |
+281 -         Fem3dCommand::FinishSolidRing(payload) => Some(draw_solid_command::Edit::Ring(payload)),
+281 +         Fem3dCommand::FinishSolidRing(payload) => Some(Edit::Ring(payload)),
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:282:57
+    |
+282 |         Fem3dCommand::FinishDrawnSolid(payload) => Some(draw_solid_command::Edit::Solid(payload)),
+    |                                                         ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::Edit;
+    |
+  3 + use semio_os_command::Edit;
+    |
+  3 + use semio_os_kernel::Edit;
+    |
+help: if you import `Edit`, refer to it directly
+    |
+282 -         Fem3dCommand::FinishDrawnSolid(payload) => Some(draw_solid_command::Edit::Solid(payload)),
+282 +         Fem3dCommand::FinishDrawnSolid(payload) => Some(Edit::Solid(payload)),
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:283:59
+    |
+283 |         Fem3dCommand::SetSolidDraftPlane(payload) => Some(draw_solid_command::Edit::Plane(payload)),
+    |                                                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+help: consider importing one of these structs
+    |
+  3 + use crate::dsl::Edit;
+    |
+  3 + use semio_os_command::Edit;
+    |
+  3 + use semio_os_kernel::Edit;
+    |
+help: if you import `Edit`, refer to it directly
+    |
+283 -         Fem3dCommand::SetSolidDraftPlane(payload) => Some(draw_solid_command::Edit::Plane(payload)),
+283 +         Fem3dCommand::SetSolidDraftPlane(payload) => Some(Edit::Plane(payload)),
+    |
+
+error[E0433]: cannot find module or crate `set_mesh_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:508:67
+    |
+508 | ...ommand::SetMeshSettings(set_mesh_settings::SetMeshSettings { order: text("order").filter(|value| !value.is_empty()), size: numbe...
+    |                            ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `set_mesh_settings`
+    |
+    = help: if you wanted to use a crate named `set_mesh_settings`, use `cargo add set_mesh_settings` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::set_mesh_settings;
+    |
+
+error[E0433]: cannot find module or crate `add_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:509:59
+    |
+509 | ...   "addMeshSize" => Ok(Fem3dCommand::AddMeshSize(add_mesh_size::AddMeshSize { id: text("id").filter(|value| !value.is_empty()), ...
+    |                                                     ^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_mesh_size`
+    |
+    = help: if you wanted to use a crate named `add_mesh_size`, use `cargo add add_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `patch_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:510:63
+    |
+510 | ...m3dCommand::PatchMeshSize(patch_mesh_size::PatchMeshSize { id: text("id").unwrap_or_default(), field: text("field").unwrap_or_de...
+    |                              ^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `patch_mesh_size`
+    |
+    = help: if you wanted to use a crate named `patch_mesh_size`, use `cargo add patch_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::patch_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `remove_mesh_size` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:511:65
+    |
+511 | ...dCommand::RemoveMeshSize(remove_mesh_size::RemoveMeshSize { id: text("id").unwrap_or_default() })),
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `remove_mesh_size`
+    |
+    = help: if you wanted to use a crate named `remove_mesh_size`, use `cargo add remove_mesh_size` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::remove_mesh_size;
+    |
+
+error[E0433]: cannot find module or crate `add_face_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:512:59
+    |
+512 | ...   "addFaceLoad" => Ok(Fem3dCommand::AddFaceLoad(add_face_load::AddFaceLoad { solid_id: text("solidId").unwrap_or_default(), fac...
+    |                                                     ^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_face_load`
+    |
+    = help: if you wanted to use a crate named `add_face_load`, use `cargo add add_face_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_face_load;
+    |
+
+error[E0433]: cannot find module or crate `add_point_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:513:61
+    |
+513 | ...   "addPointLoad" => Ok(Fem3dCommand::AddPointLoad(add_point_load::AddPointLoad { solid_id: text("solidId").unwrap_or_default(),...
+    |                                                       ^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_point_load`
+    |
+    = help: if you wanted to use a crate named `add_point_load`, use `cargo add add_point_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_point_load;
+    |
+
+error[E0433]: cannot find module or crate `add_thermal_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:514:65
+    |
+514 | ...dCommand::AddThermalLoad(add_thermal_load::AddThermalLoad { solid_id: text("solidId").filter(|value| !value.is_empty()), element...
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_thermal_load`
+    |
+    = help: if you wanted to use a crate named `add_thermal_load`, use `cargo add add_thermal_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_thermal_load;
+    |
+
+error[E0433]: cannot find module or crate `add_prescribed_displacement` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:515:87
+    |
+515 | ...dDisplacement(add_prescribed_displacement::AddPrescribedDisplacement { node_id: text("nodeId").unwrap_or_default(), dof: fem3d_d...
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_prescribed_displacement`
+    |
+    = help: if you wanted to use a crate named `add_prescribed_displacement`, use `cargo add add_prescribed_displacement` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_prescribed_displacement;
+    |
+
+error[E0433]: cannot find module or crate `request_face_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:516:67
+    |
+516 | ...ommand::RequestFaceLoad(request_face_load::RequestFaceLoad { solid_id: text("solidId").unwrap_or_default(), face: count("face")?...
+    |                            ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_face_load`
+    |
+    = help: if you wanted to use a crate named `request_face_load`, use `cargo add request_face_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_face_load;
+    |
+
+error[E0433]: cannot find module or crate `request_nodal_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:517:69
+    |
+517 | ...mand::RequestNodalLoad(request_nodal_load::RequestNodalLoad { node_id: text("nodeId").unwrap_or_default(), case_id: text("caseId...
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_nodal_load`
+    |
+    = help: if you wanted to use a crate named `request_nodal_load`, use `cargo add request_nodal_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_nodal_load;
+    |
+
+error[E0433]: cannot find module or crate `request_member_udl` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:518:69
+    |
+518 | ...mand::RequestMemberUdl(request_member_udl::RequestMemberUdl { element_id: text("elementId").unwrap_or_default(), case_id: text("...
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_member_udl`
+    |
+    = help: if you wanted to use a crate named `request_member_udl`, use `cargo add request_member_udl` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_member_udl;
+    |
+
+error[E0433]: cannot find module or crate `request_point_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:519:69
+    |
+519 | ...mand::RequestPointLoad(request_point_load::RequestPointLoad { solid_id: text("solidId").unwrap_or_default(), case_id: text("case...
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_point_load`
+    |
+    = help: if you wanted to use a crate named `request_point_load`, use `cargo add request_point_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_point_load;
+    |
+
+error[E0433]: cannot find module or crate `request_thermal_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:520:73
+    |
+520 | ...::RequestThermalLoad(request_thermal_load::RequestThermalLoad { solid_id: text("solidId").unwrap_or_default(), case_id: text("ca...
+    |                         ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_thermal_load`
+    |
+    = help: if you wanted to use a crate named `request_thermal_load`, use `cargo add request_thermal_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_thermal_load;
+    |
+
+error[E0433]: cannot find module or crate `request_member_thermal_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:521:85
+    |
+521 | ...erThermalLoad(request_member_thermal_load::RequestMemberThermalLoad { element_id: text("elementId").unwrap_or_default(), case_id...
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_member_thermal_load`
+    |
+    = help: if you wanted to use a crate named `request_member_thermal_load`, use `cargo add request_member_thermal_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_member_thermal_load;
+    |
+
+error[E0433]: cannot find module or crate `request_prescribed_displacement` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:522:95
+    |
+522 | ...placement(request_prescribed_displacement::RequestPrescribedDisplacement { node_id: text("nodeId").unwrap_or_default(), case_id:...
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_prescribed_displacement`
+    |
+    = help: if you wanted to use a crate named `request_prescribed_displacement`, use `cargo add request_prescribed_displacement` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_prescribed_displacement;
+    |
+
+error[E0433]: cannot find module or crate `request_node_support` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:523:73
+    |
+523 | ...::RequestNodeSupport(request_node_support::RequestNodeSupport { node_id: text("nodeId").unwrap_or_default() })),
+    |                         ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_node_support`
+    |
+    = help: if you wanted to use a crate named `request_node_support`, use `cargo add request_node_support` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_node_support;
+    |
+
+error[E0433]: cannot find module or crate `request_area_load` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:524:67
+    |
+524 | ...ommand::RequestAreaLoad(request_area_load::RequestAreaLoad { solid_id: text("solidId").unwrap_or_default(), case_id: text("caseI...
+    |                            ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_area_load`
+    |
+    = help: if you wanted to use a crate named `request_area_load`, use `cargo add request_area_load` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_area_load;
+    |
+
+error[E0433]: cannot find module or crate `add_face_support` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:525:65
+    |
+525 | ...dCommand::AddFaceSupport(add_face_support::AddFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count("face")?....
+    |                             ^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `add_face_support`
+    |
+    = help: if you wanted to use a crate named `add_face_support`, use `cargo add add_face_support` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::add_face_support;
+    |
+
+error[E0433]: cannot find module or crate `reset_window_settings` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:526:75
+    |
+526 | ...ResetWindowSettings(reset_window_settings::ResetWindowSettings { window_id: text("windowId").filter(|value| !value.is_empty()) })),
+    |                        ^^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `reset_window_settings`
+    |
+    = help: if you wanted to use a crate named `reset_window_settings`, use `cargo add reset_window_settings` to add it to your `Cargo.toml`
+help: consider importing one of these modules
+    |
+  3 + use crate::editor::fem3d::commands::reset_window_settings;
+    |
+  3 + use semio_s_artifact_fem_2d_editor::editor::fem2d::commands::reset_window_settings;
+    |
+
+error[E0433]: cannot find module or crate `request_face_support` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:527:73
+    |
+527 | ...::RequestFaceSupport(request_face_support::RequestFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count("face...
+    |                         ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `request_face_support`
+    |
+    = help: if you wanted to use a crate named `request_face_support`, use `cargo add request_face_support` to add it to your `Cargo.toml`
+help: consider importing this module
+    |
+  3 + use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::request_face_support;
+    |
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:210:20
+    |
+210 |             return draw_solid_command::addressed_window(&edit, view).map(|id| Some((id, window_model::FEM3D_WINDOW_MODEL)));
+    |                    ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:464:24
+    |
+464 |             if from == draw_solid::UTILITY && to.as_deref() != Some(draw_solid::UTILITY)) { return None; }
+    |                        ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:464:69
+    |
+464 |             if from == draw_solid::UTILITY && to.as_deref() != Some(draw_solid::UTILITY)) { return None; }
+    |                                                                     ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:785:38
+    |
+785 |                 if active_utility == draw_solid::UTILITY {
+    |                                      ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:817:17
+    |
+817 | ...   mesh_panel::render_with_adaptive(doc.snapshot, mesh_report_views(render), adaptive_history_view(doc.snapshot), semio_s_fem_ap...
+    |       ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:817:236
+    |
+817 | ...eWindows::for_body(view_state, mesh_panel::BODY_KEY))
+    |                                   ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../📋️manifest/🦀️.rs:344:111
+    |
+344 | ...ies), ..UtilityDefinition::new(draw_solid::UTILITY, LocalizedLabel::native("Draw Solid", "Volumenkörper zeichnen"), "pencil") })
+    |                                   ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../📋️manifest/🦀️.rs:345:107
+    |
+345 |             .window_kind_utilities(window_model::FEM3D_WINDOW_MODEL, vec![FEM3D_UTILITY_TRANSFORM.into(), draw_solid::UTILITY.into()])
+    |                                                                                                           ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../📋️manifest/🦀️.rs:351:28
+    |
+351 |             .panel_tab_def(mesh_panel::definition())
+    |                            ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../📋️manifest/🦀️.rs:585:57
+    |
+585 | ...   .dialog(semio_plugin::DialogDefinition::new(draw_solid::DIALOG, LocalizedLabel::native("Add Solid", "Volumenkörper hinzufügen...
+    |                                                   ^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid`
+    |
+    = help: if you wanted to use a crate named `draw_solid`, use `cargo add draw_solid` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:364:29
+    |
+364 |             let reduction = draw_solid_command::reduce(edit, view, context.and_then(|context| context.window_transient.as_ref()))?;
+    |                             ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:188:27
+    |
+188 |   ...and::ResetWindowSettings(payload) => return payload.target(Some(view), window_model::FEM3D_WINDOW_MODEL, window_results::FEM3D...
+    |           ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `ResetWindowSettings` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `CancelSolidDraft` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:472:28
+    |
+472 |           Some(Fem3dCommand::CancelSolidDraft(draw_solid_command::CancelSolidDraft { pane: event.window_id().map(str::to_owned) }))
+    |                              ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `CancelSolidDraft` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:262:23
+    |
+262 |           Fem3dCommand::ResetWindowSettings(payload) => reset_window_settings::handle_window(payload, view),
+    |                         ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `ResetWindowSettings` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `DrawSolidPoint` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:279:23
+    |
+279 |           Fem3dCommand::DrawSolidPoint(payload) => Some(draw_solid_command::Edit::Point(payload)),
+    |                         ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `DrawSolidPoint` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `SetMeshSettings` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:508:51
+    |
+508 |   ...mmand::SetMeshSettings(set_mesh_settings::SetMeshSettings { order: text("order").filter(|value| !value.is_empty()), size: numb...
+    |             ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `SetMeshSettings` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `CancelSolidDraft` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:280:23
+    |
+280 |           Fem3dCommand::CancelSolidDraft(payload) => Some(draw_solid_command::Edit::Cancel(payload)),
+    |                         ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `CancelSolidDraft` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `AddMeshSize` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:509:47
+    |
+509 |   ...Command::AddMeshSize(add_mesh_size::AddMeshSize { id: text("id").filter(|value| !value.is_empty()), target_kind: text("targetK...
+    |               ^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddMeshSize` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `FinishSolidRing` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:281:23
+    |
+281 |           Fem3dCommand::FinishSolidRing(payload) => Some(draw_solid_command::Edit::Ring(payload)),
+    |                         ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `FinishSolidRing` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `PatchMeshSize` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:510:49
+    |
+510 |   ...ommand::PatchMeshSize(patch_mesh_size::PatchMeshSize { id: text("id").unwrap_or_default(), field: text("field").unwrap_or_defa...
+    |              ^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `PatchMeshSize` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RemoveMeshSize` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:511:50
+    |
+511 |   ...ommand::RemoveMeshSize(remove_mesh_size::RemoveMeshSize { id: text("id").unwrap_or_default() })),
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RemoveMeshSize` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `FinishDrawnSolid` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:282:23
+    |
+282 |           Fem3dCommand::FinishDrawnSolid(payload) => Some(draw_solid_command::Edit::Solid(payload)),
+    |                         ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `FinishDrawnSolid` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `AddFaceLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:512:47
+    |
+512 |   ...Command::AddFaceLoad(add_face_load::AddFaceLoad { solid_id: text("solidId").unwrap_or_default(), face: count("face")?.ok_or_el...
+    |               ^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddFaceLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `SetSolidDraftPlane` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:283:23
+    |
+283 |           Fem3dCommand::SetSolidDraftPlane(payload) => Some(draw_solid_command::Edit::Plane(payload)),
+    |                         ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `SetSolidDraftPlane` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `AddPointLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:513:48
+    |
+513 |   ...Command::AddPointLoad(add_point_load::AddPointLoad { solid_id: text("solidId").unwrap_or_default(), x: number("x").unwrap_or_d...
+    |               ^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddPointLoad` not found for this enum
+    |
+help: there is a variant with a similar name
+    |
+513 -             "addPointLoad" => Ok(Fem3dCommand::AddPointLoad(add_point_load::AddPointLoad { solid_id: text("solidId").unwrap_or_default(), x: number("x").unwrap_or_default(), y: number("y").unwrap_or_default(), z: number("z").unwrap_or_default(), fx: number("fx").unwrap_or_default(), fy: number("fy").unwrap_or_default(), fz: number("fz").unwrap_or_default(), case_id: text("caseId").filter(|value| !value.is_empty()) })),
+513 +             "addPointLoad" => Ok(Fem3dCommand::AddNodalLoad(add_point_load::AddPointLoad { solid_id: text("solidId").unwrap_or_default(), x: number("x").unwrap_or_default(), y: number("y").unwrap_or_default(), z: number("z").unwrap_or_default(), fx: number("fx").unwrap_or_default(), fy: number("fy").unwrap_or_default(), fz: number("fz").unwrap_or_default(), case_id: text("caseId").filter(|value| !value.is_empty()) })),
+    |
+
+error[E0599]: no variant, associated function, or constant named `AddThermalLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:514:50
+    |
+514 |   ...ommand::AddThermalLoad(add_thermal_load::AddThermalLoad { solid_id: text("solidId").filter(|value| !value.is_empty()), element...
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddThermalLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `AddPrescribedDisplacement` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:515:61
+    |
+515 |   ...scribedDisplacement" => Ok(Fem3dCommand::AddPrescribedDisplacement(add_prescribed_displacement::AddPrescribedDisplacement { no...
+    |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddPrescribedDisplacement` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestFaceLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:516:51
+    |
+516 |   ...mmand::RequestFaceLoad(request_face_load::RequestFaceLoad { solid_id: text("solidId").unwrap_or_default(), face: count("face")...
+    |             ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestFaceLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestNodalLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:517:52
+    |
+517 |   ...mmand::RequestNodalLoad(request_nodal_load::RequestNodalLoad { node_id: text("nodeId").unwrap_or_default(), case_id: text("cas...
+    |             ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestNodalLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestMemberUdl` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:518:52
+    |
+518 |   ...mmand::RequestMemberUdl(request_member_udl::RequestMemberUdl { element_id: text("elementId").unwrap_or_default(), case_id: tex...
+    |             ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestMemberUdl` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestPointLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:519:52
+    |
+519 |   ...mmand::RequestPointLoad(request_point_load::RequestPointLoad { solid_id: text("solidId").unwrap_or_default(), case_id: text("c...
+    |             ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestPointLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestThermalLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:520:54
+    |
+520 |   ...mand::RequestThermalLoad(request_thermal_load::RequestThermalLoad { solid_id: text("solidId").unwrap_or_default(), case_id: te...
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestThermalLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestMemberThermalLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:521:60
+    |
+521 |   ...d::RequestMemberThermalLoad(request_member_thermal_load::RequestMemberThermalLoad { element_id: text("elementId").unwrap_or_de...
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestMemberThermalLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestPrescribedDisplacement` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:522:65
+    |
+522 |   ...ribedDisplacement" => Ok(Fem3dCommand::RequestPrescribedDisplacement(request_prescribed_displacement::RequestPrescribedDisplac...
+    |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestPrescribedDisplacement` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestNodeSupport` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:523:54
+    |
+523 |   ...mand::RequestNodeSupport(request_node_support::RequestNodeSupport { node_id: text("nodeId").unwrap_or_default() })),
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestNodeSupport` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestAreaLoad` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:524:51
+    |
+524 |   ...mmand::RequestAreaLoad(request_area_load::RequestAreaLoad { solid_id: text("solidId").unwrap_or_default(), case_id: text("case...
+    |             ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestAreaLoad` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `AddFaceSupport` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:525:50
+    |
+525 |   ...ommand::AddFaceSupport(add_face_support::AddFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count("face")?....
+    |              ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `AddFaceSupport` not found for this enum
+    |
+help: there is a variant with a similar name
+    |
+525 -             "addFaceSupport" => Ok(Fem3dCommand::AddFaceSupport(add_face_support::AddFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count("face")?.ok_or_else(|| Fault::from("fem3d.face-load.face-invalid"))?, fixed: fem3d_dofs(text("fixed").as_deref().or(Some("tx,ty,tz"))), spring_tx: number("springTx"), spring_ty: number("springTy"), spring_tz: number("springTz") })),
+525 +             "addFaceSupport" => Ok(Fem3dCommand::AddSupport(add_face_support::AddFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count("face")?.ok_or_else(|| Fault::from("fem3d.face-load.face-invalid"))?, fixed: fem3d_dofs(text("fixed").as_deref().or(Some("tx,ty,tz"))), spring_tx: number("springTx"), spring_ty: number("springTy"), spring_tz: number("springTz") })),
+    |
+
+error[E0599]: no variant, associated function, or constant named `ResetWindowSettings` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:526:55
+    |
+526 |   ...and::ResetWindowSettings(reset_window_settings::ResetWindowSettings { window_id: text("windowId").filter(|value| !value.is_emp...
+    |           ^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `ResetWindowSettings` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `RequestFaceSupport` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:527:54
+    |
+527 |   ...mand::RequestFaceSupport(request_face_support::RequestFaceSupport { solid_id: text("solidId").unwrap_or_default(), face: count...
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `RequestFaceSupport` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `DrawSolidPoint` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:528:52
+    |
+528 |               "worldPointerDown" => Ok(Fem3dCommand::DrawSolidPoint(draw_solid_command::DrawSolidPoint {
+    |                                                      ^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `DrawSolidPoint` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `CancelSolidDraft` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:531:54
+    |
+531 |   ...mmand::CancelSolidDraft(draw_solid_command::CancelSolidDraft { pane: text("pane").filter(|pane| !pane.is_empty()) })),
+    |             ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `CancelSolidDraft` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `FinishSolidRing` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:532:51
+    |
+532 |               "finishSolidRing" => Ok(Fem3dCommand::FinishSolidRing(draw_solid_command::FinishSolidRing { pane: text("pane") })),
+    |                                                     ^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `FinishSolidRing` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `FinishDrawnSolid` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:533:52
+    |
+533 |               "finishDrawnSolid" => Ok(Fem3dCommand::FinishDrawnSolid(draw_solid_command::FinishDrawnSolid { pane: text("pane") })),
+    |                                                      ^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `FinishDrawnSolid` not found for this enum
+
+error[E0599]: no variant, associated function, or constant named `SetSolidDraftPlane` found for enum `editor::fem3d::component::Fem3dCommand` in the current scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:534:54
+    |
+534 |   ...mand::SetSolidDraftPlane(draw_solid_command::SetSolidDraftPlane { field: text("field").unwrap_or_default(), value: scalar_text...
+    |            ^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `editor::fem3d::component::Fem3dCommand`
+    |
+   ::: ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🦀️.rs:125:1
+    |
+125 | / semio_plugin::app_commands! {
+126 | |     /// 🎯️ `Fem3dPlayApp::Command` — the SOLE dispatch surface for fem3d's own behavior, assembled from
+127 | |     /// the `🎮️commands/*` payload modules. Each row states BOTH the manifest action id (`command_id()`,
+128 | |     /// the camelCase id declared in `🔖️Manifest` below) and the `dsl` wire keyword (the kebab-case
+...   |
+172 | | }
+    | |_- variant, associated function, or constant `SetSolidDraftPlane` not found for this enum
+
+error: this function depends on never type fallback being `()`
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:480:5
+    |
+480 |     fn command_from_action(action: &str, args: &mut Option<semio_framework_value::DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command, Fault> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: specify the types explicitly
+note: in edition 2024, the requirement `!: dsl::FromValue` will fail
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:529:63
+    |
+529 | ...   position: lookup("position").and_then(|value| semio_framework_value::FromValue::from_value(value.clone()).ok()).ok_or_else(||...
+    |                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in Rust 2024 and in a future release in all editions!
+    = note: for more information, see <https://doc.rust-lang.org/edition-guide/rust-2024/never-type-fallback.html>
+    = note: `#[deny(dependency_on_unit_never_type_fallback)]` (part of `#[deny(rust_2024_compatibility)]`) on by default
+help: use `()` annotations to avoid fallback changes
+    |
+529 |                 position: lookup("position").and_then::<(), _>(|value| semio_framework_value::FromValue::from_value(value.clone()).ok()).ok_or_else(|| Fault::from("fem3d.draw-solid.point"))?,
+    |                                                      +++++++++
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🗃️retained-commands/🦀️.rs:277:60
+    |
+277 | pub(crate) fn draft_edit(command: &Fem3dCommand) -> Option<draw_solid_command::Edit<'_>> {
+    |                                                            ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:532:67
+    |
+532 |             "finishSolidRing" => Ok(Fem3dCommand::FinishSolidRing(draw_solid_command::FinishSolidRing { pane: text("pane") })),
+    |                                                                   ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:533:69
+    |
+533 |             "finishDrawnSolid" => Ok(Fem3dCommand::FinishDrawnSolid(draw_solid_command::FinishDrawnSolid { pane: text("pane") })),
+    |                                                                     ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:534:73
+    |
+534 | ...nd::SetSolidDraftPlane(draw_solid_command::SetSolidDraftPlane { field: text("field").unwrap_or_default(), value: scalar_text("va...
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `mesh_panel` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:814:13
+    |
+814 |             mesh_panel::BODY_KEY => {
+    |             ^^^^^^^^^^ use of unresolved module or unlinked crate `mesh_panel`
+    |
+    = help: if you wanted to use a crate named `mesh_panel`, use `cargo add mesh_panel` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:472:45
+    |
+472 |         Some(Fem3dCommand::CancelSolidDraft(draw_solid_command::CancelSolidDraft { pane: event.window_id().map(str::to_owned) }))
+    |                                             ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:528:67
+    |
+528 |             "worldPointerDown" => Ok(Fem3dCommand::DrawSolidPoint(draw_solid_command::DrawSolidPoint {
+    |                                                                   ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `draw_solid_command` in this scope
+   --> ✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/././../../🖥️play-app/🦀️.rs:531:71
+    |
+531 | ...mand::CancelSolidDraft(draw_solid_command::CancelSolidDraft { pane: text("pane").filter(|pane| !pane.is_empty()) })),
+    |                           ^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `draw_solid_command`
+    |
+    = help: if you wanted to use a crate named `draw_solid_command`, use `cargo add draw_solid_command` to add it to your `Cargo.toml`

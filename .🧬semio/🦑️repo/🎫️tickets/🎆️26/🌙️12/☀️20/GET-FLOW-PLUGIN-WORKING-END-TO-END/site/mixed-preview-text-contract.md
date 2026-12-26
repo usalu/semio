@@ -1,0 +1,7 @@
+# Mixed preview drawing text
+
+The current mixed geometry preview lowers drawings to `drawing_wire_mesh`, which consumes path segments. A text-only drawing has no path segments, so its text is absent from that mesh. The drawing-only canvas path does carry the original content, font family, size, affine transform, opacity, fill and stroke; its renderer applies the affine transform and paints multiline text. Its layer also carries the node's `pickId`.
+
+The existing World3d annotation contract cannot faithfully represent that text. A `leader` has an anchor, a screen-pixel label offset, bilingual text, a tone and optional six-digit RGB color. It has no family, size, opacity, text fill/stroke, affine transform or node interaction target. The overlay paints fixed CSS-size, screen-aligned glass-chip text, always adds a dot and a line, and has `pointer-events-none`. A `marker` can carry text for the accessible list but does not render a visible label. An affine transform can place an anchor in the XY plane, but that does not transform the glyphs: rotation, shear, scale and size relative to the world are lost. Newlines and the drawing's pick behavior also cannot be preserved by this overlay.
+
+No annotation substitution was implemented because it would change authored appearance and interaction. A correct first-class route needs world-space drawing text with the existing text style, affine transform and pick identity, or an equivalent glyph representation preserving those semantics. This is a source inspection, not a compiled or browser test.

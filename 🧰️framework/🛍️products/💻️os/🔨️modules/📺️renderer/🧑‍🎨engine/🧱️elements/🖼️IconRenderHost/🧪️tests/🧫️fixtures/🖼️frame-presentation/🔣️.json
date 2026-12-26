@@ -403,8 +403,8 @@
     },
     {
       "id": "large-shot",
-      "width": 16384,
-      "height": 8192,
+      "width": 4096,
+      "height": 2048,
       "container": [
         240,
         180
@@ -430,9 +430,9 @@
         "border": 1,
         "badge": {
           "bounds": [
-            179.76,
+            185.52,
             133.6,
-            59.24,
+            53.48,
             15.4
           ],
           "fontSize": 9.6,
@@ -447,7 +447,7 @@
             1
           ],
           "level": "window",
-          "textWidth": 51.84,
+          "textWidth": 46.08,
           "truncated": false,
           "fontFamily": "Share Tech Mono",
           "probes": [
@@ -481,7 +481,7 @@
             }
           ],
           "lines": [
-            "16384×8192"
+            "4096×2048"
           ]
         },
         "contentProbes": [

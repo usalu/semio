@@ -124,3 +124,22 @@ async fn one_removal_above_the_bound_is_refused_and_has_no_inverse() {
     assert!(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation(&snapshot, &whole).is_err(), "the bound is a promise the diff keeps");
     assert!(protocol::ColdMutation::<ModelSnapshot>::inverse(&whole, &snapshot).expect("an inverse").is_empty());
 }
+
+#[semio_framework_async_macros::async_test]
+async fn duplicate_explicit_library_ids_delete_once() {
+    let mut snapshot = demo();
+    let material = snapshot.materials.get("m-brick").expect("material").clone();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📋️duplicate-ids.json")).expect("fixture");
+    let materials = fixture["materials"].as_array().expect("materials");
+    for id in materials {
+        snapshot.materials.cold_insert(id.as_str().expect("id").into(), material.clone());
+    }
+    let ids = fixture["ids"].as_array().expect("ids").iter().map(|id| id.as_str().expect("id").to_string()).collect();
+    let mut ctx = ctx(&[]);
+    let emit = run(&snapshot, |doc, cfg| handle(&DeleteSelection { ids }, doc, cfg, &mut ctx)).expect("deletes");
+    assert_eq!(emit.artifact_mutations.len() as u64, fixture["mutationCount"].as_u64().expect("count"));
+    let after = applied(&snapshot, &emit);
+    let remaining: Vec<&str> = materials.iter().map(|id| id.as_str().expect("id")).filter(|id| after.materials.contains_key(*id)).collect();
+    let expected: Vec<&str> = fixture["remaining"].as_array().expect("remaining").iter().map(|id| id.as_str().expect("id")).collect();
+    assert_eq!(remaining, expected);
+}

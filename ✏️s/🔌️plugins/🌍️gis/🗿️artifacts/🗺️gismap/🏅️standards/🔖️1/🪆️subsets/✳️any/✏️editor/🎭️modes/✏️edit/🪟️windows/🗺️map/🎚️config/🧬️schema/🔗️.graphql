@@ -7,6 +7,7 @@ type MapWindowConfig {
   lodMode: String! @state(class: CONFIG)
   layerStrokeScale: [Gis2dNumberEntry!]! @state(class: CONFIG)
   layerOrder: [String!]! @state(class: CONFIG)
+  freePlacement: Boolean! @state(class: CONFIG)
 }
 
 type Gis2dBoolEntry {

@@ -50,7 +50,7 @@ impl protocol::OpBinary for GisMapMutation {
     fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
         let malformed = |detail: String| protocol::ProtocolError::Malformed { what: "gis map operation", offset: 0, detail };
         let value = protocol::os_pack::pack_rt::decode_wire_value(bytes).map_err(|error| malformed(error.to_string()))?;
-        semio_framework_value::FromValue::from_value(value).map_err(|error: semio_framework_value::ValueError| malformed(error.to_string()))
+        semio_framework_value::FromValue::from_value(protocol::os_pack::pack_rt::renormalize_whole_number_floats(value)).map_err(|error: semio_framework_value::ValueError| malformed(error.to_string()))
     }
 }
 

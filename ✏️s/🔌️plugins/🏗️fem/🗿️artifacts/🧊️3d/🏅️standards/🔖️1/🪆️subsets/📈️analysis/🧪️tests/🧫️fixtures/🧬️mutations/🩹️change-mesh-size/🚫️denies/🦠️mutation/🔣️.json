@@ -1,0 +1,7 @@
+{
+  "mutation": "changeMeshSize",
+  "id": "gone",
+  "patch": {
+    "size": 0.5
+  }
+}

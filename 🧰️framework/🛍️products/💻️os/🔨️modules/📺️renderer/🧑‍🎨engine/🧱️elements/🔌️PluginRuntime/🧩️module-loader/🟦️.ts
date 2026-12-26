@@ -4,6 +4,7 @@
  */
 
 import { answerGuestBlob, guestBlobStore, type GuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
+import { createLinkedReadServer } from "../🛰️runtime-singletons/linked-read-effect.ts";
 import { extensionSession, hostExtensionSessions } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { publishedPageUrl } from "@semio-tech/framework/assets/published-page";
 // #region 🔌️Adapters
@@ -163,7 +164,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
         uiOwnerByInstance.set(instanceId, owner);
         uiSurfaceByInstance.set(instanceId, new Map());
         uiIntakesByInstance.set(instanceId, new Set());
-        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); jobs.retireHostDocumentEffects(instanceId); releaseInstanceMaps(instanceId, actorId); } });
+        rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); jobs.retireHostDocumentEffects(instanceId); scope.linkedReads.retire?.(instanceId); releaseInstanceMaps(instanceId, actorId); } });
         unregisterOpeningLoss();
         requireOpening();
         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
@@ -201,6 +202,7 @@ function createKernelHandle(scope: PluginHandleScope, instances: ReturnType<type
       closingInstances.add(instanceId);
       disposeActorTimers(instanceId, actorId);
       jobs.retireHostDocumentEffects(instanceId);
+      scope.linkedReads.retire?.(instanceId);
       const opening = openingInstances.get(instanceId);
       const retirement = documentBindings.get(instanceId)?.port.retire();
       const retiring = Promise.resolve().then(async () => {
@@ -677,6 +679,11 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const refreshUi = createRefreshUi(scope, instances, ui, jobs, turns.drainTypedOperations);
   const captureExtensionCompletion = createExtensionCompletionCapture(scope, instances, ui, jobs, turns.drainTypedOperations);
   scope.guestBlobs.serve = createGuestBlobServer(scope, captureExtensionCompletion);
+  Object.assign(scope.linkedReads, createLinkedReadServer({
+    capture: captureExtensionCompletion,
+    publish: (instanceId, response) => { if (response.requestedEffects?.length) scope.unsolicitedHostEffects.publish(instanceId, [...response.requestedEffects]); },
+    report: (instanceId, error) => scope.turnOutcomes.push({ instanceId, error }),
+  }));
   const { invoke } = inbound;
   const bindDocumentPort = createDocumentPortBinder(scope, instances, ui, jobs);
   const queryInstance = createInstanceQuery(scope, instances, ui, jobs);

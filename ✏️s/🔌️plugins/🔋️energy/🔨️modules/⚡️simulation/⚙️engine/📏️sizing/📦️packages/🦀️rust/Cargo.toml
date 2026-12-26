@@ -23,3 +23,6 @@ semio-s-plugin-energy-engine-results = { workspace = true }
 semio-s-plugin-energy-engine-site = { workspace = true }
 semio-s-plugin-energy-engine-units = { workspace = true }
 serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

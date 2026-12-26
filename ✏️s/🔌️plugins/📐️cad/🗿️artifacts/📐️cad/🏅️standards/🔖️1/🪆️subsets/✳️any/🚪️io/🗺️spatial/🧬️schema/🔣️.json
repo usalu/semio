@@ -3,11 +3,11 @@
   "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-modelspace.json",
   "title": "CAD Spatial Modelspace",
   "type": "object",
-  "required": ["schema", "revision", "models", "breps"],
+  "required": ["schema", "revision", "models", "breps", "drawings", "layers", "nodes", "constructionPlanes", "annotations", "references"],
   "additionalProperties": false,
   "properties": {
     "schema": { "const": "spatial.modelspace" },
-    "revision": { "const": 1 },
+    "revision": { "const": 2 },
     "models": {
       "type": "array",
       "maxItems": 4,
@@ -33,6 +33,26 @@
           "snapshot": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/brep/artifact.json" }
         }
       }
+    },
+    "drawings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["childId", "snapshot"],
+        "additionalProperties": false,
+        "properties": {
+          "childId": { "type": "string", "minLength": 1 },
+          "snapshot": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/drawing/artifact.json" }
+        }
+      }
+    },
+    "layers": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadLayer" } },
+    "nodes": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadNode" } },
+    "constructionPlanes": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadConstructionPlane" } },
+    "annotations": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadAnnotation" } },
+    "references": {
+      "type": "object",
+      "additionalProperties": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadReferenceList" }
     }
   }
 }

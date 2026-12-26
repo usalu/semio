@@ -1,0 +1,7 @@
+{
+  "files": [".env", ".env.local", ".env.production", ".env.production.local"],
+  "cases": [
+    { "name": "ordinary distribution", "variables": {}, "environment": [] },
+    { "name": "static website", "variables": { "SEMIO_STATIC_SITE": "1" }, "environment": [["SEMIO_STATIC_SITE", "1"]] }
+  ]
+}

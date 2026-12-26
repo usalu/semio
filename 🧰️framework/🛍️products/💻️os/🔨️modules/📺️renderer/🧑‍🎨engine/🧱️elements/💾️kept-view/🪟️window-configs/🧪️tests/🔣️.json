@@ -1,0 +1,53 @@
+{
+  "sessions": [
+    {
+      "id": "a-reload-loads-the-kept-windows-of-the-document",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "a", "terrain": "b" }, "change": true },
+        { "tab": 2, "open": "first", "loads": { "map": "a", "terrain": "b" } },
+        { "tab": 2, "open": "second", "loads": {} }
+      ]
+    },
+    {
+      "id": "the-last-tab-wins-and-an-open-tab-keeps-its-own",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "a" }, "change": true },
+        { "tab": 2, "shows": "first", "configs": { "map": "b" }, "change": true },
+        { "tab": 1, "open": "first", "loads": { "map": "a" } },
+        { "tab": 3, "open": "first", "loads": { "map": "b" } }
+      ]
+    },
+    {
+      "id": "settings-chosen-before-the-first-save-go-along",
+      "steps": [
+        { "tab": 1, "shows": null, "configs": { "map": "a" }, "change": true },
+        { "tab": 1, "shows": "first", "configs": { "map": "a" }, "named": true },
+        { "tab": 2, "open": "first", "loads": { "map": "a" } }
+      ]
+    },
+    {
+      "id": "a-document-that-opens-is-not-overwritten",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "a" }, "change": true },
+        { "tab": 2, "shows": "first", "configs": { "map": "default" }, "change": true, "opening": true },
+        { "tab": 3, "open": "first", "loads": { "map": "a" } }
+      ]
+    },
+    {
+      "id": "a-refused-pack-is-dropped-and-the-others-load",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "a", "terrain": "b" }, "change": true },
+        { "tab": 2, "open": "first", "refuses": "map", "loads": { "terrain": "b" } }
+      ]
+    },
+    {
+      "id": "forgetting-a-document-forgets-its-settings",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "a" }, "change": true },
+        { "tab": 1, "forget": "first" },
+        { "tab": 1, "open": "first", "loads": {} },
+        { "tab": 2, "open": "first", "loads": {} }
+      ]
+    }
+  ]
+}

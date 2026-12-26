@@ -3,5 +3,5 @@ working-graph=schema=trinity.graph name="Nakagin Capsule Tower — Ground Floor"
   label="nakagin-core"
 }
 rule-layout={
-  a={ x=0 y=0 } b={ x=-140 y=80 }
+  a={ x=0 y=0 } b={ x=180 y=0 }
 }

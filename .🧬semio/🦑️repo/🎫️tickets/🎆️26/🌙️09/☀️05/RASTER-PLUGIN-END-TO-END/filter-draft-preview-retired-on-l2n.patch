@@ -1,0 +1,59 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-25 00:49:42
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-25 00:49:42
+@@ -578,7 +578,9 @@
+         let stroke=if body_key==composite::RASTER_PLAY_BODY_COMPOSITE{doc.render_operation_ref().and_then(|operation|transient.window::<composite::transient::RasterCompositeWindowTransientOwner>().and_then(|window|composite::transient::cached_stroke_preview(window,&operation.canonical_base_revision)))}else{None};
+         let draft=if body_key==composite::RASTER_PLAY_BODY_COMPOSITE&&stroke.is_none(){semio_s_artifact_raster_raster_editor_draft_preview::draft_preview(&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,doc.snapshot,cfg.snapshot)}else{None};
+         let preview=stroke.or(draft.as_ref());
+-        render_raster_body(body_key,doc,preview,cfg,view_state,&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,interaction.hover(RASTER_INTERACTION_DOMAIN,"pointer").ids.first().map(String::as_str)).map(Some).map_err(Into::into)
++        let tree=render_raster_body(body_key,doc,preview,cfg,view_state,&interaction.selection(RASTER_INTERACTION_DOMAIN).ids,interaction.hover(RASTER_INTERACTION_DOMAIN,"pointer").ids.first().map(String::as_str));
++        if let Some(draft)=draft{semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(draft);}
++        tree.map(Some).map_err(Into::into)
+         }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-25 00:49:42
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-25 00:49:42
+@@ -603,3 +603,17 @@
+     }
+ }
+ 
++/// 🫧️ A filter draft paints its preview and hands the previewed document back: the composite renders twice and lives.
++#[semio_framework_async_macros::async_test]
++async fn a_composite_with_a_filter_draft_renders_and_retires_its_preview() {
++    use semio_s_artifact_raster_raster_editor::commands::{set_active_example::SetActiveExample, set_filter_kind::SetFilterKind, set_filter_parameter::SetFilterParameter};
++    let mut app = mounted::mounted_app();
++    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
++    mounted::dispatch(&mut app, RasterCommand::SetFilterKind(SetFilterKind { value: "blur".into() })).await;
++    mounted::dispatch(&mut app, RasterCommand::SetFilterParameter(SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(5.0) })).await;
++    for _ in 0..2 {
++        let composite = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
++        assert!(composite.contains("documentSync"), "the composite window publishes its document: {composite}");
++    }
++}
++
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-25 00:49:42
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	2026-12-25 00:49:42
+@@ -14,7 +14,7 @@
+ use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot;
+ 
+ /// 🔮️ The session filter draft applied to the one selected pixel layer: `None` without a draft, for another selection, or
+-/// where the leaf would be refused or change nothing. Up to the preview pixel bound it runs the very leaf the commit
++/// where the leaf would be refused or change nothing. The answer is the caller's to retire. Up to the preview pixel bound it runs the very leaf the commit
+ /// writes, so what is previewed is what is applied; a larger image is filtered on a reduced proxy by the same kernel.
+ pub fn draft_preview(selected: &[String], document: &RasterSnapshot, config: &RasterConfig) -> Option<RasterSnapshot> {
+     let [layer_id] = selected else { return None };
+@@ -27,7 +27,10 @@
+     let payload = ApplyFilter { layer_id: layer_id.clone(), filter: config.filter_kind.clone(), params: config.filter_params().clone(), press: None };
+     let RasterMutation::ApplyFilter(leaf) = apply_filter_leaf(&payload, document, config).ok()? else { return None };
+     let outcome = if factor == 1 { leaf_kind::diff(&leaf, document) } else { proxy_diff(leaf, factor, document)? };
+-    semio_os_kernel::apply_diff_cold(outcome.diff(), document).ok()
++    let (diff, _) = outcome.into_parts();
++    let preview = semio_os_kernel::apply_diff_cold(&diff, document).ok();
++    <semio_s_artifact_raster_raster_diff::RasterDiff as semio_os_kernel::MutationDiff<RasterSnapshot>>::retire_cold(diff);
++    preview
+ }
+ 
+ /// 🔍️ The diff of `leaf` computed on the image reduced by `factor`: the blur radius shrinks with it, the selection stays

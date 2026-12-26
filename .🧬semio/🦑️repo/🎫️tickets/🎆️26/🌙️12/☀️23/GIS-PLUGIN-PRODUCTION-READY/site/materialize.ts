@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join, relative } from "node:path";
+/** 🪜️ Optimizer passes for a very large core, each short enough to run without a capacity grant; merging similar functions brings the most. https://github.com/WebAssembly/binaryen */
+const SMALL_STEPS = ["duplicate-function-elimination remove-unused-module-elements", "remove-unused-brs remove-unused-names optimize-instructions pick-load-signs precompute vacuum", "simplify-locals-nostructure vacuum reorder-locals coalesce-locals vacuum", "simplify-locals reorder-locals merge-blocks optimize-instructions vacuum", "duplicate-function-elimination merge-similar-functions", "code-folding merge-blocks remove-unused-brs vacuum duplicate-function-elimination reorder-functions"];
 const root = process.cwd(), plugin = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin", bundle = `${plugin}/🌐️browser-bundle`, web = `${bundle}/🏗️materialization`;
 const load = (path: string) => import(join(root, path, "🟦️.ts"));
 const sha = (bytes: Uint8Array | string) => createHash("sha256").update(bytes).digest("hex");
@@ -38,8 +40,11 @@ if (process.argv[2] === "support") {
   if (process.env.SEMIO_WASM_OPT !== "0") await timed("optimize", () => {
     for (const core of optimizer.pluginCoreModuleFilesV1(work, base) as string[]) {
       const path = join(work, core), before = statSync(path).size;
-      run(process.env.SEMIO_WASM_OPT_BIN!, [path, ...optimizer.pluginWasmOptArgsV1(before, undefined, base), "-o", `${path}.opt`]);
-      renameSync(`${path}.opt`, path);
+      const policy = optimizer.pluginWasmOptArgsV1(before, undefined, base) as string[];
+      for (const step of process.env.SEMIO_WASM_OPT === "steps" ? SMALL_STEPS.map((passes) => [...passes.split(" ").map((pass) => `--${pass}`), ...policy.filter((one) => one.startsWith("--enable-") || one === "--low-memory-unused")]) : [policy]) {
+        run(process.env.SEMIO_WASM_OPT_BIN!, [path, ...step, "-o", `${path}.opt`]);
+        renameSync(`${path}.opt`, path);
+      }
       console.log(`  ${core}: ${(before / 1e6).toFixed(1)} MB to ${(statSync(path).size / 1e6).toFixed(1)} MB`);
     }
   });

@@ -7,6 +7,16 @@ message EnergyModelCameraPose {
   double zoom = 3;
 }
 
+message EnergyModelViewState {
+  bool plan = 1;
+  bool framed = 2;
+  uint32 revision = 3;
+  EnergyModelCameraPose published = 4;
+  EnergyModelCameraPose saved = 5;
+}
+
 message EnergyModelWindowConfig {
   EnergyModelCameraPose camera = 1;
+  repeated uint32 hidden_zones = 2;
+  EnergyModelViewState view = 3;
 }

@@ -3698,6 +3698,7 @@ dependencies = [
  "semio-framework-pixels",
  "semio-framework-pixels-adjust",
  "semio-framework-pixels-resample",
+ "semio-framework-surface-paint-model",
  "semio-framework-surface-paint-pixel-keys",
  "semio-framework-surface-paint-rulers",
  "semio-framework-surface-paint-snapping",
@@ -3708,6 +3709,17 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-framework-surface-paint-model"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-canvas",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -9914,6 +9926,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-gis-gismap-config",
  "semio-s-artifact-gis-gismap-demo-asset",
+ "semio-s-artifact-gis-gismap-gis2d-features",
  "semio-s-artifact-gis-gismap-gismap",
  "semio-s-artifact-gis-gismap-inferences",
  "semio-s-artifact-gis-gismap-mut-any",
@@ -9933,6 +9946,26 @@ dependencies = [
  "serde_json",
 ]
 
+
+[[package]]
+name = "semio-s-artifact-gis-gismap-gis2d-features"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-plugin",
+ "semio-s-artifact-gis-gismap-inferences",
+ "semio-s-artifact-gis-gismap-mut-any",
+ "semio-s-artifact-gis-gismap-mut-family",
+ "semio-s-artifact-gis-gismap-mutations",
+ "semio-s-artifact-gis-gismap-snapshot",
+ "semio-s-artifact-gis-gismap-tile-coordinates",
+ "semio-ui-locale",
+ "serde_json",
+]
 [[package]]
 name = "semio-s-artifact-gis-gismap-gismap"
 version = "0.1.0"
@@ -10403,6 +10436,7 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-gis-gismap",
  "semio-s-artifact-gis-gisterrain-editor",
+ "semio-s-artifact-gis-gisterrain-import-formats",
  "semio-s-artifact-gis-gisterrain-inferences",
  "semio-s-artifact-gis-gisterrain-operations",
  "semio-s-artifact-gis-gisterrain-relocated-engine-tests",
@@ -10457,6 +10491,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-gis-gismap",
+ "semio-s-artifact-gis-gisterrain-editor-presentation",
  "semio-s-artifact-gis-gisterrain-inferences",
  "semio-s-artifact-gis-gisterrain-operations",
  "semio-s-artifact-gis-gisterrain-relocated-engine-tests",
@@ -10478,6 +10513,25 @@ dependencies = [
  "semio-ui-scene",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-gis-gisterrain-editor-presentation"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-framework-surface",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-gis-gisterrain-inferences",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-gis-gisterrain-import-formats"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-gis-gisterrain-inferences",
 ]
 
 [[package]]
@@ -10608,6 +10662,7 @@ dependencies = [
  "semio-os-store-one-item",
  "semio-plugin",
  "semio-s-artifact-gis-gismap",
+ "semio-s-artifact-gis-gisterrain-import-formats",
  "semio-s-artifact-gis-gisterrain-inferences",
  "semio-s-artifact-gis-gisterrain-operations",
  "semio-s-artifact-gis-gisterrain-schema",

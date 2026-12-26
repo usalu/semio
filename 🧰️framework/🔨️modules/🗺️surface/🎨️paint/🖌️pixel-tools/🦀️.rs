@@ -5,36 +5,7 @@
 use super::gesture::{live_stroke::{LiveInk, LiveStroke}, local_point, PaintGesture};
 use super::*;
 
-/// 🧰️ The stroke name a paint utility records, `None` for a utility that paints no pointer gesture.
-pub(super) fn stroke_tool(utility: &str) -> Option<&'static str> {
-    Some(match utility {
-        "paintBrush" => "brush",
-        "paintPencil" => "pencil",
-        "paintEraser" => "eraser",
-        "paintGradient" => "gradient",
-        "retouchClone" => "clone",
-        "retouchHeal" => "heal",
-        "retouchSmudge" => "smudge",
-        "retouchDodge" => "dodge",
-        "retouchBurn" => "burn",
-        _ => return None,
-    })
-}
-
-/// 🎯️ Whether a stroke of `tool` reads from a source point.
-pub(super) fn samples_source(tool: &str) -> bool {
-    matches!(tool, "clone" | "heal")
-}
-
-/// 🌗️ The tonal range a dodge or burn stroke names; anything unknown is the midtones.
-fn tonal_range_name(range: &str) -> &'static str {
-    match range {
-        "shadows" => "shadows",
-        "highlights" => "highlights",
-        "all" => "all",
-        _ => "midtones",
-    }
-}
+use semio_framework_surface_paint_model::{stroke_tool, samples_source, tonal_range_name};
 
 struct RetouchSource {
     layer_id: String,
@@ -219,15 +190,4 @@ impl RasterHost {
     }
 }
 
-/// 🎨️ The straight RGBA colour of `stops` at `position` (0..=1, clamped).
-pub(super) fn gradient_color(stops: &[(u32, [u8; 4])], position: f64) -> [u8; 4] {
-    let at = (position.clamp(0.0, 1.0) * 65536.0).round() as u32;
-    let next = stops.iter().position(|stop| stop.0 >= at).unwrap_or(stops.len().saturating_sub(1));
-    let Some(&(high, to)) = stops.get(next) else { return [0; 4] };
-    let Some(&(low, from)) = next.checked_sub(1).and_then(|previous| stops.get(previous)) else { return to };
-    if high <= low || at >= high {
-        return to;
-    }
-    let share = f64::from(at.saturating_sub(low)) / f64::from(high - low);
-    std::array::from_fn(|channel| (f64::from(from[channel]) + (f64::from(to[channel]) - f64::from(from[channel])) * share).round() as u8)
-}
+pub(super) use semio_framework_surface_paint_model::gradient_color;

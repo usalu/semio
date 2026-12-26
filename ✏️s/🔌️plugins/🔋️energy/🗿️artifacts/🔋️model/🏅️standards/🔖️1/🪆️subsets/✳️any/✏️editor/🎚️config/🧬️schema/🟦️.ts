@@ -9,4 +9,6 @@ export interface EnergyModelConfig {
   warmupDays: number;
   /** @state config */
   resultField: string;
+  /** @state config */
+  unitSystem: string;
 }

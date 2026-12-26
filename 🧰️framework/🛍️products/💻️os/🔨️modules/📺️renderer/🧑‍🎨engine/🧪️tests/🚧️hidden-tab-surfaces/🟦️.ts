@@ -4,10 +4,11 @@ import { createBuiltNodeStoreCacheV1, publishBuiltNodesV1, publishPanelBodiesV1 
 import { world3dMarqueeOverlayShape } from "../../🧱️elements/🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { openSurfaceContextMenu } from "../../🧱️elements/🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import * as flowSessionLoader from "../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
+import flowRecovery from "../../🧱️elements/🪪️WasmSessionLoader/🧪️tests/🔣️.json" with { type: "json" };
 import { createFlowBrowserRuntime } from "@semio-tech/flow-core/🌐️flow-browser.js";
 import { MockFlowBridge } from "../../../../🌊️flow/🕸️wasm/🧪️tests/🎭️mock-flow-bridge/🟦️.ts";
 import { flowWasmAbiSchema as flowAbi } from "../../../../🌊️flow/🧪️tests/🧫️fixtures/🟦️.ts";
-import { render, waitFor } from "@semio-tech/ui-react/test";
+import { fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { describe, expect, it, test, vi } from "vitest";
 import { type BuiltNode, type NodeGraphScene, pendingPanelUiNode } from "@semio-tech/framework";
 import { FlowGraphCanvasHost, InterpretedUiNode, builtNodeToSnapshot, resizeCanvasBackingStore, panelTabDefinitionToNode } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
@@ -59,6 +60,34 @@ describe("world-3d scene mesh kind references", () => {
 
 //#region 🥽️HiddenTabSurfaceSizing
 describe("node-graph surface sizing", () => {
+  it("offers an in-place retry when the Flow engine cannot start", async () => {
+    const session = vi.spyOn(flowSessionLoader, "createFlowSession")
+      .mockRejectedValueOnce(new Error(flowRecovery.failure))
+      .mockReturnValue(new Promise(() => {}));
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = render(createElement(FlowGraphCanvasHost, {
+      scene: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 }, hostSnapshotJson: '{"schema":"flow.host_snapshot","widgets":[]}' },
+      controllerId: "flow",
+      surfaceId: "flow.play.main",
+      editable: true,
+      keyboardPort: { current: null },
+      onAction: noopAction,
+    }));
+    try {
+      const alert = () => view.container.querySelector('[role="alert"]');
+      await waitFor(() => expect(alert()?.textContent).toBe(flowRecovery.alert));
+      const retryButton = [...view.container.querySelectorAll("button")].find((button) => button.textContent?.trim() === flowRecovery.retry);
+      expect(retryButton).toBeDefined();
+      fireEvent.click(retryButton!);
+      await waitFor(() => expect(session).toHaveBeenCalledTimes(flowRecovery.initializers));
+      expect(alert()).toBeNull();
+    } finally {
+      view.unmount();
+      session.mockRestore();
+      report.mockRestore();
+    }
+  });
+
   it("adopts its container's size on mount without any animation frame", () => {
     const container = new DOMRect(0, 0, 966, 836);
     const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(container);

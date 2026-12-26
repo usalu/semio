@@ -4,7 +4,7 @@
 fn original_toy_run_job_closes_same_writer_counts_under_fixed_full_grant(){
     use semio_framework_job::InteractiveJob;
     let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:262144,maximum_depth:4096};
-    let source=toy_fixture_caller_policy().0.preparation;for count in[0,1,8192]{let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(99110),semio_framework_job::Generation(1),source,semio_framework_job::default_now_us,u64::MAX,1);let(job,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let identity=ToolRunIdentity::new(ToolRunId{app_instance_id:7,run:11},[17;32]);let mut writer=ToolRunTickWriter::new(identity);writer.payload(vec![b'x';8192]);ToyRunJob{unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,purpose:ToolRunJobPurpose::Run,original:std::mem::ManuallyDrop::new(ToyRunJobOriginal{writer,provisional_counts:(0..count).collect()}),original_live:true,original_close:None,base_count:0,target:0,done:0,resumed_from:0,checkpoint_due:false,finished:false,closing:false}});let mut job=job;let mut born=heap.requested_bytes;let mut released=heap.released_bytes;let pointer=job.original.provisional_counts.as_ptr();assert_eq!(serde_json::to_value(&job.original.provisional_counts).unwrap(),serde_json::json!((0..count).collect::<Vec<_>>()));job.begin_close();let mut turns=0;
+    let source=toy_fixture_caller_policy().0.preparation;for count in[0,1,8192]{let mut caller=semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(99110),semio_framework_job::Generation(1),source,semio_framework_job::default_now_us,u64::MAX,1);let(job,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||{let identity=ToolRunIdentity::new(ToolRunId{app_instance_id:7,run:11},[17;32]);let mut writer=ToolRunTickWriter::new(identity);writer.payload(vec![b'x';8192]);ToyRunJob{document:0,restate:false,restating:None,unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,purpose:ToolRunJobPurpose::Run,original:std::mem::ManuallyDrop::new(ToyRunJobOriginal{writer,provisional_counts:(0..count).collect()}),original_live:true,original_close:None,base_count:0,target:0,done:0,resumed_from:0,checkpoint_due:false,finished:false,closing:false}});let mut job=job;let mut born=heap.requested_bytes;let mut released=heap.released_bytes;let pointer=job.original.provisional_counts.as_ptr();assert_eq!(serde_json::to_value(&job.original.provisional_counts).unwrap(),serde_json::json!((0..count).collect::<Vec<_>>()));job.begin_close();let mut turns=0;
      while !job.terminal_is_empty(){let(demand,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||job.original_demands(grant.maximum_copy_bytes).unwrap());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let mut denied=vec![RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_depth:0,..grant}];if demand.copy_bytes>0{denied.push(RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..grant});}if demand.capacity_bytes>0{denied.push(RetainedCloneGrant{maximum_capacity_bytes:demand.capacity_bytes-1,..grant});}if demand.release_bytes>0{denied.push(RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant});}for grant in denied{let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|job.close_step(cx)).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));if job.original_live{assert_eq!(job.original.provisional_counts.as_ptr(),pointer);}}
       let(step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|job.close_step(cx)).unwrap());assert!(step.progress().fits(grant));assert_eq!((heap.requested_bytes,heap.released_bytes),(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.requested_bytes;released+=heap.released_bytes;turns+=1;assert!(turns<100000);
      }assert_eq!(born,released);let((),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(job));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));caller.retire(source);
@@ -47,9 +47,9 @@ async fn tool_run_ticks_render_the_overlay_while_the_committed_document_stays_un
     pump_until(&mut app, "overlay run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(app.stores.store.generation(), generation, "ticks never touch the store generation");
     assert_eq!(app.snapshot().expect("committed snapshot").count, number(&expected["committedCount"]) as i32);
-    assert_eq!(app.tool_runs.provisional().len() as u64, number(&expected["provisionalOps"]));
+    assert_eq!(computed_ops(&app), number(&expected["provisionalOps"]));
     let entities: Vec<u64> = expected["entities"].as_array().expect("entities").iter().map(number).collect();
-    assert_eq!(app.tool_runs.provisional_entities().expect("entities").iter().copied().collect::<Vec<_>>(), entities);
+    assert_eq!(presented_entities(&app), entities);
     assert_eq!(app.tool_runs.trace().expect("trace").len() as u64, number(&expected["traceRecords"]));
     let body = render_text(&mut app, "main", &mut caller).await;
     assert!(body.contains(text(&expected["mainBodyText"])), "the renderer reads committed ⊕ provisional: {body}");
@@ -102,7 +102,7 @@ async fn tool_run_abort_leaves_store_generation_edits_command_log_and_outbox_unt
     app.render_ctx().refresh_cache().await.expect("backfill the command log before the invariant capture");
     let (generation, edits, commands) = (app.stores.store.generation(), app.stores.store.envelope().vcs.edits.len(), app.history.command_log.len());
     start(&mut app, text(&fixture["toolId"]), &mut caller).await;
-    pump_until(&mut app, "first provisional unit", |app| app.tool_runs.provisional().len() as u64 >= number(&expected["unitsBeforeAbort"]) * number(&fixture["opsPerUnit"]), &mut caller).await;
+    pump_until(&mut app, "first provisional unit", |app| computed_ops(app) >= number(&expected["unitsBeforeAbort"]) * number(&fixture["opsPerUnit"]), &mut caller).await;
     let output = run_action(&mut app, "toolRunAbort", &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("closeJob"));
     pump_until(&mut app, "abort settles", |app| app.tool_runs.state() == Some(ToolRunState::Aborted) && !app.tool_runs.has_pending_work(), &mut caller).await;
@@ -136,18 +136,18 @@ async fn tool_run_finalize_while_running_publishes_exactly_the_partial_result_co
     let mut app = toy_app(number(&expected["target"]), &mut caller).await;
     start(&mut app, text(&fixture["toolId"]), &mut caller).await;
     let ops_per_unit = number(&fixture["opsPerUnit"]);
-    pump_until(&mut app, "the partial result", |app| app.tool_runs.provisional().len() as u64 >= number(&expected["unitsBeforeFinalize"]) * ops_per_unit, &mut caller).await;
+    pump_until(&mut app, "the partial result", |app| computed_ops(app) >= number(&expected["unitsBeforeFinalize"]) * ops_per_unit, &mut caller).await;
     assert_eq!(app.tool_runs.state(), Some(ToolRunState::Running), "the run is still computing");
-    let computed = app.tool_runs.provisional().len();
+    let computed = computed_ops(&app);
     let edits = app.stores.store.envelope().vcs.edits.len();
     let output = run_action(&mut app, "toolRunFinalize", &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("beginFinalize"));
     pump_until(&mut app, "partial finalize publishes", |app| app.tool_runs.state() == Some(ToolRunState::Finalized) && !app.tool_runs.has_pending_work(), &mut caller).await;
     assert_eq!((app.stores.store.envelope().vcs.edits.len() - edits) as u64, number(&expected["editsAdded"]));
     let edit = app.stores.store.envelope().vcs.edits.last().expect("finalized edit");
-    assert_eq!(edit.forwards.len(), computed, "the edit carries exactly the ops computed until the finalize");
+    assert_eq!(edit.forwards.len() as u64, computed, "the edit carries exactly the ops computed until the finalize");
     assert!(edit.mutation_meta.iter().all(|meta| meta.group_id.as_deref() == Some(text(&expected["groupId"]))));
-    assert_eq!(app.snapshot().expect("committed").count as u64, computed as u64 / ops_per_unit, "the document holds exactly the computed units");
+    assert_eq!(app.snapshot().expect("committed").count as u64, computed / ops_per_unit, "the document holds exactly the computed units");
     assert!(app.tool_runs.provisional().is_empty());
     close(&mut app, &mut caller);
 
@@ -170,10 +170,12 @@ async fn tool_run_finalize_publishes_one_grouped_edit_one_mutations_batch_and_un
     start(&mut app, text(&fixture["toolId"]), &mut caller).await;
     pump_until(&mut app, "run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete), &mut caller).await;
     drain(&mut probe).await;
+    app.render_ctx().refresh_cache().await.expect("backfill the command log before the capture");
     let (generation, edits, commands) = (app.stores.store.generation(), app.stores.store.envelope().vcs.edits.len(), app.history.command_log.len());
     let output = run_action(&mut app, "toolRunFinalize", &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("beginFinalize"));
     pump_until(&mut app, "finalize publishes", |app| app.tool_runs.state() == Some(ToolRunState::Finalized) && !app.tool_runs.has_pending_work(), &mut caller).await;
+    app.render_ctx().refresh_cache().await.expect("the next render backfills the published edit");
     assert_eq!(app.stores.store.generation() - generation, number(&expected["storeGenerationAdded"]));
     assert_eq!((app.stores.store.envelope().vcs.edits.len() - edits) as u64, number(&expected["editsAdded"]));
     assert_eq!((app.history.command_log.len() - commands) as u64, number(&expected["commandRowsAdded"]));
@@ -184,7 +186,7 @@ async fn tool_run_finalize_publishes_one_grouped_edit_one_mutations_batch_and_un
     let committed = app.snapshot().expect("committed after finalize");
     assert_eq!((committed.count, committed.label.as_str()), (number(&expected["countAfterFinalize"]) as i32, text(&expected["labelAfterFinalize"])));
     assert!(app.tool_runs.provisional().is_empty());
-    app.stores.store.dispatch(ArtifactCommand::Undo, &mut caller.identity).await.expect("undo the finalized run");
+    semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.store.dispatch(ArtifactCommand::Undo, &mut identity).await).expect("undo the finalized run");
     let undone = app.snapshot().expect("committed after undo");
     assert_eq!((undone.count, undone.label.as_str()), (number(&expected["countAfterUndo"]) as i32, text(&expected["labelAfterUndo"])), "one undo removes the whole run");
     drop(probe);
@@ -217,6 +219,7 @@ async fn tool_run_finalize_is_one_transaction_labelled_by_its_tool_in_every_loca
     assert!(edit.mutation_meta.iter().all(|meta| meta.transaction.as_ref() == Some(&transaction)), "every op of the run carries the one ref");
     assert_eq!(transaction.tool, format!("{}#{}", ToyRunApp::APP_ID, text(&fixture["toolId"])));
     assert!(transaction.id.starts_with("tx-") && transaction.id.len() == "tx-".len() + 16, "a minted transaction id: {}", transaction.id);
+    app.render_ctx().refresh_cache().await.expect("the next render backfills the published edit");
     let history = app.render_ref().build_history_view(None).await;
     let row = history.commands.iter().find(|row| row.edit_id.as_deref() == Some(edit_id.as_str())).expect("the run's history row");
     assert_eq!(row.transaction.as_ref(), Some(&transaction));

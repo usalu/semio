@@ -1,10 +1,11 @@
 /** 🔁️ Every kind of commit again after a reload: box, sphere, difference, undo, redo, delete, import. usage: after-reload-phases-run.mjs <url> [per kind] [boxes before the reload] */
+import { anchorDrawing } from "./drawn-points.mjs";
 import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
 import { fileURLToPath } from "node:url";
 const [url, per = "20", before = "3"] = process.argv.slice(2);
 const cube = fileURLToPath(new URL("./after-reload-cube.obj", import.meta.url));
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const page = anchorDrawing(await browser.newPage({ viewport: { width: 1400, height: 900 } }));
 const logs = [];
 page.on("console", m => { if ((m.type() === "warning" || m.type() === "error") && !/^IO /.test(m.text())) logs.push(m.text().slice(0, 220)); });
 page.on("pageerror", e => logs.push("pageerror " + e.message));

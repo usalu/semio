@@ -1,0 +1,13 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+index bb2b172..cf75eb8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+@@ -78,7 +78,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
+   };
+   if let Some(quote)=quote{
+    if moved{self.retired_turns=self.retired_turns.saturating_add(1)}
+-   if matches!(result,Ok(true))&&ran{self.last_wait.clear()}else{self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,quote)}
++   if moved{self.last_wait.clear()}else{self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,quote)}
+   }
+   if matches!(result,Ok(true)){if let Some(turn)=taken{if let Err(error)=semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:u128::from(turn.work)}){*self.original_failure=Some(error)}}}
+   self.settle_original_receiving_scope(cx,scope,result);

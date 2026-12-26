@@ -55,3 +55,82 @@ fn many_distinct_numbers_fall_into_equal_width_bins() {
     let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&summary.questions[0].bars)).unwrap();
     assert_eq!(actual, fixture["histogram"]["bars"]);
 }
+
+#[test]
+fn finite_extreme_statistics_and_histograms() {
+    let fixture = fixture();
+    let definition: FormsDefinition = semio_framework_pack_json::from_json_str(r#"{"steps":[{"id":"s","title":"S","blocks":[{"id":"n","label":"N","kind":"number"}]}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let words = ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false };
+    for case in fixture["extremeNumbers"].as_array().unwrap() {
+        let responses: Vec<FormsResponse> = case["values"].as_array().unwrap().iter().enumerate()
+            .map(|(index, value)| decode(&serde_json::json!({ "id": format!("h{index}"), "submittedAt": index, "definitionVersion": "v", "answers": [{ "questionId": "n", "label": "N", "kind": "number", "value": value }] })))
+            .collect();
+        let summary = report(&definition, &responses, ReportQuery::default(), &words);
+        let question = &summary.questions[0];
+        let number = question.number.as_ref().unwrap();
+        assert_eq!(number.average, case["average"].as_f64().unwrap(), "{}", case["name"]);
+        assert_eq!(number.median, case["median"].as_f64().unwrap(), "{}", case["name"]);
+        assert_eq!(question.bars.iter().map(|bar| bar.count).collect::<Vec<_>>(), case["counts"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap() as u32).collect::<Vec<_>>(), "{}", case["name"]);
+        assert!(question.bars.iter().all(|bar| !bar.label.contains("inf") && !bar.label.contains("NaN")));
+        assert!(question.bars.iter().all(|bar| bar.label.len() < 80));
+        assert_eq!(question.bars.iter().map(|bar| &bar.label).collect::<std::collections::HashSet<_>>().len(), question.bars.len());
+        if let Some(labels) = case["labels"].as_array() {
+            assert_eq!(question.bars.iter().map(|bar| bar.label.as_str()).collect::<Vec<_>>(), labels.iter().map(|label| label.as_str().unwrap()).collect::<Vec<_>>());
+        }
+    }
+}
+
+#[test]
+fn exact_integer_answers_display_and_sort_with_mixed_numbers() {
+    use semio_framework_value::Number;
+    let fixture = fixture();
+    let case = &fixture["exactAnswerOrder"];
+    let definition: FormsDefinition = semio_framework_pack_json::from_json_str(r#"{"steps":[{"id":"s","title":"S","blocks":[{"id":"n","label":"N","kind":"number"}]}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let words = ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false };
+    let column = definition_columns(&definition).remove(0);
+    let responses: Vec<FormsResponse> = case["values"].as_array().unwrap().iter().enumerate().map(|(index, item)| {
+        let text = item["value"].as_str().unwrap();
+        let number = match item["kind"].as_str().unwrap() {
+            "uint" => Number::UInt(text.parse().unwrap()),
+            "int" => Number::Int(text.parse().unwrap()),
+            _ => Number::Float(text.parse().unwrap()),
+        };
+        let value = DslValue::Number(number);
+        if item["kind"] != "float" { assert_eq!(answer_text(&column, &value, &words), text); }
+        let mut response: FormsResponse = decode(&serde_json::json!({ "id": format!("n{index}"), "submittedAt": index, "definitionVersion": "v", "answers": [{ "questionId": "n", "label": "N", "kind": "number", "value": 0 }] }));
+        response.answers[0].value = value;
+        response
+    }).collect();
+    for (descending, key) in [(false, "ascending"), (true, "descending")] {
+        let query = ReportQuery { sort: "n".into(), descending, ..Default::default() };
+        assert_eq!(report(&definition, &responses, query, &words).matched, serde_json::from_value::<Vec<u32>>(case[key].clone()).unwrap());
+    }
+}
+
+#[test]
+fn wide_integer_ranges_and_histograms_are_exact() {
+    use semio_framework_value::Number;
+    let fixture = fixture();
+    let definition: FormsDefinition = semio_framework_pack_json::from_json_str(r#"{"steps":[{"id":"s","title":"S","blocks":[{"id":"n","label":"N","kind":"number"}]}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let words = ReportWords { yes: "Yes", no: "No", signature: "Signed", day_first: false };
+    for case in fixture["wideIntegers"].as_array().unwrap() {
+        let responses: Vec<FormsResponse> = case["values"].as_array().unwrap().iter().enumerate().map(|(index, item)| {
+            let text = item.as_str().unwrap();
+            let number = if index == 0 && case["firstFloat"].as_bool().unwrap_or(false) { Number::Float(text.parse().unwrap()) } else { text.parse::<i64>().map(Number::Int).unwrap_or_else(|_| Number::UInt(text.parse().unwrap())) };
+            let mut response: FormsResponse = decode(&serde_json::json!({ "id": format!("n{index}"), "submittedAt": index, "definitionVersion": "v", "answers": [{ "questionId": "n", "label": "N", "kind": "number", "value": 0 }] }));
+            response.answers[0].value = DslValue::Number(number);
+            response
+        }).collect();
+        let report = report(&definition, &responses, ReportQuery::default(), &words);
+        let question = &report.questions[0];
+        let number = question.number.as_ref().unwrap();
+        assert_eq!(number.min_text, case["minText"].as_str().unwrap());
+        assert_eq!(number.max_text, case["maxText"].as_str().unwrap());
+        let transport: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(number)).unwrap();
+        assert_eq!(transport["minText"], case["minText"]);
+        assert_eq!(transport["maxText"], case["maxText"]);
+        assert_eq!(&decode::<NumberSummary>(&transport), number);
+        let bars: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&question.bars)).unwrap();
+        assert_eq!(bars, case["bars"], "{}", case["name"]);
+    }
+}

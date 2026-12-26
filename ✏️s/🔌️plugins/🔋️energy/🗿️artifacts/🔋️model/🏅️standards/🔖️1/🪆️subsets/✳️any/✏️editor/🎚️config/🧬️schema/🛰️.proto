@@ -11,4 +11,6 @@ message EnergyModelConfig {
   uint32 warmup_days = 3;
   // @state config
   string result_field = 4;
+  // @state config
+  string unit_system = 5;
 }

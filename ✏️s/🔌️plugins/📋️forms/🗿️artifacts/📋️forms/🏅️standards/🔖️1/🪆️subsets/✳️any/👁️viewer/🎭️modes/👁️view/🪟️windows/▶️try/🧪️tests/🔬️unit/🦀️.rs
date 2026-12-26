@@ -74,7 +74,7 @@ fn conditions_and_empty_questions_are_explained_in_words() {
     let document = every_kind();
     let (english, german) = (parts(&document, 2, Locale::En), parts(&document, 2, Locale::De));
     assert!(english.contains("Page shown only when: “Label boolean” is Yes."));
-    assert!(english.contains("Shown only when: “Label text” is answered."));
+    assert!(english.contains("Shown only when: “Label text” is true."));
     assert!(english.contains("No choices yet."));
     assert!(english.contains("No image chosen."));
     assert!(german.contains("Seite nur sichtbar, wenn „Label boolean“ Ja ist."));

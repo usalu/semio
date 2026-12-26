@@ -1,8 +1,8 @@
-/** 🎛️ TiledMapHost action bar: the visible buttons that finish, step back, cancel and delete without a keyboard or a double click. */
+/** 🎛️ TiledMapHost action bar: the visible buttons that finish, step back, cancel, delete and split without a keyboard or a double click. */
 import { Surface, useLabel } from "@semio-tech/ui-react";
 import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
 
-export type MapActionId = "finishDraft" | "undoVertex" | "cancelDraft" | "deleteVertex";
+export type MapActionId = "finishDraft" | "undoVertex" | "cancelDraft" | "deleteVertex" | "splitRoute";
 /** 🕹️ `run` learns whether the keyboard activated the button, so focus can return to the map. */
 export type MapAction = { readonly id: MapActionId; readonly disabled?: boolean; readonly run: (keyboard: boolean) => void };
 

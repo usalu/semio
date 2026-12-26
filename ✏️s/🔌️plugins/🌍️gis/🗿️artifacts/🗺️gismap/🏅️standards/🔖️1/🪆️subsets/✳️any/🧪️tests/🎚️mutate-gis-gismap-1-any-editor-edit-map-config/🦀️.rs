@@ -69,6 +69,14 @@ fn vector(kind: &str) -> Result<Vector, String> {
             outcome: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/✅️ok/🎯️outcome/🔣️.json"),
             observable: true,
         },
+        "set-free-placement" => Vector {
+            before: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/🦠️mutation/🔣️.json"),
+            after: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/🔺️diff/🔣️.json"),
+            outcome: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/✅️ok/🎯️outcome/🔣️.json"),
+            observable: true,
+        },
         other => return Err(format!("no committed vector for {other:?}")),
     })
 }
@@ -130,6 +138,14 @@ fn kept(kind: &str) -> Result<Vector, String> {
             after: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/📸️snapshot/➡️after/🔣️.json"),
             diff: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🔺️diff/🔣️.json"),
             outcome: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/↕️set-layer-order/🟰️nop/🎯️outcome/🔣️.json"),
+            observable: false,
+        },
+        "set-free-placement" => Vector {
+            before: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/📸️snapshot/⬅️before/🔣️.json"),
+            mutation: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/🦠️mutation/🔣️.json"),
+            after: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/📸️snapshot/➡️after/🔣️.json"),
+            diff: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/🔺️diff/🔣️.json"),
+            outcome: include_str!("../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🧲️set-free-placement/🟰️nop/🎯️outcome/🔣️.json"),
             observable: false,
         },
         other => return Err(format!("no committed no-op vector for {other:?}")),

@@ -50,6 +50,45 @@ fn standard_views_stand_on_their_axis_at_the_held_distance() {
 }
 
 #[test]
+fn construction_plane_views_preserve_distance_and_use_plane_coordinates() {
+    use semio_s_artifact_cad_cad_model::snapshot::CadConstructionPlane;
+
+    let fixture = fixture();
+    let views = fixture.get("constructionPlaneViews").unwrap();
+    let held = views.get("camera").unwrap();
+    let camera = CadCamera {
+        position: point(held.get("position").unwrap()),
+        target: point(held.get("target").unwrap()),
+        zoom: number(held.get("zoom").unwrap()),
+        ..Default::default()
+    };
+    let focus = point(views.get("focus").unwrap());
+    for row in rows(views, "views") {
+        let id = row.get("id").and_then(DslValue::as_str).unwrap();
+        let origin = point(row.get("origin").unwrap());
+        let x_axis = point(row.get("xAxis").unwrap());
+        let y_axis = point(row.get("yAxis").unwrap());
+        let planes = if id.starts_with("world.") {
+            Vec::new()
+        } else {
+            vec![CadConstructionPlane { id: id.into(), label: id.into(), origin, x_axis, y_axis, layer: String::new() }]
+        };
+        let next = cad_construction_plane_camera(&camera, WorkPlane::resolve(id, &planes), focus);
+        close(next.target, point(row.get("target").unwrap()));
+        close(next.position, point(row.get("position").unwrap()));
+        close(next.up.expect("plane up"), y_axis);
+        assert_eq!(next.zoom, camera.zoom);
+        assert_eq!(next.projection.kind, "orthographic");
+        let json = semio_s_artifact_cad_cad_kit::camera_json(&next);
+        let json: DslValue = semio_framework_pack_json::from_json_str(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        assert_eq!(json.get("projection").unwrap().get("orientation").unwrap().get("type").and_then(DslValue::as_str), Some("free"));
+        assert_eq!(json.get("projectionFrame").and_then(DslValue::as_str), Some("preserveCamera"));
+        close(point(json.get("up").unwrap()), y_axis);
+        assert!(cad_standard_camera(&next, "top", focus).unwrap().up.is_none());
+    }
+}
+
+#[test]
 fn section_planes_clip_the_side_the_fixture_names() {
     let fixture = fixture();
     for row in rows(&fixture, "sections") {

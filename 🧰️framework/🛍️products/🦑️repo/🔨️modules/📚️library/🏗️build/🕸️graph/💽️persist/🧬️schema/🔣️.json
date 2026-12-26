@@ -74,19 +74,39 @@
     },
     "RecordFile": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
-        "sha256",
-        "body"
+        "version",
+        "codec",
+        "bytes",
+        "hash",
+        "plainBytes",
+        "plainHash"
       ],
       "properties": {
-        "sha256": {
+        "version": {
+          "const": 2
+        },
+        "codec": {
+          "const": "gzip"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 135266304
+        },
+        "hash": {
           "$ref": "#/definitions/Sha256"
         },
-        "body": {
-          "type": "string"
+        "plainBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 134217728
+        },
+        "plainHash": {
+          "$ref": "#/definitions/Sha256"
         }
-      },
-      "additionalProperties": false
+      }
     },
     "PlanSeal": {
       "type": "object",
@@ -214,6 +234,14 @@
           "en": "Fetched the record {owner} ({half}) of the sealed plan from the fleet",
           "de": "Eintrag {owner} ({half}) des versiegelten Plans aus der Flotte geholt"
         }
+      }
+    },
+    "CodecPolicy": {
+      "const": {
+        "namespace": "graph-persist-v2",
+        "maximumPlainBytes": 134217728,
+        "maximumCompressedBytes": 135266304,
+        "maximumHeaderBytes": 4096
       }
     }
   }

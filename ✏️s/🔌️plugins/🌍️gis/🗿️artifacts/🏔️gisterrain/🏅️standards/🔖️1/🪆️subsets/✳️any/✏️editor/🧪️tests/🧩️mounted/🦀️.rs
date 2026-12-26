@@ -687,16 +687,52 @@ async fn mounted_full_size_ascii_grid_with_a_hole_imports() {
     context::close(&mut app);
 }
 
+/// ⚖️ LAW: a grid of a million float samples, above the mesh file limit, arrives in chunks and is sampled into one edit.
+#[semio_framework_async_macros::async_test]
+async fn mounted_million_sample_ascii_grid_is_sampled_across_steps() {
+    use artifact::editor::gis3d::commands::import_elevation;
+    use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
+    use semio_plugin::artifact_app_laws as laws;
+
+    let fixture: Value = serde_json::from_str(fixture_text!("../../🎮️commands/📥️import-elevation/🧪️tests/🧫️fixtures/🗺️placement.json")).unwrap();
+    let large = &fixture["large"];
+    let [columns, rows]: [usize; 2] = serde_json::from_value(large["dimensions"].clone()).unwrap();
+    let row = vec![large["height"].as_str().unwrap(); columns].join(" ");
+    let mut payload = format!("ncols {columns}\nnrows {rows}\nxllcorner 2600000\nyllcorner 1200000\ncellsize 1\n");
+    payload.push_str(&format!("{row}\n").repeat(rows));
+    assert!(payload.len() as u64 > large["minimumBytes"].as_u64().unwrap() && payload.len() <= import_elevation::MAX_FILE_BYTES as usize);
+    let mut app = context::app().await;
+    let actor = laws::meta("local");
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    for chunk in &import_payload_chunks(&payload) {
+        let args = import_chunk_arguments("float.asc", chunk, None);
+        app.renew_turn();
+        context::invoke(&mut app, import_elevation::FILE_ACTION, Some(args), &actor).await.expect("admit picker chunk");
+    }
+    app.renew_turn();
+    laws::settle_registered_typed_operation(&mut *app.0, actor.instance_id, policy, &mut laws::fixture_identity(), app.1.cx()).await.expect("publish the sampled grid");
+    let imported = app.snapshot().unwrap();
+    let source = imported.elevation_source.as_ref().expect("sampled elevation grid");
+    assert_eq!(source.dimensions(), serde_json::from_value::<Option<(usize, usize)>>(large["grid"].clone()).unwrap());
+    let millimetres = large["millimetres"].as_i64().unwrap() as i32;
+    assert!(source.rows_millimetres.iter().flatten().all(|&height| height == millimetres));
+    context::close(&mut app);
+}
+
 /// ⚖️ LAW: a dropped mesh whose file exceeds the ordinary command wire and whose triangles exceed one step of work is
 /// sampled across steps into one edit.
 #[semio_framework_async_macros::async_test]
 async fn mounted_large_mesh_drop_is_sampled_across_steps() {
     use semio_framework::kernel::{import_chunk_arguments, import_payload_chunks};
     use semio_plugin::artifact_app_laws as laws;
+    use artifact::editor::gis3d::commands::media;
 
-    let side = 65;
+    let side: i32 = 65;
     let mut obj: String = (0..side).flat_map(|row| (0..side).map(move |column| format!("v {:.10} {:.10} {:.10}\n", f64::from(column * 10), f64::from(row * 10), f64::from(column + row)))).collect();
     obj.push_str(&format!("f 1 {side} {}\nf {side} {} {}\n", side * (side - 1) + 1, side * side, side * (side - 1) + 1));
+    for first in (0..side - 1).flat_map(|row| (1..side).map(move |column| row * side + column)) {
+        obj.push_str(&format!("f {first} {} {}\nf {} {} {}\n", first + 1, first + side, first + 1, first + side + 1, first + side));
+    }
     let payload = format!("data:model/obj;base64,{}", base64_codec::base64_standard_encode(obj.as_bytes()));
     assert!(obj.len() > 190_000 && payload.len() > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM);
     let mut app = context::app().await;

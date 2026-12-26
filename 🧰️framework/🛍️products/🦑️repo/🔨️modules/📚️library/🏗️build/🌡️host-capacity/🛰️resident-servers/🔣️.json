@@ -1,6 +1,7 @@
 {
   "version": 1,
   "orchestrators": [
+    { "segments": ["dev", "playground", "raster", "react", "release"], "megabytes": 1536 },
     { "segments": ["dev", "playground"], "megabytes": 896 }
   ],
   "rows": [

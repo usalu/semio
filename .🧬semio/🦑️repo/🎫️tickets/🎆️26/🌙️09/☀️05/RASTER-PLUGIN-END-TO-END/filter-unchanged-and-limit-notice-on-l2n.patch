@@ -1,0 +1,153 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs	2026-12-25 04:42:06
+@@ -44,6 +44,16 @@
+     DslValue::Object(entries)
+ }
+ 
++/// 🫥️ Whether the leaf's amount is the one that leaves every pixel as it is.
++pub fn changes_nothing(leaf: &ApplyFilterLeaf) -> bool {
++    let neutral = match leaf.filter.as_str() {
++        "brightness" | "contrast" | "saturation" | "sharpen" | "blur" => 0.0,
++        "gamma" => 1.0,
++        _ => return false,
++    };
++    semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount(leaf) == Some(neutral)
++}
++
+ /// 🧱️ The one leaf a menu filter means on `document` under the session `config`, refused (zero trace) when the session
+ /// paints the mask, when the layer cannot take it — no such layer, a hidden or locked one, a layer without pixels — or when
+ /// the filter or its parameters are not ones the leaf admits.
+@@ -63,6 +73,7 @@
+     let params = with_noise_seed(&resolved.filter, resolved.params, &entropy);
+     let leaf = ApplyFilterLeaf { layer_id: resolved.layer_id, filter: resolved.filter, params, selection: selected };
+     invariant(&leaf).map_err(|(field, message)| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), format!("{field}: {message}")))?;
++    if changes_nothing(&leaf) { return Err(Fault::from("raster.filter.unchanged")); }
+     Ok(RasterMutation::ApplyFilter(leaf))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-25 04:42:06
+@@ -34,6 +34,23 @@
+     Some(DslValue::Object(entries))
+ }
+ 
++/// 📣️ What to tell the person whose typed amount lay beyond the filter's range, in their language.
++pub fn limit_notice(payload: &SetFilterParameter, filter: &str, locale: &str) -> Option<String> {
++    if parameter_of(&payload.name) != "amount" { return None; }
++    let typed = parameter_value(filter, None, &payload.name, payload.value.clone())?.as_f64()?;
++    let (minimum, maximum) = crate::config::filter_range(filter)??;
++    if !(typed < minimum || typed > maximum) { return None; }
++    let limit = typed.clamp(minimum, maximum);
++    Some(if locale.starts_with("de") { format!("Die Stärke liegt zwischen {minimum} und {maximum}. Sie wurde auf {limit} gesetzt.") } else { format!("The amount lies between {minimum} and {maximum}. It was set to {limit}.") })
++}
++
++/// 🗣️ [`handle`], telling the person when their amount was set to a limit.
++pub fn handle_localized(payload: &SetFilterParameter, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, locale: &str) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
++    let mut emit = handle(payload, doc, cfg)?;
++    emit.effects.extend(limit_notice(payload, &cfg.snapshot.filter_kind, locale).map(|message| semio_plugin::Effect::Notify { message }));
++    Ok(emit)
++}
++
+ pub fn handle(payload: &SetFilterParameter, _doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+     let filter = &cfg.snapshot.filter_kind;
+     let Some(params) = stage(payload, filter, cfg.snapshot.filter_params()).filter(|params| valid_filter_options(filter, params)) else {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	2026-12-25 04:42:06
+@@ -5,5 +5,13 @@
+     { "filter": "blur", "typed": 100, "staged": 16 },
+     { "filter": "gamma", "typed": 0, "staged": 0.01 },
+     { "filter": "brightness", "typed": 0.4, "staged": 0.4 }
++  ],
++  "neutral": [
++    { "filter": "brightness", "amount": 0, "unchanged": true },
++    { "filter": "contrast", "amount": 0.1, "unchanged": false },
++    { "filter": "gamma", "amount": 1, "unchanged": true },
++    { "filter": "gamma", "amount": 0.5, "unchanged": false },
++    { "filter": "blur", "amount": 0, "unchanged": true },
++    { "filter": "sharpen", "amount": 1, "unchanged": false }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-25 04:42:06
+@@ -195,3 +195,19 @@
+     retire(document);
+ }
+ 
++/// 🫥️ Apply at the neutral amount is refused, so no history entry changes nothing; a limited amount is said in both languages.
++#[test]
++fn a_neutral_amount_is_refused_and_a_limited_one_is_announced() {
++    use semio_s_artifact_raster_raster_editor::commands::apply_filter::changes_nothing;
++    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{limit_notice, SetFilterParameter};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
++    for row in fixture["neutral"].as_array().unwrap() {
++        let leaf = semio_s_artifact_raster_raster_mutations_pixels::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: row["filter"].as_str().unwrap().into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(row["amount"].as_f64().unwrap()), selection: None };
++        assert_eq!(changes_nothing(&leaf), row["unchanged"].as_bool().unwrap(), "{row}");
++    }
++    let typed = |value: f64| SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(value) };
++    assert_eq!(limit_notice(&typed(40.0), "brightness", "en-GB").as_deref(), Some("The amount lies between -1 and 1. It was set to 1."));
++    assert_eq!(limit_notice(&typed(40.0), "brightness", "de-DE").as_deref(), Some("Die Stärke liegt zwischen -1 und 1. Sie wurde auf 1 gesetzt."));
++    assert_eq!(limit_notice(&typed(0.4), "brightness", "en"), None);
++}
++
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs	2026-12-25 04:42:06
+@@ -62,7 +62,7 @@
+    1=>{if let Some((source,p))=RasterPixelSourceWork::begin(snapshot,self.request()?.layer(),self.target(config),grant)?{self.source=Some(source);self.stage=2;posted(cx,p)?;}},
+    2=>{let(step,descriptor)={let source=self.source.as_mut().unwrap();let step=source.advance_geometry(snapshot,grant)?;let descriptor=if matches!(step,RetainedCloneStep::Complete(_)){let descriptor=source.descriptor()?;Some((descriptor.protected,descriptor.visible,descriptor.width,descriptor.height))}else{None};(step,descriptor)};posted(cx,step.progress())?;if let Some((protected,visible,width,height))=descriptor{if protected{return Err(invalid("raster-layer-locked").into())}if !visible{return Err(invalid("raster.paint.layer-hidden").into())}let crop=matches!(self.request()?,Request::Transform(value) if value.operation=="cropToSelection");if self.clipped()||crop{let selection=config.pixel_selection.as_ref().filter(|selection|selection.layer_id==self.request().unwrap().layer()&&selection.target==config.paint_target);if crop&&selection.is_none(){return Err(invalid("raster.selection.empty").into())}if let Some(selection)=selection{selection.validate_fields().map_err(invalid)?;if(selection.width,selection.height)!=(width,height){return Err(invalid("raster.selection.extent-changed").into())}}}self.stage=if crop{10}else{3};}},
+    10=>{let selection=config.pixel_selection.as_ref().ok_or_else(||invalid("raster.selection.empty"))?;if self.span_index<selection.spans.len(){let(span,work)=selection.spans.get_with_work(self.span_index);let span=span.ok_or_else(||invalid("Raster crop span is absent"))?;transform_image::accumulate_selection_bounds(&mut self.bounds,selection.width,span.start,span.length,span.coverage).map_err(invalid)?;self.span_index+=1;cx.consume_fuel(work);posted(cx,fixed(size_of::<semio_s_artifact_raster_raster_model::RasterSelectionSpan>()))?;}else{let(x,y,right,bottom)=self.bounds.ok_or_else(||invalid("raster.selection.empty"))?;let Some(Request::Transform(value))=self.owned.as_mut().unwrap().request.as_mut()else{unreachable!()};value.operation.truncate(4);value.x=x;value.y=y;value.width=right-x;value.height=bottom-y;value.bilinear=false;self.stage=3;cx.consume_fuel(1);posted(cx,fixed(size_of::<Request>()))?;}},
+-   3=>{let p=self.build(config,seed)?;posted(cx,p)?;let leaf=self.data()?.leaf.as_ref().unwrap();let valid=match leaf{RasterMutation::ApplyFilter(value)=>filter_leaf::invalid_field(value).is_none(),RasterMutation::TransformImage(value)=>transform_leaf::invalid_field(value).is_none(),_=>true};if !valid{return Err(invalid(if self.route==Route::Filter{"raster.filter.invalid"}else{"raster.transform.invalid"}).into())}self.stage=if self.route==Route::Fill&&!seed.is_empty(){4}else{7};},
++   3=>{let p=self.build(config,seed)?;posted(cx,p)?;let leaf=self.data()?.leaf.as_ref().unwrap();let valid=match leaf{RasterMutation::ApplyFilter(value)=>filter_leaf::invalid_field(value).is_none(),RasterMutation::TransformImage(value)=>transform_leaf::invalid_field(value).is_none(),_=>true};if !valid{return Err(invalid(if self.route==Route::Filter{"raster.filter.invalid"}else{"raster.transform.invalid"}).into())}if matches!(leaf,RasterMutation::ApplyFilter(value) if apply_filter::changes_nothing(value)){return Err(invalid("raster.filter.unchanged").into())}self.stage=if self.route==Route::Fill&&!seed.is_empty(){4}else{7};},
+    4=>{let turn=protocol::ActorId::admit_seed(seed,grant);let result=turn.result.map(|value|{if let Some((actor,p))=value{self.owned.as_mut().unwrap().actor=Some(actor);self.stage=5;RetainedCloneStep::Progress(p)}else{RetainedCloneStep::Progress(Default::default())}});receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?;},
+    5=>{let now=cx.now_us().ok_or_else(||invalid("original fill clock is unavailable"))?;let data=self.owned.as_mut().unwrap();data.clock=Some(protocol::HybridLogicalTimestamp{actor:0,physical_ms:now/1000,logical:0});data.tool=Some(exact(fill_region::RASTER_FILL_TOOL_ID));self.stage=6;posted(cx,RetainedCloneProgress{retained_capacity_bytes:data.tool.as_ref().unwrap().capacity(),..fixed(d.copy_bytes)})?;},
+    6=>{let data=self.owned.as_mut().unwrap();let tool=data.tool.take().unwrap();match protocol::TransactionRef::mint_original(data.actor.as_ref().unwrap(),data.clock.as_ref().unwrap(),tool,grant){Ok((transaction,p))=>{data.transaction=Some(transaction);self.stage=7;posted(cx,p)?;},Err((error,tool))=>{data.tool=Some(tool);receive_original_retained_work(cx,RetainedWorkOutcome::<RetainedCloneStep>{result:Err(error),work:0})?;}}},
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-25 04:42:06
+@@ -14,7 +14,7 @@
+ /// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
+ pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+     use semio_ui_locale::LocalizedLabel;
+-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 26]> = std::sync::LazyLock::new(|| {
++    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 27]> = std::sync::LazyLock::new(|| {
+         [
+             ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
+             ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
+@@ -31,6 +31,7 @@
+             ("raster.fill.invalid", LocalizedLabel::native("The selection cannot be filled.", "Die Auswahl lässt sich nicht füllen.")),
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255.", "Die Farbtoleranz muss zwischen 0 und 255 liegen.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or one of its parameters is not valid.", "Dieser Filter oder einer seiner Parameter ist ungültig.")),
++            ("raster.filter.unchanged", LocalizedLabel::native("Nothing to change: this amount leaves the pixels as they are.", "Nichts zu ändern: Diese Stärke lässt die Pixel unverändert.")),
+             ("raster.gradient.invalid", LocalizedLabel::native("A gradient needs two different points.", "Ein Verlauf braucht zwei verschiedene Punkte.")),
+             ("raster.paint-tool.invalid", LocalizedLabel::native("This tool setting is not valid.", "Diese Werkzeugeinstellung ist ungültig.")),
+             ("raster.retouch.invalid", LocalizedLabel::native("This retouch stroke is not valid.", "Dieser Retuschestrich ist ungültig.")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-25 04:42:06
+@@ -139,6 +139,11 @@
+         return command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None });
+     }
+ 
++    if let RasterCommand::SetFilterParameter(payload) = command {
++        let locale = context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
++        return semio_s_artifact_raster_raster_editor_commands::commands::set_filter_parameter::handle_localized(payload, &ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }, locale);
++    }
++
+     if let Some((layer_ids, arrangement)) = layer_arrangement(command, interaction, context) {
+         return semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::arrange_localized(snapshot, &layer_ids, &arrangement, context.and_then(|context| context.view_state.as_deref()).map(|view| semio_plugin::resolve_labels::<semio_s_artifact_raster_raster_editor_commands::commands::arrange_layers::RasterGroupLabels>(view)));
+     }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-25 04:42:06
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-25 04:42:06
+@@ -97,6 +97,7 @@
+             ("raster.fill.invalid", LocalizedLabel::native("This selection cannot be filled. Select an area on the layer and try again.", "Diese Auswahl lässt sich nicht füllen. Einen Bereich der Ebene auswählen und erneut versuchen.")),
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255. Enter a value in that range.", "Die Farbtoleranz muss zwischen 0 und 255 liegen. Einen Wert in diesem Bereich eingeben.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or its amount is not valid. Choose another filter or amount.", "Dieser Filter oder seine Stärke ist ungültig. Anderen Filter oder andere Stärke wählen.")),
++            ("raster.filter.unchanged", LocalizedLabel::native("Nothing to change: this amount leaves the pixels as they are.", "Nichts zu ändern: Diese Stärke lässt die Pixel unverändert.")),
+             ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels only. Switch from painting the mask to the pixels.", "Filter ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),

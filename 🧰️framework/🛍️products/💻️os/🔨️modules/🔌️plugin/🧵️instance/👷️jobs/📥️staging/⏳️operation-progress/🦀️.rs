@@ -53,7 +53,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 app_instance_id: operation.meta.instance_id,
                 window_id: operation.meta.view_state.as_deref().and_then(|view| view.window_id.clone()),
                 operation_id: operation.operation.operation.0,
-                generation: operation.operation.generation.0,
+                generation: operation.admission_generation,
                 label,
                 completed_units,
                 total_units: batch.map(|(_, total)| total).or_else(|| A::operation_progress_total(&operation.verb)),
@@ -72,7 +72,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
                 app_instance_id: meta.instance_id,
                 window_id: meta.view_state.as_deref().and_then(|view| view.window_id.clone()),
                 operation_id: pending.operation.operation.0,
-                generation: pending.operation.generation.0,
+                generation: pending.admission_generation,
                 label,
                 completed_units: 0,
                 total_units: A::operation_progress_total(&admission.verb),
@@ -100,7 +100,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
         if self.tool_operations.get(id).is_none() {
             let Some(pending) = self.latest_wins_commands.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
             let Some(pending_meta) = pending.meta.as_ref() else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
-            if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.operation.generation.0 != generation {
+            if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.admission_generation != generation {
                 return Err(plugin_sdk_fault("operation cancellation authority does not match"));
             }
             if !operation_cancellation_target_admitted(true, false, true) || pending.closing {
@@ -112,7 +112,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
             return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
         }
         let Some(operation) = self.tool_operations.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
-        if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.operation.generation.0 != generation {
+        if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.admission_generation != generation {
             return Err(plugin_sdk_fault("operation cancellation authority does not match"));
         }
         if (operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.user_cancel_requested { return Err(operation_already_finished_fault()); }

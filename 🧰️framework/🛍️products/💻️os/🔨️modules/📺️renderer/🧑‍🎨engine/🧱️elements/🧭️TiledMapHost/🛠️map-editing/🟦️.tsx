@@ -5,7 +5,7 @@ import { formatArea, formatCoordinate, formatLength, pathLengthMetres, ringAreaS
 import { canFinishMapDraft, EMPTY_MAP_DRAFT, isMapPathTool, stepMapDraft, type MapDraft, type MapDraftAction } from "../🖊️map-draw/🟦️.ts";
 import { mercatorView, roundMapPlace, type MapScreenPoint, type MapView } from "../🔭️map-view/🟦️.ts";
 import { createMapSnapIndex, type MapSnapCandidate } from "../🧲️map-snap/🟦️.ts";
-import { editableMapShapes, isClosedMapShape, mapSegmentEnds, mapVertexArgs, mapVertexHandles, placeMapVertex, type MapVertexHandle, type MapVertexOperation } from "../🔺️map-vertices/🟦️.ts";
+import { canSplitMapShape, editableMapShapes, isClosedMapShape, mapSegmentEnds, mapVertexArgs, mapVertexHandles, placeMapVertex, type MapVertexHandle, type MapVertexOperation } from "../🔺️map-vertices/🟦️.ts";
 import { parseMapEditing, parseMapLayerIds, parseMapLonLat, type MapLonLat, type MapOverlayShape, type MapTool } from "../📐️map-parsing/🟦️.ts";
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 import { MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
@@ -368,6 +368,7 @@ export const MapEditingLayer = memo(function MapEditingLayer({ core, control }: 
   }
   const chosen = active && editable.find((shape) => shape.layerId === active.layerId && shape.id === active.shapeId);
   if (active && chosen && active.index < chosen.coordinates.length) actions.push({ id: "deleteVertex", disabled: chosen.coordinates.length <= (isClosedMapShape(chosen) ? 3 : 2), run: () => commitVertex(chosen, { kind: "vertex", index: active.index }, "delete", chosen.coordinates[active.index]) });
+  if (active && chosen && canSplitMapShape(chosen, active.index)) actions.push({ id: "splitRoute", run: () => { setActive(null); dispatch("splitRoute", { featureId: chosen.id, vertex: active.index + 1 }); } });
 
   const handleGroups = useMemo(() => (view ? editable.map((shape) => (
     <div key={`${shape.layerId}/${shape.id}`} data-map-handles={shape.id}>

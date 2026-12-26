@@ -2,14 +2,14 @@
 
 use super::{EnergyModelCameraPose, EnergyModelWindowConfig, EnergyModelWindowConfigDiff, EnergyModelWindowConfigMutation};
 
-#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[dsl(keyword = "set-camera")]
 #[mutation_leaf(contract = ::protocol)]
 pub struct SetCamera {
     #[dsl(block)]
-    pub camera: EnergyModelCameraPose,
+    pub camera: Option<EnergyModelCameraPose>,
 }
 
 impl protocol::MutationKind<EnergyModelWindowConfig, EnergyModelWindowConfigMutation> for SetCamera {
@@ -29,7 +29,7 @@ impl protocol::ColdMutationKind<EnergyModelWindowConfig, EnergyModelWindowConfig
         if base.camera == self.camera {
             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The 3d window already holds this camera.");
         }
-        protocol::MutationOutcome::new(EnergyModelWindowConfigDiff { camera: Some(self.camera) })
+        protocol::MutationOutcome::new(EnergyModelWindowConfigDiff { camera: Some(self.camera), ..Default::default() })
     }
     fn inverse(&self, base: &EnergyModelWindowConfig) -> Result<Vec<EnergyModelWindowConfigMutation>, semio_framework_value::ValueError> {
     Ok((|| {

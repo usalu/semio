@@ -3,8 +3,10 @@ use super::EnergyModelSnapshot;
 use crate::store::{PackDecodeOptions,PackEncodeOptions,PackError,pack_rt,semio_format::{Component,SemioEnvelope,split_text_preamble,unwrap_binary,wrap_binary,wrap_text}};
 use semio_framework_diagnostic::{Limits,TextError,TextSpan};
 use semio_framework_dsl_record::{producer::RecordSpecProducer,FieldSpec,FieldValue,JoinMode,ParseOptions,RecordLayout,RecordSpec,RecordValue,Shape,SourceMode};
-use semio_framework_value::{DslValue,FromValue,ToValue,ValueError,ValueRefusalKind};
-use semio_s_artifact_energy_model_snapshot_bridge::{receive_stepped,retire_stepped};
+use semio_framework_value::{DslValue,FromValue,ToValue,ValueError,ValueRefusalKind,shared_issuance::SealedShared};
+use semio_s_artifact_energy_model_snapshot_bridge::retire_stepped;
+use super::super::state::direct::{Desk,Direct};
+use std::mem::ManuallyDrop;
 use pack::snapshot::{ArtifactDsl,ArtifactPack};
 
 /// 📄️ The owned image of the intrinsic Record: the canonical document value under its authored field id.
@@ -21,7 +23,7 @@ impl EnergyModelDocument{
  }
  fn receive(record:&RecordValue)->Result<EnergyModelSnapshot,ValueError>{
   match record.fields.get(&Self::FIELD){
-   Some(FieldValue::Value(document))=>receive_stepped(document.clone()),
+   Some(FieldValue::Value(document))=>received(document.clone()),
    _=>Err(ValueError::literal(ValueRefusalKind::InvalidValue,"the energy-model record lacks its document value")),
   }
  }
@@ -47,7 +49,7 @@ impl EnergyModelSnapshot{
   EnergyModelDocument::encode_pack(Self::weathered_document_value(model,weather),options)
  }
  /// 🛬️ Receives one canonical document value into the native persistent owner.
- pub fn from_document(document:DslValue)->Result<Self,ValueError>{receive_stepped(document)}
+ pub fn from_document(document:DslValue)->Result<Self,ValueError>{received(document)}
  /// 🏗️ Receives one engine model into the native persistent owner through its canonical document value.
  pub fn from_model(model:&crate::model::Model)->Result<Self,ValueError>{Self::from_document(Self::document_value(model))}
 }
@@ -58,7 +60,7 @@ impl EnergyModelSnapshot{
 }
 
 /// 📥️ Receives one document value into the native persistent owner in bounded paid steps.
-impl FromValue for EnergyModelSnapshot{fn from_value(value:DslValue)->Result<Self,ValueError>{receive_stepped(value)}}
+impl FromValue for EnergyModelSnapshot{fn from_value(value:DslValue)->Result<Self,ValueError>{received(value)}}
 
 impl EnergyModelSnapshot{
  /// ♻️ Retires this native owner in bounded paid steps.
@@ -74,6 +76,69 @@ impl EnergyModelSnapshot{
  pub fn from_reference(reference:&crate::reference::EnergyModelSnapshot)->Result<Self,ValueError>{
   Self::from_document(DslValue::object([("schema".to_string(),DslValue::String(reference.schema.clone())),("model".to_string(),reference.model.to_value()),("referencedModel".to_string(),reference.referenced_model.to_value()),("weatherLink".to_string(),reference.weather_link.to_value())]))
  }
+ /// 🌿️ The persistent owner of `reference` that shares every branch this owner already holds with the same content, so one edit builds one branch.
+ pub fn following(&self,reference:&crate::reference::EnergyModelSnapshot)->Result<Self,ValueError>{
+  let mut next=self.clone();
+  match next.follow(reference){
+   Ok(())=>Ok(next),
+   Err(error)=>{retire_stepped(next)?;Err(error)}
+  }
+ }
+ fn follow(&mut self,reference:&crate::reference::EnergyModelSnapshot)->Result<(),ValueError>{
+  let(value,desk)=(reference.model.to_value(),&mut Desk::default());
+  let model=&mut self.model;
+  follow_branch(&mut model.identity,&value,desk)?;
+  follow_branch(&mut model.geometry,&value,desk)?;
+  follow_branch(&mut model.materials,&value,desk)?;
+  follow_branch(&mut model.loads,&value,desk)?;
+  follow_branch(&mut model.controls,&value,desk)?;
+  follow_branch(&mut model.systems,&value,desk)?;
+  follow_branch(&mut model.generation,&value,desk)?;
+  follow_branch(&mut model.outputs,&value,desk)?;
+  follow_value(&mut self.schema,&reference.schema,desk)?;
+  follow_value(&mut self.referenced_model,&reference.referenced_model,desk)?;
+  follow_value(&mut self.weather_link,&reference.weather_link,desk)
+ }
+}
+
+/// 🍃️ Seals `value` into `held` unless it already holds that content.
+fn follow_value<T:PartialEq+semio_framework_value::RetireOwned+Send+Sync+'static>(held:&mut SealedShared<T>,value:&T,desk:&mut Desk)->Result<(),ValueError> where T:Clone{
+ if held.get()==value{return Ok(())}
+ let next=desk.seal(value.clone())?;
+ retire_stepped(std::mem::replace(held,next))
+}
+
+/// 🌳️ Builds one flattened model branch from `model` unless it already holds that content.
+fn follow_branch<T:ToValue+Direct+semio_framework_value::RetireOwned>(held:&mut T,model:&DslValue,desk:&mut Desk)->Result<(),ValueError>{
+ let DslValue::Object(shown)=held.to_value() else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"an energy model branch is not a record"))};
+ if shown.iter().all(|(key,value)|model.get(key)==Some(value)){return Ok(())}
+ let next=T::direct(model,desk)?;
+ retire_stepped(std::mem::replace(held,next))
+}
+
+/// 🧾️ Names the first field of `given` that `stated` lacks, however deep, or nothing.
+fn unknown(given:&DslValue,stated:&DslValue,at:&str)->Option<String>{
+ match(given,stated){
+  (DslValue::Object(fields),DslValue::Object(_))=>fields.iter().find_map(|(key,value)|{let at=format!("{at}.{key}");match stated.get(key){Some(other)=>unknown(value,other,&at),None=>Some(at)}}),
+  (DslValue::Array(given),DslValue::Array(stated))=>given.iter().zip(stated).enumerate().find_map(|(index,(value,other))|unknown(value,other,&format!("{at}[{index}]"))),
+  _=>None,
+ }
+}
+
+/// 🛬️ Receives one document value into its persistent owner. The plain model reads it first, so an invalid or unknown field is refused by name before any sealed row exists.
+fn received(document:DslValue)->Result<EnergyModelSnapshot,ValueError>{
+ let null=DslValue::Null;let given=|name:&str|document.get(name).unwrap_or(&null);
+ let schema=String::from_value(given("schema").clone())?;
+ let model=crate::model::Model::from_value(given("model").clone())?.to_value();
+ let link=|name:&str|Option::<crate::store::ArtifactLink>::from_value(given(name).clone());
+ let(referenced_model,weather_link)=(link("referencedModel")?,link("weatherLink")?);
+ let stated=DslValue::object([("schema".to_string(),DslValue::String(schema.clone())),("model".to_string(),model),("referencedModel".to_string(),referenced_model.to_value()),("weatherLink".to_string(),weather_link.to_value())]);
+ if let Some(field)=unknown(&document,&stated,"document"){return Err(ValueError::new(ValueRefusalKind::InvalidValue,format!("the energy model has no field {field}")))}
+ let desk=&mut Desk::default();
+ let schema=ManuallyDrop::new(desk.seal(schema)?);
+ let model=ManuallyDrop::new(super::EnergyModelState::direct(stated.get("model").unwrap_or(&null),desk)?);
+ let referenced_model=ManuallyDrop::new(desk.seal(referenced_model)?);let weather_link=ManuallyDrop::new(desk.seal(weather_link)?);
+ Ok(EnergyModelSnapshot{schema:ManuallyDrop::into_inner(schema),model:ManuallyDrop::into_inner(model),referenced_model:ManuallyDrop::into_inner(referenced_model),weather_link:ManuallyDrop::into_inner(weather_link)})
 }
 
 impl ArtifactDsl for EnergyModelSnapshot{

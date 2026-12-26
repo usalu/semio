@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": { "en": "Flow", "de": "Flow" },
+  "purpose": {
+    "en": "Create visual programs by connecting nodes in your browser.",
+    "de": "Visuelle Programme durch Verbinden von Knoten im Browser erstellen."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "releaseAssets": true,
+  "engines": ["flow", "surface", "editor", "graph"],
+  "editors": [
+    {
+      "variant": "flow",
+      "name": { "en": "Flow", "de": "Flow" },
+      "purpose": {
+        "en": "Build and explore node graphs.",
+        "de": "Knotendiagramme erstellen und erkunden."
+      },
+      "picture": "flow.svg"
+    }
+  ]
+}

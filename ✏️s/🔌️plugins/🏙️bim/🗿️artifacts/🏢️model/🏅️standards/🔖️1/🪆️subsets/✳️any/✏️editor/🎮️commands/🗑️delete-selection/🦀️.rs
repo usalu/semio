@@ -89,7 +89,8 @@ pub fn plan(snapshot: &ModelSnapshot, ids: &[String]) -> Plan {
     let mut plan = Plan::default();
     let (mut bulk, mut single): (Vec<String>, Vec<((bool, std::cmp::Reverse<usize>), ModelMutation, String)>) = (Vec::new(), Vec::new());
     let listed: HashSet<&str> = ids.iter().map(String::as_str).collect();
-    for id in ids.iter().filter(|id| !covered(snapshot, id, &listed)) {
+    let mut seen = HashSet::new();
+    for id in ids.iter().filter(|id| seen.insert(id.as_str()) && !covered(snapshot, id, &listed)) {
         let Some(row) = kind_holding(snapshot, id) else { continue };
         match row.delete {
             Some(_) if !row.library && cascades(snapshot, id) => bulk.push(id.clone()),

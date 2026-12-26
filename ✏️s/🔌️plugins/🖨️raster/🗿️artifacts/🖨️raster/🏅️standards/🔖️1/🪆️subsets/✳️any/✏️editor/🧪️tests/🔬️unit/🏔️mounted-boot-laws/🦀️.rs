@@ -376,6 +376,50 @@ async fn adjustment_parameter_controls_publish_and_restore_history() {
     assert!(!params.contains_key("brightness"));assert_eq!(params.get("contrast").and_then(semio_framework_value::DslValue::as_f64),Some(-0.3));retire_raster_snapshot(snapshot);
 }
 
+/// 📦️ The mounted archive door restores the published snapshot and its retained history.
+async fn reopen_baked_document(app: &mut context::RasterAppFixture, expected: &semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot) {
+    use semio_plugin::artifact_app_laws::{admit_document_archive_load, fixture_identity, settle_document_archive_load};
+    let archive = PluginApp::document_archive(&mut app.0).await.expect("baked document archive");
+    admit_document_archive_load(&mut app.0, 91, archive, app.1.cx()).expect("archive admission");
+    settle_document_archive_load(&mut app.0, 91, &mut fixture_identity(), app.1.cx()).await.expect("archive settlement");
+    let reopened = app.snapshot().expect("reopened baked snapshot");
+    assert_eq!(&reopened, expected);
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(reopened);
+}
+
+/// 🖼️ The archive and history preserve a nonconstant independently composited image.
+#[semio_framework_async_macros::async_test]
+async fn flatten_nonconstant_pixels_survive_archive_and_history() {
+    use semio_s_artifact_raster_raster_model::{SemioImageSnapshot, snapshot::retire_raster_snapshot};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎮️commands/🥞️flatten-layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+    document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    document.canvas=semio_framework_pack_json::from_json_str(&fixture["canvas"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for (key,value) in fixture["images"].as_object().unwrap() {
+        let image=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(value["width"].as_u64().unwrap() as u32,value["height"].as_u64().unwrap() as u32,serde_json::from_value(value["pixels"].clone()).unwrap());
+        document.assets.insert(key.clone(),semio_s_artifact_raster_raster_model::mint_raster_image_child(key,&image)).unwrap();
+    }
+    let envelope=store::os_store::document_materialize::create_document_envelope::<RasterSnapshot,RasterMutation>(RASTER_DOCUMENT_SCHEMA,"raster",document,None,&::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    let files=store::os_store::text_format::print_document_pack(&envelope).await.unwrap();
+    context::retire_raster_envelope(envelope);
+    let mut app=context::app().await;
+    semio_plugin::artifact_app_laws::load_document(&mut app.0,&files,&mut semio_plugin::artifact_app_laws::fixture_identity(),app.1.cx()).await.unwrap();
+    let before=app.snapshot().unwrap();
+    context::dispatch(&mut app,RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers{name:Some("Flattened Image".into())})).await;
+    let after=app.snapshot().unwrap();
+    let assert_pixels=|snapshot:&RasterSnapshot| {
+        let RasterLayerNode::Pixel{image_key:Some(key),..}=&snapshot.layers[0] else { panic!("flattened pixel layer") };
+        let image=snapshot.assets.get(key).unwrap().local_owner::<SemioImageSnapshot>().unwrap();
+        assert_eq!(serde_json::to_value(&image.frames[0].rgba8).unwrap(),fixture["expected"]["pixels"]);
+    };
+    assert_pixels(&after);
+    reopen_baked_document(&mut app,&after).await;
+    let reopened=app.snapshot().unwrap();assert_pixels(&reopened);retire_raster_snapshot(reopened);
+    context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert_eq!(undone,before);retire_raster_snapshot(undone);
+    context::history(&mut app,"redo").await;let redone=app.snapshot().unwrap();assert_pixels(&redone);assert_eq!(redone,after);retire_raster_snapshot(redone);
+    retire_raster_snapshot(before);retire_raster_snapshot(after);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn flatten_retained_publication_restores_the_original_stack_through_history() {
     use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
@@ -390,6 +434,9 @@ async fn flatten_retained_publication_restores_the_original_stack_through_histor
     let undone=app.snapshot().unwrap();assert_eq!(undone,before);retire_raster_snapshot(undone);
     context::history(&mut app,"redo").await;
     let redone=app.snapshot().unwrap();assert_eq!(redone,after);retire_raster_snapshot(redone);
+    reopen_baked_document(&mut app,&after).await;
+    context::history(&mut app,"undo").await;let reopened_undo=app.snapshot().unwrap();assert_eq!(reopened_undo,before);retire_raster_snapshot(reopened_undo);
+    context::history(&mut app,"redo").await;let reopened_redo=app.snapshot().unwrap();assert_eq!(reopened_redo,after);retire_raster_snapshot(reopened_redo);
     retire_raster_snapshot(before);retire_raster_snapshot(after);
 }
 
@@ -407,6 +454,9 @@ async fn merge_down_retained_publication_keeps_other_layers_and_round_trips_hist
     assert_eq!(layer_node_id(after.layers.last().unwrap()),id);
     context::history(&mut app,"undo").await;let undone=app.snapshot().unwrap();assert_eq!(undone,before);retire_raster_snapshot(undone);
     context::history(&mut app,"redo").await;let redone=app.snapshot().unwrap();assert_eq!(redone,after);retire_raster_snapshot(redone);
+    reopen_baked_document(&mut app,&after).await;
+    context::history(&mut app,"undo").await;let reopened_undo=app.snapshot().unwrap();assert_eq!(reopened_undo,before);retire_raster_snapshot(reopened_undo);
+    context::history(&mut app,"redo").await;let reopened_redo=app.snapshot().unwrap();assert_eq!(reopened_redo,after);retire_raster_snapshot(reopened_redo);
     retire_raster_snapshot(before);retire_raster_snapshot(after);
 }
 

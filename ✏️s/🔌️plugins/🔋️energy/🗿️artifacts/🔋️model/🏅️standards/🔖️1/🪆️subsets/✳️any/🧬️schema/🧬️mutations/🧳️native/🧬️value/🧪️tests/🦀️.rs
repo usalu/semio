@@ -15,3 +15,24 @@ fn original_owned_vector_field_bounds_each_copy_fragment_and_preserves_wide_birt
   }drain(key);drain(input);drain(original);
  }
 }
+
+#[test]
+fn candidate_host_plane_checks_both_endpoints_in_bounded_turns(){
+ struct Plane;
+ impl OriginalFenestrationPlane for Plane{const TOLERANCE:f64=1e-8;fn accumulate(s:&mut[f64;3],a:[f64;3],b:[f64;3]){s[0]+=(a[1]-b[1])*(a[2]+b[2]);s[1]+=(a[2]-b[2])*(a[0]+b[0]);s[2]+=(a[0]-b[0])*(a[1]+b[1]);}fn normal(s:[f64;3])->[f64;3]{let n=(s.iter().map(|x|x*x).sum::<f64>()).sqrt();s.map(|x|x/n)}}
+ let law:serde_json::Value=serde_json::from_str(include_str!("../../../🪟️fenestration/🔶️replace-vertices/🧪️native/atomic-host.json")).unwrap();
+ let points=|key:&str|serde_json::from_value::<Vec<[f64;3]>>(law[key].clone()).unwrap();let before=points("hostBefore");let after=points("hostAfter");let old=points("apertureBefore");let new=points("apertureAfter");
+ for (host,aperture,expected) in [(&before,&old,true),(&after,&new,true),(&before,&new,false),(&after,&old,false)]{let mut check=CandidatePlane::<Plane>::new(host,aperture);assert_eq!(check.advance(0),0);assert_eq!(check.result(),None);while check.result().is_none(){assert_eq!(check.advance(1),1);}assert_eq!(check.result(),Some(expected));}
+ let mut invalid=new.clone();invalid[0][0]=f64::NAN;let mut check=CandidatePlane::<Plane>::new(&after,&invalid);while check.result().is_none(){check.advance(1);}assert_eq!(check.result(),Some(false));
+ let mut empty=CandidatePlane::<Plane>::new(&[],&[]);empty.advance(1);assert_eq!(empty.result(),Some(true));
+}
+
+#[test]
+fn compound_candidate_preserves_exact_inverse_and_refuses_mixed_host(){
+ struct Plane;
+ impl OriginalFenestrationPlane for Plane{const TOLERANCE:f64=1e-8;fn accumulate(s:&mut[f64;3],a:[f64;3],b:[f64;3]){s[0]+=(a[1]-b[1])*(a[2]+b[2]);s[1]+=(a[2]-b[2])*(a[0]+b[0]);s[2]+=(a[0]-b[0])*(a[1]+b[1]);}fn normal(s:[f64;3])->[f64;3]{let n=(s.iter().map(|x|x*x).sum::<f64>()).sqrt();s.map(|x|x/n)}}
+ let law:serde_json::Value=serde_json::from_str(include_str!("../../../🪟️fenestration/🔶️replace-vertices/🧪️native/atomic-host.json")).unwrap();let points=|key:&str|serde_json::from_value::<Vec<[f64;3]>>(law[key].clone()).unwrap();let old_host=points("hostBefore");let new_host=points("hostAfter");let old_window=points("apertureBefore");let new_window=points("apertureAfter");let old=[(11,old_window.as_slice())];let new=[(11,new_window.as_slice())];
+ let mut candidate=CompoundPlane::<Plane>::new(&old_host,&new_host,&old,&new);assert_eq!(candidate.advance(0),0);assert!(candidate.result().is_none());while candidate.result().is_none(){assert!(candidate.advance(1)<=1);}let inverse=candidate.result().unwrap().unwrap();assert_eq!(inverse.host,old_host);assert_eq!(inverse.apertures[0].1,old_window);
+ let mut invalid=CompoundPlane::<Plane>::new(&old_host,&new_host,&old,&old);while invalid.result().is_none(){invalid.advance(1);}assert!(invalid.result().unwrap().is_none());
+ let wrong=[(12,new_window.as_slice())];let mut mismatch=CompoundPlane::<Plane>::new(&old_host,&new_host,&old,&wrong);while mismatch.result().is_none(){mismatch.advance(1);}assert!(mismatch.result().unwrap().is_none());
+}

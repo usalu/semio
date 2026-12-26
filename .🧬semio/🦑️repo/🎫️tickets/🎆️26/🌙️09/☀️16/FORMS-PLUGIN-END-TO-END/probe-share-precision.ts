@@ -1,0 +1,10 @@
+import { sharedFormEnvelope, openSharedForm, readAnswerFile } from "/Users/ueli/Documents/semio/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🔗️sharing/🟦️.ts";
+import { formsValueJson, formsResponseJson } from "/Users/ueli/Documents/semio/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
+const value = { kind: 'unsigned', value: 9007199254740993n } as const;
+const form = { definition: { steps: [{ id: 's', title: 'S', blocks: [{ id: 'q', label: 'Q', kind: 'number', default: value }] }] } };
+const payload = sharedFormEnvelope(form).payload;
+const literalPayload = '{"definition":{"steps":[{"id":"s","title":"S","blocks":[{"id":"q","label":"Q","kind":"number","default":9007199254740993}]}]}}';
+const response = { id: 'r', submittedAt: 0, definitionVersion: '1', answers: [{ questionId: 'q', label: 'Q', kind: 'number', value }] };
+const file = '{"schema":"forms.answers","responses":[{"id":"r","submittedAt":0,"definitionVersion":"1","answers":[{"questionId":"q","label":"Q","kind":"number","value":9007199254740993}]}]}';
+const repr = (v: unknown) => JSON.stringify(v, (_, x) => typeof x === 'bigint' ? String(x)+'n' : x);
+console.log('exact value text',formsValueJson(value)); console.log('emitted link',payload); console.log('read exact link',repr(openSharedForm(literalPayload,{}))); console.log('emitted response',JSON.stringify(formsResponseJson(response))); console.log('read exact file',repr(readAnswerFile(file)));

@@ -79,15 +79,26 @@ function textRefusal(question: FormQuestion, value: string): Refusal {
   }
   return null;
 }
-function boundsRefusal(question: FormQuestion, value: number, minimum: number | undefined, maximum: number | undefined): Refusal {
+function finiteNumber(value: DslValue): number | bigint | undefined {
+  if (value.kind === "signed" || value.kind === "unsigned") return value.value;
+  const number = formsValueNumber(value);
+  return number !== undefined && Number.isFinite(number) ? number : undefined;
+}
+
+function boundsRefusal(value: number | bigint, minimum: number | undefined, maximum: number | undefined): Refusal {
   if (minimum !== undefined && value < minimum) return refuse("range", minimum);
   if (maximum !== undefined && value > maximum) return refuse("range", maximum);
   return null;
 }
-function stepRefusal(question: FormQuestion, value: number): Refusal {
-  if (question.step === undefined) return null;
-  const ticks = (value - (question.min ?? 0)) / question.step;
-  return !Number.isFinite(ticks) || Math.abs(ticks - Math.round(ticks)) > 1e-9 ? refuse("step", question.step) : null;
+function stepRefusal(question: FormQuestion, value: number | bigint): Refusal {
+  const { step, min = 0 } = question;
+  if (step === undefined) return null;
+  const integerLimit = 2 ** 127;
+  if (typeof value === "bigint" && Number.isInteger(step) && step > 0 && step < integerLimit && Number.isInteger(min) && min >= -integerLimit && min < integerLimit) {
+    return (value - BigInt(min)) % BigInt(step) === 0n ? null : refuse("step", step);
+  }
+  const ticks = (Number(value) - min) / step;
+  return !Number.isFinite(ticks) || Math.abs(ticks - Math.round(ticks)) > 1e-9 ? refuse("step", step) : null;
 }
 /** ⭐️ The highest rating a `rating` question offers. */
 export function ratingMaximum(question: FormQuestion): number { return Math.min(Math.max(Math.trunc(question.max ?? FORMS_RATING_DEFAULT_MAX), 1), FORMS_RATING_MAX); }
@@ -136,14 +147,14 @@ function refusal(question: FormQuestion, value: DslValue): Refusal {
     }
     case "boolean": return value.kind === "boolean" ? null : refuse("type");
     case "number": case "slider": {
-      const number = formsValueNumber(value);
-      if (number === undefined || !Number.isFinite(number)) return refuse("type");
-      return boundsRefusal(question, number, question.min, question.max) ?? stepRefusal(question, number);
+      const number = finiteNumber(value);
+      if (number === undefined) return refuse("type");
+      return boundsRefusal(number, question.min, question.max) ?? stepRefusal(question, number);
     }
     case "rating": case "scale": {
       const number = integer(value);
       if (number === undefined) return refuse("type");
-      return question.kind === "rating" ? boundsRefusal(question, number, 1, ratingMaximum(question)) : boundsRefusal(question, number, question.min ?? FORMS_SCALE_DEFAULT_MIN, question.max ?? FORMS_SCALE_DEFAULT_MAX);
+      return question.kind === "rating" ? boundsRefusal(number, 1, ratingMaximum(question)) : boundsRefusal(number, question.min ?? FORMS_SCALE_DEFAULT_MIN, question.max ?? FORMS_SCALE_DEFAULT_MAX);
     }
     case "single": {
       if (value.kind === "text") return options.has(value.value) ? null : refuse("option");
@@ -193,10 +204,10 @@ function refusal(question: FormQuestion, value: DslValue): Refusal {
     case "color": return value.kind !== "text" ? refuse("type") : /^#[0-9a-fA-F]{6}$/.test(value.value) ? null : refuse("color");
     case "vector": {
       if (value.kind !== "array" || value.items.length !== (question.fields?.length ?? 0)) return refuse("vector");
-      const numbers = value.items.map(formsValueNumber);
-      if (numbers.some(number => number === undefined || !Number.isFinite(number))) return refuse("vector");
-      for (const number of numbers as number[]) { const out = boundsRefusal(question, number, question.min, question.max); if (out) return out; }
-      for (const number of numbers as number[]) { const out = stepRefusal(question, number); if (out) return out; }
+      const numbers = value.items.map(finiteNumber);
+      if (!numbers.every(number => number !== undefined)) return refuse("vector");
+      for (const number of numbers) { const out = boundsRefusal(number, question.min, question.max); if (out) return out; }
+      for (const number of numbers) { const out = stepRefusal(question, number); if (out) return out; }
       return null;
     }
     case "signature": return signatureRefusal(value);

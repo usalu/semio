@@ -203,7 +203,8 @@ pub trait ArtifactCommandWork<A: ArtifactApp>: Send {
             Err(Fault::from("retained-command-work-checkpoint-unsupported"))
         }
     }
-    fn terminal_frame_release_bytes(&self)->Option<usize>{None}
+    /// 📐️ The bytes of the finished work's own frame, which closing the command releases.
+    fn terminal_frame_release_bytes(&self)->Option<usize>{Some(std::mem::size_of_val(self))}
     /// 📣️ Whether this work reports phase previews and resumable checkpoints; a one-shot reducer finishes inside its first step, has no mid-work state to resume and owns no progress worth a host round trip.
     fn reports_progress(&self) -> bool {
         true

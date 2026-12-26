@@ -1,0 +1,7 @@
+{
+  "failure": "Flow core temporarily unavailable",
+  "alert": "Canvas unavailable",
+  "retry": "Retry",
+  "initializers": 2,
+  "sessions": 3
+}

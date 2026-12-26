@@ -1,5 +1,6 @@
 /** 🧰️ What the browser checks share: one installed headless Chrome, a fresh store per case, the drawn document, what was said, and whether the editor still answers. */
-import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+import { chromium } from "playwright";
+import { anchorDrawing } from "./drawn-points.mjs";
 
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
 export const shape = "#cad-play-shape .semio-world-3d-host";
@@ -10,7 +11,11 @@ export const close = async () => browser?.isConnected() && browser.close();
 /** A new context in the one browser, or with `kept` a new page in that context: the site's files stay cached and only the stored documents
  * are removed, which makes a case several times faster. A browser that died with the last case is started again. */
 export async function session(url, kept) {
-  if (!browser?.isConnected()) browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  if (!browser?.isConnected()) browser = await chromium.launch({
+    channel: process.env.CAD_BROWSER_CHANNEL ?? (process.platform === "darwin" ? "chrome" : undefined),
+    headless: true,
+    args: [...(process.platform === "darwin" ? ["--use-angle=metal"] : []), "--enable-gpu", "--ignore-gpu-blocklist"],
+  });
   const context = kept ?? await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
   if (!kept) await context.addInitScript(() => {
     window.__toasts = [];
@@ -21,7 +26,7 @@ export async function session(url, kept) {
       }
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
-  const page = await context.newPage();
+  const page = anchorDrawing(await context.newPage());
   if (kept) {
     await page.goto(new URL("favicon.svg", url).href);
     await page.evaluate(async () => { for (const db of await indexedDB.databases()) indexedDB.deleteDatabase(db.name); localStorage.clear(); sessionStorage.clear(); });
@@ -33,7 +38,8 @@ export async function session(url, kept) {
   const s = { url, context, page, logs };
   s.load = async () => { await page.waitForSelector(`${shape}[data-instances-json]`, { timeout: 200000 }); await sleep(kept ? 2000 : 5000); };
   s.open = async () => { await page.goto(url); await s.load(); };
-  s.reload = async () => { await sleep(3000); await page.reload(); await s.load(); };
+  /* the first click after a reload fits the camera: spend it on empty ground before looking for anything */
+  s.reload = async () => { await sleep(3000); await page.reload(); await s.load(); await page.mouse.click(20, 250); await sleep(1500); };
   s.close = async () => (kept ? page : context).close().catch(() => {});
   /** Every object as the window draws it: placement, name, colour and the content hash of its geometry. */
   s.snap = (of = shape) => page.evaluate(sel => {
@@ -65,7 +71,8 @@ export async function session(url, kept) {
 
 /** Runs one named case on its own store; a stopped editor is reported as CRASH and the next case goes on. */
 export async function check(url, name, body, kept) {
-  const only = process.env.ONLY?.split(","), skip = process.env.SKIP?.split(",") ?? [];
+  const list = value => value?.replaceAll("imports, then STEP, then", "imports; then STEP; then").split(",").map(n => n.replaceAll("; then", ", then"));
+  const only = list(process.env.ONLY), skip = list(process.env.SKIP) ?? [];
   if ((only && !only.includes(name)) || skip.includes(name)) return;
   let result, s;
   try {

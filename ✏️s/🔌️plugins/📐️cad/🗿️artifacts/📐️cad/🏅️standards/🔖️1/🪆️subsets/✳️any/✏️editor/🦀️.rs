@@ -18,7 +18,7 @@ use semio_s_artifact_cad_cad_commands::preview_result;
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
 use semio_s_artifact_cad_cad_commands::{annotation::drag_annotation, annotation::delete_annotation, annotation::delete_construction_plane, annotation::patch_annotation, annotation::rename_construction_plane, annotation::set_construction_plane};
 use semio_s_artifact_cad_cad_commands::{layer::add_layer, layer::delete_layer, layer::move_layer, layer::rename_layer, layer::set_layer_color, layer::set_layer_hidden, layer::set_layer_locked, layer::set_layer_material};
-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
+use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
 use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
 use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
 use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
@@ -124,6 +124,8 @@ semio_plugin::app_commands! {
         "patchSelection" as "patch-selection" => patch_selection::PatchSelection,
         "deleteObject" as "delete-object" => delete_object::DeleteObject,
         "duplicateObject" as "duplicate-object" => duplicate_object::DuplicateObject,
+        "groupSelection" as "group-selection" => group_selection::GroupSelection,
+        "ungroupSelection" as "ungroup-selection" => ungroup_selection::UngroupSelection,
         "addNode" as "add-node" => add_node::AddNode,
         "renameNode" as "rename-node" => rename_node::RenameNode,
         "addLayer" as "add-layer" => add_layer::AddLayer,
@@ -211,7 +213,10 @@ use media_export_job::*;
 
 #[path = "📂️picked-import-job/🦀️.rs"]
 mod picked_import_job;
+#[path = "📋️clipboard-job/🦀️.rs"]
+mod clipboard_job;
 use picked_import_job::CadPickedImportWork;
+use clipboard_job::CadClipboardWork;
 
 #[path = "⏳️operation-progress/🦀️.rs"]
 pub mod operation_progress;

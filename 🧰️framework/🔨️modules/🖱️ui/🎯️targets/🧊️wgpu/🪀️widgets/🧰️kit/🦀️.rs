@@ -470,6 +470,25 @@ pub fn draw_text_face_on(draw: &mut DrawList, atlas: &mut FontAtlas, face: TextF
 /// ↗️ Pens a run in local coordinates and transforms every sampled glyph's complete quad.
 #[allow(clippy::too_many_arguments,reason="one argument per authored text paint input")]
 pub fn draw_text_face_affine_on(draw:&mut DrawList,atlas:&mut FontAtlas,face:TextFace,text:&str,origin:(f32,f32),size:f32,color:Rgba,matrix:[f32;6]) {
+    text_face_glyphs(atlas,face,text,origin,size,|rect,uv_rect| draw.push_glyph_affine(rect,color,uv_rect,matrix));
+}
+
+/// 📐️ The exact transformed atlas-quad bounds of the glyph run painted by draw_text_face_affine_on.
+pub fn text_face_affine_bounds_on(atlas:&mut FontAtlas,face:TextFace,text:&str,origin:(f32,f32),size:f32,matrix:[f32;6])->Option<[f32;4]> {
+    if !matrix.iter().all(|value|value.is_finite()) { return None; }
+    let mut bounds:Option<[f32;4]>=None;
+    text_face_glyphs(atlas,face,text,origin,size,|[x,y,width,height],_| {
+        let [a,b,c,d,e,f]=matrix;
+        for [px,py] in [[x,y],[x+width,y],[x+width,y+height],[x,y+height]] {
+            let (px,py)=(a*px+c*py+e,b*px+d*py+f);
+            if !px.is_finite()||!py.is_finite(){continue;}
+            bounds=Some(match bounds {Some([left,top,right,bottom])=>[left.min(px),top.min(py),right.max(px),bottom.max(py)],None=>[px,py,px,py]});
+        }
+    });
+    bounds
+}
+
+fn text_face_glyphs(atlas:&mut FontAtlas,face:TextFace,text:&str,origin:(f32,f32),size:f32,mut visit:impl FnMut([f32;4],[f32;4])) {
     let atlas_w=atlas.width as f32;
     let atlas_h=atlas.height as f32;
     let (mut cursor_x,mut previous)=(origin.0,None);
@@ -481,7 +500,7 @@ pub fn draw_text_face_affine_on(draw:&mut DrawList,atlas:&mut FontAtlas,face:Tex
         let height=glyph.logical_height();
         let rect=[cursor_x+glyph.bearing_x,origin.1-height-glyph.bearing_y,width.max(1.0),height.max(1.0)];
         let uv_rect=[glyph.atlas_x as f32/atlas_w,glyph.atlas_y as f32/atlas_h,(glyph.atlas_x+glyph.width) as f32/atlas_w,(glyph.atlas_y+glyph.height) as f32/atlas_h];
-        draw.push_glyph_affine(rect,color,uv_rect,matrix);
+        visit(rect,uv_rect);
         cursor_x+=glyph.advance;
     }
 }
@@ -489,6 +508,13 @@ pub fn draw_text_face_affine_on(draw:&mut DrawList,atlas:&mut FontAtlas,face:Tex
 pub fn draw_text_overlay_on(draw: &mut DrawList, atlas: &mut FontAtlas, text: &str, x: f32, y: f32, size: f32, color: Rgba) {
     pen_glyph_run(draw, atlas, TextFace::Sans, text, (x, y), size, color, true);
 }
+
+#[path="📏️glyph-cursor/🦀️.rs"]
+mod glyph_cursor;
+pub use glyph_cursor::{GlyphBoundsCursor, GlyphBoundsStep, GlyphBoundsToken};
+#[path="📷️fit-cursor/🦀️.rs"]
+mod fit_cursor;
+pub use fit_cursor::{FrameFitCamera, FrameFitCursor, FrameFitStep, FrameFitToken, FRAME_FIT_MAX_PROBES};
 
 #[cfg(test)]
 #[path="../↗️affine/🧪️tests/🔬️unit/🦀️.rs"]

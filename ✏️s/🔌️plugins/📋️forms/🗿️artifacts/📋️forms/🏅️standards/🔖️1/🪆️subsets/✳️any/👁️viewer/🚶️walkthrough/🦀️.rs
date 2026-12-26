@@ -90,7 +90,7 @@ fn answered(definition: &FormsDefinition, inner: &FormExpr, negated: bool, germa
         return if negated { format!("{} ({described})", word(german, "not", "nicht")) } else { described };
     }
     let name = operand(definition, inner, None, german);
-    if german { format!("{name} {}beantwortet ist", if negated { "nicht " } else { "" }) } else { format!("{name} is {}answered", if negated { "not " } else { "" }) }
+    if german { format!("{name} {}wahr ist", if negated { "nicht " } else { "" }) } else { format!("{name} is {}true", if negated { "not " } else { "" }) }
 }
 
 fn joined(definition: &FormsDefinition, items: &[FormExpr], german: bool, separator: &str, none: bool) -> String {

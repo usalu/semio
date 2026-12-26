@@ -162,7 +162,8 @@ type TreeWindowBodyState = {
 export type TreeWindowSchedulerOptionsV1 = {
   /** 🔁️ Fires ONE `refreshUi(session, { kind: "partial", panelBodies: [bodyKey] })`. The caller owns
    * the promise and must call {@link TreeWindowSchedulerV1.settled} when it resolves. */
-  readonly refresh: (bodyKey: string) => void;
+  /** `continuation` marks a refresh that only fetches what the last publication named. */
+  readonly refresh: (bodyKey: string, continuation: boolean) => void;
   readonly debounceMs?: number;
   readonly setTimer?: (run: () => void, ms: number) => unknown;
   readonly clearTimer?: (handle: unknown) => void;
@@ -237,7 +238,7 @@ export function createTreeWindowSchedulerV1(options: TreeWindowSchedulerOptionsV
       inFlight.add(bodyKey);
       const resource = resourceBodies.get(bodyKey);
       if (resource !== undefined) { resourceBodies.delete(bodyKey); inFlightResources.set(bodyKey, resource); }
-      options.refresh(bodyKey);
+      options.refresh(bodyKey, resource !== undefined);
     }
   };
   const deferResource = (bodyKey: string, resource: string) => {

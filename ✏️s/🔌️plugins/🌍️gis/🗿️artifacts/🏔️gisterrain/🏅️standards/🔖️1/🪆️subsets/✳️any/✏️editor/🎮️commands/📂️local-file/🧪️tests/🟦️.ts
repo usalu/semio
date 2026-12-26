@@ -20,8 +20,9 @@ test("a callback is accepted when the picker schema holds and the payload fits t
   }
 });
 
-test("the wire envelope holds two files of the larger limit", () => {
-  expect(fixture.limits.wireBytes).toBe(2 * Math.max(fixture.limits.elevationBytes, fixture.limits.geoJsonBytes) + 4096);
+test("each wire envelope holds one file with every byte escaped", () => {
+  expect(fixture.limits.wireBytes).toBe(2 * fixture.limits.geoJsonBytes + 4096);
+  expect(fixture.limits.terrainFileWireBytes).toBe(2 * fixture.limits.elevationBytes + 8192);
   expect(new Set(fixture.fileActions).size).toBe(fixture.fileActions.length);
 });
 

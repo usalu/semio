@@ -135,7 +135,9 @@ impl OriginalToolRunNativeState{
   if self.custody_is_empty(){return self.construction.retire_step(cx)}
   if self.outcome.is_some(){cx.settle_receiving_scope()?;}
   if self.outcome.is_none()&&self.cursor.as_ref().is_some_and(|cursor|cursor.frame_pending()){let cursor=self.cursor.as_mut().ok_or_else(||invalid("tool-run tick cursor is absent"))?;let mut settled=None;cx.with_native_receiving(&mut self.outcome,|native,_|{settled=Some(cursor.settle_frame(native));Ok(())})?;if let Some(Err(error))=settled{return Err(error.into())}return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})}
-  let Some((result,performed))=cx.with_original_effect(cx.retained_grant(),|_,effect|self.close_effect_step(effect))?else{return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})};
+  let grant=cx.retained_grant();let held=self.cursor.is_none()&&cx.original_source_turn_identity().is_some();
+  let close=|_:&mut StepContext<'_>,effect:&mut semio_framework_value::retained_clone::RetainedAllocationEffect<'_>|self.close_effect_step(effect);
+  let Some((result,performed))=(if held{cx.with_original_source_effect(grant,close)?}else{cx.with_original_effect(grant,close)?})else{return Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:Default::default()})};
   let progress=match &result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};cx.consume_fuel(u64::try_from(performed).unwrap_or(u64::MAX));cx.consume_retained(progress)?;
   Ok(semio_framework_job::InteractiveJobCloseStep::Pending{progress:result?.progress()})
  }

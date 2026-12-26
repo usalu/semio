@@ -21,6 +21,9 @@ const CHILD_EDIT_PREVIEW: &[u8] = r#"{"en":"Confirming the graph edit","de":"Gra
 /// 📥️ The verb whose payload is a whole file, run by its own factory under a larger wire ceiling.
 pub const REWRITING_IMPORT_TOOL_IDS: &[&str] = &["importGraph"];
 
+/// ⏳️ What an apply reports while the preview still computes the result it applies.
+const CATCH_UP_PREVIEW: &[u8] = r#"{"en":"Finishing the preview","de":"Vorschau wird fertiggestellt"}"#.as_bytes();
+
 /// 📏️ The wire ceiling of `importGraph`: the file payload, its name and the framing.
 pub const REWRITING_IMPORT_RAW_BYTES: usize = REWRITING_GRAPH_FILE_BYTES + REWRITING_DOCUMENT_RAW_BYTES;
 
@@ -34,6 +37,12 @@ fn rewriting_document_contract() -> semio_framework::ToolExecutionContract {
 
 /// 🧮️ The work units one step of a working-graph edit may spend on proving its child.
 const CHILD_EDIT_WORK_UNITS: u64 = 1_030;
+
+/// ⏩️ The engine units one step of an apply may spend on a preview that is still behind, below the contract's work units.
+const CATCH_UP_UNITS: u32 = 1_000;
+
+/// 🍰️ The engine units between two looks at the clock.
+const CATCH_UP_SLICE: u32 = 125;
 
 pub(super) fn rewriting_child_edit_contract(raw_bytes: usize) -> semio_framework::ToolExecutionContract {
     semio_framework::ToolExecutionContract::resumable(raw_bytes, 64, CHILD_EDIT_WORK_UNITS, 262_144, 7_500, 64, 1)
@@ -93,7 +102,7 @@ pub fn reduce(
         Command::CommitExpression => instance()?.with_mut::<RewritingInstanceOwner, _>(|held| commands::preview_controls::commit_expression(&mut held.preview, state))?,
         Command::ApplyRewrite { confirmed } => {
             let children = children()?;
-            instance()?.with_mut::<RewritingInstanceOwner, _>(|held| commands::preview_controls::apply(&held.preview, state, children, view, *confirmed))?
+            instance()?.with_mut::<RewritingInstanceOwner, _>(|held| commands::preview_controls::apply(held, state, children, view, *confirmed))?
         }
         Command::ExportGraph { format } => commands::graph_files::export_graph(format, state, children()?, view)?,
         Command::ImportGraphRequest => commands::graph_files::import_graph_request(),
@@ -105,13 +114,38 @@ pub fn reduce(
 struct RewritingWork {
     tool_id: &'static str,
     consumed: bool,
+    asked: bool,
     child_edit: Option<WorkingChildEdit>,
 }
 
 impl RewritingWork {
     fn new(tool_id: &'static str) -> Self {
         let edits_child = REWRITING_CHILD_EDIT_TOOL_IDS.iter().chain(REWRITING_IMPORT_TOOL_IDS).any(|id| *id == tool_id);
-        Self { tool_id, consumed: false, child_edit: edits_child.then(WorkingChildEdit::new) }
+        Self { tool_id, consumed: false, asked: false, child_edit: edits_child.then(WorkingChildEdit::new) }
+    }
+
+    /// ⏩️ Brings the preview to the document an apply reads, a few slices per step. Answers whether it settled.
+    fn catch_up(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>, owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let (TrinityRewritingCommand::ApplyRewrite { .. }, Some(owner), Some(context)) = (input.command, owner, input.context) else { return Ok(true) };
+        if cx.should_yield() || cx.is_cancelled() {
+            return Ok(false);
+        }
+        let ask = !std::mem::replace(&mut self.asked, true);
+        Ok(owner.with_mut::<RewritingInstanceOwner, _>(|held| {
+            if ask {
+                let graph = crate::standards::v1::subsets::any::content::read(input.snapshot, context.children.as_ref())?;
+                if crate::editor::rewriting::preview::run::refresh_request(held, input.snapshot, &graph) {
+                    held.wake();
+                }
+            }
+            let mut left = CATCH_UP_UNITS;
+            while left > 0 && held.preview.owes_work() && !cx.should_yield() {
+                let used = held.preview.advance(CATCH_UP_SLICE.min(left)).max(1);
+                left = left.saturating_sub(used);
+                cx.consume_fuel(u64::from(used));
+            }
+            Ok(!held.preview.owes_work())
+        })?)
     }
 
     fn close_demand(&self, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
@@ -148,6 +182,9 @@ impl ArtifactCommandWork<EditorApp<TrinityRewritingPlayApp>> for RewritingWork {
 
     fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<TrinityRewritingPlayApp>>, owner: Option<&semio_plugin::ArtifactInstanceOperationOwnerHandle>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<TrinityRewritingPlayApp>>, semio_framework_job::OriginalTurnFailure> {
         if !self.child_edit.as_ref().is_some_and(WorkingChildEdit::has_emit) {
+            if !self.consumed && !self.catch_up(input, owner, cx)? {
+                return Ok(ArtifactCommandWorkStep::Pending { stage: "rewriting-apply.preview", preview: CATCH_UP_PREVIEW });
+            }
             if std::mem::replace(&mut self.consumed, true) {
                 return Err(Fault::from("retained-command-bounded-work-repeated").into());
             }

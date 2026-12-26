@@ -25,7 +25,7 @@ export function createActorTrapRegistryV1(ports: ActorTrapPortsV1) {
       return () => { listeners.delete(listener); };
     },
     restart(pluginId: string): boolean {
-      const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId);
+      const actors = [...trapped.values()].filter((plugin) => plugin.pluginId === pluginId), recovered = new Set<string>();
       for (const { actorId, message } of actors) {
         trapped.delete(actorId);
         const client = ports.client(), index = client.shardIndexFor(actorId);
@@ -33,8 +33,9 @@ export function createActorTrapRegistryV1(ports: ActorTrapPortsV1) {
         const lost = client.terminate(index, `plugin.actor-trapped: ${message}`);
         client.rebuild(index);
         ports.shardLost(index, lost);
+        for (const actor of lost) recovered.add(actor);
       }
-      return actors.some((plugin) => plugin.live);
+      return actors.length > 0 && actors.every((plugin) => plugin.live && recovered.has(plugin.actorId));
     },
   });
 }

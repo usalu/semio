@@ -1,12 +1,13 @@
 /** 🛟️ The recovery of a shell without a server: a restart reloads the page, which opens the last saved document from the browser; a document that stops the program on every open is offered as a download, a new document or its last working copy. */
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow } from "@semio-tech/ui-react";
+import { lastPictureShownV1, useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
 import { browserDocumentKeyV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { downloadMediaExportBytes } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryRepeatsV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
+import { askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryRepeatsV1, recoveryStoppedTextV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
 
 const COPIES = "copies";
 
@@ -70,7 +71,7 @@ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
     if (path !== null && documentId !== null) rememberRecoveryDocumentV1(globalThis.localStorage, { key: browserDocumentKeyV1(path, documentId), path, documentId });
   }, [path, documentId]);
 
-  React.useEffect(() => pluginActorTraps.subscribe(() => noteRecoveryStopV1(globalThis.sessionStorage, { atMs: Date.now(), pageMs: performance.now() })), []);
+  React.useEffect(() => pluginActorTraps.subscribe(() => noteRecoveryStopV1(globalThis.sessionStorage, { atMs: Date.now(), pageMs: performance.now(), opening: latest.current.open === null || documentOpeningV1.get() !== null })), []);
 
   const savedNow = React.useRef(saved);
   savedNow.current = saved;
@@ -132,7 +133,7 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, locale
   return (
     <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-semio-browser-recovery={repeats ? "repeats" : "once"}>
       <p className="text-sm font-medium">{text(labels.title)}</p>
-      <p className="max-w-prose text-sm text-muted-foreground">{text(repeats ? labels.repeats : labels.once)}</p>
+      <p className="max-w-prose text-sm text-muted-foreground">{recoveryStoppedTextV1(globalThis.sessionStorage, Date.now(), repeats && copy && document !== null, locale)}</p>
       <SharedBorderRow className="w-fit max-w-full flex-wrap">
         <Button icon="rotate-ccw" text={text(labels.restart)} onClick={reload} />
         {repeats && copy && document ? <Button icon="undo-2" text={text(labels.restore)} onClick={() => { askRecoveryRestoreV1(globalThis.sessionStorage, document.key); void create(); }} /> : null}
@@ -147,9 +148,11 @@ export function BrowserRecoveryPanelV1({ folder, appId, onForget, copies, locale
 export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, children, opening = documentOpeningV1, reload = () => globalThis.location.reload() }: Readonly<{ folder: BrowserFolderV1; path: string | null; appId: string | null; locale: string; onForget: (documentId: string) => void; children: React.ReactNode; opening?: ReturnType<typeof createDocumentOpeningV1>; reload?: () => void }>): React.ReactElement {
   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
   const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
+  const pictured = useLastPictureShownV1();
   React.useEffect(() => {
     if (state === null) return;
     const swallow = (event: KeyboardEvent) => {
+      if (lastPictureShownV1.get()) return;
       if (event.key !== "Tab" && event.key !== "Enter" && event.key !== " ") event.stopImmediatePropagation();
     };
     window.addEventListener("keydown", swallow, true);
@@ -169,9 +172,9 @@ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, c
     reload();
   };
   return (
-    <div className="relative h-full min-h-0 w-full">
+    <div className="relative h-full min-h-0 w-full" data-semio-canvas-area="">
       {children}
-      {state === null ? null : (
+      {state === null || (state.kind === "loading" && pictured) ? null : (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-double bg-background p-double text-center text-foreground" role={state.kind === "failed" ? "alert" : "status"} data-semio-document-opening={state.kind} data-semio-browser-recovery="">
           {state.kind === "loading" ? (
             <>

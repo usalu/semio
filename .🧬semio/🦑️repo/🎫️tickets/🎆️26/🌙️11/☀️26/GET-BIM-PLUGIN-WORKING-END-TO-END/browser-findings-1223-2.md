@@ -163,3 +163,46 @@ The adoption port is taken out of `site-1223e/src` again (`site/adoption-1223e.p
 - **Door in 3D: placed, position not proven.** A click on the floor point under the axis at 5 m gave one door at 4.71 (presumably the ray meets the wall face beside it). Two clicks aimed at the face instead placed no door (`door-b/door.png`: tool armed); not examined.
 - **Not proven:** preview mark of a typed point in 3D (ran only with the entry-field fault), the working-plane check (its picture comparison saw the whole view change), column height drag not repeated (proven earlier).
 - 1223e not run.
+
+## 2026-12-25, 20:11–20:42: browser acceptance of the merged 1223f build (`~/.frz/site-1223f-merged/deploy`, port 6340), 6332 as comparison
+
+**No difference caused by the merge was found.** `site/guarded.sh` (stops the browser under 3 GB available), logs in `~/.frz/merged/`.
+
+| Script | Merged build | Note |
+| --- | --- | --- |
+| `work.mjs` en,de | pass | |
+| `race.mjs` 3 en fixed | pass, no crash in 6 runs | |
+| `wall3d.mjs` | pass | |
+| `typed-entry.mjs` en,de | 1 failed: DE `decimal-comma` | the known failure, nothing else |
+| `first-visit.mjs` 2 visits | pass | |
+| `upgrade.mjs` EN | pass | |
+| `upgrade.mjs` DE | every check on the merged build passed, but **no single clean run** | run 1: all passed up to "drawing goes on", then stopped by the memory guard. Runs 2 and 3: no wall was made on the **first** (old) deployment, before the merged build was served; the later checks passed (run 2, run 3 of that pass stopped by the guard). The same script on 6332's build passed EN and DE once. |
+
+Startup, Family House cold, new browser each, `?example=house`, `site/startup.mjs`; plan and complete appeared at the same moment in every open. **Indicative only:** energy building, load 3 to 13.
+
+| Pair | Load | 6332 | merged |
+| --- | --- | --- | --- |
+| 1 | 3.3 / 3.1 | 9.2 s | 9.0 s |
+| 2 | 4.2 / 4.8 | 8.7 s | 9.0 s |
+| 3 | 4.1 / 3.0 | 9.0 s | 8.6 s |
+| 4 | 9.9 / 9.3 | 10.6 s | 9.8 s |
+| 5 | 11.6 / 12.8 | 11.5 s | 10.4 s |
+| **Median** | | **9.2 s** | **9.0 s** |
+
+The document shown was read ("Family House") in pairs 4 and 5 only. The two builds also differ in their shell bundle hash, not only in the component core.
+
+## 2026-12-25, 20:45–21:03: stale-camera prediction of `placement-3d-causes-1225.md`, on 6332
+
+**It held.** `readCameras` (`site/wall3d.mjs`) now also takes a turned parallel camera (`p[11] === 0` with a view that is not straight along z; a flat overlay is, so it is not recorded. A true top view would be left out too; the editor's "Orthographic" is tilted).
+
+| Aimed | Before | Now | Predicted |
+| --- | --- | --- | --- |
+| column by one click 3, 2 | 2.86, 1.96 | 3, 2 | within 0.15 m |
+| column moved to 3, 4 | y 3.81 | 3, 4 | within 0.15 m |
+| door by a click on the floor at 5, 0 | 4.71 | 5, 0 | within 0.15 m |
+| wall 2, 1.5 → 8, 1.5 | 1.96, 1.52 → 8, 1.52 | 2, 1.5 → 8, 1.5 | |
+
+Calibration passes (1, 1, 1 px); `wall3d.mjs` passes (0 m).
+
+- `accept-ccx.mjs` placement has four new checks (`placement-face-{door,window}-{perspective,orthographic}`: click on the face of the wall turned to the camera, ±0.15 m). On 6332 (1223f) all four place nothing, the known product fault; `COMPONENT=1223f` prints them `NOT JUDGED`.
+- **Seen, not examined:** after a wall was drawn and undone in the orthographic 3D view, switching to Perspective left the camera inside the house (walls fill the window; `~/.frz/camera/faces-c/en/placement/placement-face-door-perspective-failed.png`). The checks run before the wall step so they do not meet it.

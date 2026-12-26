@@ -3,6 +3,7 @@ import {parseFormsJsonCondition,parseFormsJsonDefinition,parseFormsJsonQuestion,
 import assert from "node:assert/strict";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
+import Decimal from "decimal.js";
 import fixture from "../../../🧪️tests/🧫️fixtures/✅️validation/🔣️answers.json";
 import patterns from "../../../🧪️tests/🧫️fixtures/✅️validation/🔣️patterns.json";
 import visibility from "../../../🧪️tests/🧫️fixtures/✅️validation/🔣️visibility.json";
@@ -22,6 +23,22 @@ export function testFormsValidation(): void {
     assert.equal(actual?.code ?? null, test.error, test.name);
     assert.equal(actual?.bound ?? null, (test as { bound?: number | string }).bound ?? null, test.name);
     if (!["required", "type"].includes(test.error ?? "")) assert.equal(actual === null, ajv.validate(test.oracle, test.value), test.name);
+  }
+  const exact = Decimal.clone({ precision: 40 });
+  for (const { name, value, min, max, step, error } of fixture.integerCases) {
+    const decimal = new exact(value);
+    const outside = (min !== undefined && decimal.lt(min)) || (max !== undefined && decimal.gt(max));
+    const betweenSteps = step !== undefined && !decimal.minus(min ?? 0).mod(step).isZero();
+    assert.equal(outside ? "range" : betweenSteps ? "step" : null, error, name);
+    const answer: DslValue = { kind: value.startsWith("-") ? "signed" : "unsigned", value: BigInt(value) };
+    for (const kind of ["number", "slider", "vector"]) {
+      const question = parseFormsJsonQuestion({
+        id: "q", label: "Question", kind,
+        ...(kind === "vector" ? { fields: [{ key: "x" }] } : {}),
+        ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(step === undefined ? {} : { step }),
+      });
+      assert.equal(answerError(question, kind === "vector" ? { kind: "array", items: [answer] } : answer)?.code ?? null, error, name);
+    }
   }
   assert.deepEqual(initialAnswer(parseFormsJsonQuestion({ id: "q", label: "q", kind: "slider", min: 2 })), { kind: "null" });
   assert.deepEqual(initialAnswer(parseFormsJsonQuestion({ id: "q", label: "q", kind: "boolean", default: false })), { kind: "boolean", value: false });

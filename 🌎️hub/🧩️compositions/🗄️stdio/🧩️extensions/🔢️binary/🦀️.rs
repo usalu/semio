@@ -30,6 +30,7 @@ pub fn plugin() -> Result<Plugin<StdioBinaryApps>, PluginAssemblyError> {
     builder = builder.host_artifact(semio_s_artifact_stdio_deflate::declaration(semio_s_artifact_stdio_deflate::definition()?).map_err(PluginAssemblyError::definition)?);
     builder = builder.host_artifact(semio_s_artifact_stdio_zip::declaration(semio_s_artifact_stdio_zip::definition()?).map_err(PluginAssemblyError::definition)?);
     builder = builder.host_artifact(semio_s_artifact_stdio_epw::declaration(semio_s_artifact_stdio_epw::definition()?).map_err(PluginAssemblyError::definition)?);
+    builder = builder.contributes_topic(semio_framework::TopicContribution::new("stdio.epw", semio_framework::dsl_value!({ "artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*" })));
     builder = builder.editor::<semio_s_artifact_stdio_binary::editor::binary::BinaryEditor>(semio_s_artifact_stdio_binary::editor::binary::create_binary_editor());
     builder = builder.viewer::<semio_s_artifact_stdio_binary::viewer::binary::BinaryViewer>(semio_s_artifact_stdio_binary::viewer::binary::create_binary_viewer());
     builder = builder.editor::<semio_s_artifact_stdio_deflate::editor::deflate::DeflateEditor>(semio_s_artifact_stdio_deflate::editor::deflate::create_deflate_editor());

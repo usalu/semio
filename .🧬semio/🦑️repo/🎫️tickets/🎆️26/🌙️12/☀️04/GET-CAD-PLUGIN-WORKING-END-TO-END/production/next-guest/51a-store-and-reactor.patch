@@ -1,0 +1,1225 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/ids.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📜️transitions/ids.rs
+@@ -24,7 +24,7 @@
+  pub fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let grant=effect.grant();self.closing=true;if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let d=self.close_demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}if !self.retirement.is_empty(){return match self.retirement.select(grant.maximum_copy_bytes)?.step(effect){semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(RetainedCloneStep::Progress(Default::default())),semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error)}}if self.values.is_some(){return Ok(self.retirement.begin_granted(&mut self.values,effect).result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}self.source=None;self.count=None;Ok(RetainedCloneStep::Progress(paid(d)))}
+  pub fn terminal_is_empty(&self)->bool{self.values.is_none()&&self.retirement.is_empty()&&self.source.is_none()&&self.count.is_none()}
+ }
+-impl Drop for OriginalTransitionIds{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original transition identities require paid handoff or closure");}}
++impl Drop for OriginalTransitionIds{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original transition identities require paid handoff or closure");}}
+ #[cfg(test)]
+ #[path="ids-tests.rs"]
+ mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/projection-pack.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/projection-pack.rs
+@@ -61,7 +61,7 @@
+ }
+ 
+ impl<P> Drop for ProjectionReceiptAuthority<P> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.witness.is_none(), "projection receipt authority requires funded witness return"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.witness.is_none(), "projection receipt authority requires funded witness return"); }
+ }
+ 
+ /// 🧷️ A job-paired authority retained while the original scheduler admits the job.
+@@ -84,7 +84,7 @@
+ }
+ 
+ impl<P> Drop for PreparedProjectionReceipt<P> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.authority.is_none(), "prepared projection receipt requires funded installation or return"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.authority.is_none(), "prepared projection receipt requires funded installation or return"); }
+ }
+ 
+ /// 🗃️ One mounted receipt slot; its authority must be returned before the slot closes.
+@@ -123,7 +123,7 @@
+ impl<P> Default for ProjectionReceiptRegistry<P> { fn default() -> Self { Self::new() } }
+ 
+ impl<P> Drop for ProjectionReceiptRegistry<P> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.entry.is_none(), "mounted projection receipt must close before its registry"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.entry.is_none(), "mounted projection receipt must close before its registry"); }
+ }
+ 
+ /// 🧷️ Keeps the exact Store lease alive until its paid Pack projection has closed.
+@@ -210,7 +210,7 @@
+ }
+ 
+ impl<P: 'static> Drop for ProjectionPackCapture<P> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || (self.witness.is_none() && self.projection.is_none()), "projection Pack capture requires funded closure and witness return"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.witness.is_none() && self.projection.is_none(), "projection Pack capture requires funded closure and witness return"); }
+ }
+ 
+ fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, "projection Pack capture lost its exact source or closure authority") }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
+@@ -116,7 +116,7 @@
+             && self.owners.factory_retirement_tickets.terminal_is_empty()
+             && self.replay.pending_report.is_idle()
+             && self.wire.durable_group_root.is_none();
+-        assert!(terminal || std::thread::panicking(), "artifact store reached Drop without its exact terminal-empty shallow-shell witness");
++        semio_framework_trace::assert_cleanup(terminal, "artifact store reached Drop without its exact terminal-empty shallow-shell witness");
+         unsafe {
+             drop(std::mem::ManuallyDrop::take(&mut self.wire.backbone));
+             drop(std::mem::ManuallyDrop::take(&mut self.log.dag));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🧩️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🧩️operation/🦀️.rs
+@@ -11,7 +11,7 @@
+     pub fn new()->Self{Self{allocation:Some(Box::<ArtifactDerivedOperation<P,M>>::new_uninit()),phase:0,progress:semio_os_store_replay_operation::ArtifactReplayPreparationProgress{items:1,bytes:size_of::<Self>()+size_of::<Option<Self>>()+size_of::<ArtifactDerivedOperation<P,M>>()}}}
+     pub fn release(mut self){self.allocation.take();}
+ }
+-impl<P,M:Sync> Drop for ArtifactDerivedOperationBirth<P,M>{fn drop(&mut self){assert!(self.allocation.is_none()||std::thread::panicking(),"derived operation birth retains its paid backing until transfer or release");}}
++impl<P,M:Sync> Drop for ArtifactDerivedOperationBirth<P,M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.allocation.is_none(),"derived operation birth retains its paid backing until transfer or release");}}
+ impl<'a, P, M, Log> StoreDerived<'a, P, M, Log>
+ where
+     P: semio_os_spr::StoreState,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📨️diagnostics/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📨️diagnostics/🦀️.rs
+@@ -262,7 +262,7 @@
+ }
+ 
+ impl Drop for ArtifactStoreDiagnosticStage {
+-    fn drop(&mut self) { assert!(self.terminal_is_empty() || std::thread::panicking(), "diagnostic stage requires exact terminal closure"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.records); } } }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "diagnostic stage requires exact terminal closure"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.records); } } }
+ }
+ 
+ fn diagnostic_fault(message: &'static str) -> ValueError { ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, message) }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/♻️retirement/🦀️.rs
+@@ -90,7 +90,7 @@
+     pub fn terminal_is_empty(&self) -> bool { self.base_root.is_none() && self.local.is_none() && self.terminal_local.is_none() && self.peers.is_none() && self.active_local.is_none() && self.active_peers.is_none() && self.active_returned.is_none() && self.reads.is_none() && self.local_factory.is_none() && self.peer_factory.is_none() && self.factory_close.iter().all(Option::is_none) }
+ }
+ impl<P> Drop for PresenceStoreRetirement<P> {
+-    fn drop(&mut self) { if !std::thread::panicking() { assert!(self.terminal_is_empty(), "presence store retirement requires its exact terminal-empty witness"); } }
++    fn drop(&mut self) { if !std::thread::panicking() { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "presence store retirement requires its exact terminal-empty witness"); } }
+ }
+ impl<P: Send + Sync + 'static> ErasedSnapshotRetirement for PresenceStoreRetirement<P> {
+     fn native_header_release(&self)->Option<semio_framework_value::RetirementHeaderRelease>{self.terminal_is_empty().then(||unsafe{semio_framework_value::RetirementHeaderRelease::native(self,0,0)})}
+@@ -154,7 +154,7 @@
+     fn drop(&mut self) {
+         let terminal = self.close_started && self.local.is_none() && self.peers.is_none() && self.local_reads.is_none() && self.active_returned_local.is_none() && self.local_retirement_factory.is_none() && self.peer_retirement_factory.is_none();
+         if !std::thread::panicking() {
+-            assert!(terminal, "presence store requires its exact detached terminal-empty owner before Drop");
++            semio_framework_trace::assert_cleanup(terminal, "presence store requires its exact detached terminal-empty owner before Drop");
+         }
+         if terminal {
+             unsafe {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🔗️read/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🔗️read/🦀️.rs
+@@ -23,4 +23,4 @@
+   Ok((PresencePeersRead{root:std::mem::ManuallyDrop::new(Some(root.clone())),factory:std::mem::ManuallyDrop::new(Some(factory.clone()))},RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<PresencePeersRead<P>>(),..Default::default()}))
+  }
+ }
+-impl<P> Drop for PresencePeersRead<P>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original peer read abandoned root and factory custody");if self.terminal_is_empty(){unsafe{std::mem::ManuallyDrop::drop(&mut self.root);std::mem::ManuallyDrop::drop(&mut self.factory)}}}}
++impl<P> Drop for PresencePeersRead<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original peer read abandoned root and factory custody");if self.terminal_is_empty(){unsafe{std::mem::ManuallyDrop::drop(&mut self.root);std::mem::ManuallyDrop::drop(&mut self.factory)}}}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🚫️rejection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🚫️rejection/🦀️.rs
+@@ -46,7 +46,7 @@
+     fn drop(&mut self) {
+         let terminal = self.actor.is_empty() && self.actor.capacity() == 0 && self.presence.is_none() && self.factory.is_none();
+         if !std::thread::panicking() {
+-            assert!(terminal, "rejected peer admission requires exact actor and presence owner transfer");
++            semio_framework_trace::assert_cleanup(terminal, "rejected peer admission requires exact actor and presence owner transfer");
+         }
+     }
+ }
+@@ -138,7 +138,7 @@
+ 
+ impl<P> Drop for PresencePeerRejectionRetirement<P> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || (self.actor.is_none() && self.presence.is_none() && self.original_arc.is_none() && self.active.is_none() && self.factory.is_none() && self.factory_close.is_none()), "rejected peer cursor requires its exact empty terminal witness");
++        semio_framework_trace::assert_cleanup(self.actor.is_none() && self.presence.is_none() && self.original_arc.is_none() && self.active.is_none() && self.factory.is_none() && self.factory_close.is_none(), "rejected peer cursor requires its exact empty terminal witness");
+     }
+ }
+ //#endregion 🧹️RetainedRejection
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/🦀️.rs
+@@ -46,7 +46,7 @@
+     fn drop(&mut self) {
+         let terminal = self.actor.capacity() == 0 && self.presence.is_none();
+         if !std::thread::panicking() {
+-            assert!(std::thread::panicking() || (terminal), "presence peer entry requires exact final-owner retirement");
++            semio_framework_trace::assert_cleanup(terminal, "presence peer entry requires exact final-owner retirement");
+         }
+         if terminal {
+             unsafe {
+@@ -311,7 +311,7 @@
+ }
+ 
+ impl<P> Drop for PresencePeersRetirement<P> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "incomplete presence-peer retirement reached Drop without bounded disposal"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "incomplete presence-peer retirement reached Drop without bounded disposal"); }
+ }
+ 
+ //#region 🔖️Authority
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/♻️retirement/🦀️.rs
+@@ -151,7 +151,7 @@
+ }
+ 
+ impl<Mu> Drop for ArtifactStoreOperationRowsRetirement<Mu> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || (self.rows.terminal_is_empty() && self.identity.is_none() && self.active.is_none() && self.pending.is_none() && self.strings.is_none() && self.factory.is_none() && self.closing_factory.is_none()), "operation row retirement retains exact original owners until bounded terminal"); if self.rows.terminal_is_empty() { unsafe { std::mem::ManuallyDrop::drop(&mut self.rows); } } }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.rows.terminal_is_empty() && self.identity.is_none() && self.active.is_none() && self.pending.is_none() && self.strings.is_none() && self.factory.is_none() && self.closing_factory.is_none(), "operation row retirement retains exact original owners until bounded terminal"); if self.rows.terminal_is_empty() { unsafe { std::mem::ManuallyDrop::drop(&mut self.rows); } } }
+ }
+ 
+ pub struct ArtifactStoreDecodedEditRetirement<Mutation> {
+@@ -301,7 +301,7 @@
+ }
+ 
+ impl<Mutation> Drop for ArtifactStoreDecodedEditRetirement<Mutation> {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || (self.edit.is_none() && self.active.is_none() && self.pending_mutation.is_none() && self.mutation_factory.is_none() && self.closing_factory.is_none()), "decoded edit retirement retains its original pending payload until bounded terminal close"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.edit.is_none() && self.active.is_none() && self.pending_mutation.is_none() && self.mutation_factory.is_none() && self.closing_factory.is_none(), "decoded edit retirement retains its original pending payload until bounded terminal close"); }
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/✏️supersession/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/✏️supersession/🦀️.rs
+@@ -43,7 +43,7 @@
+  /// 🫙️ The enclosing result owns inserted rows; this cursor keeps no remaining original payload or borrowed coordinates.
+  pub fn terminal_is_empty(&self)->bool{self.row.is_none()&&self.displaced.is_none()&&self.retirement.is_empty()&&self.source.is_none()}
+ }
+-impl Drop for OriginalReplaySupersessions{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"replay effective overlay requires funded original row closure");}}
++impl Drop for OriginalReplaySupersessions{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"replay effective overlay requires funded original row closure");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/📚️metadata/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/📚️metadata/🦀️.rs
+@@ -112,7 +112,7 @@
+  /// 🫙️ Terminal ownership includes both private roots and all typed retirement frames.
+  pub fn terminal_is_empty(&self)->bool{self.revision.is_none()&&self.cursor.is_none()&&self.retirement.is_empty()&&self.source.is_none()}
+ }
+-impl Drop for OriginalReplayMetadata{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"replay metadata must publish or retire its exact original roots");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.revision);ManuallyDrop::drop(&mut self.cursor);}}}}
++impl Drop for OriginalReplayMetadata{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"replay metadata must publish or retire its exact original roots");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.revision);ManuallyDrop::drop(&mut self.cursor);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/📨️report/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/🏁️publication/📨️report/🦀️.rs
+@@ -41,7 +41,7 @@
+  pub fn close_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::OriginalRetirementPoll{let grant=effect.grant();let result=(||->Result<RetainedCloneStep,semio_framework_value::RetirementPollExit>{self.closing=true;if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let d=self.close_demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}if !self.retirement.is_empty(){return semio_framework_value::RetirementPollExit::resume(self.retirement.step_granted(effect.grant().maximum_copy_bytes, effect))}if self.report.is_some(){let turn=self.retirement.begin_granted(&mut self.report,effect);return Ok(turn.result?.unwrap_or(RetainedCloneStep::Progress(Default::default())))}self.source=None;Ok(RetainedCloneStep::Progress(paid(d)))})();semio_framework_value::RetirementPollExit::settle(effect,result)}
+  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.report.is_none()&&self.retirement.is_empty()}
+ }
+-impl Drop for OriginalReplayPendingReport{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"pending replay receipt requires paid handoff or cancellation");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.report);}}}}
++impl Drop for OriginalReplayPendingReport{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"pending replay receipt requires paid handoff or cancellation");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.report);}}}}
+ 
+ #[cfg(test)]
+ #[path="tests.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📨️messages/🔁️replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📒️ledger/📨️messages/🔁️replay/🦀️.rs
+@@ -491,6 +491,6 @@
+ }
+ impl Drop for OriginalReplayDiagnostics {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.terminal_is_empty(), "replay diagnostics retains every partial or displaced original until physical closure")
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "replay diagnostics retains every partial or displaced original until physical closure");
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🎮️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🎮️operation/🦀️.rs
+@@ -107,7 +107,7 @@
+ }
+ impl<P, M> Drop for RetainedArtifactCodecCatalog<'_, P, M>
+ where P: ToValue + Send + Sync + 'static, M: ToValue + Mutation<P> + Send + Sync + 'static {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "original codec catalog requires controlled custody and receipt closure"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.original); ManuallyDrop::drop(&mut self.failure); ManuallyDrop::drop(&mut self.failure_close); } } }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "original codec catalog requires controlled custody and receipt closure"); if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.original); ManuallyDrop::drop(&mut self.failure); ManuallyDrop::drop(&mut self.failure_close); } } }
+ }
+ fn close_catalog<P, M>(owners: &mut DocumentStoreOwners<P, M>, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError>
+ where P: ToValue + Send + Sync + 'static, M: ToValue + Mutation<P> + Send + Sync + 'static {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/writing.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/writing.rs
+@@ -222,7 +222,7 @@
+ }
+ impl Drop for OriginalPackWriting {
+     fn drop(&mut self) {
+-        assert!(self.empty() || std::thread::panicking(), "original Pack writer requires funded scratch and final output closure");
++        semio_framework_trace::assert_cleanup(self.empty(), "original Pack writer requires funded scratch and final output closure");
+     }
+ }
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🌱️staged/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🌱️staged/🦀️.rs
+@@ -53,4 +53,4 @@
+  /// 🕳️ No unpublished allocation remains.
+  pub fn terminal_is_empty(&self)->bool{self.storage.is_none()}
+ }
+-impl<P:OriginalArtifactPackReceiving> Drop for OriginalArtifactPairBirth<P>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original pair birth requires paid cancellation")}}
++impl<P:OriginalArtifactPackReceiving> Drop for OriginalArtifactPairBirth<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original pair birth requires paid cancellation");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs
+@@ -39,7 +39,7 @@
+   self.owner.step(effect.grant().maximum_copy_bytes,effect)
+  }
+ }
+-impl<T:RetireOwned> Drop for PairSlot<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original pair slot requires paid terminal closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.owner)}}}}
++impl<T:RetireOwned> Drop for PairSlot<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original pair slot requires paid terminal closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.owner)}}}}
+ 
+ /// 🫴️ Actual source buffers outlive typed output, receiving metadata and cancellation cleanup.
+ pub struct OriginalArtifactPairReceiving<P:OriginalArtifactPackReceiving> {
+@@ -164,7 +164,7 @@
+  }
+  pub fn terminal_is_empty(&self)->bool { self.closed&&self.history_source_birth.phase()==semio_framework_value_native_owned::native_decoding::NativeReceivingEffectPhase::Empty&&self.snapshot.is_none()&&self.history_birth.is_none()&&self.history.is_none()&&self.snapshot_output.terminal_is_empty()&&self.history_output.terminal_is_empty()&&self.history_partial.terminal_is_empty()&&self.history_fault.terminal_is_empty() }
+ }
+-impl<P:OriginalArtifactPackReceiving> Drop for OriginalArtifactPairReceiving<P> { fn drop(&mut self) { assert!(std::thread::panicking()||self.terminal_is_empty(),"original artifact pair abandoned source-dependent receivers or typed outputs");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.snapshot);ManuallyDrop::drop(&mut self.history);ManuallyDrop::drop(&mut self.history_source_birth)}} } }
++impl<P:OriginalArtifactPackReceiving> Drop for OriginalArtifactPairReceiving<P> { fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original artifact pair abandoned source-dependent receivers or typed outputs");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.snapshot);ManuallyDrop::drop(&mut self.history);ManuallyDrop::drop(&mut self.history_source_birth)}} } }
+ #[path="🫴️failure/🦀️.rs"]
+ mod original_failure_projection;
+ #[path="🌱️staged/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs
+@@ -169,7 +169,7 @@
+  /// 🕳️ Terminal means no typed, generic or Pack backing can be released by implicit destruction.
+  pub fn terminal_is_empty(&self)->bool{self.closed&&self.record.is_none()&&self.generic.terminal_is_empty()&&self.binding.terminal_is_empty()&&self.output.terminal_is_empty()}
+ }
+-impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> Drop for OriginalSnapshotRecordReceiving<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original snapshot receiver abandoned paid source or partial typed owners")}}
++impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> Drop for OriginalSnapshotRecordReceiving<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original snapshot receiver abandoned paid source or partial typed owners");}}
+ 
+ impl<T:DslOwnedReceivingRecord+BorrowedDslRecord> RetireOwned for OriginalSnapshotRecordReceiving<T>{
+  type RetirementCursor=Self;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/♻️issuers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/♻️issuers/🦀️.rs
+@@ -25,4 +25,4 @@
+  pub fn close_step(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneStep,ValueError>{R::release_empty_original(&mut self.original,grant)}
+ }
+ impl<R:ArtifactEnvelopeRegistryRelease> std::ops::Deref for ArtifactEnvelopeRegistryOwner<R>{type Target=Arc<R>;fn deref(&self)->&Self::Target{self.original.as_ref().expect("closed envelope issuer cannot admit or borrow another decoder")}}
+-impl<R:ArtifactEnvelopeRegistryRelease> Drop for ArtifactEnvelopeRegistryOwner<R>{fn drop(&mut self){assert!(std::thread::panicking()||self.custody_is_closed(),"original envelope issuer must release its exact backing before its containing instance")}}
++impl<R:ArtifactEnvelopeRegistryRelease> Drop for ArtifactEnvelopeRegistryOwner<R>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.custody_is_closed(),"original envelope issuer must release its exact backing before its containing instance");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️prepared/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️prepared/♻️retirement/🦀️.rs
+@@ -115,5 +115,5 @@
+  fn next_release_byte_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.release_bytes)}
+  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.depth)}
+ }
+-impl<P,M> Drop for ArtifactStorePreparedRetirement<P,M>{fn drop(&mut self){assert!(std::thread::panicking()||self.empty(),"prepared retirement retains original owners until funded terminal closure");if self.empty(){unsafe{ManuallyDrop::drop(&mut self.outcome_messages);ManuallyDrop::drop(&mut self.edit);ManuallyDrop::drop(&mut self.unboxed);ManuallyDrop::drop(&mut self.post);ManuallyDrop::drop(&mut self.authority);ManuallyDrop::drop(&mut self.strings);ManuallyDrop::drop(&mut self.mutation_factory);ManuallyDrop::drop(&mut self.snapshot_factory);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.factories);}}}}
++impl<P,M> Drop for ArtifactStorePreparedRetirement<P,M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.empty(),"prepared retirement retains original owners until funded terminal closure");if self.empty(){unsafe{ManuallyDrop::drop(&mut self.outcome_messages);ManuallyDrop::drop(&mut self.edit);ManuallyDrop::drop(&mut self.unboxed);ManuallyDrop::drop(&mut self.post);ManuallyDrop::drop(&mut self.authority);ManuallyDrop::drop(&mut self.strings);ManuallyDrop::drop(&mut self.mutation_factory);ManuallyDrop::drop(&mut self.snapshot_factory);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.factories);}}}}
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️prepared/🔗️binding/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️prepared/🔗️binding/🦀️.rs
+@@ -40,7 +40,7 @@
+     pub fn commit_copy_demand()->usize{size_of::<ArtifactStoreOneItemPrepared<P,Mutation>>()+size_of::<ArtifactStoreOneItemSeal>()+size_of::<Arc<ArtifactStoreOneItemLiveAuthority>>()+size_of::<Option<String>>()}
+     pub fn terminal_is_empty(&self)->bool{self.original.is_none()}
+ }
+-impl<P,Mutation> Drop for ArtifactStorePreparedBinding<P,Mutation>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"binding must return or rebind every original prepared piece before Drop");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.original);}}}}
++impl<P,Mutation> Drop for ArtifactStorePreparedBinding<P,Mutation>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"binding must return or rebind every original prepared piece before Drop");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.original);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📨️messages/✂️clamp/🔁️settlement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📨️messages/✂️clamp/🔁️settlement/🦀️.rs
+@@ -39,7 +39,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.selection.terminal_is_empty()&&self.messages.is_none()&&self.copy.is_none()&&self.pending.is_none()&&self.active.is_none()&&self.retiring.is_none()}
+  pub(crate) fn close_cold(&mut self){while !self.terminal_is_empty(){self.close_step(RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX}).expect("cold edit diagnostic settlement");}}
+ }
+-impl Drop for EditMessageSettlement{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"edit diagnostic views must transfer or close exact owners");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.messages);}}}}
++impl Drop for EditMessageSettlement{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"edit diagnostic views must transfer or close exact owners");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.messages);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🪜️cursor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🪜️cursor/🦀️.rs
+@@ -300,4 +300,4 @@
+  pub fn demands(&self,source:&[u8],copy:usize)->Result<RetirementDemand,ValueError>{self.0.demands(source,copy)}pub fn is_ready(&self)->bool{self.0.is_ready()}pub fn terminal_is_empty(&self)->bool{self.0.terminal_is_empty()}pub fn close_demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{self.0.close_demands(copy)}
+  pub fn step(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.0.step(source,native,body,grant)}pub fn take_into(&mut self,recipient:&mut Option<protocol::MutationEnvelope>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress>{self.0.take_envelope_into(recipient,grant)}pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{self.0.close_step(effect)}
+ }
+-impl<M:OpBinaryReceiving> Drop for RetainedArtifactCommandReceiving<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original command receiving cursor requires complete paid close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.fields)}}}}
++impl<M:OpBinaryReceiving> Drop for RetainedArtifactCommandReceiving<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original command receiving cursor requires complete paid close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.fields)}}}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📬️owners/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📬️owners/🦀️.rs
+@@ -78,7 +78,7 @@
+ 
+ impl<P: 'static, M: 'static> Drop for OneItemOwners<P, M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.all_empty(), "one-item preparation must retain its original owners until supplied-grant terminal closure");
++        semio_framework_trace::assert_cleanup(self.all_empty(), "one-item preparation must retain its original owners until supplied-grant terminal closure");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/🦀️.rs
+@@ -1099,9 +1099,8 @@
+ 
+ impl<S: SnapshotProjection<Output = S>, M: Send + Sync + 'static, E: PagedOneItemEdit<S, M>> Drop for PagedOneItemPreparation<S, M, E> {
+     fn drop(&mut self) {
+-        assert!(
+-            std::thread::panicking()
+-                || (self.edit.terminal_is_empty()
++        semio_framework_trace::assert_cleanup(
++            self.edit.terminal_is_empty()
+                     && self.base.is_none()
+                     && self.source_admission.is_none()
+                     && self.source_frame.is_none() && self.source_action.is_none()
+@@ -1127,7 +1126,7 @@
+                     && self.sealer.is_none()
+                     && self.external_retirement.is_none()
+                     && self.retirement.is_empty()
+-                    && self.factory_close.iter().all(Option::is_none)),
++                    && self.factory_close.iter().all(Option::is_none),
+             "structural preparation dropped with live owners"
+         );
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🌱️derived/🦀️.rs
+@@ -75,7 +75,7 @@
+     pub fn record(&mut self,p:RetainedCloneProgress) { self.progress.items=self.progress.items.saturating_add(p.copied_items);self.progress.bytes=self.progress.bytes.saturating_add(p.copied_bytes).saturating_add(p.retained_capacity_bytes).saturating_add(p.released_bytes); }
+ }
+ impl<P,M:Sync> Drop for ArtifactDerivedOperation<P,M> {
+-    fn drop(&mut self) { assert!(self.terminal_is_empty()||std::thread::panicking(),"original derived operation requires a completed handoff or terminal cleanup");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.base);ManuallyDrop::drop(&mut self.producer);ManuallyDrop::drop(&mut self.failed_read);ManuallyDrop::drop(&mut self.failed_input);ManuallyDrop::drop(&mut self.registry_close);ManuallyDrop::drop(&mut self.task);ManuallyDrop::drop(&mut self.task_close);ManuallyDrop::drop(&mut self.prepared);ManuallyDrop::drop(&mut self.mutation);ManuallyDrop::drop(&mut self.retirement);ManuallyDrop::drop(&mut self.snapshots);ManuallyDrop::drop(&mut self.mutations);}} }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original derived operation requires a completed handoff or terminal cleanup");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.base);ManuallyDrop::drop(&mut self.producer);ManuallyDrop::drop(&mut self.failed_read);ManuallyDrop::drop(&mut self.failed_input);ManuallyDrop::drop(&mut self.registry_close);ManuallyDrop::drop(&mut self.task);ManuallyDrop::drop(&mut self.task_close);ManuallyDrop::drop(&mut self.prepared);ManuallyDrop::drop(&mut self.mutation);ManuallyDrop::drop(&mut self.retirement);ManuallyDrop::drop(&mut self.snapshots);ManuallyDrop::drop(&mut self.mutations);}} }
+ }
+ 
+ impl<P:Send+Sync+'static,M:Send+Sync+'static> ArtifactDerivedOperation<P,M>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🦀️.rs
+@@ -48,7 +48,7 @@
+     pub fn terminal_is_empty(&self) -> bool { self.drain.is_none() && self.pending.is_none() && self.retiring.is_none() }
+     pub fn close_cold(&mut self) { while !self.terminal_is_empty() { self.close_step(RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX }).expect("cold original operation message retirement"); } }
+ }
+-impl Drop for OperationMessageSettlement { fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "original operation messages must transfer or physically close"); } }
++impl Drop for OperationMessageSettlement { fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "original operation messages must transfer or physically close"); } }
+ 
+ /// 🧭️ Semantic work requested without minting publication metadata.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/🦀️.rs
+@@ -140,7 +140,7 @@
+  pub fn close_failure_original(&mut self,effect:&mut RetainedAllocationEffect<'_>,original:&mut semio_framework_value::OriginalRetirementCloseLoan<'_>)->Result<RetainedCloneProgress,semio_framework_value::RetirementPollExit>{if !self.failure_close.is_empty(){return semio_framework_value::RetirementPollExit::resume(self.failure_close.step_original(original,effect.grant().maximum_copy_bytes,effect)).map(|step|step.progress())}Ok(self.failure_close.begin_granted(&mut self.outcome,effect).result?.map_or(Default::default(),|step|step.progress()))}
+  pub fn close_failure(&mut self,effect:&mut RetainedAllocationEffect<'_>,control:&mut dyn semio_framework_value::OriginalRetirementControl)->Result<RetainedCloneProgress,semio_framework_value::RetirementPollExit>{if !self.failure_close.is_empty(){return semio_framework_value::RetirementPollExit::resume(self.failure_close.select(effect.grant().maximum_copy_bytes)?.step_controlled(effect,control)).map(|step|step.progress())}Ok(self.failure_close.begin_granted(&mut self.outcome,effect).result?.map_or(Default::default(),|step|step.progress()))}
+ }
+-impl<P:RetireOwned+Sync+'static> Drop for PostCustody<P>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"post custody retains original owners");if self.outcome.is_none(){unsafe{ManuallyDrop::drop(&mut self.outcome)}}}}
++impl<P:RetireOwned+Sync+'static> Drop for PostCustody<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"post custody retains original owners");if self.outcome.is_none(){unsafe{ManuallyDrop::drop(&mut self.outcome)}}}}
+ #[cfg(test)]
+ mod layout_audit{
+  use super::*;use std::mem::size_of;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🔗️input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🔗️input/🦀️.rs
+@@ -68,7 +68,7 @@
+  }
+  pub(crate) fn terminal_is_empty(&self)->bool{self.hold.is_none()&&self.frame.is_none()&&self.action.is_none()&&self.pending.is_none()&&self.retirement.is_empty()}
+ }
+-impl<T:Send+Sync+'static,A:OriginalSourceProjection<T>+Send> Drop for HoldCustody<T,A>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original source hold requires funded closure");}}
++impl<T:Send+Sync+'static,A:OriginalSourceProjection<T>+Send> Drop for HoldCustody<T,A>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original source hold requires funded closure");}}
+ /// 🧳️ Retains the same operation through source birth, projection handoff, and exact issuer closure.
+ pub struct ArtifactMutationSource<M:Send+Sync+'static>{
+  custody:HoldCustody<M,FactoryOwnedSourceAuthority<M>>,
+@@ -122,4 +122,4 @@
+  }
+ }
+ impl<M:Send+Sync+'static> ArtifactMutationSource<M>{pub fn terminal_is_empty(&self)->bool{self.closing&&self.projection.is_none()&&self.custody.terminal_is_empty()}}
+-impl<M:Send+Sync+'static> Drop for ArtifactMutationSource<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original mutation source requires funded closure");}}
++impl<M:Send+Sync+'static> Drop for ArtifactMutationSource<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original mutation source requires funded closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/🦀️.rs
+@@ -286,7 +286,7 @@
+  }
+  pub fn terminal_is_empty(&self)->bool{self.closing&&self.projection.terminal_is_empty()&&self.edit.terminal_is_empty()&&self.retirement.is_empty()&&self.active.is_none()&&self.base.is_none()&&self.source.terminal_is_empty()&&self.source_authority.is_none()&&self.input.is_none()&&self.post.is_none()&&self.custody.terminal_is_empty()&&self.inverse.is_none()&&self.rows.is_none()&&self.pages.is_none()&&self.pending.is_none()&&self.messages.is_none()&&self.next.is_none()&&self.snapshots.is_none()&&self.mutations.is_none()&&self.factory_close.iter().all(Option::is_none)}
+ }
+-impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdit<P,M>> Drop for NativeSemanticPreparation<P,M,C,E>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"native semantic producer abandoned original owners");}}
++impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdit<P,M>> Drop for NativeSemanticPreparation<P,M,C,E>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"native semantic producer abandoned original owners");}}
+ 
+ impl<P:RetireOwned+Sync,M:RetireOwned+Sync,C:SemanticProjection<P>,E:SemanticEdit<P,M>> super::ArtifactReplayPreparation<P,M> for NativeSemanticPreparation<P,M,C,E>{
+  fn advance_demands(&self,b:usize,maximum_work_units:u64)->Result<RetirementDemand,ValueError>{self.demands(b,maximum_work_units)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🛑️cancel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🛑️cancel/🦀️.rs
+@@ -187,7 +187,7 @@
+ }
+ 
+ impl<P, M: Mutation<P>> Drop for EditReplay<P, M> {
+-    fn drop(&mut self) { let empty = self.originals_empty(); assert!(empty || std::thread::panicking(), "raw replay reached Drop while original custody remains attached"); if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.original); std::mem::ManuallyDrop::drop(&mut self.raw_retirement); std::mem::ManuallyDrop::drop(&mut self.raw_factory); } } }
++    fn drop(&mut self) { let empty = self.originals_empty(); semio_framework_trace::assert_cleanup(empty, "raw replay reached Drop while original custody remains attached"); if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.original); std::mem::ManuallyDrop::drop(&mut self.raw_retirement); std::mem::ManuallyDrop::drop(&mut self.raw_factory); } } }
+ }
+ 
+ impl<P, M: Mutation<P>> EditReplay<P, M> {
+@@ -292,7 +292,7 @@
+ impl<P, M: Mutation<P>> Drop for EditReplayResult<P, M> {
+     fn drop(&mut self) {
+         let empty = self.terminal_is_empty();
+-        assert!(empty || std::thread::panicking(), "finished replay reached Drop while untaken outputs or original residual custody remain");
++        semio_framework_trace::assert_cleanup(empty, "finished replay reached Drop while untaken outputs or original residual custody remain");
+         if empty { unsafe { std::mem::ManuallyDrop::drop(&mut self.original); std::mem::ManuallyDrop::drop(&mut self.residual); } }
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧬️supersession/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🧬️supersession/🦀️.rs
+@@ -98,7 +98,7 @@
+   if self.retirement.is_none()&&self.refusal.is_none()&&!self.admission.terminal_is_empty(){self.admission.close_step(cx)?;return Ok(false)}
+   if self.retirement.is_some(){self.close_residue(cx)?;return Ok(false)}if !self.close_job(cx)?{return Ok(false)}if self.input.is_some()||self.output.is_some()||self.failure.is_some()||self.refusal.is_some()||!self.place.terminal_is_empty(){let d=header::<Self>();retire(cx,d,|_|{self.retirement=Some(ControlledRetirement::retain(if let Some(refusal)=self.refusal.take(){Residue::Refusal(refusal)}else if let Some(failure)=self.failure.take(){Residue::Failure(failure)}else if !self.place.terminal_is_empty(){Residue::Place(std::mem::take(&mut self.place))}else if let Some(input)=self.input.take(){Residue::Input(input)}else{Residue::Output(self.output.take().unwrap())}));Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))})?;return Ok(false)}let d=header::<Self>();retire(cx,d,|_|{self.binding=None;self.done=false;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))})?;Ok(self.terminal_is_empty())}
+ }
+-impl Drop for NativeSupersessionFold{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original supersession fold must finish its native output and source closure")}}
++impl Drop for NativeSupersessionFold{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original supersession fold must finish its native output and source closure");}}
+ 
+ fn permits(grant:RetainedCloneGrant,d:RetirementDemand)->bool{semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d)}
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/♻️retirement/🦀️.rs
+@@ -215,7 +215,7 @@
+ 
+ impl Drop for ArtifactStoreBackboneRetirement {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.terminal_is_empty(), "backbone retirement abandoned original transport ownership");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "backbone retirement abandoned original transport ownership");
+         if self.terminal_is_empty() { unsafe { ManuallyDrop::drop(&mut self.member); ManuallyDrop::drop(&mut self.member_retirement); ManuallyDrop::drop(&mut self.outbox); ManuallyDrop::drop(&mut self.backbone); ManuallyDrop::drop(&mut self.queue); ManuallyDrop::drop(&mut self.message); ManuallyDrop::drop(&mut self.bytes); ManuallyDrop::drop(&mut self.paged); ManuallyDrop::drop(&mut self.wake); } }
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/🦀️.rs
+@@ -106,7 +106,7 @@
+     pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,RetirementPollExit>{let grant=effect.grant();if !self.closing{return Err(invalid().into())}if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let d=self.close_demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}if self.retiring.is_some(){return self.close_delivered_step(effect).map(|step|RetainedCloneStep::Progress(step.progress()))}if let Some(row)=self.rows.pop(){if let Some(bytes)=row{self.retiring=Some(ControlledRetirement::new(bytes).map_err(|(e,_)|e)?)}self.head=self.head.min(self.rows.len());return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}let Some(step)=self.release_page(effect)?else{return Ok(RetainedCloneStep::Progress(Default::default()))};Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:usize::from(step.progressed),copied_bytes:step.placed_bytes,released_bytes:step.released_allocation_bytes,..Default::default()}))}
+     pub fn terminal_is_empty(&self)->bool{self.rows.terminal_is_empty()&&self.retiring.is_none()}
+ }
+-impl Drop for OriginalBackboneOutbox{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original outbox requires paid closure");}}
++impl Drop for OriginalBackboneOutbox{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original outbox requires paid closure");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs
+@@ -98,7 +98,7 @@
+ 
+ impl Drop for AtomicBackboneDelivery {
+     fn drop(&mut self) {
+-        assert!((self.frame.is_none() && self.actor_wire.is_none()) || std::thread::panicking(), "atomic backbone delivery still owns its paid frame");
++        semio_framework_trace::assert_cleanup(self.frame.is_none() && self.actor_wire.is_none(), "atomic backbone delivery still owns its paid frame");
+     }
+ }
+ 
+@@ -236,6 +236,6 @@
+ 
+ impl Drop for AtomicBackboneReceive {
+     fn drop(&mut self) {
+-        assert!(self.terminal_is_empty() || std::thread::panicking(), "atomic backbone receiver still owns its paid frames");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "atomic backbone receiver still owns its paid frames");
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/♻️retirement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/♻️retirement/🦀️.rs
+@@ -89,7 +89,7 @@
+     fn retirement_cold_release(mut self)->Result<usize,Self>{match super::retained_read_return_retirement::cold_return_release(&mut self.owner,&mut self.lease){Some(bytes)=>Ok(bytes),None=>Err(self)}}
+     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
+ }
+-impl<T:RetireOwned+Sync> Drop for SnapshotReadRetirement<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"Store read custody requires full granted closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.read);ManuallyDrop::drop(&mut self.alias);ManuallyDrop::drop(&mut self.registry);ManuallyDrop::drop(&mut self.active_returned);}}}}
++impl<T:RetireOwned+Sync> Drop for SnapshotReadRetirement<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"Store read custody requires full granted closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.read);ManuallyDrop::drop(&mut self.alias);ManuallyDrop::drop(&mut self.registry);ManuallyDrop::drop(&mut self.active_returned);}}}}
+ 
+ type Retired=Box<dyn ErasedSnapshotRetirement>;
+ type Admission<R>=RetainedWorkOutcome<Option<(R,RetainedCloneProgress)>,semio_framework_value::OriginalRetirementFailure>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📖️derived-snapshots-replays-and-history-read-plan/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📖️derived-snapshots-replays-and-history-read-plan/🦀️.rs
+@@ -300,7 +300,7 @@
+ 
+ impl<T> Drop for HistoryReadReplaySlot<T> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || !self.initialized, "history replay retains original ownership");
++        semio_framework_trace::assert_cleanup(!self.initialized, "history replay retains original ownership");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📸️snapshot-alias/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/📸️snapshot-alias/🦀️.rs
+@@ -64,4 +64,4 @@
+  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.next_demand(4096)?.depth)}
+  fn terminal_is_empty(&self)->bool{self.alias.is_none()&&self.registry.is_none()&&self.active.is_none()&&self.snapshots.is_none()&&self.factory.is_none()}
+ }
+-impl<P> Drop for SnapshotAliasRetirement<P>{fn drop(&mut self){assert!(std::thread::panicking()||(self.alias.is_none()&&self.registry.is_none()&&self.active.is_none()&&self.snapshots.is_none()&&self.factory.is_none()),"derived snapshot alias abandoned original cleanup custody");}}
++impl<P> Drop for SnapshotAliasRetirement<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.alias.is_none()&&self.registry.is_none()&&self.active.is_none()&&self.snapshots.is_none()&&self.factory.is_none(),"derived snapshot alias abandoned original cleanup custody");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🔒️registry/🌱️birth/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🔒️registry/🌱️birth/🦀️.rs
+@@ -37,7 +37,7 @@
+  }
+  pub fn terminal_is_empty(&self)->bool{(self.closing||self.taken)&&self.registry.is_none()&&self.retirement.is_none()}
+ }
+-impl Drop for SnapshotReadRegistryBirth {fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"partial registry requires original funded handoff or retirement");}}
++impl Drop for SnapshotReadRegistryBirth {fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"partial registry requires original funded handoff or retirement");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🗑️envelope-genesis-and-displaced-snapshot-retirements/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🗑️envelope-genesis-and-displaced-snapshot-retirements/🦀️.rs
+@@ -115,7 +115,7 @@
+ 
+ impl<P: Send + Sync + 'static> Drop for ArtifactGenesisRetirement<P> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.terminal_is_empty(), "genesis retired before both immutable owners became terminal-empty");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "genesis retired before both immutable owners became terminal-empty");
+         if self.terminal_is_empty() { unsafe { std::mem::ManuallyDrop::drop(&mut self.snapshot); std::mem::ManuallyDrop::drop(&mut self.factory); std::mem::ManuallyDrop::drop(&mut self.pack); std::mem::ManuallyDrop::drop(&mut self.active); } }
+     }
+ }
+@@ -180,7 +180,7 @@
+ 
+ impl<P: Send + Sync + 'static> Drop for ArtifactStoreDisplacedSnapshotRetirement<P> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.terminal_is_empty(), "displaced snapshot retirement abandoned its original snapshot or factory capability");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "displaced snapshot retirement abandoned its original snapshot or factory capability");
+         if self.terminal_is_empty() { unsafe { std::mem::ManuallyDrop::drop(&mut self.pending); std::mem::ManuallyDrop::drop(&mut self.active); std::mem::ManuallyDrop::drop(&mut self.factory); std::mem::ManuallyDrop::drop(&mut self.closing_factory); } }
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🦀️.rs
+@@ -89,7 +89,7 @@
+  fn close_sync(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetirementStep{let turn=self.step(effect);match turn.result{Err(error)=>RetirementStep::Failure(error.into(),turn.work),Ok(RetainedCloneStep::Progress(progress)|RetainedCloneStep::Complete(progress))=>RetirementStep::Progress(progress,turn.work)}}
+ }
+ impl Drop for SnapshotReadReturnRetirement {
+- fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"returned read witness abandoned original registry custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.registry);ManuallyDrop::drop(&mut self.last_registry);}}}
++ fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"returned read witness abandoned original registry custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.registry);ManuallyDrop::drop(&mut self.last_registry);}}}
+ }
+ /// 🗳️ An erased original read hands its registry slot back as an exact witness before that witness retires through its own typed cursor.
+ #[doc(hidden)]
+@@ -175,7 +175,7 @@
+  fn close_sync(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetirementStep{match self.step(body,effect){RetainedWorkPoll::Pending{work}=>RetirementStep::Pending(work),RetainedWorkPoll::Complete(turn)=>original_outcome_retirement_step(turn)}}
+ }
+ impl Drop for ErasedSnapshotReadRetirement {
+- fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"erased read custody requires full granted closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.read);ManuallyDrop::drop(&mut self.witness);}}}
++ fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"erased read custody requires full granted closure");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.read);ManuallyDrop::drop(&mut self.witness);}}}
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🪞️projection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🪞️projection/🦀️.rs
+@@ -14,7 +14,7 @@
+ }
+ impl<T:Send+Sync+'static> std::ops::Deref for SnapshotReadProjection<T>{type Target=T;fn deref(&self)->&T{self.get()}}
+ impl<T:Send+Sync+'static> AsRef<T> for SnapshotReadProjection<T>{fn as_ref(&self)->&T{self.get()}}
+-impl<T:Send+Sync+'static> Drop for SnapshotReadProjection<T>{fn drop(&mut self){assert!(std::thread::panicking()||(self.projection.is_none()&&self.read.is_none()),"context root retains its original projection or Store issuer");if self.projection.is_none()&&self.read.is_none(){unsafe{ManuallyDrop::drop(&mut self.projection);ManuallyDrop::drop(&mut self.read);}}}}
++impl<T:Send+Sync+'static> Drop for SnapshotReadProjection<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.projection.is_none()&&self.read.is_none(),"context root retains its original projection or Store issuer");if self.projection.is_none()&&self.read.is_none(){unsafe{ManuallyDrop::drop(&mut self.projection);ManuallyDrop::drop(&mut self.read);}}}}
+ 
+ #[doc(hidden)]
+ pub struct Cursor<T:Send+Sync+'static>{root:SnapshotReadProjection<T>,active:ManuallyDrop<Option<ControlledRetirement<crate::ErasedSnapshotRead>>>}
+@@ -55,7 +55,7 @@
+ impl<T:Send+Sync+'static> Cursor<T>{
+  fn close_sync(&mut self,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetirementStep{if self.terminal_is_empty(){return RetirementStep::Complete(0);}self.step(body,effect)}
+ }
+-impl<T:Send+Sync+'static> Drop for Cursor<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"context cursor retains original source custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.active);}}}}
++impl<T:Send+Sync+'static> Drop for Cursor<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"context cursor retains original source custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.active);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/🦀️.rs
+@@ -83,7 +83,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.frame.is_none()}
+  pub fn begin_close(&mut self){if let Some(frame)=self.frame.as_mut(){frame.closing=true;}}
+ }
+-impl<P,M:Mutation<P>+Sync> Drop for ArtifactNativeVcsCommand<P,M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original history command retains source or acknowledgement custody");}}
++impl<P,M:Mutation<P>+Sync> Drop for ArtifactNativeVcsCommand<P,M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original history command retains source or acknowledgement custody");}}
+ pub trait ArtifactStoreNativeVcsTurn<P,M>:Sized where P: semio_os_spr::StoreState,M: Sync + semio_os_spr::StoreMutationFor<P>{
+  /// 🎟️ Captures one real original context; a denied birth keeps the exact request with its caller.
+  fn admit_native_vcs_command(&self,request:&mut Option<ArtifactNativeVcsRequest>,cx:&mut StepContext<'_>,output:&mut Option<ArtifactNativeVcsCommand<P,M>>,resident:&mut OriginalReplayResident)->Result<bool,OriginalTurnFailure>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/checkpoint-order.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/checkpoint-order.rs
+@@ -29,4 +29,4 @@
+  pub fn terminal_is_empty(&self)->bool{self.binding.is_none()&&self.keys.is_none()&&self.retirement.is_empty()&&self.resident.terminal_is_empty()}
+  pub fn boxed_release_demands()->RetirementDemand{RetirementDemand{release_bytes:size_of::<Self>(),..fixed(size_of::<Option<Box<Self>>>())}}
+ }
+-impl Drop for OriginalCheckpointEditOrder{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"checkpoint order requires original page and source closure");}}
++impl Drop for OriginalCheckpointEditOrder{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"checkpoint order requires original page and source closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📚️metadata/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📚️metadata/🦀️.rs
+@@ -136,4 +136,4 @@
+   semio_framework_value::RetirementPollExit::settle(effect,result)
+  }
+ }
+-impl<M:Sync> Drop for OriginalReplayMetadataPreparation<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"completed replay metadata retains original source or private roots");}}
++impl<M:Sync> Drop for OriginalReplayMetadataPreparation<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"completed replay metadata retains original source or private roots");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/💾️binary/📸️export/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/💾️binary/📸️export/🦀️.rs
+@@ -156,4 +156,4 @@
+  /// ♻️ Closes the actual compressor, field locators and partial final pages through the initiating caller.
+  pub fn close(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.terminal_is_empty(){return Ok(true)}self.validate(cx)?;let d=self.close_demands()?;close_original_effect_step(cx,d,|effect|{let grant=effect.grant();let result=(||->Result<RetainedCloneStep,RetirementPollExit>{if !self.closing{self.closing=true;return Ok(RetainedCloneStep::Progress(progress(d)))}if !self.cursor.terminal_is_empty(){let step=self.cursor.close(&mut effect.nested(RetainedCloneGrant{maximum_copy_bytes:d.copy_bytes-HEADER,..grant})).map_err(|failure|failure.reason)?;let mut p=step.progress;p.copied_items=1;p.copied_bytes+=HEADER;return Ok(RetainedCloneStep::Progress(p))}if !self.pages.is_empty(){let count=self.pages.len().min(STAGE).min(grant.maximum_copy_bytes-HEADER);for _ in 0..count{self.pages.pop();}return Ok(RetainedCloneStep::Progress(progress(fixed(count+HEADER))))}if !self.pages.terminal_is_empty(){return match self.pages.release_empty_page(effect).result{Ok(PagedListReleaseOutcome::Ready(step))=>Ok(RetainedCloneStep::Progress(RetainedCloneProgress{released_bytes:step.released_allocation_bytes,..progress(fixed(HEADER))})),Ok(PagedListReleaseOutcome::Denied)=>Ok(RetainedCloneStep::Progress(Default::default())),Err(PagedListReleaseFailure::Work(error))=>Err(error.into()),Err(PagedListReleaseFailure::Release(error))=>Err(page(error).into())}}self.binding=None;Ok(RetainedCloneStep::Complete(progress(d)))})();RetirementPollExit::settle(effect,result)})?;Ok(self.terminal_is_empty())}
+ }
+-impl Drop for OriginalSnapshotPackExport{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original snapshot Pack export requires complete physical closure")}}
++impl Drop for OriginalSnapshotPackExport{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original snapshot Pack export requires complete physical closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/🎮️native-vcs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/🎮️native-vcs/🦀️.rs
+@@ -21,7 +21,7 @@
+ fn demand(d:RetirementDemand)->OriginalConstructionDemand{OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth}}
+ fn paid(d:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,released_bytes:d.release_bytes}}
+ impl<P:Send+Sync+'static,M:Mutation<P>+Send+'static> MemberNativeVcsCommand for Typed<P,M>{fn as_any_mut(&mut self)->&mut dyn Any{self}fn as_any(&self)->&dyn Any{self}fn phase(&self)->ArtifactNativeVcsPhase{self.command.as_ref().map_or(if self.request.is_some(){ArtifactNativeVcsPhase::Selecting}else{ArtifactNativeVcsPhase::Complete},|command|command.phase())}fn next_construction_demands(&self)->Option<RetirementDemand>{self.command.as_ref().map_or_else(||self.request.as_ref().map(|_|ArtifactNativeVcsCommand::<P,M>::capture_demands()),|command|command.next_construction_demands())}fn terminal_is_empty(&self)->bool{self.request.is_none()&&self.command.is_none()&&self.retirement.is_empty()&&self.resident.terminal_is_empty()}fn release_demands(&self)->RetirementDemand{RetirementDemand{release_bytes:size_of::<Self>(),depth:1,..Default::default()}}}
+-impl<P,M:Mutation<P>+Send+'static> Drop for Typed<P,M>{fn drop(&mut self){assert!(std::thread::panicking()||self.request.is_none()&&self.command.is_none()&&self.retirement.is_empty()&&self.resident.terminal_is_empty(),"member VCS command requires original funded closure")}}
++impl<P,M:Mutation<P>+Send+'static> Drop for Typed<P,M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.request.is_none()&&self.command.is_none()&&self.retirement.is_empty()&&self.resident.terminal_is_empty(),"member VCS command requires original funded closure");}}
+ impl<P,M> Typed<P,M>where P: semio_os_spr::StoreState,M: semio_os_spr::StoreMutationFor<P>{
+  fn capture_demands()->RetirementDemand{RetirementDemand{capacity_bytes:size_of::<Self>(),..header::<(Self,Option<ArtifactNativeVcsRequest>,Option<ArtifactNativeVcsRequest>)>()}}
+  fn validate(&self,store:&ArtifactStore<P,M>,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.binding.matches(cx)||cx.native_receiving_identity()!=Some(self.decoder)||self.identity!=store.parts_ref().owners.snapshot_read_leases.identity(){return Err(invalid().into())}Ok(())}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏭️operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏭️operation/🦀️.rs
+@@ -58,7 +58,7 @@
+ 
+ impl<P> Drop for UnsupportedMemberSnapshotOpen<P> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.request.is_none()), "unsupported member decoder dropped retained request authority");
++        semio_framework_trace::assert_cleanup(self.request.is_none(), "unsupported member decoder dropped retained request authority");
+     }
+ }
+ 
+@@ -110,4 +110,4 @@
+     fn terminal_drop_byte_demand(&self) -> Option<usize> { self.terminal_is_empty().then_some(0) }
+ }
+ 
+-impl<M: 'static> Drop for UnsupportedMemberFactoryOpen<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"unsupported factory abandoned original request or source loan")}}
++impl<M: 'static> Drop for UnsupportedMemberFactoryOpen<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"unsupported factory abandoned original request or source loan");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧱️map-assembly-open-and-recovery-steps/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧱️map-assembly-open-and-recovery-steps/🦀️.rs
+@@ -744,9 +744,8 @@
+     ValueMutation: DurableStoreMutation<ValueP>,
+ {
+     fn drop(&mut self) {
+-        assert!(
+-            std::thread::panicking()
+-                || self.phase == DurableOwnedThreeStoreMapAssemblyPhaseV1::Empty
++        semio_framework_trace::assert_cleanup(
++            self.phase == DurableOwnedThreeStoreMapAssemblyPhaseV1::Empty
+                 && self.parent.is_none()
+                 && self.drawing.is_none()
+                 && self.value.is_none()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🎒️pack/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🎒️pack/🦀️.rs
+@@ -67,4 +67,4 @@
+     pub fn close(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{let grant=effect.grant();if self.terminal_is_empty(){return Ok(Default::default());}let demand=self.next_close_demand()?;if !permit(demand,grant){return Ok(Default::default());}if self.cursor.as_ref().is_some_and(|cursor|!cursor.terminal_is_empty()){return self.cursor.as_mut().unwrap().close(&mut effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant})).map(|step|step.progress).map_err(|failure|failure.reason);}if !effect.performed(1)?{return Ok(Default::default());}self.cursor=None;self.output=None;self.phase=8;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:demand.release_bytes,..Default::default()})}
+     pub fn terminal_is_empty(&self)->bool{self.phase==8&&self.output.is_none()&&self.cursor.is_none()}
+ }
+-impl Drop for DurablePackOutputV1 {fn drop(&mut self){assert!(std::thread::panicking()||(self.output.is_none()&&self.cursor.as_ref().is_none_or(|cursor|cursor.terminal_is_empty())),"durable Pack output must hand off or retire its exact children before Drop");}}
++impl Drop for DurablePackOutputV1 {fn drop(&mut self){semio_framework_trace::assert_cleanup(self.output.is_none()&&self.cursor.as_ref().is_none_or(|cursor|cursor.terminal_is_empty()),"durable Pack output must hand off or retire its exact children before Drop");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🔗️bound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🔗️bound/🦀️.rs
+@@ -40,4 +40,4 @@
+     pub fn next_close_work(&self,body:usize)->Result<u64,ValueError>{if !self.json.terminal_is_empty()||!self.wire_json.terminal_is_empty(){return Ok(1)}if !self.encoder.terminal_is_empty(){return Ok(self.encoder.next_close_work_demand())}if let Some(owner)=self.closing.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}Ok(1)}
+     pub fn close(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,ValueError>{let grant=effect.grant();if self.terminal_is_empty(){return Ok(Default::default());}if !self.json.terminal_is_empty(){return close_canonical(&mut self.json,effect);}if !self.wire_json.terminal_is_empty(){return close_canonical(&mut self.wire_json,effect);}if !self.encoder.terminal_is_empty(){return self.encoder.close(effect);}if let Some(owner)=self.closing.as_mut(){if owner.terminal_is_empty(){let demand=copy(size_of::<Option<semio_framework_value::retirement::controlled::ControlledRetirement<DurablePlanningOutputV1>>>());if !permit(demand,grant)||!effect.performed(1)?{return Ok(Default::default())}self.closing=None;return Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})}return Ok(semio_os_store_read::settle_close_poll(owner.step(grant.maximum_copy_bytes,effect))?.progress());}let demand=copy(size_of::<DurablePlanningOutputV1>()+size_of::<semio_framework_value::retirement::controlled::ControlledRetirement<DurablePlanningOutputV1>>()+size_of::<u8>());if !permit(demand,grant)||!effect.performed(1)?{return Ok(Default::default());}if self.group.is_some()||self.edit.is_some()||self.wire_edit.is_some()||self.pack.is_some(){self.closing=Some(semio_framework_value::retirement::controlled::ControlledRetirement::new(DurablePlanningOutputV1::BoundPlanning{group:self.group.take(),edit:self.edit.take(),wire_edit:self.wire_edit.take(),pack:self.pack.take()}).map_err(|(reason,_)|reason)?);}else{self.phase=13;}Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})}
+ }
+-impl Drop for DurableBoundPlanningV1{fn drop(&mut self){assert!(std::thread::panicking()||(self.group.is_none()&&self.edit.is_none()&&self.wire_edit.is_none()&&self.pack.is_none()&&self.closing.is_none()),"bound planning must transfer or retire every paid output before Drop");}}
++impl Drop for DurableBoundPlanningV1{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.group.is_none()&&self.edit.is_none()&&self.wire_edit.is_none()&&self.pack.is_none()&&self.closing.is_none(),"bound planning must transfer or retire every paid output before Drop");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🦀️.rs
+@@ -145,5 +145,5 @@
+ 
+ 
+ impl Drop for DurableCanonicalOutputV1 {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.output.is_none(), "durable canonical planning must hand off or retire its exact output before Drop"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.output.is_none(), "durable canonical planning must hand off or retire its exact output before Drop"); }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🧷️member/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧵️planning/🧷️member/🦀️.rs
+@@ -55,4 +55,4 @@
+         Ok(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})
+     }
+ }
+-impl<P:'static> Drop for DurableUnboundPlanningV1<P>{fn drop(&mut self){assert!(std::thread::panicking()||(self.wire.is_none()&&self.pack.is_none()&&self.closing_wire.is_none()&&self.closing_pack.is_none()&&self.projection.is_none()),"durable member planning must retire or transfer every paid output before Drop");}}
++impl<P:'static> Drop for DurableUnboundPlanningV1<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.wire.is_none()&&self.pack.is_none()&&self.closing_wire.is_none()&&self.closing_pack.is_none()&&self.projection.is_none(),"durable member planning must retire or transfer every paid output before Drop");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🌱️genesis/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🌱️genesis/🦀️.rs
+@@ -346,7 +346,7 @@
+ }
+ 
+ impl Drop for GenesisEncoder {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "member genesis encoder retains its URI until exact bounded close"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "member genesis encoder retains its URI until exact bounded close"); }
+ }
+ 
+ /// 🪆️ Frames a member’s initial Pack and owned edit-free history.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🎟️admission/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🎟️admission/🦀️.rs
+@@ -19,6 +19,6 @@
+  pub fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.retirement_demands(0)?.depth)}
+  pub fn terminal_drop_byte_demand(&self)->Option<usize>{self.terminal_is_empty().then_some(0)}
+ }
+-impl Drop for MemberOpenSourceAdmission{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"member admission abandoned original request or paid source loan");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.source_loan)}}}}
++impl Drop for MemberOpenSourceAdmission{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"member admission abandoned original request or paid source loan");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.source_loan)}}}}
+ /// 🧭️ Preserves one intrinsic member admission cause without constructing diagnostic text backing.
+ pub fn diagnostic_error(diagnostic:MemberOpenDiagnostic)->ValueError{let(kind,reason)=match diagnostic{MemberOpenDiagnostic::Unsealed=>(ValueRefusalKind::InvalidValue,"member original input is unsealed"),MemberOpenDiagnostic::Empty=>(ValueRefusalKind::InvalidValue,"member original input is empty"),MemberOpenDiagnostic::Expired=>(ValueRefusalKind::Canceled,"member original request expired"),MemberOpenDiagnostic::Identity=>(ValueRefusalKind::InvalidValue,"member original identity is invalid"),MemberOpenDiagnostic::Owner=>(ValueRefusalKind::InvalidValue,"member original owner is invalid"),MemberOpenDiagnostic::Capacity=>(ValueRefusalKind::OwnershipLimit,"member original capacity is refused"),MemberOpenDiagnostic::Stale=>(ValueRefusalKind::InvariantViolated,"member original source operation or generation is stale"),MemberOpenDiagnostic::Cancelled=>(ValueRefusalKind::Canceled,"member original request is cancelled"),MemberOpenDiagnostic::Malformed=>(ValueRefusalKind::InvalidValue,"member original input is malformed"),MemberOpenDiagnostic::Decode=>(ValueRefusalKind::InvalidValue,"member original snapshot decode is refused"),MemberOpenDiagnostic::Replay=>(ValueRefusalKind::InvalidValue,"member original History receiving is refused"),MemberOpenDiagnostic::Initialization=>(ValueRefusalKind::InvariantViolated,"member original initialization is refused")};ValueError::literal(kind,reason)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🌱️local-genesis/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🌱️local-genesis/🦀️.rs
+@@ -172,6 +172,6 @@
+ 
+ impl<P: RetireOwned + Sync> Drop for MemberGenesisSourceAdmission<P> {
+     fn drop(&mut self) {
+-        assert!(self.terminal_is_empty() || std::thread::panicking(), "local member admission retains its exact original owners until paid close");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "local member admission retains its exact original owners until paid close");
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🛂️receiving/🦀️.rs
+@@ -75,7 +75,7 @@
+  fn admit_authority(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<bool,OriginalTurnFailure>{if self.authority.is_some(){return Ok(true)}let source=self.source.as_ref().ok_or_else(||invariant("Member allocation authority requires its paid original source"))?;source.validate_context(cx)?;let binding=semio_framework_job::OriginalSourceBinding::borrow(cx);Self::transition(cx,grant,false,||{let source=self.source.take().expect("observed original source loan");*self.authority=Some(NativeAllocationAuthority::new(MemberHistoryAllocationPort{source,binding,state:Default::default()}));})}
+  fn return_authority(&mut self,cx:&mut StepContext<'_>,grant:RetainedCloneGrant)->Result<bool,OriginalTurnFailure>{if self.authority.is_none(){return Ok(true)}if self.has_pending_allocation(){return Ok(false)}if self.source.is_some(){return Err(invariant("Member original source return slot is occupied").into())}let mut refusal=false;let moved=Self::transition(cx,grant,true,||{let authority=self.authority.take().expect("observed original allocation authority");match authority.into_port(){Ok(port)=>{let MemberHistoryAllocationPort{source,state,..}=port;assert!(state.terminal_is_empty(),"returned Member allocation port retains an original event");*self.source=Some(source)},Err(authority)=>{*self.authority=Some(authority);refusal=true}}})?;if refusal{return Err(invariant("Member allocation authority refused its selected owner transfer").into())}Ok(moved)}
+ }
+-impl Drop for MemberHistoryAllocation{fn drop(&mut self){assert!(std::thread::panicking()||!self.has_source()&&!self.work.0.has_live_actions()&&!self.construction.0.has_live_actions(),"Member allocation abandoned its original source");if !self.has_source(){unsafe{ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.authority)}}}}
++impl Drop for MemberHistoryAllocation{fn drop(&mut self){semio_framework_trace::assert_cleanup(!self.has_source()&&!self.work.0.has_live_actions()&&!self.construction.0.has_live_actions(),"Member allocation abandoned its original source");if !self.has_source(){unsafe{ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.authority)}}}}
+ 
+ pub struct MemberHistoryReceiving {
+  allocation:MemberHistoryAllocation,
+@@ -330,7 +330,7 @@
+   self.closed=true;let(raw,progress)=metadata(RetainedHistorySourceStep::Closed,std::mem::size_of::<bool>());let outcome=receive(cx,grant,fuel,raw,Some((grant,progress)),0,history_progress);self.accept(outcome)?;Ok(RetainedCloneStep::Complete(progress))
+  }
+ }
+-impl Drop for MemberHistoryReceiving{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"Member History abandoned original decoding custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.decoder);ManuallyDrop::drop(&mut self.partial);ManuallyDrop::drop(&mut self.fault);ManuallyDrop::drop(&mut self.inner_fault);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.birth)}}}}
++impl Drop for MemberHistoryReceiving{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"Member History abandoned original decoding custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.decoder);ManuallyDrop::drop(&mut self.partial);ManuallyDrop::drop(&mut self.fault);ManuallyDrop::drop(&mut self.inner_fault);ManuallyDrop::drop(&mut self.active);ManuallyDrop::drop(&mut self.birth)}}}}
+ 
+ 
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🪢️local-stage/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🪢️local-stage/🦀️.rs
+@@ -287,6 +287,6 @@
+ 
+ impl<P: RetireOwned + Sync, O: MemberOpenOperation, G: LocalMemberGenesisProducer<P>> Drop for RetainedLocalMemberGenesis<P, O, G> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || self.binding.is_none() && self.snapshot.is_none() && self.producer.is_none() && self.request.is_none() && self.exporter.is_none() && self.token.is_none() && self.admission.is_none() && self.opened.is_none() && self.retirement.is_none(), "local member stage retains original owners until paid closure");
++        semio_framework_trace::assert_cleanup(self.binding.is_none() && self.snapshot.is_none() && self.producer.is_none() && self.request.is_none() && self.exporter.is_none() && self.token.is_none() && self.admission.is_none() && self.opened.is_none() && self.retirement.is_none(), "local member stage retains original owners until paid closure");
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️ordinal/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️ordinal/🦀️.rs
+@@ -320,4 +320,4 @@
+  }
+  fn terminal_is_empty(&self)->bool{self.terminal&&self.request.is_none()&&self.receiver.is_none()&&self.snapshot.is_none()&&self.snapshot_close.is_none()&&self.pending.is_none()}
+ }
+-impl<S:LocalMemberSnapshot> Drop for OriginalOwnedRecordMemberSnapshotOpen<S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"ordinal member open abandoned original custody")}}
++impl<S:LocalMemberSnapshot> Drop for OriginalOwnedRecordMemberSnapshotOpen<S>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"ordinal member open abandoned original custody");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️record/🦀️.rs
+@@ -287,7 +287,7 @@
+   Ok(if self.terminal{RetainedCloneStep::Complete(progress(d.copy_bytes))}else{RetainedCloneStep::Progress(progress(d.copy_bytes))})
+  })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+ }
+-impl<S:NativeReceive<RecordValue>> Drop for OriginalRecordMemberSnapshotOpen<S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal,"original member open abandoned its received source or output");}}
++impl<S:NativeReceive<RecordValue>> Drop for OriginalRecordMemberSnapshotOpen<S>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal,"original member open abandoned its received source or output");}}
+ 
+ #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🏭️factory/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🏭️factory/🦀️.rs
+@@ -190,7 +190,7 @@
+ }
+ impl<M: MemberFactory + 'static> Drop for MemberFactorySelection<M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "factory selection requires retained close or handoff");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "factory selection requires retained close or handoff");
+     }
+ }
+ 
+@@ -255,7 +255,7 @@
+ }
+ impl<M: MemberFactory + 'static> Drop for SelectedMemberHistoryInput<M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "selected input requires retained close or semantic handoff");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "selected input requires retained close or semantic handoff");
+     }
+ }
+ 
+@@ -296,7 +296,7 @@
+ }
+ impl<M: MemberFactory + 'static> Drop for SelectedMemberHistoryDictionary<M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "selected dictionary requires bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "selected dictionary requires bounded retirement");
+     }
+ }
+ 
+@@ -362,7 +362,7 @@
+ }
+ impl<M: MemberFactory + 'static> Drop for SelectedVerifiedMemberHistory<M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "selected semantic input requires bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "selected semantic input requires bounded retirement");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/📇️index/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/📇️index/🦀️.rs
+@@ -178,7 +178,7 @@
+ 
+ impl Drop for RetainedDictionaryIndex {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "dictionary range pages require bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "dictionary range pages require bounded retirement");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🦀️.rs
+@@ -86,7 +86,7 @@
+ 
+ impl Drop for DictionaryOwners {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "dictionary owners require bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "dictionary owners require bounded retirement");
+     }
+ }
+ 
+@@ -483,7 +483,7 @@
+ 
+ impl Drop for MemberHistoryDictionaryOwner {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "dictionary operation requires retained close or handoff");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "dictionary operation requires retained close or handoff");
+     }
+ }
+ 
+@@ -565,7 +565,7 @@
+ 
+ impl Drop for VerifiedMemberHistoryDictionary {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "semantic input witness requires bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "semantic input witness requires bounded retirement");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🧾️record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🗂️dictionary/🧾️record/🦀️.rs
+@@ -228,7 +228,7 @@
+ 
+ impl Drop for RetainedDictionaryDelta {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "dictionary payload scratch requires bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "dictionary payload scratch requires bounded retirement");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/📜️history/🦀️.rs
+@@ -261,13 +261,13 @@
+ 
+ impl Drop for MemberHistoryVerification {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "history verification input requires transfer or bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "history verification input requires transfer or bounded retirement");
+     }
+ }
+ 
+ impl Drop for VerifiedMemberHistoryInput {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.terminal_is_empty()), "verified history input requires adoption or bounded retirement");
++        semio_framework_trace::assert_cleanup(self.terminal_is_empty(), "verified history input requires adoption or bounded retirement");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/♻️custody/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/♻️custody/🦀️.rs
+@@ -35,4 +35,4 @@
+   let original=self.original.take().expect("quoted original domain fields remain");match ControlledRetirement::new(original){Ok(owner)=>{self.close=Some(owner);Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))},Err((error,original))=>{*self.original=Some(original);Err(error)}}
+  }
+ }
+-impl<T:RetireOwned> Drop for RetainedEditCustody<T>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"window domain original fields require complete admitted closure");}}
++impl<T:RetireOwned> Drop for RetainedEditCustody<T>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"window domain original fields require complete admitted closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/✏️config-apply/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/✏️config-apply/🦀️.rs
+@@ -250,7 +250,7 @@
+ 
+ impl<S, M: ConfigApplyMutation<S>> Drop for ConfigApplyCursor<S, M> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking() || (self.clone.is_none() && self.custody.terminal_is_empty()), "config apply cursor requires complete admitted closure");
++        semio_framework_trace::assert_cleanup(self.clone.is_none() && self.custody.terminal_is_empty(), "config apply cursor requires complete admitted closure");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🪪️metadata/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧬️snapshot-clone/🪪️metadata/🦀️.rs
+@@ -77,7 +77,7 @@
+     fn retirement_seed(mut self)->Self::RetirementCursor{semio_framework_value::retirement_fields_seed!(self.edit.take(),self.meta.take(),self.inverse_pending.take())}
+     fn controlled_retirement_supported()->bool{M::controlled_retirement_supported()}
+ }
+-impl<M:RetireOwned> Drop for NativeEditMetadata<M>{fn drop(&mut self){let empty=self.terminal_is_empty();assert!(empty||std::thread::panicking(),"native metadata abandoned original retained fields");if empty{unsafe{std::mem::ManuallyDrop::drop(&mut self.edit);std::mem::ManuallyDrop::drop(&mut self.meta);std::mem::ManuallyDrop::drop(&mut self.inverse_pending);}}}}
++impl<M:RetireOwned> Drop for NativeEditMetadata<M>{fn drop(&mut self){let empty=self.terminal_is_empty();semio_framework_trace::assert_cleanup(empty,"native metadata abandoned original retained fields");if empty{unsafe{std::mem::ManuallyDrop::drop(&mut self.edit);std::mem::ManuallyDrop::drop(&mut self.meta);std::mem::ManuallyDrop::drop(&mut self.inverse_pending);}}}}
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧳️source/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🧳️source/🦀️.rs
+@@ -291,7 +291,7 @@
+  fn ready(&self)->bool{!self.closing&&self.phase==6&&self.edit.is_some()&&self.identities.is_some()&&self.digest.is_some()}
+  fn take(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<Option<Returned<M>>,ValueError>{let g=effect.grant();if !self.ready(){return Ok(None);}let d=self.next_demand()?;if !permits(d,g){return Ok(None);}pay(effect,1)?;Ok(Some((self.edit.take().unwrap(),self.identities.take().unwrap(),self.digest.take().unwrap(),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))}
+ }
+-impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> Drop for ArtifactStoreCanonicalSource<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"canonical original source abandoned its native custody");}}
++impl<M:RetireOwned+Sync+ArtifactCanonicalJsonTree> Drop for ArtifactStoreCanonicalSource<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"canonical original source abandoned its native custody");}}
+ 
+ 
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🪪️source-identity/🎮️birth/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🪪️source-identity/🎮️birth/🦀️.rs
+@@ -23,4 +23,4 @@
+  pub fn close_demand(&self)->RetirementDemand{if self.terminal_is_empty(){return Default::default();}if let Some(cursor)=self.ready.as_ref(){if !cursor.terminal_is_empty(){return RetirementDemand{copy_bytes:size_of::<ArtifactCanonicalSourceIdentityCursor>()+CONTROL,depth:2,..Default::default()};}}RetirementDemand{copy_bytes:2*size_of::<Self>(),release_bytes:usize::from(self.allocation.is_some()||self.ready.is_some())*size_of::<ArtifactCanonicalSourceIdentityCursor>(),depth:1,..Default::default()}}
+  pub fn close_step(&mut self,grant:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{let d=self.close_demand();if self.terminal_is_empty()||!fits(d,grant){return Ok(Default::default());}if let Some(cursor)=self.ready.as_mut(){if !cursor.terminal_is_empty(){cursor.begin_close();let mut p=cursor.close_step(RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-CONTROL,maximum_depth:grant.maximum_depth-1,..grant})?.progress;p.copied_bytes+=CONTROL;return Ok(p);}}self.allocation=None;self.ready=None;self.index=0;self.roots=0;self.phase=8;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()})}
+ }
+-impl Drop for ArtifactCanonicalSourceIdentityBirth{fn drop(&mut self){assert!(std::thread::panicking()||self.allocation.is_none()&&self.ready.is_none(),"canonical identity staged birth retains its original paid backing until terminal handoff or close");}}
+\ No newline at end of file
++impl Drop for ArtifactCanonicalSourceIdentityBirth{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.allocation.is_none()&&self.ready.is_none(),"canonical identity staged birth retains its original paid backing until terminal handoff or close");}}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🪪️source-identity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🪪️source-identity/🦀️.rs
+@@ -35,7 +35,7 @@
+  pub fn begin_close(&mut self){if !self.terminal_is_empty(){self.phase=7;}}
+  pub fn close_step(&mut self,grant:RetainedCloneGrant)->Result<ArtifactCanonicalSourceIdentityStep,ValueError>{if self.terminal_is_empty(){return Ok(Default::default());}if self.phase!=7{return Err(invalid("canonical identity close was not requested"));}let d=self.next_demand();if !fits(d,grant){return Ok(Default::default());}self.cursor=ArtifactCanonicalJsonCursor::default();self.hash=Sha256::new();self.digest=None;self.root=None;self.phase=8;Ok(ArtifactCanonicalSourceIdentityStep{progress:RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()},..Default::default()})}
+ }
+-impl Drop for ArtifactCanonicalSourceIdentityCursor{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"canonical source identity must retain its funded close witness");}}
++impl Drop for ArtifactCanonicalSourceIdentityCursor{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"canonical source identity must retain its funded close witness");}}
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🎯️common/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🎯️common/🦀️.rs
+@@ -35,7 +35,7 @@
+  /// 🫙️ Original source coordinates and all string/vector retirement owners must be empty together.
+  pub fn terminal_is_empty(&self)->bool{self.values.is_none()&&self.pending.is_none()&&self.retirement.is_empty()&&self.source.is_none()&&!self.active}
+ }
+-impl Drop for OriginalCommonTarget{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original common target must transfer or physically close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.values);ManuallyDrop::drop(&mut self.pending);}}}}
++impl Drop for OriginalCommonTarget{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original common target must transfer or physically close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.values);ManuallyDrop::drop(&mut self.pending);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/✉️envelope/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/✉️envelope/🦀️.rs
+@@ -30,7 +30,7 @@
+  /// 🫙️ Moved output ownership stays with the recipient; this cursor retains no hidden header or close frame.
+  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.actor.is_none()&&self.text.iter().all(Option::is_none)&&self.retirement.is_empty()}
+ }
+-impl Drop for OriginalHistoryEnvelopeHeader{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"history envelope headers require funded original closure");}}
++impl Drop for OriginalHistoryEnvelopeHeader{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"history envelope headers require funded original closure");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/📤️batch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/📤️batch/🦀️.rs
+@@ -28,7 +28,7 @@
+  pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let grant=effect.grant();self.closing=true;if self.terminal_is_empty(){return Ok(RetainedCloneStep::Complete(Default::default()))}let d=self.close_demands()?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}if !self.output.terminal_is_empty(){return completed(self.output.close_step(grant.maximum_copy_bytes,effect)).map(|step|RetainedCloneStep::Progress(step.progress()))}self.source=None;Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}))}
+  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.output.terminal_is_empty()}
+ }
+-impl Drop for OriginalHistoryBatchMessage{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original history message requires paid transfer or closure");}}
++impl Drop for OriginalHistoryBatchMessage{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original history message requires paid transfer or closure");}}
+ 
+ #[cfg(test)]
+ #[path="tests.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📜️history/🦀️.rs
+@@ -57,7 +57,7 @@
+  /// 🫙️ Source coordinates, original pages and every typed close frame must all return.
+  pub fn terminal_is_empty(&self)->bool{self.output.terminal_is_empty()&&self.id.is_none()&&self.retirement.is_empty()&&self.source.is_none()}
+ }
+-impl Drop for OriginalHistoryTransitionPayload{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original transition payload must transfer or physically close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.id);}}}}
++impl Drop for OriginalHistoryTransitionPayload{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original transition payload must transfer or physically close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.id);}}}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs
+@@ -112,7 +112,7 @@
+     }
+     pub fn terminal_is_empty(&self)->bool{self.child.is_none()&&self.forward.is_none()&&self.projection.is_none()&&self.original.is_none()&&self.output.terminal_is_empty()}
+ }
+-impl<M:Sync> Drop for ArtifactOriginalEditWire<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original edit encoder requires paid closure");}}
++impl<M:Sync> Drop for ArtifactOriginalEditWire<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original edit encoder requires paid closure");}}
+ #[cfg(test)]
+ #[path="🧪️.rs"]
+ mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🧳️custody/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🧳️custody/🦀️.rs
+@@ -84,4 +84,4 @@
+     }
+     pub fn terminal_is_empty(&self)->bool{self.admission.is_none()&&self.writer.is_none()&&self.projection.is_none()&&self.source.is_none()&&self.returned.is_none()&&self.returned_close.is_empty()&&!self.take_pending}
+ }
+-impl<M:RetireOwned+Send+Sync+'static> Drop for ArtifactOriginalEditMessage<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original edit message requires complete paid closure");}}
++impl<M:RetireOwned+Send+Sync+'static> Drop for ArtifactOriginalEditMessage<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original edit message requires complete paid closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/📋️operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/📋️operations/🦀️.rs
+@@ -139,5 +139,5 @@
+  })(); semio_framework_value::RetirementPollExit::settle(effect, result) }
+ }
+ impl Drop for ArtifactPreparedOperationsOwner {
+- fn drop(&mut self){assert!(std::thread::panicking()||(self.values.terminal_is_empty()&&self.contiguous.is_none()),"original operation rows require paid handoff or terminal closure");unsafe{ManuallyDrop::drop(&mut self.values);ManuallyDrop::drop(&mut self.contiguous)};}
++ fn drop(&mut self){semio_framework_trace::assert_cleanup(self.values.terminal_is_empty()&&self.contiguous.is_none(),"original operation rows require paid handoff or terminal closure");unsafe{ManuallyDrop::drop(&mut self.values);ManuallyDrop::drop(&mut self.contiguous)};}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/🦀️.rs
+@@ -214,5 +214,5 @@
+ }
+ 
+ impl Drop for ArtifactPreparedOperationOutput {
+-    fn drop(&mut self){assert!(std::thread::panicking()||(self.bytes.terminal_is_empty()&&self.contiguous.is_none()),"operation output original backings require paid handoff or terminal closure");unsafe{ManuallyDrop::drop(&mut self.bytes);ManuallyDrop::drop(&mut self.contiguous)};}
++    fn drop(&mut self){semio_framework_trace::assert_cleanup(self.bytes.terminal_is_empty()&&self.contiguous.is_none(),"operation output original backings require paid handoff or terminal closure");unsafe{ManuallyDrop::drop(&mut self.bytes);ManuallyDrop::drop(&mut self.contiguous)};}
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs
+@@ -129,7 +129,7 @@
+     /// 🫙️ Confirms byte handoff or physical return together with every actual source lease.
+     pub fn terminal_is_empty(&self)->bool{self.cursor.closed&&self.output.terminal_is_empty()&&self.original.is_none()}
+ }
+-impl<M:Sync> Drop for ArtifactOriginalOperationBytes<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original operation encoder requires complete paid closure");}}
++impl<M:Sync> Drop for ArtifactOriginalOperationBytes<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original operation encoder requires complete paid closure");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️replacement/⚖️canonical/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️replacement/⚖️canonical/🦀️.rs
+@@ -79,7 +79,7 @@
+  /// 🫙️ Both the same original projection and all born encoded bytes must return before destruction.
+  pub fn terminal_is_empty(&self)->bool{self.alias.is_none()&&self.encoder.is_none()&&self.pack.is_none()&&self.source.is_none()}
+ }
+-impl<M:Sync> Drop for OriginalOperationWireComparison<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"canonical operation comparison retains original typed or encoded owners");}}
++impl<M:Sync> Drop for OriginalOperationWireComparison<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"canonical operation comparison retains original typed or encoded owners");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️replacement/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️replacement/🦀️.rs
+@@ -155,7 +155,7 @@
+  /// 🫙️ Every original parser, payload, typed projection and decoder binding has settled.
+  pub fn terminal_is_empty(&self)->bool{self.admission.is_none()&&self.source.is_none()&&self.wire.is_none()&&self.receiver.is_none()&&self.input.is_none()&&self.binding.is_none()&&self.returned.is_none()&&!self.take_pending}
+ }
+-impl<M:Sync> Drop for OriginalReplacementReceiving<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original replacement payload must return to its exact input row before Drop")}}
++impl<M:Sync> Drop for OriginalReplacementReceiving<M>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original replacement payload must return to its exact input row before Drop");}}
+ 
+ #[cfg(test)]
+ mod tests{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🏛️displaced-owned-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🏛️displaced-owned-root/🦀️.rs
+@@ -28,4 +28,4 @@
+  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.depth)}
+  fn next_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{self.demands(body)}
+ }
+-impl<P:Send+Sync+'static> Drop for DisplacedOwnedRootRetirement<P>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"displaced owned root abandoned its payload");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.root);ManuallyDrop::drop(&mut self.factory);ManuallyDrop::drop(&mut self.active);}}}}
++impl<P:Send+Sync+'static> Drop for DisplacedOwnedRootRetirement<P>{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"displaced owned root abandoned its payload");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.root);ManuallyDrop::drop(&mut self.factory);ManuallyDrop::drop(&mut self.active);}}}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🌱️ui-arena/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🌱️ui-arena/🦀️.rs
+@@ -30,4 +30,4 @@
+  }
+  pub(super) fn terminal_is_empty(&self)->bool{self.opening.is_none()&&self.backing.is_none()&&self.registration.is_none()}
+ }
+-impl Drop for OriginalGuestUiArena{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"guest UI lifetime requires original registered backing retirement")}}
++impl Drop for OriginalGuestUiArena{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"guest UI lifetime requires original registered backing retirement");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️failure/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️failure/🦀️.rs
+@@ -105,7 +105,7 @@
+ 
+ #[derive(Clone,Copy)]enum PublicationCause<'a>{Turn(&'a OriginalTurnFailure),Receiving(&'a semio_framework_job::OriginalReceivingPrimary),Value(&'a ValueError)}
+ impl PublicationCause<'_>{fn borrow<'a,'b>(&'a self,cx:&'a mut StepContext<'b>)->Result<OriginalFaultPayloadStep<'a,'b>,ValueError>{match self{Self::Turn(v)=>OriginalFaultPayloadStep::borrow_failure(cx,v),Self::Receiving(v)=>OriginalFaultPayloadStep::borrow_receiving(cx,v),Self::Value(v)=>OriginalFaultPayloadStep::borrow_value(cx,v)}}}
+-impl Drop for RetainedOriginalFailurePublication{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Entry failure publication requires funded terminal closure")}}
++impl Drop for RetainedOriginalFailurePublication{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original Entry failure publication requires funded terminal closure");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️fault-frame/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️fault-frame/🦀️.rs
+@@ -52,7 +52,7 @@
+         if self.is_empty(){return Ok(true)}self.validate(self.reference.ok_or_else(invalid)?,cx)?;if self.total.is_some()||self.offered.is_some()||self.borrowed{return Ok(false)}if !self.settle_borrow(cx)?{return Ok(false)}if !charge(cx,std::mem::size_of::<Self>())?{return Ok(false)}self.home=0;self.binding=None;self.reference=None;self.operation=0;self.generation=0;Ok(true)
+     }
+ }
+-impl Drop for OriginalFailureFrame{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"original failure frame still holds its descriptor or page")}}
++impl Drop for OriginalFailureFrame{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.is_empty(),"original failure frame still holds its descriptor or page");}}
+ 
+ #[cfg(test)]
+ mod tests{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🦀️.rs
+@@ -254,7 +254,7 @@
+     }
+ }
+ 
+-impl Drop for OriginalActorInputReceiving{fn drop(&mut self){assert!(std::thread::panicking()||self.capture.terminal_is_empty()&&self.decoder.terminal_is_empty()&&self.input.is_none()&&self.outcome.is_none()&&self.settlement.is_none()&&self.retirement.is_none()&&self.job.is_none()&&self.job_retirement.is_none(),"actor input retains original decoder or payload")}}
++impl Drop for OriginalActorInputReceiving{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.capture.terminal_is_empty()&&self.decoder.terminal_is_empty()&&self.input.is_none()&&self.outcome.is_none()&&self.settlement.is_none()&&self.retirement.is_none()&&self.job.is_none()&&self.job_retirement.is_none(),"actor input retains original decoder or payload");}}
+ 
+ #[cfg(test)]
+ #[path="🧪️tests/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🎟️source/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🎟️source/🦀️.rs
+@@ -14,7 +14,7 @@
+  pub(super) fn return_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.validate(cx)?;let bytes=size_of::<Option<OriginalCallerSourceLoan>>()+size_of::<Option<OriginalSourceBinding>>();let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items<2||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0||cx.fuel_remaining()<2{return Ok(false)}if let Some(loan)=self.loan.as_mut(){if !loan.terminal_is_empty(){let parent=cx.original_source_parent()?;loan.close_step(parent,cx)?;return Ok(false)}}cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);self.loan.take();self.binding=None;Ok(true)}
+  pub fn terminal_is_empty(&self)->bool{self.loan.is_none()&&self.binding.is_none()}
+ }
+-impl Drop for OriginalCommandOrigin{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"command Source origin requires controlled descendant retirement and paid return")}}
++impl Drop for OriginalCommandOrigin{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"command Source origin requires controlled descendant retirement and paid return");}}
+ #[cfg(test)]
+ mod tests{
+  use super::*;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+@@ -138,7 +138,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.parser.is_none()&&self.failure.is_none()&&self.place.is_none()&&self.admission.is_none()&&self.parsed.is_none()&&self.source.is_none()&&self.receiver.is_none()&&self.owned_view.is_none()&&self.allocation.terminal_is_empty()&&self.bytes.is_none()&&self.view.is_none()&&self.actor.is_none()&&self.meta.is_none()&&self.retirement.is_empty()&&self.construction.terminal_is_empty()}
+  pub fn release_demand()->RetirementDemand{RetirementDemand{release_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+ }
+-impl Drop for OriginalManifestMetadata{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original metadata requires complete paid closure")}}
++impl Drop for OriginalManifestMetadata{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original metadata requires complete paid closure");}}
+ #[doc(hidden)]
+ #[cfg(feature="original-actor-context-testing")]
+ #[path="metadata-tests.rs"]pub mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/window-view.rs
+@@ -35,4 +35,4 @@
+  pub fn birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*size_of::<Self>(),capacity_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+  pub fn release_demand()->RetirementDemand{RetirementDemand{release_bytes:size_of::<Self>(),depth:1,..Default::default()}}
+ }
+-impl Drop for OriginalWindowViewBinding{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original window projection requires funded closure")}}
++impl Drop for OriginalWindowViewBinding{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original window projection requires funded closure");}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+@@ -172,7 +172,7 @@
+  fn source_terminal(&self)->bool{let _policy=(self.limits.max_total_alloc,self.maximum);self.bytes.is_none()&&self.construction.terminal_is_empty()&&self.metadata.is_none()&&self.projection.is_none()&&self.refresh.is_none()&&self.loan.is_none()&&self.parser.is_none()&&self.raw_failure.is_none()&&self.raw_place.is_none()&&self.parsed.is_none()&&self.args.is_none()&&self.fields.iter().all(Option::is_none)&&self.address.is_none()&&self.action.is_none()&&self.action_close.is_none()&&self.injection.is_none()&&self.injection_source.is_none()&&self.injection_key.is_none()&&self.injection_value.is_none()&&self.injection_text.is_none()&&self.injection_text_close.is_none()&&self.closing.is_none()&&self.address_close.is_none()&&self.fault.is_none()&&self.fault_close.is_none()}
+  pub fn terminal_is_empty(&self)->bool{self.source_terminal()&&self.result.is_none()&&self.refusal.is_none()&&self.result_retirement.is_empty()}
+ }
+-impl Drop for OriginalManifestCommandReceiving{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original manifest command requires paid source return before drop")}}
++impl Drop for OriginalManifestCommandReceiving{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"original manifest command requires paid source return before drop");}}
+ 
+ /// 📦️ Decoded wire and its manifest receiving continuation share one persistent source owner.
+ pub struct OriginalDecodedPluginCommand{construction:semio_framework_job::OriginalConstructionAdmission,media_utf8:semio_framework_value::RetainedUtf8BytesCursor,media_value_receiver:ManuallyDrop<Option<Box<semio_plugin_job_receiving::original_pack_receiving::OriginalIntrinsicReceiving>>>,media_value:ManuallyDrop<Option<DslValue>>,media_value_close:ManuallyDrop<Option<ControlledRetirement<DslValue>>>,media_source:ManuallyDrop<Option<semio_framework::Media>>,media_source_close:ManuallyDrop<Option<ControlledRetirement<semio_framework::Media>>>,media_meta:ManuallyDrop<Option<Box<OriginalManifestMetadata>>>,media_donated:bool,media_import:OriginalMediaImport,media_descriptor:ManuallyDrop<Option<semio_plugin_decl_app::MediaArtifactDescriptor>>,media_descriptor_close:ManuallyDrop<Option<ControlledRetirement<semio_plugin_decl_app::MediaArtifactDescriptor>>>,media_descriptor_receiver:ManuallyDrop<Option<Box<semio_plugin_job_receiving::original_pack_receiving::OriginalPackReceiving<semio_plugin_decl_app::MediaArtifactDescriptor>>>>,pub wire:protocol::DecodedAppCommandOwner,pub command_seq:Option<u64>,pub artifact:bool,pub receiving:ManuallyDrop<Option<OriginalManifestCommandReceiving>>,media_submission:ManuallyDrop<Option<ArtifactMediaExportHandle>>,media_submission_close:ManuallyDrop<Option<ControlledRetirement<ArtifactMediaExportHandle>>>,media_poll:ManuallyDrop<Option<ArtifactMediaExportPoll>>,media_poll_close:ManuallyDrop<Option<ControlledRetirement<ArtifactMediaExportPoll>>>,media_status:ManuallyDrop<Option<semio_plugin_decl_media::ArtifactMediaExportPublishedStatus>>,media_status_close:ManuallyDrop<Option<ControlledRetirement<semio_plugin_decl_media::ArtifactMediaExportPublishedStatus>>>,media_chunk:ManuallyDrop<Option<Vec<u8>>>,media_chunk_close:ManuallyDrop<Option<ControlledRetirement<Vec<u8>>>>,media_chunk_terminal:bool,window_load:ManuallyDrop<semio_plugin_window_config::WindowConfigCommandLoad>,pub media_place:semio_framework_job::OriginalDomainReservation<semio_plugin_decl_app::MediaArtifactError>,pub compound_place:semio_framework_job::OriginalDomainReservation<semio_framework_job::OriginalClosureFailure>}
+@@ -289,7 +289,7 @@
+  pub fn terminal_is_empty(&self)->bool{self.media_import.archive_abandon.is_none()&&self.media_import.archive_producer.is_none()&&self.media_value_receiver.is_none()&&self.media_value.is_none()&&self.media_value_close.is_none()&&self.media_source.is_none()&&self.media_source_close.is_none()&&self.media_meta.is_none()&&self.media_descriptor_receiver.is_none()&&self.media_descriptor.is_none()&&self.media_descriptor_close.is_none()&&self.window_load.terminal_is_empty()&&self.receiving.is_none()&&self.media_submission.is_none()&&self.media_submission_close.is_none()&&self.media_poll.is_none()&&self.media_poll_close.is_none()&&self.media_status.is_none()&&self.media_status_close.is_none()&&self.media_chunk.is_none()&&self.media_chunk_close.is_none()&&self.construction.terminal_is_empty()&&self.media_place.terminal_is_empty()&&self.compound_place.terminal_is_empty()&&self.wire.terminal_is_empty()}
+ }
+ 
+-impl Drop for OriginalDecodedPluginCommand{fn drop(&mut self){assert!(std::thread::panicking()||self.media_import.archive_abandon.is_none()&&self.media_import.archive_producer.is_none()&&self.media_value_receiver.is_none()&&self.media_value.is_none()&&self.media_value_close.is_none()&&self.media_source.is_none()&&self.media_source_close.is_none()&&self.media_meta.is_none()&&self.media_descriptor_receiver.is_none()&&self.media_descriptor.is_none()&&self.media_descriptor_close.is_none()&&self.window_load.terminal_is_empty()&&self.media_submission.is_none()&&self.media_submission_close.is_none()&&self.media_poll.is_none()&&self.media_poll_close.is_none()&&self.media_status.is_none()&&self.media_status_close.is_none()&&self.media_chunk.is_none()&&self.media_chunk_close.is_none()&&self.construction.terminal_is_empty(),"original media submission requires paid handle return before decoded owner drop")}}
++impl Drop for OriginalDecodedPluginCommand{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.media_import.archive_abandon.is_none()&&self.media_import.archive_producer.is_none()&&self.media_value_receiver.is_none()&&self.media_value.is_none()&&self.media_value_close.is_none()&&self.media_source.is_none()&&self.media_source_close.is_none()&&self.media_meta.is_none()&&self.media_descriptor_receiver.is_none()&&self.media_descriptor.is_none()&&self.media_descriptor_close.is_none()&&self.window_load.terminal_is_empty()&&self.media_submission.is_none()&&self.media_submission_close.is_none()&&self.media_poll.is_none()&&self.media_poll_close.is_none()&&self.media_status.is_none()&&self.media_status_close.is_none()&&self.media_chunk.is_none()&&self.media_chunk_close.is_none()&&self.construction.terminal_is_empty(),"original media submission requires paid handle return before decoded owner drop");}}
+ 
+ use semio_plugin_job_receiving::original_pack_failure::OriginalCommandPackFailure;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📸️projection.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📸️projection.rs
+@@ -125,7 +125,7 @@
+ }
+ 
+ impl Drop for ProjectionSource {
+-    fn drop(&mut self) { assert!(std::thread::panicking() || (self.loan.is_none() && self.binding.is_none()), "projection Source requires paid closure"); }
++    fn drop(&mut self) { semio_framework_trace::assert_cleanup(self.loan.is_none() && self.binding.is_none(), "projection Source requires paid closure"); }
+ }
+ 
+ /// 🎯️ Drives one request only on its authenticated instance and original caller context.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️edge-context.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️edge-context.rs
+@@ -54,7 +54,7 @@
+  pub fn retirement_demands(&self)->RetirementDemand{if self.closed{Default::default()}else if !self.closing{RetirementDemand{copy_bytes:size_of::<bool>(),depth:1,..Default::default()}}else if self.filled>0{RetirementDemand{copy_bytes:self.filled.min(64)+size_of::<usize>(),depth:1,..Default::default()}}else{RetirementDemand{copy_bytes:2*size_of::<bool>()+size_of::<Option<usize>>(),depth:1,..Default::default()}}}
+  pub fn terminal_is_empty(&self)->bool{self.closed&&self.filled==0}
+ }
+-impl Drop for OriginalEdgeContextReceiver{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"edge context requires paid close")}}
++impl Drop for OriginalEdgeContextReceiver{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"edge context requires paid close");}}
+ 
+ #[cfg(test)]
+ mod tests{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️original-query-actor.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️original-query-actor.rs
+@@ -78,7 +78,7 @@
+  }
+  pub fn terminal_is_empty(&self)->bool{self.closed&&self.actor.is_none()&&self.capture.terminal_is_empty()&&self.filled==0}
+ }
+-impl Drop for OriginalQueryActorReceiver{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"query actor requires paid close")}}
++impl Drop for OriginalQueryActorReceiver{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"query actor requires paid close");}}
+ 
+ #[cfg(test)]
+ mod tests{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🚪️lifetime/🦀️.rs
+@@ -295,7 +295,7 @@
+ 
+ impl<O: GuestLifetimeOwner> Drop for GuestLifecycleCell<O> {
+     fn drop(&mut self) {
+-        assert!(std::thread::panicking()||(self.owner.is_none() && matches!(self.phase, Phase::Opening | Phase::Released)), "guest lifecycle owner and receipt must remain mounted through final exact ACK");
++        semio_framework_trace::assert_cleanup(self.owner.is_none() && matches!(self.phase, Phase::Opening | Phase::Released), "guest lifecycle owner and receipt must remain mounted through final exact ACK");
+     }
+ }
+ 
+@@ -740,7 +740,7 @@
+     /// is a consequence of whatever is already unwinding, never the first cause, so the original
+     /// panic is the one that must reach the operator.
+     fn drop(&mut self) {
+-        assert!(self.slots.iter().next().is_none() || std::thread::panicking(), "runtime lifetimes require terminal exact ACK before teardown");
++        semio_framework_trace::assert_cleanup(self.slots.iter().next().is_none(), "runtime lifetimes require terminal exact ACK before teardown");
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧵️executor/♻️wake/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧵️executor/♻️wake/🦀️.rs
+@@ -35,7 +35,7 @@
+   RetirementStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copy,released_bytes:released,..Default::default()},effect.performed_work())
+  }
+ }
+-impl Drop for ExecutorSignalLease{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"executor atomic signal lease abandoned original custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.source);}}}}
++impl Drop for ExecutorSignalLease{fn drop(&mut self){semio_framework_trace::assert_cleanup(self.terminal_is_empty(),"executor atomic signal lease abandoned original custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.source);}}}}
+ 
+ /// 🎟️ Obtains an original first-party wake lease only after all unchanged admission axes permit its concrete frame.
+ pub fn admit_original_executor_wake(original:&Waker,grant:RetainedCloneGrant)->Result<Option<(Box<dyn RetainedWorkerWake>,RetainedCloneProgress)>,ValueError>{

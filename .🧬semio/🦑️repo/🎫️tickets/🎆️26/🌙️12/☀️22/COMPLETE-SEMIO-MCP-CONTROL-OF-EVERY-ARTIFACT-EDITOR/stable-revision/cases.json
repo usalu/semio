@@ -1,0 +1,5 @@
+[
+  { "name": "undo then reopen", "steps": ["undo"] },
+  { "name": "redo then reopen", "steps": ["undo", "redo"] },
+  { "name": "undo, a new edit, then reopen", "steps": ["undo", "edit"] }
+]

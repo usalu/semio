@@ -6,7 +6,11 @@ members = [
     "🏅️standards/4️⃣ac1018/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
     "🏅️standards/4️⃣ac1018/🪆️subsets/✳️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📤️export/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🧰️interaction-support/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/📦️packages/🦀️rust",
+    "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/🧱️foundation/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/📦️objects/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/📦️packages/🦀️rust",
     "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧱️records/📦️packages/🦀️rust",
@@ -227,6 +231,9 @@ path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸�
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-diff]
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🔺️diff/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-dwg-edit-foundation]
+path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/🧱️foundation/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-dwg-edits]
 path = "🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧭️edits/📦️packages/🦀️rust"

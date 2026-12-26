@@ -1,0 +1,2 @@
+5.00 warning [os-shell] command stalled: cad interaction has held cad#1's lane for 5000 ms (operation: LocalInteractionQuery, stage: continuation 21123/16 (guest status more-work, ingress command-pending, 0 acknowledgements pending))
+185.04 warning input #507 redo refused: dispatch-failed (user window=cad-play-shape) — actor-document-port.capacity

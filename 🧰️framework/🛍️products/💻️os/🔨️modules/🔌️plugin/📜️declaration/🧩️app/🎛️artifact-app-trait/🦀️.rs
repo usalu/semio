@@ -425,7 +425,7 @@ pub trait ArtifactApp: Default + Send + 'static {
     /// 🌄️ Stable document schema id — prefer this over `artifact_schema(&self)`.
     const DOCUMENT_SCHEMA: &'static str;
     /// 📚️ Document body for `setActiveExample` when this app did not declare that action.
-    /// `None` means there is no catalogue. `Some(Ok(body))` is DSL or JSON. An empty id is the initial snapshot.
+    /// `None` means there is no catalogue. `Some(Ok(body))` is DSL or JSON. An empty id requests an unseeded document.
     fn catalogue_example_document(_example_id: &str) -> Option<Result<String, Fault>> {
         None
     }
@@ -611,9 +611,20 @@ pub trait ArtifactApp: Default + Send + 'static {
     async fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
-    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
-    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
-    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+    /// 🫂️ The closed groups of one domain (id → group key, ids not listed stand alone): a user's pick of a member takes the
+    /// whole group, a pick of granularity `member` takes the one. The table claims nothing about which ids exist.
+    fn interaction_closed_groups(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str) -> std::collections::BTreeMap<String, String> {
+        Default::default()
+    }
+    /// 🪦️ Those of `ids` the document of one domain still holds, asked after every document change so that what a step removed
+    /// leaves the selection. `None`: the app cannot tell, every id is kept.
+    fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
+        None
+    }
+    /// ✅️ What `selectAll` reaches in one domain of the addressed `view` when not every topology node is selectable;
+    /// `selected` is that domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+    /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
+    fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
         None
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.

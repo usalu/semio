@@ -1,0 +1,277 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts
+index 158bec6..72a893e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 📚️ Hands the files an import action asked for to the guest as natural source pages, one file after the other. */
++import { importReasonV1 } from "../../../../🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts";
+ import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
+ import type { ActionDefinition, AppDefinition } from "@semio-tech/framework";
+ import type { ShellNoticeV1 } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+@@ -112,7 +113,8 @@ export async function sendNaturalFilesToActionV1({ spec, actionId, args, batchAr
+       if (task.signal.aborted) notify("import-cancelled", name);
+       else {
+         const told = refusalTold(error);
+-        notify(failureNotice(error), name, told ? { detail: word(told).text } : undefined);
++        const notice = failureNotice(error);
++        notify(notice, name, told ? { detail: word(told).text } : notice === "action-file-failed" ? importReasonV1(error) : undefined);
+       }
+       if (task.signal.aborted) return;
+     } finally {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+index cb7112b..501bb79 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -4,7 +4,8 @@
+ import { encodePackValue } from "@semio-tech/framework/packs";
+ import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
+ import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+-import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { appFaultNoticeV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { importReasonV1 } from "../../../🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts";
+ import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
+ import type { Effect } from "@semio-tech/framework";
+ import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+@@ -181,6 +182,8 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+     })();
+     const transfers = core.documentTransferRef.current;
+     let pickedName = "";
++    let published: unknown;
++    const unsubscribe = host?.subscribeOperationFaults?.(baseSession.instanceId, (error) => { published = error; });
+     try {
+       const select = () => {
+         const held = takeDroppedPickV1(baseSession.instanceId);
+@@ -196,7 +199,9 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+       const message = error instanceof Error ? error.message : "";
+       const code = message === ORIGINAL_MEDIA_EMPTY ? "import-empty" : message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
+       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
+-      transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" ? { maximumBytes: request.maximumFileBytes } : undefined);
++      transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" ? { maximumBytes: request.maximumFileBytes } : code === "import-empty" ? undefined : importReasonV1(error, { published, declared: (fault) => appFaultNoticeV1(fault, baseSession.app, uiTerminologyRef.current)?.text ?? null }));
++    } finally {
++      unsubscribe?.();
+     }
+     return;
+   }
+@@ -260,7 +265,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
++      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error", cancelled ? undefined : importReasonV1(error, { declared: (fault) => appFaultNoticeV1(fault, baseSession.app, uiTerminologyRef.current)?.text ?? null }));
+     }
+   } finally {
+     task.finish();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+index 0b8da9b..e63ed53 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -8,7 +8,8 @@ import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRu
+ import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
+-import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { appFaultNoticeV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { importReasonV1 } from "../../../🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+@@ -89,8 +90,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   };
+-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, retry }: DocumentTransferDetailV1 = {}): void => {
+-    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes);
++  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, { detail, maximumBytes, retry, reason }: DocumentTransferDetailV1 = {}): void => {
++    const text = documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes, reason);
+     showTransientNoticeRef.current(detail ? `${text} ${detail}` : text, kind, documentTransferNoticeCodeV1(notice), retry && { label: localizedLabelTextV1(DOCUMENT_TRANSFER_RETRY_LABEL_V1, uiLocaleRef.current), run: retry });
+   };
+   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
+@@ -216,7 +217,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     } catch (error) {
+       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
+-      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error", { retry: () => {
++      const why = task.signal.aborted ? {} : importReasonV1(error, { declared: (fault) => appFaultNoticeV1(fault, owned.target.app, core.uiTerminologyRef.current)?.text ?? null });
++      notifyDocumentTransfer(notice, picked.name, task.signal.aborted ? "info" : "error", { ...why, retry: () => {
+         if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", picked.name, "info");
+         void importDocumentArchiveOnce(owned, hostOwner, picked).finally(() => { transferInFlightRef.current = false; });
+       } });
+@@ -549,7 +551,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         await handle.destroyApp(instanceId).catch((failure) => console.error("[os-shell] kept document instance retirement failed", failure));
+       }
+       console.warn("[os-shell] kept file opening failed", error);
+-      notifyDocumentTransfer(task.signal.aborted ? "open-cancelled" : "file-open-failed", document.name, task.signal.aborted ? "info" : "error");
++      notifyDocumentTransfer(task.signal.aborted ? "open-cancelled" : "file-open-failed", document.name, task.signal.aborted ? "info" : "error", task.signal.aborted ? {} : importReasonV1(error, { declared: (fault) => appFaultNoticeV1(fault, core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === surface?.pluginId)?.manifest.apps.find((entry) => entry.id === surface?.appId), core.uiTerminologyRef.current)?.text ?? null }));
+     } finally {
+       signal.removeEventListener("abort", cancel);
+       task.finish();
+@@ -563,6 +565,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
+     const hostSession = core.sessionRef.current;
+     let pickedName = "";
++    let openFailure: unknown;
+     let converted = false;
+     return openPickedFileV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File>({
+       select: async () => {
+@@ -651,11 +654,14 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), (current) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current));
+       },
+       destroy: (owner, instanceId) => owner.handle.destroyApp(instanceId),
+-      report: (message, error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error),
++      report: (message, error) => {
++        openFailure = error;
++        console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error);
++      },
+       notify: (outcome) => {
+         if (outcome.kind === "refused") return showTransientNoticeRef.current(pickedFileRefusalTextV1(outcome.reason, outcome.name, uiLocaleRef.current), "warning", pickedFileRefusalCodeV1(outcome.reason));
+         const notice: DocumentTransferNoticeV1 = outcome.kind === "opened" ? (converted ? "file-opened-converted" : "file-opened") : outcome.kind === "cancelled" ? "open-cancelled" : outcome.kind === "busy" ? "transfer-busy" : "file-open-failed";
+-        notifyDocumentTransfer(notice, outcome.name, outcome.kind === "failed" ? "error" : "info");
++        notifyDocumentTransfer(notice, outcome.name, outcome.kind === "failed" ? "error" : "info", outcome.kind === "failed" ? importReasonV1(openFailure) : {});
+       },
+     });
+   };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json
+new file mode 100644
+index 0000000..9b9babc
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "declared": { "en": "“{file}”: {cause}", "de": "„{file}“: {cause}" },
++  "unreadable": { "en": "“{file}” cannot be read as a file of this kind.", "de": "„{file}“ kann nicht als Datei dieser Art gelesen werden." },
++  "tooMany": { "en": "“{file}” has too many objects to import at once. Split it or export fewer objects.", "de": "„{file}“ hat zu viele Objekte, um sie auf einmal zu importieren. Teile die Datei oder exportiere weniger Objekte." },
++  "tooLarge": { "en": "“{file}” is too large to import.", "de": "„{file}“ ist zu groß für den Import." },
++  "tooLargeBy": { "en": "“{file}” is too large to import: {received}, and at most {maximum} are allowed.", "de": "„{file}“ ist zu groß für den Import: {received}, erlaubt sind höchstens {maximum}." },
++  "stopped": { "en": "The import of “{file}” was stopped.", "de": "Der Import von „{file}“ wurde angehalten." }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts
+new file mode 100644
+index 0000000..6903dda
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts
+@@ -0,0 +1,48 @@
++/** 📥️ Why a file could not be imported or opened, told by what the failure carries: the notice the program declares for
++ * its code, else a sentence for its kind, else the code itself, so that it can be reported. */
++import words from "./🔣️.json";
++
++export type ImportReasonKindV1 = keyof typeof words;
++export type ImportFaultV1 = Readonly<{ code: string; message?: string; params?: Readonly<Record<string, string>> }>;
++type Words = Readonly<{ en: string; de: string }>;
++/** 🗣️ `reason` replaces the sentence of the failed route; `detail` follows it. */
++export type ImportReasonV1 = Readonly<{ kind: ImportReasonKindV1 | "unknown"; reason?: Words; detail?: string }>;
++
++const CODED = /^(?:.*?command ingress fault: )?([a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)+)(?:: (.*))?$/su;
++const TRANSPORT = /^original-media\.(?:refused|stale)$/u;
++const KINDS: readonly (readonly [RegExp, ImportReasonKindV1])[] = [
++  [/publication units|publication-stalled|too[- ]many/iu, "tooMany"],
++  [/cancell?ed|abort/iu, "stopped"],
++  [/too[- ]large|size-limit|capacity|exceed|budget|admitted source extent|over-?limit/iu, "tooLarge"],
++  [/decode|parse|malformed|unsupported|unreadable|syntax|not-?a-|invalid-(?:file|format|data|media)/iu, "unreadable"],
++];
++
++/** 🔎️ The fault behind `error`: its typed one, or the code its message leads with. */
++export function importFaultV1(error: unknown): ImportFaultV1 | null {
++  if (error instanceof AggregateError) return importFaultV1(error.errors[0]);
++  const typed = (error as { readonly fault?: ImportFaultV1 } | null | undefined)?.fault;
++  if (typeof typed?.code === "string") return typed;
++  const coded = error instanceof Error ? CODED.exec(error.message.replace(/^action-guest-refused: /u, "")) : null;
++  return coded === null ? null : { code: coded[1]!, message: coded[2] ?? "" };
++}
++
++const filled = (kind: ImportReasonKindV1, values: Readonly<Record<string, string>>): Words => {
++  const put = (text: string) => text.replace(/\{(cause|received|maximum)\}/gu, (all, name: string) => values[name] ?? all);
++  return { en: put(words[kind].en), de: put(words[kind].de) };
++};
++
++/** 🗣️ The reason for `error`. `published` is a fault the program reported while the file was on its way, which says more
++ * than a bare refusal of the transfer; `declared` is the program's own notice for a fault, `null` where it declares none. */
++export function importReasonV1(error: unknown, { published, declared }: Readonly<{ published?: unknown; declared?: (fault: ImportFaultV1) => string | null }> = {}): ImportReasonV1 {
++  if (error instanceof DOMException && error.name === "AbortError") return { kind: "stopped", reason: filled("stopped", {}) };
++  const own = importFaultV1(error);
++  const fault = (own === null || TRANSPORT.test(own.code)) && published !== undefined ? importFaultV1(published) ?? own : own;
++  const said = fault === null ? null : declared?.(fault) ?? null;
++  if (said !== null && !/\{[a-zA-Z]+\}/u.test(said)) return { kind: "declared", reason: filled("declared", { cause: said }) };
++  const text = `${fault?.code ?? ""} ${fault?.message ?? (error instanceof Error ? error.message : "")}`;
++  const kind = KINDS.find(([pattern]) => pattern.test(text))?.[1];
++  if (kind === undefined) return { kind: "unknown", ...(fault === null ? {} : { detail: `(${fault.code})` }) };
++  const received = fault?.params?.received ?? fault?.params?.bytes ?? fault?.params?.total;
++  const maximum = fault?.params?.maximum ?? fault?.params?.limit;
++  return kind === "tooLarge" && received !== undefined && maximum !== undefined ? { kind, reason: filled("tooLargeBy", { received, maximum }) } : { kind, reason: filled(kind, {}) };
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts
+new file mode 100644
+index 0000000..129fdb6
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts
+@@ -0,0 +1,24 @@
++/** 📥️ Law: every known failure of an import is told by its own reason in English and German; only an unknown one keeps the route's sentence, with the code. */
++import { describe, expect, it } from "vitest";
++import { importReasonV1 } from "../🟦️.ts";
++import cases from "./🧫️fixtures/🔣️.json";
++
++describe("import reasons", () => {
++  it.each(cases)("$kind: $error", (row) => {
++    const error = Object.assign(new Error(row.error), "params" in row ? { fault: { code: row.error.split(": ")[0]!, message: row.error, params: row.params } } : {});
++    const told = importReasonV1(error, {
++      published: "published" in row ? { fault: row.published } : undefined,
++      declared: () => ("declared" in row ? row.declared! : null),
++    });
++    expect(told.kind).toBe(row.kind);
++    expect(told.detail).toBe("detail" in row ? row.detail : undefined);
++    for (const locale of ["en", "de"] as const) {
++      if (row.kind === "unknown") expect(told.reason).toBeUndefined();
++      else expect(told.reason![locale].replace("{file}", "a.json")).toContain((row as Record<string, string>)[locale]);
++    }
++  });
++
++  it("calls an abort of the caller stopped", () => {
++    expect(importReasonV1(new DOMException("aborted", "AbortError")).kind).toBe("stopped");
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..72b13b3
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,15 @@
++[
++  { "error": "interactive-job.publication-stalled: typed operation 'importCadFile' advanced 4096 publication units without moving its ladder", "kind": "tooMany", "en": "too many objects to import at once", "de": "zu viele Objekte" },
++  { "error": "plugin cad: command ingress fault: interactive-job.publication-stalled: typed operation 'x' advanced 4096 publication units", "kind": "tooMany", "en": "Split it or export fewer objects", "de": "exportiere weniger Objekte" },
++  { "error": "cad.import.older-version: the modelspace file states a revision", "declared": "This file comes from an older version of the editor.", "kind": "declared", "en": "“a.json”: This file comes from an older version", "de": "„a.json“: This file comes from an older version" },
++  { "error": "original-media.refused", "published": { "code": "cad.import.nothing", "message": "nothing" }, "declared": "The file holds nothing to import.", "kind": "declared", "en": "holds nothing to import", "de": "holds nothing to import" },
++  { "error": "cad.import.decode: not a STEP file", "kind": "unreadable", "en": "cannot be read as a file of this kind", "de": "kann nicht als Datei dieser Art gelesen werden" },
++  { "error": "stdio.gltf.parse: unexpected token", "kind": "unreadable", "en": "cannot be read", "de": "kann nicht" },
++  { "error": "import.too-large: over the limit", "params": { "received": "12 MB", "maximum": "8 MB" }, "kind": "tooLarge", "en": "12 MB, and at most 8 MB are allowed", "de": "12 MB, erlaubt sind höchstens 8 MB" },
++  { "error": "The selected media exceeds its admitted source extent", "kind": "tooLarge", "en": "is too large to import", "de": "ist zu groß für den Import" },
++  { "error": "job.cancelled: stopped by the user", "kind": "stopped", "en": "was stopped", "de": "wurde angehalten" },
++  { "error": "cad.import.too-many-objects: too many", "declared": "This file holds {created} objects.", "kind": "tooMany", "en": "too many objects", "de": "zu viele Objekte" },
++  { "error": "original-media.refused", "kind": "unknown", "detail": "(original-media.refused)" },
++  { "error": "actor.poll.failed: the actor stopped answering", "kind": "unknown", "detail": "(actor.poll.failed)" },
++  { "error": "something went wrong", "kind": "unknown" }
++]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+index f07a3d5..bcc51ee 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -200,7 +200,7 @@ export function bytesOfDataUrlV1(dataUrl: string): Uint8Array {
+ }
+ 
+ /** 🧷️ What a transfer notice says beyond the file name: the guest's own words, or the limit the file exceeds. */
+-export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void }>;
++export type DocumentTransferDetailV1 = Readonly<{ detail?: string; maximumBytes?: number; retry?: () => void; reason?: Readonly<{ en: string; de: string }> }>;
+ 
+ /** 🗣️ Every outcome of an export or import a person is told about. */
+ export type DocumentTransferNoticeV1 =
+@@ -288,9 +288,9 @@ export function documentLoadCancelledV1(error: unknown, signal?: AbortSignal): b
+   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
+ }
+ 
+-/** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
+-export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
+-  const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
++/** 🗣️ The localized notice for one outcome, or `reason` where the failure says more than the outcome; an unknown locale renders every language. */
++export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number, reason?: Readonly<{ en: string; de: string }>): string {
++  const label = reason ?? DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
+   const filled = maximumBytes === undefined ? label : { en: label.en.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "en")), de: label.de.replaceAll("{limit}", byteExtentTextV1(maximumBytes, "de")) };
+   return localizedLabelTextV1(filled, locale).replaceAll("{file}", file);
+ }

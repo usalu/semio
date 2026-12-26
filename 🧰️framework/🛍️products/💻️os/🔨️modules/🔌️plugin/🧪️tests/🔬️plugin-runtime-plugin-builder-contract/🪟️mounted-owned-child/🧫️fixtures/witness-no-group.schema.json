@@ -9,7 +9,8 @@
     "required": [
       "demand",
       "witnessPages",
-      "expectedCount"
+      "expectedCount",
+      "refused"
     ],
     "properties": {
       "demand": {
@@ -21,6 +22,9 @@
       "expectedCount": {
         "type": "integer",
         "minimum": 1
+      },
+      "refused": {
+        "type": "boolean"
       }
     }
   }

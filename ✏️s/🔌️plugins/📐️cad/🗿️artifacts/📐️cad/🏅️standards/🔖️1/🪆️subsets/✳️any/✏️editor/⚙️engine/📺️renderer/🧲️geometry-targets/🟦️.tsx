@@ -17,7 +17,7 @@ import { type SolidRef, THREE } from "../🔌️ports/🟦️.ts";
 import { spatialSceneColors } from "../🎨️style/🟦️.ts";
 import { isVec3Record, raycastNone } from "./📐️preview-layout/🟦️.ts";
 import { createTypologyStyledMaterial, spatialHoverKeysMatch } from "./🎨️pick-styling/🟦️.ts";
-import { buildBufferGeometryFromMeshTransfer, type FactoryFaceMeshRow, findFaceGroupAt, listModelSolidRefs, meshTransferContentKey, meshTransferOrigin, visibleFaceRefsForModelDefinition } from "./🧊️mesh-transfers/🟦️.ts";
+import { buildBufferGeometryFromMeshTransfer, type FactoryFaceMeshRow, findFaceGroupAt, listModelSolidRefs, meshTransferIdentityKey, meshTransferOrigin, visibleFaceRefsForModelDefinition } from "./🧊️mesh-transfers/🟦️.ts";
 
 // #region 🪩️ArchivedFootprints
 /** 📦️ Footprint of a finished axis-aligned box for persistent REPL overlays. */
@@ -205,7 +205,7 @@ export function TessellatedCommitMesh({
   const hovered = targetKey ? spatialHoverKeysMatch(hoveredTargetKey, targetKey) : false;
   const selected = targetKey ? (selectedTargetKeys ? [...selectedTargetKeys].some((key) => spatialHoverKeysMatch(key, targetKey)) : spatialHoverKeysMatch(selectedTargetKey, targetKey)) : false;
 
-  const geometryKey = meshTransferContentKey(data);
+  const geometryKey = meshTransferIdentityKey(data);
   const geometry = reactHostPort.useMemo(() => {
     cadMeshGeometryPool.acquire(geometryKey);
     const template = cadMeshGeometryPool.getOrCreate(geometryKey, () => buildBufferGeometryFromMeshTransfer(data));
@@ -300,10 +300,10 @@ export function FactoryFaceSurfaceLayer({ faces, modelRevision, visible = true }
   const rev = modelRevision ?? 0;
   return (
     <ViewRadiusLayer chunkSize={CAD_WORLD_CHUNK_SIZE} maxDistance={CAD_WORLD_MAX_DISTANCE}>
-      {faces.map((row, i) => (
+      {faces.map((row) => (
         <ChunkedCommitMeshRow
-          key={`face:${row.faceId}:r${rev}:${meshTransferContentKey(row.mesh, i)}`}
-          rowKey={`face:${row.faceId}:r${rev}:${meshTransferContentKey(row.mesh, i)}`}
+          key={`face:${row.faceId}:r${rev}:${meshTransferIdentityKey(row.mesh)}`}
+          rowKey={`face:${row.faceId}:r${rev}:${meshTransferIdentityKey(row.mesh)}`}
           origin={meshTransferOrigin(row.mesh)}
           mesh={row.mesh}
           style={row.style}
@@ -345,10 +345,10 @@ export function CommittedMeshLayer({
   const rev = modelRevision ?? 0;
   return (
     <ViewRadiusLayer chunkSize={CAD_WORLD_CHUNK_SIZE} maxDistance={CAD_WORLD_MAX_DISTANCE}>
-      {meshes.map((row, i) => (
+      {meshes.map((row) => (
         <ChunkedCommitMeshRow
-          key={`${row.solid}:r${rev}:${meshTransferContentKey(row.mesh, i)}`}
-          rowKey={`${row.solid}:r${rev}:${meshTransferContentKey(row.mesh, i)}`}
+          key={`${row.solid}:r${rev}:${meshTransferIdentityKey(row.mesh)}`}
+          rowKey={`${row.solid}:r${rev}:${meshTransferIdentityKey(row.mesh)}`}
           origin={meshTransferOrigin(row.mesh)}
           mesh={row.mesh}
           style={styleForSolid?.(row.solid)}

@@ -31,6 +31,7 @@ MOST = 8
 allowed = [width]
 record = os.path.join(folder, "batches.jsonl")
 table = os.path.join(folder, "..", "..", f"wide-run-demand-2026-12-25{os.path.basename(folder).removeprefix('wide-run')}.md")
+sealed = re.compile(r"^(PASSED|FAILED|TIMED OUT|CANCELLED)\s{2,}\S+\s{2,}.*?\s{2,}(\S.*)$", re.M)
 finished = re.compile(r"^\[test-file\] \d+/\d+ (.+?): (passed|failed|timed out|cancelled)\b", re.M)
 declined = re.compile(r"^test-file: (g1-m\d+): declined \((.*)\)\.?$|^(g1-m\d+): declined \((.*)\)\.?$", re.M)
 
@@ -43,9 +44,10 @@ def parse(stem):
             row = json.loads(line)
             if row.get("kind") in ("done", "fault"):
                 terminal = row
-    if terminal and terminal.get("kind") == "done":
-        worker, tail = terminal.get("worker"), (terminal.get("result", {}).get("tail") or {}).get("stdout", "")
+    if terminal and terminal.get("worker") and (terminal.get("kind") == "done" or terminal.get("fault", {}).get("code") == "failed"):
+        worker, tail = terminal.get("worker"), "\n".join((terminal.get("result", {}).get("tail") or {}).get(k) or "" for k in ("stdout", "stderr"))
     rows = {name: status for name, status in finished.findall(texts[0] + "\n" + tail)} if worker else {}
+    rows.update({name: status.lower() for status, name in sealed.findall(tail)} if worker else {})
     reasons = []
     for match in declined.findall(texts[0]):
         name, why = (match[0], match[1]) if match[0] else (match[2], match[3])
@@ -99,7 +101,7 @@ def lane(index):
         began = time.time()
         stem = os.path.join(folder, f"batch-{int(began)}-{number:04d}-{worker}")
         with open(stem + ".out", "w") as out, open(stem + ".err", "w") as err:
-            code = subprocess.run(["repo", "fleet", "run", "--on=any", "--memory=1536", "--seconds=1800", "test-file", "--", *batch], stdout=out, stderr=err, env=env).returncode
+            code = subprocess.run(["repo", "fleet", "run", "--on=" + (worker if worker.startswith("g1-") else "any"), "--memory=1024", "--seconds=1800", "test-file", "--", *batch], stdout=out, stderr=err, env=env).returncode
         seconds = int(time.time() - began)
         ran_on, terminal, rows, reasons = parse(stem)
         with lock:
@@ -115,7 +117,7 @@ def lane(index):
                 allowed[0] = min(MOST, allowed[0] + 1)
             elif seconds < 120 and code == 2:
                 queue.appendleft(batch)
-                cooling[worker] = time.time() + 120
+                cooling[worker] = time.time() + 240
                 allowed[0] = max(width, allowed[0] - 1)
             else:
                 cooling[worker] = time.time() + 60

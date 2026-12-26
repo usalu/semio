@@ -44,7 +44,16 @@ pub use gestures::transient;
 pub mod utilities;
 #[path = "🎬️actions/🦀️.rs"]
 pub mod actions;
+#[path = "🗓️period/🦀️.rs"]
+pub mod period;
+#[path = "👁️visibility/🦀️.rs"]
+pub mod visibility;
+#[path = "🧭️view/🦀️.rs"]
+pub mod view;
+#[path = "🈳️empty-state/🦀️.rs"]
+pub mod empty_state;
 
+use crate::editor_config::display_units::{Dimension, UnitSystem};
 use crate::editor_interaction::{EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_SURFACE, ENERGY_MODEL_INTERACTION_DOMAIN};
 use crate::scene::{energy_model_scene, EnergySceneStyle,EnergySceneColors};
 use semio_plugin::plugin_app_close_prelude::column;
@@ -108,7 +117,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::World3d,
         icon_id: "box".into(),
         options: WindowOptions::default(),
-        actions: std::iter::once(set_camera_action()).chain(actions::window_actions()).collect(),
+        actions: std::iter::once(set_camera_action()).chain(actions::window_actions()).chain(visibility::action_definitions()).collect(),
         utilities: utilities::definitions().into_iter().map(|utility| utility.id.as_str().into()).collect(),
         interactions: Vec::new(),
         params_schema: None,
@@ -161,8 +170,9 @@ pub fn legend_swatch_src(hex: &str) -> String {
 /// 🔽️ The ramp strip: `min` · eight swatches low→high · `max`. The colours come from
 /// `crate::editor::model::results::legend_bands()`, which is the SAME array `band_color` indexes to
 /// paint the meshes, so the strip can never describe a ramp the scene is not using.
-fn legend_strip(minimum: f64, maximum: f64,locale:Locale) -> UiAssemblyResult<BuiltNode> {
+fn legend_strip(minimum: f64, maximum: f64,locale:Locale,energy:&str) -> UiAssemblyResult<BuiltNode> {
     let (low, high) = crate::editor_results::legend_bounds_labels(minimum, maximum);
+    let high = high.replace("kWh", energy);
     let (low,high)=match locale{Locale::En=>(low,high),Locale::De=>(low.replace('.',","),high.replace('.',","))};
     let cell = |id: &str, value: String| -> UiAssemblyResult<BuiltNode> {
         let label = SemanticLabel::try_from(value).map_err(|_| caption_error("a legend bound exceeds its UI label bound"))?;
@@ -196,7 +206,7 @@ fn legend_strip(minimum: f64, maximum: f64,locale:Locale) -> UiAssemblyResult<Bu
 /// shape, plus the explicit sibling ids that shape is missing, plus the ramp strip when the render
 /// knows the bounds the ramp was normalized over. `bounds` is `None` for a caption that names no
 /// numeric scale, and the whole legend is absent when there is no overlay at all.
-fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,locale:Locale) -> UiAssemblyResult<BuiltNode> {
+fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,locale:Locale,energy:&str) -> UiAssemblyResult<BuiltNode> {
     let caption = SemanticLabel::try_from(caption.to_string()).map_err(|_| caption_error("the scene caption exceeds its UI label bound"))?;
     let label = text(caption)
         .try_id(CAPTION_NODE_ID)
@@ -205,7 +215,7 @@ fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,loca
         .map_err(|_| caption_error("the caption node was refused"))?;
     let mut legend = column().try_id(LEGEND_NODE_ID).map_err(|_| caption_error("the legend node id was refused"))?.try_child(label).map_err(|_| caption_error("the caption child was refused"))?;
     if let Some((minimum, maximum)) = bounds {
-        legend = legend.try_child(legend_strip(minimum, maximum,locale)?).map_err(|_| caption_error("the legend strip child was refused"))?;
+        legend = legend.try_child(legend_strip(minimum, maximum,locale,energy)?).map_err(|_| caption_error("the legend strip child was refused"))?;
     }
     let legend = legend.try_build().map_err(|_| caption_error("the legend node was refused"))?;
     let scene_stack = column()
@@ -260,7 +270,7 @@ pub fn render_with_legend(
     camera: Option<&config::EnergyModelWindowConfig>,
     locale:Locale,
 ) -> UiAssemblyResult<BuiltNode> {
-    render_editing(model, interaction, overlay, caption, bounds, camera, locale, None)
+    render_editing(model, interaction, overlay, caption, bounds, camera, locale, UnitSystem::Si, None)
 }
 
 /// ✏️ The legend render with the armed tool's engagement and gesture preview.
@@ -273,21 +283,35 @@ pub fn render_editing(
     bounds: Option<(f64, f64)>,
     camera: Option<&config::EnergyModelWindowConfig>,
     locale: Locale,
+    system: UnitSystem,
     editing: Option<Editing<'_>>,
 ) -> UiAssemblyResult<BuiltNode> {
-    let building = editing.map(|_| gestures::building::Building::of(model));
+    let hidden = camera.map_or(&[][..], |window| window.hidden_zones.as_slice());
+    let visible = visibility::Visible::new(model, hidden);
+    let building = editing.map(|_| gestures::building::Building { concealed: hidden.to_vec(), ..gestures::building::Building::of(model) });
     let shown = building.as_ref().map_or_else(|| interaction.clone(), |building| grabbable(building, interaction));
     let style = EnergySceneStyle { selected_ids: &shown.selected_ids, hovered_ids: &shown.hovered_ids, overlay };
     let mut scene = energy_model_scene(model, &style, Some((ENERGY_MODEL_INTERACTION_DOMAIN, ENERGY_GRANULARITY_SURFACE)));
+    visible.restrict(&mut scene, &style);
     if let Some(window) = camera {
-        scene.camera_json = window.camera.scene_camera_json();
+        view::apply(&mut scene, window);
     }
+    let mut refused = None;
     if let (Some(editing), Some(building)) = (editing, building.as_ref()) {
-        engage(&mut scene, building, editing, &selected_entities(interaction), locale);
+        refused = engage(&mut scene, building, editing, &visible.selection(&selected_entities(interaction)), locale);
     }
+    let notice = crate::scene::budget::notice(crate::scene::budget::fit(&mut scene.meshes_json, &mut scene.instances_json), locale);
+    let caption = match (visible.caption(caption, locale), notice) {
+        (Some(caption), Some(notice)) => Some(format!("{caption} · {notice}")),
+        (caption, notice) => caption.or(notice),
+    };
+    let caption = match refused.filter(|refusal| *refusal == gestures::building::Refusal::HiddenZoneOverlaps) {
+        Some(refusal) => Some(caption.map_or_else(|| refusal.message(locale).to_string(), |caption| format!("{} · {caption}", refusal.message(locale)))),
+        None => caption,
+    };
     let node = semio_plugin::scene_surface(BODY_KEY, SemanticSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)?;
     match caption {
-        Some(caption) => with_caption(node, caption, bounds,locale),
+        Some(caption) => with_caption(node, &caption, bounds,locale,system.symbol(Dimension::Energy)),
         None => Ok(node),
     }
 }
@@ -328,7 +352,7 @@ fn tone(bad: bool) -> &'static str {
 }
 
 /// 🕹️ Arms the host's engagement pointer and paints the preview of the open gesture into `scene`.
-pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[u32], locale: Locale) {
+pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[u32], locale: Locale) -> Option<gestures::building::Refusal> {
     use gestures::session::{self, Engagement};
     let plane = |origin, x_axis, y_axis| semio_plugin::World3dWorkingPlane { origin, x_axis, y_axis };
     match session::engagement(editing.state, building, editing.tool, selection) {
@@ -341,15 +365,18 @@ pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::build
             scene.selection_json = format!("{open},\"engagementGesture\":true}}");
         }
     }
-    scene.engagement_preview_json = preview_json(&session::preview(editing.state, building, editing.tool, selection, locale).marks);
+    let preview = session::preview(editing.state, building, editing.tool, selection, locale);
+    scene.engagement_preview_json = preview_json(&preview.marks);
+    empty_state::attach(&mut scene.selection_json, building.zones.len(), editing.tool, locale);
+    preview.refusal
 }
 
 /// 🔎️ Paints each surface directly from bounded reads of the retained original result publication.
-pub fn render_indexed<S:crate::editor_results::indexed::EnergyResultSource>(model:&impl crate::scene::EnergySceneModel,interaction:&EnergyModelInteractionSnapshot,results:Option<&crate::editor_results::indexed::IndexedEnergyResults<S>>,field:crate::editor_config::ResultField,locale:semio_ui_locale::Locale,camera:Option<&config::EnergyModelWindowConfig>,editing:Option<Editing<'_>>)->UiAssemblyResult<BuiltNode>{
+pub fn render_indexed<S:crate::editor_results::indexed::EnergyResultSource>(model:&impl crate::scene::EnergySceneModel,interaction:&EnergyModelInteractionSnapshot,results:Option<&crate::editor_results::indexed::IndexedEnergyResults<S>>,field:crate::editor_config::ResultField,locale:semio_ui_locale::Locale,camera:Option<&config::EnergyModelWindowConfig>,system:UnitSystem,editing:Option<Editing<'_>>)->UiAssemblyResult<BuiltNode>{
  struct Colors<'a,S:crate::editor_results::indexed::EnergyResultSource>{results:&'a crate::editor_results::indexed::IndexedEnergyResults<S>,field:crate::editor_config::ResultField}
  impl<S:crate::editor_results::indexed::EnergyResultSource> EnergySceneColors for Colors<'_,S>{fn color(&self,id:u32)->Option<[f64;3]>{self.results.color(id,self.field)}}
- let colors=results.map(|results|Colors{results,field});let caption=results.map(|results|results.caption(field,locale));let bounds=results.map(|results|{let[low,high]=results.bounds(field);(low,high)});
- render_editing(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale,editing)
+ let colors=results.map(|results|Colors{results,field});let caption=results.map(|results|results.caption_in(field,system,locale));let bounds=results.map(|results|{let[low,high]=results.bounds(field).map(|value|system.convert(Dimension::Energy,value));(low,high)});
+ render_editing(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale,system,editing)
 }
 //#endregion 🔖️Render
 

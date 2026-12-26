@@ -114,6 +114,30 @@ pub fn clamp_camera_to_world_bounds(camera: &mut camera::Camera, viewport: &came
     camera.y = if lim_y <= 0.0 { 0.0 } else { camera.y.clamp(-lim_y, lim_y) };
 }
 
+/// 🖼️ The share of the viewport a framed span fills.
+const FRAMING_FILL: f64 = 0.8;
+/// 🔎️ The least share of the framing zoom at which a span already in view is still large enough to leave the camera alone.
+const FRAMING_USEFUL_ZOOM_SHARE: f64 = 0.25;
+
+/// 🎥️ The camera of `viewport` that shows the `span` (world units) centred on `x`, `y`, no closer than `max_zoom`; `None`
+/// with `keep` while `current` already shows the whole span at a useful size. With `focus` a `current` that is closer than the
+/// framing and shows the whole span keeps its zoom and is only centred. Law: `🧪️tests/🧫️fixtures/🖼️framing`.
+pub fn framing_camera(current: &camera::Camera, viewport: &camera::Viewport, [x, y, max_zoom]: [f64; 3], [dx, dy]: [f64; 2], keep: bool, focus: bool) -> Option<camera::Camera> {
+    let (width, height) = (viewport.width as f64, viewport.height as f64);
+    let mut framed = camera::Camera { x, y, zoom: (width * FRAMING_FILL / dx).min(height * FRAMING_FILL / dy).min(max_zoom) };
+    clamp_camera_to_world_bounds(&mut framed, viewport);
+    let shown = |centre: f64, at: f64, span: f64, extent: f64| (centre - at).abs() + span * 0.5 <= extent / (2.0 * current.zoom);
+    let in_view = shown(x, current.x, dx, width) && shown(y, current.y, dy, height);
+    if keep && in_view && current.zoom >= framed.zoom * FRAMING_USEFUL_ZOOM_SHARE {
+        return None;
+    }
+    if focus && in_view && current.zoom >= framed.zoom {
+        framed = camera::Camera { x, y, zoom: current.zoom };
+        clamp_camera_to_world_bounds(&mut framed, viewport);
+    }
+    Some(framed)
+}
+
 pub mod map_viewport {
     use canvas::camera::{screen_to_world as canvas_screen_to_world, world_to_screen as canvas_world_to_screen, Camera, Viewport};
     use canvas::Point;

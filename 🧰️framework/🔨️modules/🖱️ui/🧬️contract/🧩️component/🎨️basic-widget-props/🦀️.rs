@@ -124,7 +124,7 @@ pub struct InputProps {
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub placeholder: Option<Label>,
     /// 🫳️ Commit convention string carried verbatim from the old wire shape (e.g. `"blur"`) — no
-    /// closed set of these was found in the fleet, unlike `input_kind`.
+    /// closed set of these was found in the fleet, unlike `input_kind`. `numberText` retains numeric input text in change intents.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<crate::UiText>,

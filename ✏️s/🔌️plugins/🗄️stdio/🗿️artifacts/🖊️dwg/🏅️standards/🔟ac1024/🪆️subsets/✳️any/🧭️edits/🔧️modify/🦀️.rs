@@ -1011,6 +1011,7 @@ fn inherit(draft: &mut Draft, handle: u64, outer: &DwgEntityCommon, zero: u64) -
     Ok(())
 }
 
+/// 🧨️ One line or arc per segment; neither has a width, so a wide polyline explodes into its centreline as in AutoCAD.
 fn explode_path(draft: &mut Draft, owner: u64, common: &DwgEntityCommon, vertices: &[(Point, f64)], closed: bool) {
     let count = vertices.len();
     let segments = if closed { count } else { count.saturating_sub(1) };
@@ -1020,7 +1021,7 @@ fn explode_path(draft: &mut Draft, owner: u64, common: &DwgEntityCommon, vertice
         if distance(a, b) <= geometry::EPSILON {
             continue;
         }
-        let piece = geometry::Piece { a, b, bulge };
+        let piece = geometry::Piece { bulge, ..geometry::Piece::line(a, b) };
         let object = match piece.circle() {
             Some((center, radius, start, sweep)) => {
                 let (from, to) = if sweep > 0.0 { (start, start + sweep) } else { (start + sweep, start) };

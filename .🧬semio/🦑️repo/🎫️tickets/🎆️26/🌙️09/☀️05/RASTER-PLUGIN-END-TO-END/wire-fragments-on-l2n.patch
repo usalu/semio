@@ -1,0 +1,69 @@
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs
+index 5a2164a..fa28787 100644
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs
+@@ -580,7 +580,7 @@ impl BorrowedProjectedPackCursor {
+             }
+             8 => {
+                 let length=match &view{V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>bytes.len(),V::BytesSource(bytes)|V::IntrinsicBytesSource(bytes)=>bytes.byte_len(),V::Text(text)|V::IntrinsicText(text)=>text.len(),V::TextSource(text)|V::IntrinsicTextSource(text)=>text.len(),_=>return Err(invalid("Pack original payload shape changed"))};
+-                let count=output.len().min(maximum).min(length-frame.offset);
++                let count=output.len().min(grant.maximum_copy_bytes).min(length-frame.offset);
+                 if count==0&&frame.offset<length{return Ok(Default::default());}
+                 let count=match view{
+                     V::Bytes(bytes)|V::IntrinsicBytes(bytes)=>{output[..count].copy_from_slice(&bytes[frame.offset..frame.offset+count]);count},
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs
+index e7e6ab2..59a4abd 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs
+@@ -24,7 +24,7 @@ pub struct ArtifactOriginalEditWire<M:Sync>{
+     wire:ArtifactOperationWire<M>,
+     output:ArtifactPreparedOperationOutput,
+     cursor:CausalEnvelopeWireCursor,
+-    pending:[u8;64],length:usize,offset:usize,row:usize,phase:u8,closing:bool,
++    pending:[u8;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:usize,offset:usize,row:usize,phase:u8,closing:bool,
+ }
+ impl<M:Sync> ArtifactOriginalEditWire<M>{
+     pub fn birth_demands()->RetirementDemand{header::<Self>()}
+@@ -32,7 +32,7 @@ impl<M:Sync> ArtifactOriginalEditWire<M>{
+         let d=Self::birth_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}
+         let original=source.as_ref().ok_or_else(invalid)?.borrow()?;let edit=original.get();if edit.forwards.len()!=edit.mutation_meta.len(){return Err(invalid())}
+         let output=ArtifactPreparedOperationOutput::empty(maximum_payload,maximum_capacity)?;
+-        Ok(Some((Self{original:ManuallyDrop::new(source.take()),projection:ManuallyDrop::new(None),child:ManuallyDrop::new(None),forward:ManuallyDrop::new(None),wire,output,cursor:Default::default(),pending:[0;64],length:0,offset:0,row:0,phase:0,closing:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
++        Ok(Some((Self{original:ManuallyDrop::new(source.take()),projection:ManuallyDrop::new(None),child:ManuallyDrop::new(None),forward:ManuallyDrop::new(None),wire,output,cursor:Default::default(),pending:[0;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:0,offset:0,row:0,phase:0,closing:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
+     }
+     fn element(&self)->Result<Option<RetainedCloneRef<'_,M>>,ValueError>{
+         let row=self.row;let edit=self.original.as_ref().ok_or_else(invalid)?.borrow()?;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs
+index 19ac563..f0995d5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs
+@@ -1,5 +1,7 @@
+ //! 📦️ Prestage operation bytes from exact borrowed typed sources, with inline retained traversal.
+ use semio_os_store_canonical_json::{ArtifactCanonicalJson, ArtifactCanonicalJsonCursor};
++/// 📄️ The most payload bytes one writer action moves from an operation into its output pages.
++pub const ARTIFACT_OPERATION_FRAGMENT_BYTES:usize=1024;
+ use semio_framework_value::retained_clone::RetainedCloneGrant;
+ use semio_framework_value::{RetainedAllocationEffect, ValueError, ValueRefusalKind};
+ use semio_os_pack::record::BorrowedProjectedPackCursor;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs
+index 125dbe7..e529cb8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs
+@@ -11,7 +11,7 @@ pub struct ArtifactOriginalOperationBytes<M:Sync>{
+     wire:ArtifactOperationWire<M>,
+     cursor:ArtifactPreparedOperationCursor,
+     output:ArtifactPreparedOperationOutput,
+-    pending:[u8;64],
++    pending:[u8;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],
+     length:usize,
+     offset:usize,
+     phase:u8,
+@@ -32,7 +32,7 @@ impl<M:Sync> ArtifactOriginalOperationBytes<M>{
+         let d=Self::birth_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}
+         let original=source.as_ref().ok_or_else(invalid)?;let borrowed=original.borrow()?;wire.source(borrowed.get()).ok_or_else(invalid)?;
+         let output=ArtifactPreparedOperationOutput::empty(maximum_payload,maximum_capacity)?;
+-        Ok(Some((Self{original:ManuallyDrop::new(source.take()),wire,cursor:Default::default(),output,pending:[0;64],length:0,offset:0,phase:0,closing:false,paged:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
++        Ok(Some((Self{original:ManuallyDrop::new(source.take()),wire,cursor:Default::default(),output,pending:[0;super::ARTIFACT_OPERATION_FRAGMENT_BYTES],length:0,offset:0,phase:0,closing:false,paged:false},RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})))
+     }
+ 
+     /// 📄️ Keeps encoded bytes in their original paid pages for a bounded enclosing protocol writer.

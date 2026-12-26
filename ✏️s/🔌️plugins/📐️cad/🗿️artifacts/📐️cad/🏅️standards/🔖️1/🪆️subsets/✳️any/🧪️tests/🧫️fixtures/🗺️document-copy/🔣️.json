@@ -1,0 +1,643 @@
+{
+ "schema": "spatial.modelspace",
+ "revision": 2,
+ "models": [
+  {
+   "id": "spatial.shape",
+   "childId": "copy-shape-model",
+   "semioModel": {
+    "schema": "stdio.semio.model",
+    "spatial": [],
+    "elements": [
+     {
+      "id": "box-a",
+      "class": {
+       "kind": "other",
+       "name": "building.building.wall"
+      },
+      "placement": {
+       "translation": {
+        "x": 0.5,
+        "y": 1.5,
+        "z": 0.0
+       },
+       "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 1.0
+       },
+       "scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+       }
+      },
+      "geometry": {
+       "kind": "none"
+      },
+      "spatialId": null,
+      "psets": [
+       {
+        "name": "cad",
+        "properties": [
+         {
+          "key": "label",
+          "value": {
+           "kind": "text",
+           "value": "North wall"
+          }
+         },
+         {
+          "key": "layer",
+          "value": {
+           "kind": "text",
+           "value": "layer-copy-frame"
+          }
+         },
+         {
+          "key": "node",
+          "value": {
+           "kind": "text",
+           "value": "node-copy"
+          }
+         },
+         {
+          "key": "color",
+          "value": {
+           "kind": "text",
+           "value": "#aa3311"
+          }
+         },
+         {
+          "key": "material",
+          "value": {
+           "kind": "text",
+           "value": "timber"
+          }
+         },
+         {
+          "key": "visible",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "locked",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "hasOrientation",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "hasScale",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "extentX",
+          "value": {
+           "kind": "number",
+           "value": 6.0
+          }
+         },
+         {
+          "key": "extentY",
+          "value": {
+           "kind": "number",
+           "value": 0.25
+          }
+         },
+         {
+          "key": "extentZ",
+          "value": {
+           "kind": "number",
+           "value": 2.8
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "box-b",
+      "class": {
+       "kind": "other",
+       "name": "building.building.wall"
+      },
+      "placement": {
+       "translation": {
+        "x": 7.25,
+        "y": 1.5,
+        "z": 0.0
+       },
+       "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 1.0
+       },
+       "scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+       }
+      },
+      "geometry": {
+       "kind": "none"
+      },
+      "spatialId": null,
+      "psets": [
+       {
+        "name": "cad",
+        "properties": [
+         {
+          "key": "label",
+          "value": {
+           "kind": "text",
+           "value": "Hidden wall"
+          }
+         },
+         {
+          "key": "layer",
+          "value": {
+           "kind": "text",
+           "value": "layer-copy-glazing"
+          }
+         },
+         {
+          "key": "node",
+          "value": {
+           "kind": "text",
+           "value": "node-copy"
+          }
+         },
+         {
+          "key": "visible",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "locked",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "hasOrientation",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "hasScale",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "extentX",
+          "value": {
+           "kind": "number",
+           "value": 6.0
+          }
+         },
+         {
+          "key": "extentY",
+          "value": {
+           "kind": "number",
+           "value": 0.25
+          }
+         },
+         {
+          "key": "extentZ",
+          "value": {
+           "kind": "number",
+           "value": 2.8
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "box-c",
+      "class": {
+       "kind": "other",
+       "name": "building.building.wall"
+      },
+      "placement": {
+       "translation": {
+        "x": 9.0,
+        "y": 1.5,
+        "z": 0.0
+       },
+       "rotation": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0,
+        "w": 1.0
+       },
+       "scale": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+       }
+      },
+      "geometry": {
+       "kind": "none"
+      },
+      "spatialId": null,
+      "psets": [
+       {
+        "name": "cad",
+        "properties": [
+         {
+          "key": "label",
+          "value": {
+           "kind": "text",
+           "value": "Plain wall"
+          }
+         },
+         {
+          "key": "visible",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "locked",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "hasOrientation",
+          "value": {
+           "kind": "boolean",
+           "value": true
+          }
+         },
+         {
+          "key": "hasScale",
+          "value": {
+           "kind": "boolean",
+           "value": false
+          }
+         },
+         {
+          "key": "extentX",
+          "value": {
+           "kind": "number",
+           "value": 6.0
+          }
+         },
+         {
+          "key": "extentY",
+          "value": {
+           "kind": "number",
+           "value": 0.25
+          }
+         },
+         {
+          "key": "extentZ",
+          "value": {
+           "kind": "number",
+           "value": 2.8
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "object-a",
+      "class": {
+       "kind": "other",
+       "name": "spatial.shape.box"
+      },
+      "placement": {
+       "translation": {
+        "x": 1,
+        "y": 2,
+        "z": 3
+       },
+       "rotation": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 1
+       },
+       "scale": {
+        "x": 1,
+        "y": 1,
+        "z": 1
+       }
+      },
+      "geometry": {
+       "kind": "brep",
+       "brepId": "topology-a"
+      },
+      "spatialId": null,
+      "psets": []
+     }
+    ],
+    "relations": []
+   }
+  }
+ ],
+ "breps": [
+  {
+   "childId": "topology-a",
+   "snapshot": {
+    "schema": "stdio.semio.brep",
+    "vertices": [
+     {
+      "id": "vertex-a",
+      "point": {
+       "x": 1,
+       "y": 2,
+       "z": 3
+      },
+      "tol": 0
+     }
+    ],
+    "edges": [],
+    "loops": [],
+    "faces": [],
+    "shells": [],
+    "solids": [],
+    "coedges": [],
+    "nextLabel": 1
+   }
+  }
+ ],
+ "drawings": [
+  {
+   "childId": "copy-drawing",
+   "snapshot": {
+    "schema": "stdio.semio.drawing",
+    "canvas": {
+     "width": 100.0,
+     "height": 50.0
+    },
+    "styles": [
+     {
+      "name": "ink",
+      "stroke": {
+       "r": 0.0,
+       "g": 0.0,
+       "b": 0.0,
+       "a": 1.0
+      },
+      "strokeWidth": 0.25
+     }
+    ],
+    "layers": [
+     {
+      "id": "l0",
+      "name": "Section A",
+      "visible": true,
+      "root": {
+       "kind": "group",
+       "transform": {
+        "translation": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "rotation": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0,
+         "w": 1.0
+        },
+        "scale": {
+         "x": 1.0,
+         "y": 1.0,
+         "z": 1.0
+        }
+       },
+       "children": [
+        {
+         "kind": "path",
+         "segments": [
+          {
+           "kind": "moveTo",
+           "to": {
+            "x": 0.0,
+            "y": 0.0
+           }
+          },
+          {
+           "kind": "lineTo",
+           "to": {
+            "x": 12.5,
+            "y": 0.0
+           }
+          }
+         ],
+         "style": "ink"
+        },
+        {
+         "kind": "text",
+         "value": "Schnitt A",
+         "at": {
+          "x": 1.0,
+          "y": 2.0
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "layers": [
+  {
+   "id": "layer-copy-frame",
+   "name": "Copy frame",
+   "color": "#112233",
+   "material": "steel",
+   "hidden": false,
+   "locked": false
+  },
+  {
+   "id": "layer-copy-glazing",
+   "name": "Copy glazing",
+   "hidden": true,
+   "locked": true
+  },
+  {
+   "id": "layer-copy-empty",
+   "name": "Copy empty",
+   "hidden": false,
+   "locked": false
+  }
+ ],
+ "nodes": [
+  {
+   "id": "node-copy",
+   "label": "Copy frame group",
+   "kind": "group"
+  }
+ ],
+ "constructionPlanes": [
+  {
+   "id": "plane-copy",
+   "label": "Roof",
+   "origin": [
+    0.0,
+    0.0,
+    3.5
+   ],
+   "xAxis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "yAxis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "layer": "layer-copy-frame"
+  }
+ ],
+ "annotations": [
+  {
+   "id": "annotation-length",
+   "modelDefinitionId": "spatial.shape",
+   "kind": "linear",
+   "anchors": [
+    {
+     "objectId": "box-a",
+     "fraction": [
+      0.0,
+      0.5,
+      1.0
+     ],
+     "point": [
+      0.5,
+      1.5,
+      0.0
+     ]
+    },
+    {
+     "objectId": "box-c",
+     "fraction": [
+      0.0,
+      0.5,
+      1.0
+     ],
+     "point": [
+      9.0,
+      1.5,
+      0.0
+     ]
+    }
+   ],
+   "offset": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "text": "",
+   "layer": "layer-copy-frame"
+  },
+  {
+   "id": "annotation-note",
+   "modelDefinitionId": "spatial.shape",
+   "kind": "note",
+   "anchors": [
+    {
+     "objectId": "object-a",
+     "fraction": [
+      0.0,
+      0.5,
+      1.0
+     ],
+     "point": [
+      1.0,
+      2.0,
+      3.0
+     ]
+    }
+   ],
+   "offset": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "text": "Prüfen"
+  }
+ ],
+ "references": {
+  "spatial.shape": [
+   {
+    "id": "reference-plan",
+    "sourceUrl": "data:image/png;base64,iVBORw0KGgo=",
+    "mediaKind": "image",
+    "origin": [
+     1.0,
+     2.0,
+     0.0
+    ],
+    "orientation": [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 1.5,
+    "widthWorld": 12.0,
+    "hidden": true,
+    "locked": true,
+    "opacity": 0.4
+   }
+  ],
+  "aec.building": [
+   {
+    "id": "reference-site",
+    "sourceUrl": "https://example.invalid/site.png",
+    "mediaKind": "image",
+    "origin": [
+     0.0,
+     0.0,
+     -0.5
+    ],
+    "widthWorld": 40.0,
+    "hidden": false,
+    "locked": false
+   }
+  ]
+ }
+}

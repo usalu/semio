@@ -1,0 +1,29 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+index 2f991f0..19f13c8 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -73,6 +73,10 @@ impl RetirementCursor for CodecFailureRetirement{
+  fn next_depth_demand(&self)->Result<usize,ValueError>{Ok(usize::from(self.0.is_some()))}
+  fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
+ }
++/// ⏱️ The most base64 work one step performs, about a millisecond. A step is bounded by this and never by the
++/// clock: the decoder ends a run its observer refuses as a failure of the file, not as a pause.
++const BASE64_STEP_UNITS:usize=262_144;
++
+ #[derive(Default)]
+ pub struct Base64Ingress{pub construction:OriginalConstructionAdmission,cursor:Option<Base64DecodeCursor<'static>>,pub bytes:Option<Vec<u8>>,text:Option<String>,retirement:RetainedCloneClose,pub failure:Option<Base64ControlError>}
+ impl Base64Ingress{
+@@ -95,10 +99,10 @@ impl Base64Ingress{
+   if cursor.refusal().is_some(){self.failure=cursor.refusal().cloned();return Err(base64_refusal(self.failure.as_ref().unwrap()).into())}
+   if cursor.is_complete(){let copy=size_of::<Option<Vec<u8>>>();return admit_original_construction_settled(cx,&mut self.construction,&mut self.bytes,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{let bytes=self.cursor.as_mut().unwrap().take_output().ok_or_else(||ValueError::invariant("Raster decoded bytes are absent"));RetainedWorkOutcome{result:bytes.map(|bytes|(bytes,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}})}
+   let (_,overhead)=original_construction_settled_quote::<()>(OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:0,release_bytes:0,depth:1},1)?;
+-  let available=usize::try_from(cx.fuel_remaining().saturating_sub(overhead-1)).unwrap_or(usize::MAX);let selected=cursor.next_work_demand(available);if selected==0{return Ok(false)}
+-  let copy=size_of::<Base64DecodeCursor<'static>>()+cursor.next_copy_byte_demand(available);let capacity=cursor.next_capacity_byte_demand();let cancel=cx.borrowed_original_cancel_token()?;let now=cx.clock_source();let deadline=cx.deadline_us();let mut output=None;
++  let available=usize::try_from(cx.fuel_remaining().saturating_sub(overhead-1)).unwrap_or(usize::MAX).min(BASE64_STEP_UNITS);let selected=cursor.next_work_demand(available);if selected==0{return Ok(false)}
++  let copy=size_of::<Base64DecodeCursor<'static>>()+cursor.next_copy_byte_demand(available);let capacity=cursor.next_capacity_byte_demand();let cancel=cx.borrowed_original_cancel_token()?;let mut output=None;
+   admit_original_construction_settled(cx,&mut self.construction,&mut output,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:capacity,release_bytes:0,depth:1},selected as u64,|_,_|{
+-   let cursor=self.cursor.as_mut().unwrap();let mut observe=|_|!cancel.is_cancelled_now()&&now().is_some_and(|instant|instant<deadline);let mut control=Base64Control{maximum_output_bytes:MAXIMUM_ENCODED_BYTES,progress:&mut observe};let result=cursor.step(selected,&mut control);let receipt=cursor.last_turn_receipt();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_capacity_bytes,..Default::default()};
++   let cursor=self.cursor.as_mut().unwrap();let mut observe=|_|!cancel.is_cancelled_now();let mut control=Base64Control{maximum_output_bytes:MAXIMUM_ENCODED_BYTES,progress:&mut observe};let result=cursor.step(selected,&mut control);let receipt=cursor.last_turn_receipt();let progress=RetainedCloneProgress{copied_items:1,copied_bytes:receipt.copied_bytes,retained_capacity_bytes:receipt.allocated_capacity_bytes,..Default::default()};
+    if let Err(error)=result{self.failure=Some(error)}
+    RetainedWorkOutcome{result:Ok(((),progress)),work:receipt.work_units as u128}
+   })?;

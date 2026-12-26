@@ -16,11 +16,12 @@ fn window_view(window_id: &str, cursor: Option<ToolRunTraceCursor>) -> ViewModel
 /// 🎬️ Renders the `world` body for `cursor` and returns its assembled scene plus the decoded trace delta.
 async fn render_world(app: &mut ToyApp, cursor: Option<ToolRunTraceCursor>, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> (World3dScene, Option<ToolRunTraceDelta>) {
     let lane = &fixture()["traceLane"];
-    let view=window_view(text(&lane["windowId"]),cursor);
+    let mut view=window_view(text(&lane["windowId"]),cursor);
     let scene = semio_plugin_testing_instance_laws::observe_registered_fixture_app(app, text(&lane["bodyKey"]), &view, caller.context, |root| {
         let surface = root.children.iter().find(|child| child.key.as_str() == text(&lane["surfaceId"])).expect("the world body carries its scene surface");
         semio_plugin_testing_instance_laws::built_surface_scene::<World3dScene>(surface).expect("the scene surface assembles")
     }).await.unwrap_or_else(|fault|panic!("render world: {fault:?}"));
+    std::mem::take(&mut view.tool_run_trace_cursor_by_window_id).retire_cold();
     let delta = scene.tool_run_trace.as_deref().map(|lane| ToolRunTraceDelta::decode(&base64_codec::base64_url_decode(lane).expect("the lane is base64url")).expect("the lane is one ToolRunTraceDelta"));
     (scene, delta)
 }
@@ -141,9 +142,8 @@ async fn tool_run_tick_dirty_scope_is_the_panel_plus_the_scene_windows_and_exclu
     semio_plugin_testing_instance_laws::render_registered_fixture_app(&mut app, text(&expected["excludedWindowBody"]), &window_view(other, None), caller.context).await.expect("project the unrelated window");
     app.tool_run_ctx().flush_tool_run_ui_dirty();
     while app.take_typed_operation_ui_scope().is_some() {}
-    let before = app.tool_runs.provisional().len();
-    pump_until(&mut app, "a tick lands", |app| app.tool_runs.provisional().len() > before, &mut caller).await;
-    let scope = app.take_typed_operation_ui_scope().expect("a tick owes a dirty scope");
+    let before = computed_ops(&app);
+    let scope = tick_scope(&mut app, before, &mut caller).await;
     let strings = |value: &Value| value.as_array().expect("strings").iter().map(|item| text(item).to_string()).collect::<Vec<_>>();
     assert_eq!(
         scope,
@@ -188,7 +188,7 @@ async fn tool_run_presence_and_the_ephemeral_snapshot_follow_the_run_with_comple
     pump_until(&mut app, "raised run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete), &mut caller).await;
     set_target(&mut app, number(&reconfigure["loweredTarget"]), &mut caller).await;
     let mut clamped = true;
-    pump_until(&mut app, "lowered run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&reconfigure["loweredTarget"]) * number(&fixture["opsPerUnit"]), &mut caller).await;
+    pump_until(&mut app, "lowered run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&reconfigure["loweredTarget"]) * number(&fixture["opsPerUnit"]), &mut caller).await;
     for _ in 0..4 {
         let presence = app.tool_run_presence().expect("presence");
         clamped &= presence.total.is_none_or(|total| presence.completed <= total);
@@ -219,7 +219,7 @@ async fn tool_run_provisional_entities_ride_the_instance_records_the_producer_st
     let (scene, _) = render_world(&mut app, None, &mut caller).await;
     let instances: Vec<Value> = serde_json::from_str(&scene.instances_json).expect("instances json");
     let flagged: Vec<&str> = instances.iter().filter(|instance| instance["provisional"] == Value::Bool(true)).map(|instance| text(&instance["id"])).collect();
-    assert_eq!(flagged, expected["flaggedInstances"].as_array().expect("flagged").iter().map(text).collect::<Vec<_>>(), "ArtifactView::tool_run().provisional_entities drives the provisional instance flag");
+    assert_eq!(flagged, expected["flaggedInstances"].as_array().expect("flagged").iter().map(text).collect::<Vec<_>>(), "ArtifactView::original_tool_run().provisional_entities drives the provisional instance flag");
     abort_and_close(&mut app, &mut caller).await;
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
@@ -280,7 +280,7 @@ async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
     let units = number(&expected["units"]) as usize;
     let mut app = toy_app(number(&expected["target"]), &mut caller).await;
     start(&mut app, text(&fixture["toolId"]), &mut caller).await;
-    pump_until(&mut app, "the run makes progress", |app| app.tool_runs.state() == Some(ToolRunState::Running) && !app.tool_runs.provisional().is_empty(), &mut caller).await;
+    pump_until(&mut app, "the run makes progress", |app| app.tool_runs.state() == Some(ToolRunState::Running) && computed_ops(app) > 0, &mut caller).await;
     let mut alone = 0;
     for _ in 0..units {
         advance_toy(&mut app, &mut caller).await.expect("run unit");
@@ -290,6 +290,7 @@ async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
 
     let window_id = text(&fixture["windowSettingsReads"]["startWindowId"]);
     let view = window_view(window_id, None);
+    birth_window_config(&mut app, &view, &mut caller);
     let authority = app.stores.window_config_store.capture(Some(&view)).await.expect("window authority capture").expect("the world window owns a config partition");
     let revision = app.stores.store.content_revision_now();
     let operation = semio_framework_job::Operation::new(semio_framework_job::allocate_operation_id(), semio_framework_job::RevisionId(u64::from_be_bytes(revision[..8].try_into().unwrap())), semio_framework_job::Generation(app.stores.store.generation_now()), 17);
@@ -315,7 +316,7 @@ async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
     let id = operation.operation.0;
     app.tools.tool_operations.insert_admitted(id, Box::new(mounted));
 
-    let provisional = app.tool_runs.provisional().len();
+    let provisional = computed_ops(&app);
     let (mut waited, mut taken, mut published) = (0, 0, false);
     for _ in 0..units {
         advance_toy(&mut app, &mut caller).await.expect("shared unit");
@@ -328,7 +329,7 @@ async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
     assert!(published, "the waiting command publishes within {units} units of a live run");
     assert!(taken <= waited / 2 + 1, "the run yields every other unit to a waiting command: {taken} of {waited}");
     assert_eq!(app.tool_runs.state(), Some(ToolRunState::Running));
-    assert!(app.tool_runs.provisional().len() > provisional, "the run still advances");
+    assert!(computed_ops(&app) > provisional, "the run still advances");
 
     let mut terminal = false;
     for _ in 0..4096 {
@@ -345,7 +346,7 @@ async fn tool_run_and_a_waiting_command_take_the_units_in_turn() {
     assert!(app.tools.tool_operations.get(id).is_none(), "the published command retires");
     pump_until(&mut app, "the shared run completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(app.tool_runs.progress().map(|progress| progress.completed), Some(number(&expected["target"])), "the finished run's last tick is presented");
-    assert_eq!(app.tool_runs.provisional().len() as u64, number(&expected["target"]) * number(&fixture["opsPerUnit"]));
+    assert_eq!(computed_ops(&app), number(&expected["target"]) * number(&fixture["opsPerUnit"]));
     abort_and_close(&mut app, &mut caller).await;
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result

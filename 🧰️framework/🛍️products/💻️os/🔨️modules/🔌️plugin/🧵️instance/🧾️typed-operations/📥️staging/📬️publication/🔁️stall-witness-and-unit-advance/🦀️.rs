@@ -189,7 +189,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
     /// 🧭️ Revalidates a published document through the same owned completion or original caller loan.
     async fn revalidate_mounted_publication(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
-        if !mounted.published_artifact||mounted.interaction_revalidated{return Ok(())}
+        if !(mounted.published_artifact||mounted.owned_child_committed&&!mounted.owned_child_result_pending)||mounted.interaction_revalidated{return Ok(())}
         if cx.is_cancelled()||mounted.cancellation_lease.as_ref().is_some_and(|lease|lease.publication_is_cancelled()){return Ok(())}
         let borrowed=mounted.borrows_original_emission_authority();
         if borrowed{mounted.validate_original_emission_authoring(cx)?;}

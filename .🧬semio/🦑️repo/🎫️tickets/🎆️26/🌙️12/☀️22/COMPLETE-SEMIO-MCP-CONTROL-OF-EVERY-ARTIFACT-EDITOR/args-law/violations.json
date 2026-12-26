@@ -1,0 +1,823 @@
+[
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "removeWidget",
+  "missing": [
+   "widgetId"
+  ],
+  "types": {
+   "widgetId": "String"
+  },
+  "declared": [],
+  "struct": "RemoveWidget",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "patchFlowWidgets",
+  "missing": [
+   "widgetIds",
+   "field"
+  ],
+  "types": {
+   "widgetIds": "Vec<String>",
+   "field": "String"
+  },
+  "declared": [],
+  "struct": "PatchFlowWidgets",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "removeGeneration",
+  "missing": [
+   "id"
+  ],
+  "types": {
+   "id": "String"
+  },
+  "declared": [],
+  "struct": "RemoveGeneration",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "renameGeneration",
+  "missing": [
+   "id",
+   "name"
+  ],
+  "types": {
+   "id": "String",
+   "name": "String"
+  },
+  "declared": [],
+  "struct": "RenameGeneration",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "updateGenerationValues",
+  "missing": [
+   "questionId",
+   "value"
+  ],
+  "types": {
+   "questionId": "String",
+   "value": "semio_framework_value::DslValue"
+  },
+  "declared": [],
+  "struct": "UpdateGenerationValues",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "importDocument",
+  "missing": [
+   "name"
+  ],
+  "types": {
+   "name": "String"
+  },
+  "declared": [],
+  "struct": "ImportDocument",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": false
+ },
+ {
+  "app": "s.procedural.generation3d@1/*#editor",
+  "action": "selectGeneration",
+  "missing": [
+   "id"
+  ],
+  "types": {
+   "id": "String"
+  },
+  "declared": [],
+  "struct": "SelectGeneration",
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.gis.gisterrain@1/*#editor",
+  "action": "setExaggeration",
+  "missing": [
+   "exaggeration"
+  ],
+  "types": {
+   "exaggeration": "f64"
+  },
+  "declared": [
+   "value"
+  ],
+  "struct": "SetExaggeration",
+  "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.gis.gisterrain@1/*#editor",
+  "action": "createElevationGrid",
+  "missing": [
+   "heightMillimetres"
+  ],
+  "types": {
+   "heightMillimetres": "i32"
+  },
+  "declared": [
+   "columns",
+   "east",
+   "height",
+   "north",
+   "rows",
+   "south",
+   "west"
+  ],
+  "struct": "CreateElevationGrid",
+  "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.gis.gisterrain@1/*#editor",
+  "action": "gradeTerrainRegion",
+  "missing": [
+   "heightMillimetres"
+  ],
+  "types": {
+   "heightMillimetres": "i32"
+  },
+  "declared": [
+   "height",
+   "id"
+  ],
+  "struct": "GradeTerrainRegion",
+  "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.gis.gisterrain@1/*#editor",
+  "action": "configureTerrainBrush",
+  "missing": [
+   "elevationStepMillimetres"
+  ],
+  "types": {
+   "elevationStepMillimetres": "u32"
+  },
+  "declared": [
+   "elevationStep",
+   "radius",
+   "smoothStrength"
+  ],
+  "struct": "ConfigureTerrainBrush",
+  "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.animate.presentation@1/*#editor",
+  "action": "exportVideoFromDeck",
+  "missing": [
+   "sceneJson"
+  ],
+  "types": {
+   "sceneJson": "String"
+  },
+  "declared": [
+   "scene"
+  ],
+  "struct": "ExportVideoFromDeck",
+  "path": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "shell",
+  "palette": true
+ },
+ {
+  "app": "s.sequence.sequence@1/*#editor",
+  "action": "addStep",
+  "missing": [
+   "x",
+   "y"
+  ],
+  "types": {
+   "x": "f64",
+   "y": "f64"
+  },
+  "declared": [
+   "kind"
+  ],
+  "struct": "AddStep",
+  "path": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.bim.model@1/*#editor",
+  "action": "exportModel",
+  "missing": [
+   "format"
+  ],
+  "types": {
+   "format": "String"
+  },
+  "declared": [],
+  "struct": "ExportModel",
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.bim.model@1/*#editor",
+  "action": "exportSheets",
+  "missing": [
+   "format"
+  ],
+  "types": {
+   "format": "String"
+  },
+  "declared": [],
+  "struct": "ExportSheets",
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.bim.model@1/*#editor",
+  "action": "exportScheduleCsv",
+  "missing": [
+   "id"
+  ],
+  "types": {
+   "id": "String"
+  },
+  "declared": [],
+  "struct": "ExportScheduleCsv",
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.architect.program@1/*#editor",
+  "action": "patchRegisterItem",
+  "missing": [
+   "patchJson"
+  ],
+  "types": {
+   "patchJson": "String"
+  },
+  "declared": [
+   "entityId",
+   "patch",
+   "registerId"
+  ],
+  "struct": "PatchRegisterItem",
+  "path": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.architect.program@1/*#editor",
+  "action": "setAdjacencyField",
+  "missing": [
+   "valueJson"
+  ],
+  "types": {
+   "valueJson": "String"
+  },
+  "declared": [
+   "entityId",
+   "field",
+   "value"
+  ],
+  "struct": "SetAdjacencyField",
+  "path": "✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.process.process3d@1/*#editor",
+  "action": "setContributions",
+  "missing": [
+   "unit",
+   "unitCount"
+  ],
+  "types": {
+   "unit": "u64",
+   "unitCount": "u64"
+  },
+  "declared": [
+   "json"
+  ],
+  "struct": "SetContributions",
+  "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": false
+ },
+ {
+  "app": "s.process.process3d@1/*#editor",
+  "action": "addStep",
+  "missing": [
+   "machineId",
+   "capabilityId"
+  ],
+  "types": {
+   "machineId": "String",
+   "capabilityId": "String"
+  },
+  "declared": [
+   "measure"
+  ],
+  "struct": "AddStep",
+  "path": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "setField",
+  "missing": [
+   "valueJson"
+  ],
+  "types": {
+   "valueJson": "String"
+  },
+  "declared": [
+   "path",
+   "value"
+  ],
+  "struct": "SetField",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "duplicateEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DuplicateEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "pasteEntities",
+  "missing": [
+   "clipJson"
+  ],
+  "types": {
+   "clipJson": "String"
+  },
+  "declared": [
+   "at",
+   "clip"
+  ],
+  "struct": "PasteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "deleteEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DeleteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "setFields",
+  "missing": [
+   "writesJson"
+  ],
+  "types": {
+   "writesJson": "String"
+  },
+  "declared": [
+   "gesture",
+   "writes"
+  ],
+  "struct": "SetFields",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din4108@1/*#editor",
+  "action": "copyEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "CopyEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "setField",
+  "missing": [
+   "valueJson"
+  ],
+  "types": {
+   "valueJson": "String"
+  },
+  "declared": [
+   "path",
+   "value"
+  ],
+  "struct": "SetField",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "duplicateEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DuplicateEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "pasteEntities",
+  "missing": [
+   "clipJson"
+  ],
+  "types": {
+   "clipJson": "String"
+  },
+  "declared": [
+   "at",
+   "clip"
+  ],
+  "struct": "PasteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "deleteEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DeleteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "setFields",
+  "missing": [
+   "writesJson"
+  ],
+  "types": {
+   "writesJson": "String"
+  },
+  "declared": [
+   "gesture",
+   "writes"
+  ],
+  "struct": "SetFields",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.din16798@1/*#editor",
+  "action": "copyEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "CopyEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "setField",
+  "missing": [
+   "valueJson"
+  ],
+  "types": {
+   "valueJson": "String"
+  },
+  "declared": [
+   "path",
+   "value"
+  ],
+  "struct": "SetField",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "duplicateEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DuplicateEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "pasteEntities",
+  "missing": [
+   "clipJson"
+  ],
+  "types": {
+   "clipJson": "String"
+  },
+  "declared": [
+   "at",
+   "clip"
+  ],
+  "struct": "PasteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "deleteEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DeleteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "setFields",
+  "missing": [
+   "writesJson"
+  ],
+  "types": {
+   "writesJson": "String"
+  },
+  "declared": [
+   "gesture",
+   "writes"
+  ],
+  "struct": "SetFields",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.iso16757@1/*#editor",
+  "action": "copyEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "CopyEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "setField",
+  "missing": [
+   "valueJson"
+  ],
+  "types": {
+   "valueJson": "String"
+  },
+  "declared": [
+   "path",
+   "value"
+  ],
+  "struct": "SetField",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "duplicateEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DuplicateEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "pasteEntities",
+  "missing": [
+   "clipJson"
+  ],
+  "types": {
+   "clipJson": "String"
+  },
+  "declared": [
+   "at",
+   "clip"
+  ],
+  "struct": "PasteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "deleteEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "DeleteEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "setFields",
+  "missing": [
+   "writesJson"
+  ],
+  "types": {
+   "writesJson": "String"
+  },
+  "declared": [
+   "gesture",
+   "writes"
+  ],
+  "struct": "SetFields",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "mutation",
+  "palette": true
+ },
+ {
+  "app": "s.norm.vdi3805@1/*#editor",
+  "action": "copyEntities",
+  "missing": [
+   "idsJson"
+  ],
+  "types": {
+   "idsJson": "String"
+  },
+  "declared": [
+   "collection",
+   "ids"
+  ],
+  "struct": "CopyEntities",
+  "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+  "audience": null,
+  "kind": "view",
+  "palette": true
+ }
+]

@@ -1,0 +1,9 @@
+{
+  "depths": [
+    600,
+    6000
+  ],
+  "ceilingBytes": 8388608,
+  "resolutionBytes": 16384,
+  "allowedDifferenceBytes": 65536
+}

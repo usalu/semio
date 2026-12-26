@@ -1,0 +1,207 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust/Cargo.toml	2026-12-26 03:29:57
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/📦️packages/🦀️rust/Cargo.toml	2026-12-26 03:29:57
+@@ -52,6 +52,8 @@
+ tokio = { version = "1", default-features = false, features = ["macros", "net", "rt", "sync", "time"] }
+ 
+ [dev-dependencies]
++semio-os-store-read = { path = "../../../../../🔗️read/📦️packages/🦀️rust" }
++semio-os-store-document = { path = "../../../../../🧾️document/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-framework-value-native-owned = { workspace = true }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs	2026-12-26 03:29:57
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🦀️.rs	2026-12-26 03:29:57
+@@ -9,6 +9,7 @@
+ include!("🔂️replica-convergence-cancellation-and-prefix-ring-laws/🦀️.rs");
+ include!("🪢️fold-site-hydration-and-oversize-message-laws/🦀️.rs");
+ include!("📈️load-units-per-phase/🦀️.rs");
++include!("🧹️history-retirement/🦀️.rs");
+ include!("📇️history-head/🦀️.rs");
+ include!("../🧪️history-lines/🦀️.rs");
+ include!("🌲️trunk-history-shape-and-command-decode-laws/🦀️.rs");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧹️history-retirement/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧹️history-retirement/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧹️history-retirement/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/🧹️history-retirement/🦀️.rs	2026-12-26 04:01:27
+@@ -0,0 +1,180 @@
++/// 🧹️ LAW: the decoded history of a parent saved with 400 and with 500 drawn objects (`🗄️cad-400-parent.spr`,
++/// `🗄️cad-500-parent.spr`, the second from a document that did not open) is retired to the end under the grant of one turn,
++/// and the units it takes grow with the history, not with its square. It prints the owner's demands where it stands still.
++#[semio_framework_async_macros::async_test]
++async fn a_decoded_parent_history_retires_to_the_end() {
++    use semio_framework_value::retirement::arc_custody::ArcLease;
++    let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
++    let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
++    let mut taken = Vec::new();
++    for (name, spr) in [("400", &include_bytes!("🗄️cad-400-parent.spr")[..]), ("500", &include_bytes!("🗄️cad-500-parent.spr")[..])] {
++        let history = semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.expect("the saved parent history decodes");
++        let transitions = history.transitions.len();
++        let mut pending = Some(ArcLease::new(std::sync::Arc::new(history)));
++        let mut active: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>> = None;
++        let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(57), semio_framework_job::Generation(1), stock, || Some(1), u64::MAX, 1 << 50);
++        let (mut units, mut idle, mut released) = (0u64, 0u64, 0u128);
++        let started = std::time::Instant::now();
++        while pending.is_some() || active.is_some() {
++            caller.turn(grant, |cx| {
++                if active.is_some() {
++                    semio_os_store_document::persisted_document_hydration::drive_hydration_retirement(&mut active, cx, grant).expect("the retirement is not refused");
++                } else {
++                    cx.with_original_effect(RetainedCloneGrant { maximum_items: 1, ..grant }, |_, effect| semio_os_store_read::artifact_retirement_admit_owned(&mut pending, &mut active, effect)).expect("the history is admitted");
++                }
++                Ok(())
++            })
++            .expect("one turn");
++            let receipt = caller.receipt();
++            units += 1;
++            released += receipt.released_bytes as u128;
++            idle = if receipt == RetainedCloneProgress::default() { idle + 1 } else { 0 };
++            if idle == 1_000 || units == 50_000_000 {
++                let demands = active.as_ref().map(|owner| (owner.next_copy_byte_demand(), owner.next_capacity_byte_demand(grant.maximum_copy_bytes), owner.next_release_byte_demand(), owner.next_depth_demand()));
++                panic!("{name}: {transitions} transitions stand still after {units} units, {released} bytes released; copy, capacity, release and depth demands {demands:?} against {grant:?}");
++            }
++        }
++        std::mem::forget(caller);
++        eprintln!("{name}: {} bytes, {transitions} transitions, {units} units, {released} bytes released in {:?}", spr.len(), started.elapsed());
++        taken.push((spr.len() as u64, units));
++    }
++    assert!(taken[1].1 * taken[0].0 <= taken[0].1 * taken[1].0 * 5 / 4, "units grow faster than the history: {taken:?} (bytes, units)");
++}
++
++/// 🚰️ Hydrates one decoded history into a store, unit by unit under the grant of one turn: the units, and per phase its
++/// units, items and released bytes; the owner still held where it goes on too long.
++async fn hydrate_history(pack: Vec<u8>, history: semio_os_spr::HistoryLog, id: String, dialect: semio_framework_artifact_reference::ArtifactDialect) -> (Result<(), String>, u64) {
++    let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
++    let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
++    let mut hydration = RetainedPersistedDocumentHydration::<DemoSnapshot, DemoMutation>::from_pack(pack, history, PersistedDocumentHydrationIdentity { id, dialect: Some(dialect) }, None, "demo/v1".into(), fixture_demo_owners(), semio_framework_job::OperationId(57), semio_framework_job::Generation(1), u64::MAX, PersistedDocumentHydrationTarget::Store { generation: 0 }, semio_os_spr::ActorId("client-loader".into()));
++    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(57), semio_framework_job::Generation(1), stock, || Some(1), u64::MAX, 1 << 50);
++    let mut decoder = caller.admitted_decoder();
++    let mut phases = std::collections::BTreeMap::<String, (u64, u128, u128)>::new();
++    let (mut units, mut idle) = (0u64, 0u64);
++    let started = std::time::Instant::now();
++    let outcome = loop {
++        let phase = format!("{:?}", hydration.phase);
++        let step = caller.turn_with_decoder(grant, &mut decoder, |cx| Ok(hydration.step(cx, grant)));
++        let receipt = caller.receipt();
++        let row = phases.entry(phase).or_default();
++        row.0 += 1;
++        row.1 += receipt.copied_items as u128;
++        row.2 += receipt.released_bytes as u128;
++        units += 1;
++        idle = if receipt == RetainedCloneProgress::default() { idle + 1 } else { 0 };
++        match step {
++            Ok(PersistedDocumentHydrationStep::Pending(_)) if idle < 10_000 && units < 20_000_000 => {}
++            Ok(PersistedDocumentHydrationStep::Pending(_)) => break Err(format!("{} after {units} units; held {:?}; {}", if idle < 10_000 { "still going" } else { "no progress" }, hydration.remaining_owner(), hydration.diagnostic())),
++            Ok(PersistedDocumentHydrationStep::Ready(output)) => {
++                std::mem::forget(output);
++                break Ok(());
++            }
++            Ok(PersistedDocumentHydrationStep::Rejected(diagnostic)) => break Err(format!("refused: {diagnostic:?}; {}", hydration.diagnostic())),
++            Err(failure) => break Err(format!("turn failed: {failure:?}; {}", hydration.diagnostic())),
++        }
++    };
++    eprintln!("    {units} units in {:?}, outcome {outcome:?}", started.elapsed());
++    for (phase, (steps, items, released)) in &phases {
++        eprintln!("    {phase}: {steps} units, {items} items, {released} bytes released");
++    }
++    std::mem::forget(hydration);
++    std::mem::forget(decoder);
++    std::mem::forget(caller);
++    (outcome, units)
++}
++
++fn saved_dialect() -> semio_framework_artifact_reference::ArtifactDialect {
++    semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.test.member".into(), standard: "1".into(), subset: "*".into() }
++}
++
++async fn saved_demo_store(id: &str) -> ArtifactStore<DemoSnapshot, DemoMutation> {
++    let mut envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", id, DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
++    envelope.dialect = Some(saved_dialect());
++    ArtifactStore::new(envelope, &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await
++}
++
++/// 🚪️ LAW: the whole hydration of the two saved parents' decoded histories into a store (the genesis of a demo document in
++/// place of theirs) ends.
++#[semio_framework_async_macros::async_test]
++async fn hydrating_a_saved_parent_history_ends() {
++    let store = saved_demo_store("saved-parent").await;
++    let pack = print_document_pack(store.envelope()).await.expect("the genesis prints").pack;
++    let mut failed = Vec::new();
++    for (name, spr) in [("400", &include_bytes!("🗄️cad-400-parent.spr")[..]), ("500", &include_bytes!("🗄️cad-500-parent.spr")[..])] {
++        let mut history = semio_os_spr::decode_history(spr, &semio_os_spr::DecodeOptions::default()).await.expect("the saved parent history decodes");
++        history.doc_id = "saved-parent".into();
++        history.schema = "demo/v1".into();
++        let composition = history.composition.as_mut().expect("a saved parent names its dialect");
++        composition.dialect = Some(("s.test.member".into(), "1".into(), "*".into()));
++        composition.owner = None;
++        eprintln!("{name}:");
++        if let Err(reason) = hydrate_history(pack.clone(), history, "saved-parent".into(), saved_dialect()).await.0 {
++            failed.push(format!("{name}: {reason}"));
++        }
++    }
++    assert!(failed.is_empty(), "{failed:#?}");
++}
++
++/// 👥️ LAW: a history of `first` edits of one author and `second` edits of another, each with an undo and a redo after
++/// every tenth, hydrates to the end in units that grow with its length, not with its square.
++#[semio_framework_async_macros::async_test]
++async fn a_history_of_two_authors_hydrates_in_units_that_grow_with_it() {
++    let mut taken = Vec::new();
++    for (first, second) in [(100u32, 30u32), (200, 50), (390, 100)] {
++        let mut store = saved_demo_store("two-authors").await;
++        for edit in 0..first {
++            apply(&mut store, vec![add(1)]).await;
++            if edit % 10 == 9 {
++                fixture_author(&mut store, ArtifactCommand::Undo).await.expect("undo");
++                fixture_author(&mut store, ArtifactCommand::Redo).await.expect("redo");
++            }
++        }
++        let saved = print_document_pack(store.envelope()).await.expect("the first session saves");
++        let mut next = opened(&saved.pack, &saved.spr, semio_os_spr::ActorId("client-second".into())).await;
++        for edit in 0..second {
++            apply(&mut next, vec![add(1)]).await;
++            if edit % 10 == 9 {
++                fixture_author(&mut next, ArtifactCommand::Undo).await.expect("undo");
++                fixture_author(&mut next, ArtifactCommand::Redo).await.expect("redo");
++            }
++        }
++        let files = print_document_pack(next.envelope()).await.expect("the second session saves");
++        let history = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
++        eprintln!("{first} + {second}:");
++        let (outcome, units) = hydrate_history(files.pack.clone(), history, "two-authors".into(), saved_dialect()).await;
++        outcome.unwrap_or_else(|reason| panic!("{first} + {second}: {reason}"));
++        taken.push((u64::from(first + second), units));
++    }
++    assert!(taken[2].1 * taken[1].0 <= taken[1].1 * taken[2].0 * 5 / 4, "units grow faster than the history: {taken:?} (edits, units)");
++}
++
++/// 📏️ LAW: one author's history hydrates at any number of steps around 512 and beyond, whether the steps are edits or
++/// undo and redo records.
++#[semio_framework_async_macros::async_test]
++async fn a_history_hydrates_at_any_number_of_steps() {
++    let mut failed = Vec::new();
++    for records in [false, true] {
++        for steps in [500u32, 512, 560, 575, 576, 577, 590, 650, 1200] {
++            let mut store = saved_demo_store("steps").await;
++            if records {
++                apply(&mut store, vec![add(1)]).await;
++                for step in 1..steps {
++                    let command = if step % 2 == 1 { ArtifactCommand::Undo } else { ArtifactCommand::Redo };
++                    fixture_author(&mut store, command).await.expect("undo and redo alternate");
++                }
++            } else {
++                for _ in 0..steps {
++                    apply(&mut store, vec![add(1)]).await;
++                }
++            }
++            let files = print_document_pack(store.envelope()).await.expect("the history saves");
++            let history = semio_os_spr::decode_history(&files.spr, &semio_os_spr::DecodeOptions::default()).await.expect("history decodes");
++            let kind = if records { "undo and redo records" } else { "edits" };
++            eprintln!("{steps} {kind}: {} bytes", files.spr.len());
++            if let Err(reason) = hydrate_history(files.pack.clone(), history, "steps".into(), saved_dialect()).await.0 {
++                failed.push(format!("{steps} {kind}: {reason}"));
++            }
++        }
++    }
++    assert!(failed.is_empty(), "{failed:#?}");
++}

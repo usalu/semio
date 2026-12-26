@@ -1,0 +1,203 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx
+@@ -62,14 +62,11 @@
+ };
+ 
+ /** ⏰️ Browser timer duration shared with the native Shell chrome deadline contract. */
+-export const SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS = 4000;
++export const SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS = 12000;
+ 
+-/** 📣️ How long a notice a program sends stays: it reports what happened to the person's own data. */
+-export const SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS = 12000;
+-
+ /** ⏰️ Arms the actual ShellHost notice dismissal timer. */
+-export function scheduleShellTransientNoticeDismissV1(dismiss: () => void, afterMs: number = SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS): ReturnType<typeof setTimeout> {
+-  return setTimeout(dismiss, afterMs);
++export function scheduleShellTransientNoticeDismissV1(dismiss: () => void): ReturnType<typeof setTimeout> {
++  return setTimeout(dismiss, SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+ }
+ 
+ /** ⚖️ `Fault.code` for a rejected local dispatch (contract freeze §C8/§C9) — never invented locally,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
+@@ -58,15 +58,15 @@
+ 
+   const transientNoticeIdRef = useRef(0);
+   const transientNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+-  /** 🧯️ Shows a non-blocking, auto-dismissing notice (contract freeze §2.3/§5) — replaces whatever
++  /** 🧯️ Shows a non-blocking notice: plain information goes by itself, a warning or an error stays until closed (contract freeze §2.3/§5) — replaces whatever
+    * notice is currently showing rather than queuing, since only one can render at a time. */
+   const showTransientNotice = useCallback(
+-    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"], dismissAfterMs?: number) => {
++    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"]) => {
+       if (transientNoticeTimerRef.current) clearTimeout(transientNoticeTimerRef.current);
+       transientNoticeIdRef.current += 1;
+       const id = transientNoticeIdRef.current;
+       dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action } });
+-      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }), dismissAfterMs);
++      transientNoticeTimerRef.current = action !== undefined || kind !== "info" ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
+     },
+     [dispatch],
+   );
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -3,7 +3,6 @@
+  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
+  */
+ 
+-import { SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS } from "../🎚️shell-model/🟦️.tsx";
+ import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
+ import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
+ import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
+@@ -128,7 +127,7 @@
+         if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
+         if (effect === "requestSync") continue;
+         if ("notify" in effect) {
+-          if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning", undefined, undefined, SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS);
++          if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
+           continue;
+         }
+         if ("clipboardWrite" in effect) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+@@ -221,7 +221,7 @@
+    * `addBrushObject`/`acceptSuggestion` rejecting a colliding placement). Without this branch the
+    * effect reached `wireEffectToFriendly` and was dropped, so a refusal looked exactly like nothing
+    * happening. Assigned right after `showTransientNotice` itself is defined. */
+-  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], dismissAfterMs?: number) => void>(() => {});
++  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void>(() => {});
+   /** 📌️ Same idiom for the explicit check-in: `onAction` answers the history body's `framework.checkin` `submit` with
+    * `dispatchCheckpoint`, which is declared below it in the 🔖️CheckIn region. */
+   const dispatchCheckpointRef = useRef<(message: string) => void>(() => {});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
+@@ -300,6 +300,7 @@
+     case "CLOSE_DIALOG":
+       return state.dialog?.openingId === action.openingId ? { ...state, dialog: null } : state;
+     case "SET_TRANSIENT_NOTICE":
++      if (action.value?.kind === "info" && state.transientNotice && state.transientNotice.kind !== "info") return state;
+       return withField(state, "transientNotice", action.value);
+     case "SET_OPEN_WITH_FOCUS_ROLE":
+       return withField(state, "openWithFocusRole", action.value);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs
+@@ -33,9 +33,12 @@
+ }
+ 
+ impl ShellChromeBuildState {
+-    /// 🧯️ Shows a non-blocking, auto-dismissing notice, replacing whatever is currently showing —
++    /// 🧯️ Shows a non-blocking notice, replacing whatever is showing except a warning or error that information would hide —
+     /// `showTransientNotice`'s own contract ("only one can render at a time").
+     pub fn show_transient_notice(&mut self, message: impl Into<String>, severity: semio_framework::Severity, code: Option<&str>, now_ms: f64) {
++        if severity == semio_framework::Severity::Info && self.transient_notice.as_ref().is_some_and(|notice| notice.severity != semio_framework::Severity::Info) {
++            return;
++        }
+         self.transient_notice = Some(ShellTransientNotice { message: message.into(), severity, code: code.map(str::to_string), shown_at_ms: now_ms });
+     }
+ 
+@@ -43,7 +46,7 @@
+         self.transient_notice = None;
+     }
+ 
+-    /// ⏱️ Clears the notice once its 4 s deadline passed; returns `true` when one is still showing.
++    /// ⏱️ Clears plain information once its deadline passed; returns `true` when one is still showing.
+     pub fn expire_transient_notice(&mut self, now_ms: f64) -> bool {
+         if self.transient_notice.as_ref().is_some_and(|notice| transient_notice_expired(notice, now_ms)) {
+             self.transient_notice = None;
+@@ -54,7 +57,7 @@
+     /// ⏰️ Earliest wall-clock deadline that can change Shell-owned chrome without input.
+     pub fn next_deadline_ms(&self, now_ms: f64) -> Option<f64> {
+         let tooltip = self.tooltip_hover.as_ref().filter(|hover| !chrome_tooltip_ready(hover, now_ms)).map(|hover| hover.started_ms + CHROME_TOOLTIP_DELAY_MS);
+-        let notice = self.transient_notice.as_ref().map(|notice| notice.shown_at_ms + TRANSIENT_NOTICE_AUTO_DISMISS_MS);
++        let notice = self.transient_notice.as_ref().filter(|notice| notice.severity == semio_framework::Severity::Info).map(|notice| notice.shown_at_ms + TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+         match (tooltip, notice) {
+             (Some(tooltip), Some(notice)) => Some(tooltip.min(notice)),
+             (Some(deadline), None) | (None, Some(deadline)) => Some(deadline),
+@@ -855,7 +858,7 @@
+ }
+ 
+ /// ⏱️ `setTimeout(…, 4000)` in `showTransientNotice` — the auto-dismiss deadline.
+-pub const TRANSIENT_NOTICE_AUTO_DISMISS_MS: f64 = 4000.0;
++pub const TRANSIENT_NOTICE_AUTO_DISMISS_MS: f64 = 12_000.0;
+ //#endregion 🧯️TransientNoticeAndAgentOverlays
+ //#endregion 🔖️ChromeOverlaysAndTour
+ //#endregion ShellChrome
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-agent-overlays/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-agent-overlays/🦀️.rs
+@@ -20,9 +20,9 @@
+ }
+ 
+ #[test]
+-fn a_notice_auto_clears_exactly_at_the_four_second_deadline() {
++fn information_clears_exactly_at_its_deadline() {
+     let mut chrome = ShellChromeBuildState::default();
+-    chrome.show_transient_notice("rejected", semio_framework::Severity::Warning, None, 1_000.0);
++    chrome.show_transient_notice("saved", semio_framework::Severity::Info, None, 1_000.0);
+     assert!(chrome.expire_transient_notice(1_000.0 + TRANSIENT_NOTICE_AUTO_DISMISS_MS - 1.0), "still showing one millisecond before the deadline");
+     assert!(!chrome.expire_transient_notice(1_000.0 + TRANSIENT_NOTICE_AUTO_DISMISS_MS), "cleared at the deadline");
+     assert!(chrome.transient_notice.is_none());
+@@ -40,12 +40,23 @@
+ fn the_replacement_restarts_the_auto_dismiss_clock() {
+     let mut chrome = ShellChromeBuildState::default();
+     chrome.show_transient_notice("first", semio_framework::Severity::Info, None, 0.0);
+-    chrome.show_transient_notice("second", semio_framework::Severity::Info, None, 3_900.0);
+-    assert!(chrome.expire_transient_notice(4_000.0), "the second notice gets its own full 4 s, not the first's remainder");
+-    assert!(!chrome.expire_transient_notice(7_900.0));
++    chrome.show_transient_notice("second", semio_framework::Severity::Info, None, 11_900.0);
++    assert!(chrome.expire_transient_notice(12_000.0), "the second notice gets its own full time, not the first's remainder");
++    assert!(!chrome.expire_transient_notice(23_900.0));
+ }
+ 
+ #[test]
++fn a_warning_stays_until_closed_and_information_does_not_hide_it() {
++    let mut chrome = ShellChromeBuildState::default();
++    chrome.show_transient_notice("refused", semio_framework::Severity::Warning, None, 0.0);
++    chrome.show_transient_notice("saved", semio_framework::Severity::Info, None, 1.0);
++    assert!(chrome.expire_transient_notice(1_000_000.0));
++    assert_eq!(chrome.transient_notice.as_ref().map(|notice| notice.message.as_str()), Some("refused"));
++    chrome.dismiss_transient_notice();
++    assert!(!chrome.expire_transient_notice(1_000_001.0));
++}
++
++#[test]
+ fn shell_chrome_deadlines_follow_the_shared_wall_to_monotonic_contract() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/⏰️chrome-deadline/🔣️.json")).expect("chrome deadline fixture");
+     assert_eq!(fixture["timing"]["tooltipDwellMs"].as_f64(), Some(CHROME_TOOLTIP_DELAY_MS));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/⏰️chrome-deadline/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/⏰️chrome-deadline/🔣️.json
+@@ -2,7 +2,7 @@
+   "version": 1,
+   "timing": {
+     "tooltipDwellMs": 400,
+-    "noticeDismissMs": 4000
++    "noticeDismissMs": 12000
+   },
+   "text": {
+     "tooltip": "Open help",
+@@ -23,7 +23,7 @@
+       "wallNowMs": 1700000000373,
+       "tooltipStartedMs": null,
+       "noticeShownMs": 1700000000123,
+-      "expectedDeadlineSeconds": 31536004
++      "expectedDeadlineSeconds": 31536012
+     },
+     {
+       "id": "earliest-tooltip-wins",
+@@ -38,7 +38,7 @@
+       "monotonicNowSeconds": 31536000.25,
+       "wallNowMs": 1700000000223,
+       "tooltipStartedMs": 1700000000123,
+-      "noticeShownMs": 1699999996323,
++      "noticeShownMs": 1699999988323,
+       "expectedDeadlineSeconds": 31536000.35
+     },
+     {
+@@ -52,7 +52,7 @@
+     {
+       "id": "overdue-notice-wakes-now",
+       "monotonicNowSeconds": 31536000.25,
+-      "wallNowMs": 1700000004124,
++      "wallNowMs": 1700000012124,
+       "tooltipStartedMs": null,
+       "noticeShownMs": 1700000000123,
+       "expectedDeadlineSeconds": 31536000.25

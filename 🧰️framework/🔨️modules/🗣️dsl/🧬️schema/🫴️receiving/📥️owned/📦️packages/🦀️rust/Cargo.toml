@@ -30,3 +30,12 @@ semio-framework-value-native-decoding-loan = { path = "../../../../../../🌱️
 semio-framework-value-native-owned = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-original = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
 semio-framework-io-control = { path="../../../../../../🚪️io/⏱️control/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-test-fixtures = { path = "../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde_json = "1.0"
+
+[[test]]
+name = "vector_turns"
+path = "../../📋️vector/🧪️tests/🦀️.rs"

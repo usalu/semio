@@ -1296,6 +1296,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -5024,6 +5025,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-store-one-item",
@@ -5141,6 +5143,7 @@ dependencies = [
 name = "semio-os-store-member-open-store"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -8762,6 +8765,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -10903,6 +10907,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-plugin",
+ "semio-plugin-window-kits",
  "semio-s-artifact-energy-model-editor-commands",
  "semio-s-artifact-energy-model-editor-config",
  "semio-s-artifact-energy-model-editor-edit",
@@ -12801,6 +12806,7 @@ dependencies = [
  "semio-framework-value-persistent",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-testing-allocator",
+ "semio-framework-value-testing-effect-bank",
  "semio-os-kernel",
  "semio-os-store-one-item-publication",
  "semio-s-artifact-energy-model-diff",
@@ -12898,6 +12904,7 @@ dependencies = [
  "semio-s-artifact-energy-model-examples",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
+ "semio-s-plugin-energy-engine-air-exchange",
  "semio-s-plugin-energy-engine-kernel",
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-results",
@@ -19431,6 +19438,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-xlsx-base-rectangle-overlap"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-value",
+ "semio-s-artifact-stdio-xlsx-base-scratch-growth",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-xlsx-base-replacement-equality"
 version = "0.1.0"
 dependencies = [
@@ -19574,6 +19589,7 @@ name = "semio-s-artifact-stdio-xlsx-base-vocabulary"
 version = "0.1.0"
 dependencies = [
  "semio-framework-value",
+ "semio-s-artifact-stdio-xlsx-base-rectangle-overlap",
  "semio-s-artifact-stdio-xlsx-base-scratch-growth",
  "semio-s-artifact-stdio-xml",
 ]
@@ -20546,6 +20562,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-precompute",
  "semio-ui-declaration",
+ "semio-ui-locale",
  "serde_json",
 ]
 
@@ -20890,6 +20907,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

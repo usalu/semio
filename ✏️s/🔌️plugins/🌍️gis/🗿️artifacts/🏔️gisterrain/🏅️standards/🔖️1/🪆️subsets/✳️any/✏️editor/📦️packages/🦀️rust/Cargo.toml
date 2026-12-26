@@ -32,6 +32,7 @@ name = "history"
 path = "../../🧪️tests/🧬️history/🦀️.rs"
 
 [dependencies]
+semio-s-artifact-gis-gisterrain-editor-presentation = { path = "../../📌️panels/📦️packages/🦀️rust" }
 semio-framework-geometry-primitives = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/📐️geometry/⚙️engine/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
 base64_codec = { workspace = true }

@@ -1,0 +1,20 @@
+{
+  "description": "A folder document opens by its saved head; older history is read only when a request needs it. Every answer (history rows, state, content revision, stored pair) equals the one of a gateway that loads the whole document at the same point. loads lists the document loads a step may cause: window (head, later edits), whole (the full log), none.",
+  "seed": { "edits": 8, "checkpointAfter": 3 },
+  "cases": [
+    { "name": "open reads the head", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "snapshot", "loads": ["none"] } ] },
+    { "name": "edit and save by append", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "edit", "loads": ["none"], "stored": "log-grew-by-appending" }, { "do": "edit", "loads": ["none"], "stored": "log-grew-by-appending" } ] },
+    { "name": "reopen after edits", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "edit", "loads": ["none"] }, { "do": "reopen", "loads": ["window"] }, { "do": "snapshot", "loads": ["none"] } ] },
+    { "name": "undo of an edit of this session", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "edit", "loads": ["none"] }, { "do": "undo", "loads": ["none"] } ] },
+    { "name": "undo past the window loads the whole history once", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "undo", "loads": ["whole"] }, { "do": "undo", "loads": ["none"] }, { "do": "redo", "loads": ["none"] } ] },
+    { "name": "redo of an undo saved before reopening", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "undo", "loads": ["whole"] }, { "do": "reopen", "loads": ["window"] }, { "do": "redo", "loads": ["whole"] } ] },
+    { "name": "a history with undone edits opens by its head", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "undo", "loads": ["whole"] }, { "do": "edit", "loads": ["none"] }, { "do": "reopen", "loads": ["window"] } ] },
+    { "name": "checkout of an old checkpoint", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "checkout", "checkpoint": "first", "loads": ["whole"] }, { "do": "history_get", "loads": ["none"] } ] },
+    { "name": "history_get for old rows", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "history_get", "loads": ["whole"] }, { "do": "history_get", "loads": ["none"] } ] },
+    { "name": "the whole load is cancelled", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "undo", "cancelAtProgress": 0.2, "answer": "cancelled", "loads": ["whole"], "stored": "unchanged" }, { "do": "snapshot", "loads": ["none"] }, { "do": "undo", "loads": ["whole"] } ] },
+    { "name": "a damaged head falls back with a note", "damage": "head", "steps": [ { "do": "open", "loads": ["whole"], "note": "head-damaged" }, { "do": "history_get", "loads": ["none"] } ] },
+    { "name": "a head of another fold version falls back with a note", "damage": "head-older-version", "steps": [ { "do": "open", "loads": ["whole"], "note": "head-outdated" } ] },
+    { "name": "a document without a head loads whole without a note", "damage": "no-head", "steps": [ { "do": "open", "loads": ["whole"] }, { "do": "reopen", "loads": ["window"] } ] },
+    { "name": "a damaged old record leaves the document open", "damage": "old-record", "steps": [ { "do": "open", "loads": ["window"] }, { "do": "edit", "loads": ["none"] }, { "do": "undo", "loads": ["none"] }, { "do": "history_get", "answer": "history.edit-damaged", "loads": ["whole"] }, { "do": "snapshot", "loads": ["none"] } ] }
+  ]
+}

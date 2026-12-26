@@ -258,6 +258,8 @@ pub struct TypedOperationFixtureReceipt {
     pub downloads: Vec<FixtureDownload>,
     pub ownership_receipts: Vec<TypedOperationFixtureOwnershipReceipt>,
     pub lanes: Vec<TypedOperationResultLane>,
+    /// 🧾️ Every commit-witness page with the token it was acknowledged by.
+    pub witness_pages: Vec<(TypedOperationResultToken, Vec<u8>)>,
     pub effects: Vec<semio_framework::kernel::Effect>,
     pub events: Vec<semio_framework::kernel::AppEvent>,
     pub ui_scope: Option<semio_framework::kernel::UiDirtyScope>,
@@ -362,7 +364,7 @@ fn fixture_worker_census_matches_neutral_vectors(){let cases:serde_json::Value=s
 pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P, receiver: u32, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>, maximum_turns: usize) -> Result<(TypedOperationFixtureReceipt, usize, bool), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
     let mut turns=0;
     let mut census=std::env::var_os("SEMIO_PDF_INSTITUTION_CENSUS").map(|_|FixtureWorkerCensus{turns:[0;6],work:[0;6],copied:[0;6],regressions:0});
-    let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new(), turn_costs: Vec::new() };
+    let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), witness_pages: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new(), turn_costs: Vec::new() };
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.retained_grant());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
     crate::artifact_app_laws::ensure_fixture_cancellation_issuer(app,cx)?;
     retain_registered_ownership_receipts(app, mounted_policy, &mut receipt)?;
@@ -408,6 +410,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
             let download = (lane == TypedOperationResultLane::Download).then(|| {
                 serde_json::from_slice::<(String, String, Option<String>, usize)>(page.bytes()).expect("segmented download header")
             });
+            let witness = (lane == TypedOperationResultLane::CommitWitness).then(|| page.bytes().to_vec());
             let token = crate::artifact_app_laws::close_fixture_result_page(&mut page, mounted_policy.close, cx)?;
             if !app.acknowledge_typed_operation_result(token)? {
                 return Err(semio_framework::Fault::from("registered fixture typed operation rejected its exact result ACK").into());
@@ -422,6 +425,7 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
                 receipt.downloads.push(FixtureDownload { filename, mime_type, encoding, data });
             }
             receipt.lanes.push(lane);
+            receipt.witness_pages.extend(witness.map(|bytes| (token, bytes)));
             if let Some(fault) = fault { return Err(fault.into()); }
         }
         while let Some(effect) = app.take_typed_operation_effect() {

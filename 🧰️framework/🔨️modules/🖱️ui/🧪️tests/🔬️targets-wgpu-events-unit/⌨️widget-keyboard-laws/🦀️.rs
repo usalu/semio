@@ -419,3 +419,19 @@ fn the_editor_commit_encodes_under_the_stored_icons_mode_and_a_popup_row_commits
     assert_eq!((commit("url"), commit("data"), commit("vector")), (String::new(), String::new(), String::new()), "modes that cannot be derived clear the icon");
 }
 //#endregion 🖼️IconSelectorCellLaws
+
+#[test]
+fn a_number_input_can_transport_exact_text_without_changing_the_default() {
+    use semio_ui_declaration::ui::UiInputNode;
+    let source = UiInputNode { id: "number".into(), input_kind: "number".into(), value: String::new(), on_change: action(), ..Default::default() };
+    let number = Node::new(NodeKey::Explicit("number".into()), WidgetSpec(UiNode::Input(source.clone())));
+    let exact = Node::new(NodeKey::Explicit("exact".into()), WidgetSpec(UiNode::Input(UiInputNode { commit: Some(ui_contract::UI_NUMBER_TEXT_COMMIT.into()), ..source })));
+    let text = "9007199254740993";
+    let normal = semio_ui_wgpu_events_commit::edit_commit_action(&number, text).unwrap().input.unwrap();
+    let retained = semio_ui_wgpu_events_commit::edit_commit_action(&exact, text).unwrap().input.unwrap();
+    assert!(matches!(normal, semio_framework_value::DslValue::Number(_)));
+    assert_eq!(retained.as_str(), Some(text));
+    assert!(semio_ui_wgpu_events_commit::edit_commit_action(&number, "").is_none());
+    let cleared = semio_ui_wgpu_events_commit::edit_commit_action(&exact, "").unwrap().input.unwrap();
+    assert_eq!(cleared.as_str(), Some(""));
+}

@@ -533,8 +533,7 @@ export function resolvePlaygroundFilterRow(pluginFilter: string, repoRoot = find
       if (!variant) continue;
       const aliases = parseTomlStringArray(body, "aliases");
       const app = body.match(/^app\s*=\s*"([^"]+)"/m)?.[1];
-      const hostedBy = body.match(/^hosted_by\s*=\s*"([^"]+)"/m)?.[1];
-      if (variant === pluginFilter || aliases.includes(pluginFilter)) return { ...hostedPlaygroundOwnerV1({ hosted_by: hostedBy, app }, componentPackage), ...(app ? { app } : {}) };
+      if (variant === pluginFilter || aliases.includes(pluginFilter)) return { ...hostedPlaygroundOwnerV1(runtimeParseTomlV1(body) as Record<string, unknown>, componentPackage), ...(app ? { app } : {}) };
     }
   }
   return undefined;

@@ -1,0 +1,1446 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -10768,6 +10768,7 @@
+  "semio-s-artifact-bim-model-entities",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures-snap",
++ "semio-s-artifact-bim-model-gestures-temporary-dimensions",
+  "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+@@ -12281,6 +12282,7 @@
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-wall-layout",
+  "serde_json",
+ ]
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -11,6 +11,7 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_window_action, Shown};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
++use semio_s_artifact_bim_model_gestures_temporary_dimensions::editor::bim::gestures::temporary_dimensions::Measure;
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::{label, Language};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -570,6 +571,13 @@
+     WindowMeasure::measure_group("bim.measure.snap", labels.measure_snapping.as_str(), toggles)
+ }
+ 
++/// 📐️ The toggle that says what the temporary dimensions of a plan measure to, pressed while they are the clear distances between wall faces.
++fn dimension_toggle(labels: &BimLabels, entries: &[(String, String)]) -> WindowMeasure {
++    let faces = Measure::of_entries(entries) == Measure::Faces;
++    let label = if faces { labels.measure_dimension_faces } else { labels.measure_dimension_axes };
++    WindowMeasure::Toggle { id: "bim.measure.dimension-reference".into(), icon_id: "ruler".into(), label: Some(label.as_str().to_string()), pressed: faces, text: None, on_change: bim_window_action("toggleDimensionReference", None) }
++}
++
+ /// 🎚️ The measures of the addressed window, from that window's own config, and the options of its armed tool from the app config.
+ pub fn measures(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
+     let (Some(window), Some(kind)) = (view_state.window_id.clone(), addressed_kind(view_state)) else { return HashMap::new() };
+@@ -589,6 +597,9 @@
+     if matches!(kind, plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID) {
+         measures.push(underlay_measures(labels));
+     }
++    if kind == plan::WINDOW_KIND_ID {
++        measures.push(dimension_toggle(labels, &cfg.snapshot.entries()));
++    }
+     if matches!(kind, plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID) {
+         measures.push(snap_group(labels, &cfg.snapshot.entries()));
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs
+@@ -64,7 +64,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn each_window_kind_gets_its_own_measures_with_stable_ids() {
+-    assert_eq!(ids(&measures_of(plan::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.plan.view", "bim.measure.plan.storey", "bim.measure.plan.export", "bim.measure.underlay", "bim.measure.snap"]);
++    assert_eq!(ids(&measures_of(plan::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.plan.view", "bim.measure.plan.storey", "bim.measure.plan.export", "bim.measure.underlay", "bim.measure.dimension-reference", "bim.measure.snap"]);
+     assert_eq!(ids(&measures_of(world::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.world.projection", "bim.measure.world.isolate", "bim.measure.world.view", "bim.measure.world.phase", "bim.measure.world.storeys", "bim.measure.world.section", "bim.measure.world.section-axis", "bim.measure.world.section-offset", "bim.measure.world.energy", "bim.measure.world.energy-mode", "bim.measure.world.show-all", "bim.measure.world.analyse", "bim.measure.world.export", "bim.measure.snap"]);
+     assert_eq!(ids(&measures_of(section::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.section.view", "bim.measure.section.export", "bim.measure.underlay", "bim.measure.snap"]);
+     assert_eq!(ids(&measures_of("bim-edit-schedule", Locale::En)), vec!["bim.measure.schedule.shown"]);
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️toggle-dimension-reference/🦀️.rs
+@@ -0,0 +1,28 @@
++//! 📐️ `toggleDimensionReference`: switches the temporary dimensions between the clear distances of the wall faces and the distances to the wall axes, as the choice
++//! `temporary-dimension.reference` of the app config: it holds for every window, survives a restart and never touches the model.
++
++use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::Measure;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation, Replace};
++use value_derive::{FromValue, ToValue};
++
++#[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
++#[dsl(keyword = "toggle-dimension-reference")]
++pub struct ToggleDimensionReference {}
++
++/// 🎚️ The config with the other choice of what a temporary dimension measures to; the clear distances, the default, are not stored.
++pub fn toggled(config: &BimConfig) -> BimConfig {
++    let (tool, option) = Measure::CHOICE;
++    config.choosing(tool, option, if Measure::of_entries(&config.entries()) == Measure::Faces { "axis" } else { "" })
++}
++
++pub fn handle(_payload: &ToggleDimensionReference, _doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, _ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    Ok(Emit::config(vec![BimConfigMutation::Replace(Replace { config: toggled(cfg.snapshot) })]))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📐️toggle-dimension-reference/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,13 @@
++//! 🧪️ Toggling what a temporary dimension measures to: the axes are remembered in the app config, a second toggle forgets the choice and the faces are measured again.
++
++use super::*;
++
++#[test]
++fn the_axes_are_chosen_and_forgotten_again() {
++    let base = BimConfig::default();
++    let axes = toggled(&base);
++    assert_eq!(axes.entries(), vec![("temporary-dimension.reference".to_string(), "axis".to_string())]);
++    assert_eq!(Measure::of_entries(&axes.entries()), Measure::Axes);
++    assert_eq!(Measure::of_entries(&base.entries()), Measure::Faces);
++    assert_eq!(toggled(&axes), base);
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -176,7 +176,7 @@
+ /// 🎀️ The rail section and menu of every window action, by the shell's ribbon category ids.
+ /// @see ../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/📋️context-menu/🟦️.ts
+ pub const ACTION_CATEGORIES: &[(&str, &[&str])] = &[
+-    ("tools", &["armSelect", "armMeasure", "armMatch", "placeComponent", "setToolOption", "toggleSnap", "engagementInput", "engagementSubmit", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gestureTurn", "gestureTurnBack", "gestureQuarter", "gestureMirror", "gestureNext", "gesturePrevious", "gestureRaise", "gestureLower", "gestureBack", "gestureSystem"]),
++    ("tools", &["armSelect", "armMeasure", "armMatch", "placeComponent", "setToolOption", "toggleSnap", "toggleDimensionReference", "engagementInput", "engagementSubmit", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "canvasCommitDraft", "canvasEscape", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gestureTurn", "gestureTurnBack", "gestureQuarter", "gestureMirror", "gestureNext", "gesturePrevious", "gestureRaise", "gestureLower", "gestureBack", "gestureSystem"]),
+     ("create", &["createView", "placeGridColumns", "armWall", "armWallArc", "armCurtainWall", "armColumn", "armBeam", "armBeamArc", "armSupport", "armLoadPoint", "armLoadLine", "armLoadArea", "armCurtainGrid", "armCurtainCell", "armSlab", "armSlabWalls", "armFoundation", "armTerrainPoint", "armBuildingPad", "armScopeBox", "armRevisionCloud", "armRoof", "armCeiling", "armCeilingSpace", "armWindow", "armDoor", "armOpening", "armStair", "armRailing", "armRamp", "armComponent", "armRoute", "armSpace", "armGrid", "armDimension", "armTag", "armTextNote", "armLeader", "armDimensionAngle", "armDimensionRadius", "armDimensionDiameter", "armSpotElevation", "armSpotCoordinate", "armSpotSlope", "armDetailLine", "armDetailRegion", "armInsulation", "armBreakLine", "armDetailComponent", "armCallout", "armSweep", "armDrawSection", "armDrawElevation", "armViewport", "importUnderlay", "replaceUnderlay"]),
+     ("transform", &["armWallProfile", "armColumnTilt", "armMove", "armRotate", "armSplitWall", "armCopy", "armMirror", "armArray", "armArrayRadial", "armOffset", "armTrim", "armExtend", "armAlign", "armSplit", "armCorner", "armFillet", "armPaste", "armCalibrateUnderlay", "armMoveUnderlay"]),
+     ("view", &["setView", "setCamera", "openFamily", "searchFamilies", "searchClassification", "isolateElements", "hideElements", "hideInView", "halftoneInView", "setGraphic", "viewTemplate", "setVisualStyle", "showAllElements", "viewStoreyUp", "viewStoreyDown", "viewClash", "captureViewpoint", "restoreViewpoint", "setUnderlayOpacity", "toggleUnderlayVisible", "toggleUnderlayLocked", "toggleUnderlayLayer", "raiseUnderlay", "lowerUnderlay"]),
+@@ -185,7 +185,7 @@
+ ];
+ 
+ /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
+-pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions"), ("alt+x", "togglePin"), ("mod+shift+h", "hideInView"), ("shift+0", "halftoneInView"), ("alt+i", "importUnderlay"), ("mod+alt+n", "newFromTemplate"), ("mod+alt+l", "loadTypes"), ("mod+alt+x", "importDxfModel"), ("alt+1", "setVisualStyle")];
++pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions"), ("alt+x", "togglePin"), ("mod+shift+h", "hideInView"), ("shift+0", "halftoneInView"), ("alt+i", "importUnderlay"), ("mod+alt+n", "newFromTemplate"), ("mod+alt+l", "loadTypes"), ("mod+alt+x", "importDxfModel"), ("alt+1", "setVisualStyle"), ("mod+alt+f", "toggleDimensionReference")];
+ 
+ /// ⌨️ The keys that download the model, each with the export format it picks.
+ pub const EXPORT_KEYBINDINGS: &[(&str, &str)] = &[("mod+alt+o", "obj"), ("mod+alt+s", "stl"), ("mod+alt+k", "cobie")];
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+@@ -128,6 +128,7 @@
+     "bim.tool.stretch-collapses" => fault_tool_stretch_collapses;
+     "bim.tool.stretch-openings" => fault_tool_stretch_openings;
+     "bim.tool.dimension-measures" => fault_tool_dimension_measures;
++    "bim.tool.dimension-value" => fault_tool_dimension_value;
+     "bim.tool.text-derived" => fault_tool_text_derived;
+     "bim.tool.option-invalid" => fault_tool_option_invalid;
+     "bim.tool.input-invalid" => fault_tool_input_invalid;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ [dependencies]
+ semio-s-artifact-bim-model-units = { path = "../../../../🧬️schema/💡️inferences/📏️units/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-gestures-snap = { path = "../../../🧵️gestures/🧲️snap/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-gestures-temporary-dimensions = { path = "../../../🧵️gestures/⏱️temporary-dimensions/📦️packages/🦀️rust" }
+ semio-ui-contract.workspace = true
+ semio-framework-job.workspace = true
+ gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"], optional = true }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
+@@ -256,6 +256,7 @@
+         "selectSimilar" => BimCommand::SelectSimilar(decode(action, only(fold(args, &[], &[]), &[]))?),
+         "copyToStoreys" => BimCommand::CopyToStoreys(decode(action, list_field(ids_as_list(fold(args, &[("id", "ids"), ("value", "range")], &[("ids", DslValue::Array(Vec::new())), ("storeys", DslValue::Array(Vec::new())), ("range", text(""))])), "storeys"))?),
+         "toggleSnap" => BimCommand::ToggleSnap(decode(action, only(fold(args, &[("value", "kind")], &[("kind", text(""))]), &["kind"]))?),
++        "toggleDimensionReference" => BimCommand::ToggleDimensionReference(decode(action, fold(args, &[], &[]))?),
+         "flipOpenings" => BimCommand::FlipOpenings(decode(action, ids_as_list(fold(args, &[("id", "ids"), ("value", "axis")], &[("ids", DslValue::Array(Vec::new())), ("axis", text(""))])))?),
+         "isolateElements" => BimCommand::IsolateElements(decode(action, only(fold(args, &[], &[]), &[]))?),
+         "hideElements" => BimCommand::HideElements(decode(action, only(fold(args, &[], &[]), &[]))?),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
+@@ -110,7 +110,7 @@
+             _ => return None,
+         }
+     }
+-    if matches!(command, BimCommand::ToggleSnap(_)) {
++    if matches!(command, BimCommand::ToggleSnap(_) | BimCommand::ToggleDimensionReference(_)) {
+         dirty.window_kind(window_kind)?;
+         (dirty.engagements, dirty.measures) = (true, true);
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -416,8 +416,10 @@
+     let revision = semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&plan::active_view(snapshot, &config).unwrap_or_default());
+     let held = semio_s_artifact_bim_model_kit::editor::bim::utilities::draws(utility) || preview.running || semio_s_artifact_bim_model_gestures::editor::bim::gestures::window_worked(instance, view_state.window_id.as_deref().unwrap_or_default(), revision);
+     let config = plan::config::BimPlanWindowConfig { framed: config.framed || held, ..config };
+-    let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_records(snapshot, elements, utility, preview, 1.0 / config.viewport.zoom.max(0.01), view_state.locale);
+-    let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_tab_cycles(snapshot, elements, utility, preview);
++    let visible = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &config.hidden_elements, &config.isolated_elements);
++    let measure = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::Measure::of_entries(&cfg.snapshot.entries());
++    let mut overlay = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_records(snapshot, elements, &visible, measure, utility, preview, 1.0 / config.viewport.zoom.max(0.01), view_state.locale);
++    let cycles = semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::plan_tab_cycles(snapshot, elements, &visible, measure, utility, preview);
+     overlay.push(semio_s_artifact_bim_model_gestures::editor::bim::gestures::cursor::record(snapshot, plan::WINDOW_KIND_ID, utility, preview, cycles, labels, view_state.locale));
+     let shown = Demand::plan(&plan::active_view(snapshot, &config).unwrap_or_default(), &plan::active_storey(snapshot, &config).unwrap_or_default());
+     let build = |kept| {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -246,6 +246,8 @@
+     action_add_storey_above: "Add storey above", "Geschoss darüber anlegen";
+     option_no_type: "{name}: none yet, a default one is made with the first element", "{name}: noch keiner vorhanden, beim ersten Bauteil entsteht ein Standard";
+     measure_snapping: "Snapping", "Fang";
++    measure_dimension_faces: "Dimensions: clear (wall faces)", "Maße: lichte Weite (Wandflächen)";
++    measure_dimension_axes: "Dimensions: wall axes", "Maße: Wandachsen";
+     status_checking: "Checking model…", "Modell wird geprüft…";
+     status_updating: "updating", "wird aktualisiert";
+     status_outdated: "Not up to date", "Nicht aktuell";
+@@ -269,6 +271,7 @@
+     fault_tool_stretch_openings: "A wall would become too short for one of its openings, so nothing was changed. Move that opening or use a shorter distance.", "Eine Wand würde zu kurz für eine ihrer Öffnungen, daher wurde nichts geändert. Verschieben Sie diese Öffnung oder wählen Sie eine kleinere Strecke.";
+     fault_tool_corner_minimum: "An outline needs at least three corners, so this one stays.", "Ein Umriss braucht mindestens drei Ecken, daher bleibt diese erhalten.";
+     fault_tool_dimension_measures: "This dimension only measures; it drives nothing. Change the elements it measures.", "Diese Bemaßung misst nur, sie steuert nichts. Ändern Sie die bemaßten Bauteile.";
++    fault_tool_dimension_value: "No element can stand at this distance. Type a length that is not negative, and for a wall one above zero.", "In diesem Abstand kann kein Bauteil stehen. Geben Sie eine nicht negative Länge ein, bei einer Wand eine über null.";
+     fault_tool_text_derived: "This text is derived from the model. Change the element or its type.", "Dieser Text wird aus dem Modell abgeleitet. Ändern Sie das Bauteil oder seinen Typ.";
+     fault_tool_input_invalid: "'{line}' is not a point, an offset, a length or an angle.", "'{line}' ist weder ein Punkt noch ein Versatz, eine Länge oder ein Winkel.";
+     fault_tool_input_ambiguous: "'{line}' can be read as '{first}' or as '{second}'. Type the one you mean.", "'{line}' kann '{first}' oder '{second}' bedeuten. Tippen Sie die gemeinte Schreibweise.";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -226,6 +226,8 @@
+     cmd_copy_to_storeys_describe: "Copies the selected elements with their openings to the listed storeys, the next one up, all above or all others, in one undoable step.", "Kopiert die ausgewählten Bauteile samt Öffnungen in die genannten Geschosse, das nächste darüber, alle darüber oder alle anderen, in einem rückgängig machbaren Schritt.";
+     cmd_toggle_snap: "Toggle Snap", "Fang umschalten";
+     cmd_toggle_snap_describe: "Switches one kind of snapping off or on again.", "Schaltet eine Fangart aus oder wieder ein.";
++    cmd_toggle_dimension_reference: "Dimension Faces or Axes", "Maße zu Flächen oder Achsen";
++    cmd_toggle_dimension_reference_describe: "Switches temporary dimensions between clear distances of wall faces and distances to wall axes.", "Schaltet temporäre Maße zwischen lichten Abständen der Wandflächen und Abständen zu den Wandachsen um.";
+     cmd_arm_draw_section: "Draw Section Tool", "Schnitt-zeichnen-Werkzeug";
+     cmd_arm_draw_section_describe: "Arms the draw section utility in the plan (Shift+E): two clicks draw the section line, a third sets the depth.", "Aktiviert das Werkzeug Schnitt zeichnen im Grundriss (Umschalt+E): zwei Klicks zeichnen die Schnittlinie, ein dritter setzt die Tiefe.";
+     cmd_arm_draw_elevation: "Draw Elevation Tool", "Ansicht-zeichnen-Werkzeug";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -6,7 +6,7 @@
+ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
+ use semio_s_artifact_bim_model_project_commands::editor::bim::commands::{import_dxf, load_types, new_from_template};
+ use semio_s_artifact_bim_model_underlay_commands::editor::bim::commands::underlays;
+-use semio_s_artifact_bim_model_gestures::editor::bim::commands::{gesture_keys, canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
++use semio_s_artifact_bim_model_gestures::editor::bim::commands::{gesture_keys, canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap, toggle_dimension_reference};
+ use crate::editor::bim::commands::{analyse_model, export_sheets, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_schedule_csv, export_model, import_model};
+ use semio_s_artifact_bim_model_commands_core::editor::bim::commands::{arm_utility, attach_walls, create_entity, create_view, edit_family, edit_schedule, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::app_schema_descriptor;
+@@ -104,6 +104,7 @@
+             "worldPointerDown" as "world-pointer-down" => world_pointer_down::WorldPointerDown, [Config, Artifact, WindowTransient]; Mutation, cmd_world_pointer_down, cmd_world_pointer_down_describe;
+             "worldPointerMove" as "world-pointer-move" => world_pointer_move::WorldPointerMove, [Artifact, WindowTransient]; Mutation, cmd_world_pointer_move, cmd_world_pointer_move_describe;
+             "toggleSnap" as "toggle-snap" => toggle_snap::ToggleSnap, [Config]; View, cmd_toggle_snap, cmd_toggle_snap_describe;
++            "toggleDimensionReference" as "toggle-dimension-reference" => toggle_dimension_reference::ToggleDimensionReference, [Config]; View, cmd_toggle_dimension_reference, cmd_toggle_dimension_reference_describe;
+             "worldPointerUp" as "world-pointer-up" => world_pointer_up::WorldPointerUp, [Config, Artifact, WindowTransient]; Mutation, cmd_world_pointer_up, cmd_world_pointer_up_describe;
+             "armSelect" as "arm-select" => arm_utility::ArmSelect, [WindowTransient, Presence]; View, cmd_arm_select, cmd_arm_select_describe;
+             "armWall" as "arm-wall" => arm_utility::ArmWall, [WindowTransient, Presence]; View, cmd_arm_wall, cmd_arm_wall_describe;
+@@ -363,11 +364,7 @@
+ 
+ /// 📌️ The pinned element the first mutation of `mutations` is refused for, so the command fails with a translated notice instead of the leaf's own.
+ fn pinned_target(snapshot: &ModelSnapshot, mutations: &[ModelMutation]) -> Option<String> {
+-    use protocol::ColdMutation;
+-    if snapshot.pins.is_empty() {
+-        return None;
+-    }
+-    mutations.iter().find_map(|mutation| mutation.diff(snapshot).into_parts().1.into_iter().find(|message| message.message.ends_with("is pinned; unpin it first.")).and_then(|message| snapshot.pins.keys().find(|id| message.message.starts_with(&format!("\"{id}\""))).cloned()))
++    mutations.iter().find_map(|mutation| semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::pinned_by(snapshot, mutation))
+ }
+ 
+ /// 👁️ Runs a command on what its window shows: a command that edits the model never sees a selected element the window does not show, refuses when only such elements were there to act on and says how many it left out otherwise.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+@@ -369,6 +369,7 @@
+     ("mod+alt+n", "newFromTemplate"),
+     ("mod+alt+l", "loadTypes"),
+     ("mod+alt+x", "importDxfModel"),
++    ("mod+alt+f", "toggleDimensionReference"),
+     ("escape", "canvasEscape"),
+     ("enter", "canvasCommitDraft"),
+     ("alt+r", "gestureTurn"),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎯️refresh-scope/🗂️fixtures/🔣️.json
+@@ -23,6 +23,7 @@
+     {"command": "worldPointerMove", "class": "move", "window": "world", "args": {"pane": "world", "position": [3.0, 4.0, 0.0]}},
+     {"command": "worldPointerUp", "class": "gesture", "window": "world", "args": {"pane": "world", "position": [3.0, 4.0, 0.0]}},
+     {"command": "toggleSnap", "class": "gesture", "window": "plan", "args": {"kind": "endpoint"}},
++    {"command": "toggleDimensionReference", "class": "gesture", "window": "plan", "args": {}},
+     {"command": "setToolOption", "class": "preference", "window": "plan", "args": {"tool": "wall", "option": "location", "value": "core"}},
+     {"command": "armPaste", "class": "utility", "window": "plan", "args": {}},
+     {"command": "armDrawSection", "class": "utility", "window": "plan", "args": {}},
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
+@@ -188,6 +188,7 @@
+     "bim.template.value-invalid",
+     "bim.tool.corner-minimum",
+     "bim.tool.dimension-measures",
++    "bim.tool.dimension-value",
+     "bim.tool.family-missing",
+     "bim.tool.input-ambiguous",
+     "bim.tool.input-invalid",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -265,7 +265,7 @@
+ use semio_s_artifact_bim_model_bim::editor::bim::commands::{analyse_model, canvas_double_click, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, export_model};
+ use semio_s_artifact_bim_model_commands::editor::bim::commands::{apply_template, conditions, edit_classification, edit_template, place_elements, place_grid_columns, remove_classification, remove_property, search_classification, select_findings, set_classification, set_property, split_wall};
+ use semio_s_artifact_bim_model_commands_core::editor::bim::commands::{arm_utility, attach_walls, create_entity, flip_walls, rename_entity, set_camera, set_field, set_tool_option, set_view};
+-use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap};
++use semio_s_artifact_bim_model_gestures::editor::bim::commands::{canvas_commit_draft, canvas_escape, delete_selection, engagement_input, engagement_submit, world_pointer_down, world_pointer_move, world_pointer_up, toggle_snap, toggle_dimension_reference};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
+ use semio_s_artifact_bim_model_commands::editor::bim::commands::{browse_families, coordinate, import_issues, set_override};
+ use semio_s_artifact_bim_model_move_storey::editor::bim::commands::move_storey;
+@@ -370,6 +370,7 @@
+         BimCommand::WorldPointerMove(world_pointer_move::WorldPointerMove { pane: "w".into(), position: vec![3.0, 4.0, 0.0], ..Default::default() }),
+         BimCommand::WorldPointerUp(world_pointer_up::WorldPointerUp { pane: "w".into(), position: vec![3.0, 4.0, 0.0], ..Default::default() }),
+         BimCommand::ToggleSnap(toggle_snap::ToggleSnap { kind: "face".into() }),
++        BimCommand::ToggleDimensionReference(toggle_dimension_reference::ToggleDimensionReference {}),
+         BimCommand::SetToolOption(set_tool_option::SetToolOption { tool: "wall".into(), option: "type".into(), value: "wt-1".into() }),
+         BimCommand::ArmPaste(arm_utility::ArmPaste {}),
+         BimCommand::ArmDrawSection(arm_utility::ArmDrawSection {}),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs
+@@ -164,8 +164,8 @@
+         let snapshot = self.snapshot.clone();
+         let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
+         context.selected = &self.selected;
++        context.options = &self.options;
+         context.library = &self.library;
+-        context.options = &self.options;
+         context.hidden = &self.hidden;
+         context.isolated = &self.isolated;
+         context.entered = &self.entered;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ semio-s-artifact-bim-model-schema = { path = "../../../../../🧬️schema/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-storey-levels = { path = "../../../../../🧬️schema/💡️inferences/🏢️storey-levels/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-wall-layout = { path = "../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json.workspace = true
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🦀️.rs
+@@ -1,13 +1,16 @@
+ //! ⏱️ The temporary dimensions of the one selected element in a plan: the perpendicular distances of a wall, curtain wall or beam to the nearest parallel walls and grid lines on both
+-//! sides and its own length, and of a column or free component to the nearest wall or grid line on each side of two directions. A typed value moves the element along the dimension, or for
+-//! a length moves the end of the axis; nothing is stored, the dimensions are derived from the model on every read. A selection without dimensions says why ([`blocked`]).
++//! sides, the distances along its axis from its ends to the crossing walls and grid lines and its own length, and of a column or free component to the nearest wall or grid line on each
++//! side of two directions. The distances are the clear ones between faces or, as [`Measure`] says, to the axes. A typed value moves the element along the dimension, or for a length
++//! moves the end of the axis; nothing is stored, the dimensions are derived from the model on
++//! every read. A selection without dimensions says why ([`blocked`]). The distances of an opening along its host are [`along_host`].
+ //!
+ //! Related: <https://en.wikipedia.org/wiki/Distance_from_a_point_to_a_line>.
+ 
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FoundationSupport, SpaceBoundary, Vertex};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FoundationSupport, Profile, SpaceBoundary, Vertex};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_bulge, axis_ends, axis_length, axis_point_at, dist, from_point2, mid, P};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_bulge, axis_ends, axis_length, axis_point_at, dist, flatten, from_point2, mid, P};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Style};
++use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::offsets_of;
+ 
+ /// 📏️ Below this distance (metres) two things touch and no dimension is drawn between them.
+ const TOUCHING: f64 = 1e-6;
+@@ -15,12 +18,73 @@
+ const PARALLEL: f64 = 1e-6;
+ /// 📏️ How far beside the axis the length dimension stands, in metres.
+ const LENGTH_GAP: f64 = 0.6;
+-
+-/// 🧱️ A straight reference a dimension measures to.
++/// 📐️ How far an arc of a custom section may sag from its flattened corners, in metres.
++const SAG: f64 = 1e-4;
++
++/// 📐️ What a distance to or from an element with a thickness is measured to: its faces (the clear distance) or its axis.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum Measure {
++    #[default]
++    Faces,
++    Axes,
++}
++
++impl Measure {
++    /// 🧰️ The tool and option of the app configuration that remember the choice.
++    pub const CHOICE: (&'static str, &'static str) = ("temporary-dimension", "reference");
++
++    /// 🗂️ The choice of the configuration entries `entries`, each a `tool.option` with its value: faces until the axes are chosen.
++    pub fn of_entries(entries: &[(String, String)]) -> Self {
++        Self::of_choice(entries.iter().find(|(key, _)| key.split_once('.') == Some(Self::CHOICE)).map(|(_, value)| value.as_str()))
++    }
++
++    /// 🗂️ The choice of the remembered value `value`.
++    pub fn of_choice(value: Option<&str>) -> Self {
++        if value == Some("axis") {
++            Self::Axes
++        } else {
++            Self::Faces
++        }
++    }
++}
++
++/// 🧊️ How far the dimensioned element reaches from its anchor, the point or the axis it is dimensioned as: the corners of its plan section relative to the anchor, or a round section.
++#[derive(Clone, Debug, PartialEq)]
++pub enum Body {
++    Outline(Vec<P>),
++    Round(f64),
++}
++
++impl Body {
++    /// 📏️ How far the element reaches in the unit direction `towards`; nothing for an element without a section.
++    pub fn reach(&self, towards: P) -> f64 {
++        match self {
++            Self::Outline(corners) => corners.iter().map(|corner| dot(*corner, towards)).reduce(f64::max).unwrap_or(0.0),
++            Self::Round(radius) => *radius,
++        }
++    }
++}
++
++/// 🧱️ A straight reference a dimension measures to: a wall, or with `datum` a grid line, which no move of an element takes with it. `left` and `right` are the distances from the line to
++/// its faces on either side of the direction `a` to `b`, none for a grid line or a distance to the axis.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct Segment {
+     pub a: P,
+     pub b: P,
++    pub datum: bool,
++    pub left: f64,
++    pub right: f64,
++}
++
++impl Segment {
++    /// ↔️ The distance from the line to the face on the side `towards` points to, for the reference running along `along`.
++    fn face(&self, along: P, towards: P) -> f64 {
++        if cross(along, towards) >= 0.0 {
++            self.left
++        } else {
++            self.right
++        }
++    }
+ }
+ 
+ /// 🎯️ What is dimensioned: a point, or a straight axis.
+@@ -83,8 +147,9 @@
+     a[0] * b[0] + a[1] * b[1]
+ }
+ 
+-/// 📐️ The dimension from the foot of `at` on `reference` to `at`; none when the foot lies outside the reference or `at` touches it.
+-fn to_reference(at: P, reference: &Segment) -> Option<Temporary> {
++/// 📐️ The dimension from `reference` to the element `body` at `at`, face to face, its value at or below zero where the two overlap; none when the foot of `at` lies outside the reference or
++/// `at` lies on its line.
++fn to_reference(at: P, body: &Body, reference: &Segment) -> Option<Temporary> {
+     let along = unit(reference.a, reference.b)?;
+     let run = dot([at[0] - reference.a[0], at[1] - reference.a[1]], along);
+     if run < -TOUCHING || run > dist(reference.a, reference.b) + TOUCHING {
+@@ -92,7 +157,10 @@
+     }
+     let foot = [reference.a[0] + along[0] * run, reference.a[1] + along[1] * run];
+     let normal = unit(foot, at)?;
+-    Some(Temporary { from: foot, to: at, value: dist(foot, at), target: Target::Move { normal } })
++    let (near, own) = (reference.face(along, normal), body.reach([-normal[0], -normal[1]]));
++    let from = [foot[0] + normal[0] * near, foot[1] + normal[1] * near];
++    let to = [at[0] - normal[0] * own, at[1] - normal[1] * own];
++    Some(Temporary { from, to, value: dist(foot, at) - near - own, target: Target::Move { normal } })
+ }
+ 
+ fn normal_of(row: &Temporary) -> P {
+@@ -102,8 +170,38 @@
+     }
+ }
+ 
+-/// 📏️ The dimensions of `subject` against `references`: the nearest, the nearest on the opposite side and, for a point, the same pair in the nearest other direction; a straight axis adds its length last.
+-pub fn between(subject: Subject, references: &[Segment]) -> Vec<Temporary> {
++/// ↔️ The dimension along an axis of `length` from its end `end`, which the axis leaves behind along `outward`, to the nearest reference that crosses the line of the axis: beyond the end,
++/// and inside the half of this end a grid line or a wall that runs through the axis, since one that only butts against it may move with the element. The distance is the clear one to the face
++/// of the reference towards the end; none while the end rests on one or lies inside it.
++fn to_crossing(end: P, outward: P, length: f64, references: &[Segment]) -> Option<(P, f64, P)> {
++    let (run, clear) = references
++        .iter()
++        .filter_map(|reference| {
++            let along = unit(reference.a, reference.b)?;
++            let turn = cross(outward, along);
++            if turn.abs() < PARALLEL {
++                return None;
++            }
++            let from = [reference.a[0] - end[0], reference.a[1] - end[1]];
++            let (run, on) = (cross(from, along) / turn, cross(from, outward) / turn);
++            let span = dist(reference.a, reference.b);
++            let through = reference.datum || (on > TOUCHING && on < span - TOUCHING);
++            let beyond = if through { -length / 2.0 } else { -TOUCHING };
++            let towards = -run.signum();
++            let face = reference.face(along, [outward[0] * towards, outward[1] * towards]) / turn.abs();
++            (on >= -TOUCHING && on <= span + TOUCHING && run > beyond).then_some((run, run.abs() - face))
++        })
++        .min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| b.0.total_cmp(&a.0)))?;
++    (clear > TOUCHING).then(|| {
++        let foot = [end[0] + outward[0] * clear * run.signum(), end[1] + outward[1] * clear * run.signum()];
++        let side = -run.signum();
++        (foot, clear, [outward[0] * side, outward[1] * side])
++    })
++}
++
++/// 📏️ The dimensions of `subject`, which reaches `body` around it, against `references`: the nearest, the nearest on the opposite side and, for a point, the same pair in the nearest other
++/// direction, each left out where the two already touch or overlap; a straight axis adds the distances from its two ends along itself and its length along the axis last.
++pub fn between(subject: Subject, body: &Body, references: &[Segment]) -> Vec<Temporary> {
+     let (at, axis) = match subject {
+         Subject::Point(at) => (at, None),
+         Subject::Line(a, b) => match unit(a, b) {
+@@ -112,7 +210,7 @@
+         },
+     };
+     let mut rows: Vec<Temporary> =
+-        references.iter().filter(|reference| axis.is_none_or(|(_, _, along)| unit(reference.a, reference.b).is_some_and(|other| cross(along, other).abs() < PARALLEL))).filter_map(|reference| to_reference(at, reference)).collect();
++        references.iter().filter(|reference| axis.is_none_or(|(_, _, along)| unit(reference.a, reference.b).is_some_and(|other| cross(along, other).abs() < PARALLEL))).filter_map(|reference| to_reference(at, body, reference)).collect();
+     rows.sort_by(|a, b| a.value.total_cmp(&b.value).then_with(|| a.from[0].total_cmp(&b.from[0])).then_with(|| a.from[1].total_cmp(&b.from[1])));
+     let mut found: Vec<Temporary> = Vec::new();
+     if let Some(first) = rows.first().copied() {
+@@ -127,8 +225,13 @@
+             }
+         }
+     }
++    found.retain(|row| row.value > TOUCHING);
+     if let Some((a, b, along)) = axis {
+         let beside = |p: P| [p[0] - along[1] * LENGTH_GAP, p[1] + along[0] * LENGTH_GAP];
++        let length = dist(a, b);
++        for (end, outward) in [(a, [-along[0], -along[1]]), (b, along)] {
++            found.extend(to_crossing(end, outward, length, references).map(|(foot, value, normal)| Temporary { from: beside(foot), to: beside(end), value, target: Target::Move { normal } }));
++        }
+         found.push(Temporary { from: beside(a), to: beside(b), value: dist(a, b), target: Target::Length { start: a, direction: along } });
+     }
+     found
+@@ -156,15 +259,110 @@
+     snapshot.components.get(id).filter(|component| component.host.is_none()).map(|component| (component.storey.as_str(), Subject::Point(from_point2(component.position))))
+ }
+ 
+-/// ⏱️ The temporary dimensions of the element `id` against the straight walls and curtain walls of its storey and the grid lines of its building; none for an element that has none.
+-pub fn of(snapshot: &ModelSnapshot, id: &str) -> Vec<Temporary> {
++/// 📏️ How far the section `profile`, placed at the angle `rotation`, reaches: its corners around its origin, or a round section; nothing for a section that is a family.
++fn section(profile: &Profile, rotation: f64) -> Body {
++    let (sin, cos) = rotation.sin_cos();
++    let turned = |[x, y]: P| [x * cos - y * sin, x * sin + y * cos];
++    let rectangle = |width: f64, depth: f64| Body::Outline([[-width, -depth], [width, -depth], [width, depth], [-width, depth]].map(|[x, y]| turned([x / 2.0, y / 2.0])).to_vec());
++    match profile {
++        Profile::Rectangle { width, depth } | Profile::IShape { width, depth, .. } => rectangle(*width, *depth),
++        Profile::Circle { diameter } => Body::Round(diameter / 2.0),
++        Profile::Custom { outline } => Body::Outline(outline.iter().zip(outline.iter().cycle().skip(1)).flat_map(|(from, to)| flatten(from_point2(from.point), from_point2(to.point), from.bulge, SAG)).map(turned).collect()),
++        Profile::Family { .. } => Body::Outline(Vec::new()),
++    }
++}
++
++/// 🧱️ The distances from the axis of a straight wall or curtain wall to its faces, left and right of its direction: the layers of a wall as its location line places them, the deeper
++/// mullion of a curtain wall on both sides.
++fn faces_of(snapshot: &ModelSnapshot, id: &str) -> (f64, f64) {
++    if let Some(wall) = snapshot.walls.get(id) {
++        let offsets = offsets_of(snapshot, wall);
++        return (offsets.left, offsets.right);
++    }
++    let kind = snapshot.curtain_walls.get(id).and_then(|wall| snapshot.curtain_wall_types.get(&wall.curtain_wall_type));
++    let half = kind.map_or(0.0, |kind| [&kind.interior_mullion, &kind.border_mullion].into_iter().map(|profile| section(profile, 0.0).reach([0.0, 1.0])).fold(0.0, f64::max));
++    (half, half)
++}
++
++/// 🧊️ How far the element `id`, dimensioned as `subject`, reaches: a wall, curtain wall or beam to its faces on both sides of its axis, a column its section; a component is measured from
++/// its placement point.
++fn body_of(snapshot: &ModelSnapshot, id: &str, subject: Subject) -> Body {
++    if let Some(column) = snapshot.columns.get(id) {
++        return snapshot.column_types.get(&column.column_type).map_or_else(|| Body::Outline(Vec::new()), |kind| section(&kind.profile, column.rotation));
++    }
++    let Subject::Line(a, b) = subject else { return Body::Outline(Vec::new()) };
++    let Some(along) = unit(a, b) else { return Body::Outline(Vec::new()) };
++    let (left, right) = match snapshot.beams.get(id).and_then(|beam| snapshot.beam_types.get(&beam.beam_type)) {
++        Some(kind) => {
++            let section = section(&kind.profile, 0.0);
++            (section.reach([1.0, 0.0]), section.reach([-1.0, 0.0]))
++        }
++        None => faces_of(snapshot, id),
++    };
++    Body::Outline(vec![[-along[1] * left, along[0] * left], [along[1] * right, -along[0] * right]])
++}
++
++/// ⏱️ The temporary dimensions of the element `id` against the straight walls and curtain walls of its storey and the grid lines of its building that `shown` lets the window show,
++/// measured as `measure` says; none for an element that has none.
++pub fn of(snapshot: &ModelSnapshot, id: &str, shown: &dyn Fn(&str) -> bool, measure: Measure) -> Vec<Temporary> {
+     let Some((storey, subject)) = subject_of(snapshot, id) else { return Vec::new() };
+     let building = snapshot.storeys.get(storey).map(|row| row.building.as_str());
+-    let walls = snapshot.walls.iter().filter(|(key, wall)| wall.storey == storey && key.as_str() != id).filter_map(|(_, wall)| straight(&wall.axis));
+-    let curtains = snapshot.curtain_walls.iter().filter(|(key, wall)| wall.storey == storey && key.as_str() != id).filter_map(|(_, wall)| straight(&wall.axis));
+-    let grids = snapshot.grids.values().filter(|grid| Some(grid.building.as_str()) == building).map(|grid| (from_point2(grid.start), from_point2(grid.end)));
+-    let references: Vec<Segment> = walls.chain(curtains).chain(grids).map(|(a, b)| Segment { a, b }).collect();
+-    between(subject, &references)
++    let walls = snapshot.walls.iter().filter(|(key, wall)| wall.storey == storey && key.as_str() != id && shown(key)).filter_map(|(key, wall)| straight(&wall.axis).map(|ends| (key, ends)));
++    let curtains = snapshot.curtain_walls.iter().filter(|(key, wall)| wall.storey == storey && key.as_str() != id && shown(key)).filter_map(|(key, wall)| straight(&wall.axis).map(|ends| (key, ends)));
++    let grids = snapshot.grids.iter().filter(|(key, grid)| Some(grid.building.as_str()) == building && shown(key)).map(|(_, grid)| Segment { a: from_point2(grid.start), b: from_point2(grid.end), datum: true, left: 0.0, right: 0.0 });
++    let built = walls.chain(curtains).map(|(key, (a, b))| {
++        let (left, right) = if measure == Measure::Faces { faces_of(snapshot, key) } else { (0.0, 0.0) };
++        Segment { a, b, datum: false, left, right }
++    });
++    let references: Vec<Segment> = built.chain(grids).collect();
++    let body = if measure == Measure::Faces { body_of(snapshot, id, subject) } else { Body::Outline(Vec::new()) };
++    between(subject, &body, &references)
++}
++
++/// 🕳️ What a distance of an opening along its host is measured to.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Beside {
++    HostStart,
++    HostEnd,
++    Before,
++    After,
++}
++
++/// 📏️ One distance of an opening along its host, from `from` to `to` in metres along the host axis.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Along {
++    pub beside: Beside,
++    pub from: f64,
++    pub to: f64,
++}
++
++impl Along {
++    /// 🔢️ The distance.
++    pub fn value(&self) -> f64 {
++        self.to - self.from
++    }
++
++    /// ↔️ Whether the distance lies between the opening and the far end of the host.
++    pub fn far(&self) -> bool {
++        matches!(self.beside, Beside::HostEnd | Beside::After)
++    }
++
++    /// 📍️ The offset of the centre of an opening `width` wide at which the distance reads `value`.
++    pub fn offset_for(&self, value: f64, width: f64) -> f64 {
++        clean(if self.far() { self.to - value - width / 2.0 } else { self.from + value + width / 2.0 })
++    }
++}
++
++/// 📏️ The distances of an opening `width` wide centred at `offset` on a host `length` long, with `others` the offset and width of every further opening of that host: to the start and to
++/// the end of the host, then to the nearest opening wholly before and wholly after it that it does not touch.
++pub fn along_host(offset: f64, width: f64, length: f64, others: &[(f64, f64)]) -> Vec<Along> {
++    let (near, far) = (offset - width / 2.0, offset + width / 2.0);
++    let before = others.iter().map(|(at, size)| at + size / 2.0).filter(|end| *end <= near + TOUCHING).max_by(f64::total_cmp);
++    let after = others.iter().map(|(at, size)| at - size / 2.0).filter(|start| *start >= far - TOUCHING).min_by(f64::total_cmp);
++    let mut rows = vec![Along { beside: Beside::HostStart, from: 0.0, to: near }, Along { beside: Beside::HostEnd, from: far, to: length }];
++    rows.extend(before.map(|end| Along { beside: Beside::Before, from: end, to: near }).filter(|row| row.value() > TOUCHING));
++    rows.extend(after.map(|start| Along { beside: Beside::After, from: far, to: start }).filter(|row| row.value() > TOUCHING));
++    rows
+ }
+ 
+ /// 🚫️ Why a selection shows no temporary dimensions.
+@@ -261,10 +459,10 @@
+ }
+ 
+ /// 🚫️ Why `selected` shows no temporary dimensions, with the place to say it: none while there are dimensions, for a selection without a placed element and for an opening, which has its own end distances.
+-pub fn blocked(snapshot: &ModelSnapshot, selected: &[String]) -> Option<(P, Blocked)> {
++pub fn blocked(snapshot: &ModelSnapshot, selected: &[String], shown: &dyn Fn(&str) -> bool, measure: Measure) -> Option<(P, Blocked)> {
+     match selected {
+         [] => None,
+-        [only] => anchor(snapshot, only).filter(|_| of(snapshot, only).is_empty()).map(|at| (at, reason(snapshot, only))),
++        [only] => anchor(snapshot, only).filter(|_| of(snapshot, only, shown, measure).is_empty()).map(|at| (at, reason(snapshot, only))),
+         several => several.iter().find_map(|id| anchor(snapshot, id)).map(|at| (at, Blocked::Several)),
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🐍️.py
+@@ -1,23 +1,85 @@
+-"""📐️ Oracle of the committed temporary-dimension cases: numpy projects each subject onto every reference independently and checks value, foot and typed result."""
++"""📐️ Oracle of the committed temporary-dimension cases: numpy measures the gap between the projections of the faces of subject and reference, solves every crossing of the axis with both faces of every reference, derives wall faces from their layers and measures the gaps of openings on their host."""
+ import json
+ import pathlib
+ 
+ import numpy
+ 
+-for case in json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text()):
++HERE = pathlib.Path(__file__).parent
++
++
++def cross(a, b):
++    return a[0] * b[1] - a[1] * b[0]
++
++
++def wall(row):
++    a, b = numpy.array(row[0], dtype=float), numpy.array(row[1], dtype=float)
++    direction = (b - a) / numpy.linalg.norm(b - a)
++    normal = numpy.array([-direction[1], direction[0]])
++    left, right = (row[3], row[4]) if len(row) > 3 else (0.0, 0.0)
++    return a, b, direction, normal, left, right
++
++
++def facing(at, body, references):
++    for row in references:
++        a, b, direction, normal, left, right = wall(row)
++        run = numpy.dot(at - a, direction)
++        distance = numpy.dot(at - a, normal)
++        if not -1e-6 <= run <= numpy.linalg.norm(b - a) + 1e-6 or abs(distance) <= 1e-6:
++            continue
++        towards = normal * numpy.sign(distance)
++        theirs = max(numpy.dot(offset, towards) for offset in (normal * left, -normal * right))
++        ours = -body["radius"] if "radius" in body else min((numpy.dot(corner, towards) for corner in body["outline"]), default=0.0)
++        value = abs(distance) + ours - theirs
++        if value > 1e-6:
++            face = a + direction * run + towards * theirs
++            yield face, face + towards * value
++
++
++def crossing(end, outward, length, references):
++    runs = []
++    for row in references:
++        a, b, _, normal, left, right = wall(row)
++        datum = len(row) > 2 and row[2]
++        system = numpy.column_stack((outward, a - b))
++        if abs(numpy.linalg.det(system)) < 1e-6 * numpy.linalg.norm(b - a):
++            continue
++        run, on = numpy.linalg.solve(system, a - end)
++        through = datum or 1e-6 < on < 1 - 1e-6
++        if not (-1e-6 <= on <= 1 + 1e-6 and run > (-length / 2 if through else -1e-6)):
++            continue
++        sign = -1.0 if run < 0 else 1.0
++        clear = min(sign * numpy.linalg.solve(system, a + offset - end)[0] for offset in (normal * left, -normal * right))
++        runs.append((clear, sign))
++    clear, sign = min(runs, key=lambda found: found[0], default=(0.0, 1.0))
++    return [end + outward * sign * clear] if clear > 1e-6 else []
++
++
++for case in json.loads((HERE / "🔣️.json").read_text()):
+     line = case["subject"].get("line")
+     at = numpy.array(case["subject"]["point"] if line is None else numpy.mean(line, axis=0), dtype=float)
++    body = case.get("body", {"outline": []})
++    references = case["references"]
++    if line is not None:
++        start, stop = numpy.array(line, dtype=float)
++        length = numpy.linalg.norm(stop - start)
++        along = (stop - start) / length
++        references_beside = [row for row in references if abs(cross(along, wall(row)[2])) < 1e-6]
++    else:
++        references_beside = references
++    candidates = list(facing(at, body, references_beside))
++    ends = []
+     for row in case["dimensions"]:
+         a, b = numpy.array(row["from"], dtype=float), numpy.array(row["to"], dtype=float)
+         assert numpy.isclose(numpy.linalg.norm(b - a), row["value"]), (case["name"], row)
+-        if line is not None and numpy.allclose(b - a, numpy.subtract(line[1], line[0])):
++        if line is not None and numpy.isclose(cross(along, b - a), 0.0):
++            if not numpy.allclose(b - a, stop - start):
++                ends.append((a, b))
+             continue
+-        assert numpy.allclose(b, at), (case["name"], row)
+-        feet = []
+-        for p, q in numpy.array(case["references"], dtype=float):
+-            along = (q - p) / numpy.linalg.norm(q - p)
+-            feet.append(p + along * numpy.dot(at - p, along))
+-        assert any(numpy.allclose(a, foot) for foot in feet), (case["name"], row)
++        assert any(numpy.allclose(a, face) and numpy.allclose(b, own) for face, own in candidates), (case["name"], row, candidates)
++    if line is not None:
++        beside = numpy.array([-along[1], along[0]]) * 0.6
++        expected = [(foot + beside, end + beside) for end, outward in ((start, -along), (stop, along)) for foot in crossing(end, outward, length, case["references"])]
++        assert len(expected) == len(ends) and all(numpy.allclose(want, got) for want, got in zip(expected, ends)), (case["name"], expected, ends)
+     for typed in case["typed"]:
+         row = case["dimensions"][typed["index"]]
+         a, b = numpy.array(row["from"], dtype=float), numpy.array(row["to"], dtype=float)
+@@ -25,4 +87,28 @@
+             assert numpy.isclose(numpy.linalg.norm(b + typed["shift"] - a), typed["value"]), (case["name"], typed)
+         else:
+             assert numpy.isclose(numpy.linalg.norm(numpy.subtract(typed["end"], line[0])), typed["value"]), (case["name"], typed)
++    for layered in case.get("walls", []):
++        total = sum(layered["layers"])
++        left = {"center": total / 2, "interior": 0.0, "exterior": total}[layered["location"]]
++        assert numpy.allclose(references[layered["reference"]][3:5], [left, total - left]), (case["name"], layered)
++
++for case in json.loads((HERE / "🕳️along" / "🔣️.json").read_text()):
++    half, length = case["width"] / 2, case["length"]
++    near, far = case["offset"] - half, case["offset"] + half
++    others = numpy.array(case["others"], dtype=float).reshape(-1, 2)
++    ends, starts = others[:, 0] + others[:, 1] / 2, others[:, 0] - others[:, 1] / 2
++    expected = [("hostStart", 0.0, near), ("hostEnd", far, length)]
++    before, after = ends[ends <= near + 1e-6], starts[starts >= far - 1e-6]
++    if before.size and near - before.max() > 1e-6:
++        expected.append(("before", before.max(), near))
++    if after.size and after.min() - far > 1e-6:
++        expected.append(("after", far, after.min()))
++    found = [(row["beside"], row["from"], row["to"]) for row in case["dimensions"]]
++    assert [row[0] for row in found] == [row[0] for row in expected], (case["name"], expected)
++    assert numpy.allclose([row[1:] for row in found], [row[1:] for row in expected]), (case["name"], expected)
++    for typed in case["typed"]:
++        row = case["dimensions"][typed["index"]]
++        low, high = typed["offset"] - half, typed["offset"] + half
++        measured = row["to"] - high if row["beside"] in ("hostEnd", "after") else low - row["from"]
++        assert numpy.isclose(measured, typed["value"]), (case["name"], typed)
+ print("ok")
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🔣️.json
+@@ -7,5 +7,30 @@
+     "dimensions": [ { "from": [-2.5, 5], "to": [1.5, 2], "value": 5 }, { "from": [-0.48, 0.36], "to": [2.52, 4.36], "value": 5 } ], "typed": [ { "index": 0, "value": 6, "shift": [0.8, -0.6] }, { "index": 1, "value": 10, "end": [6, 8] } ] },
+   { "name": "a reference that ends before the middle and one the element lies on are left out", "subject": { "line": [[0, 0], [8, 0]] }, "references": [[[0, 3], [3, 3]], [[8, 0], [12, 0]], [[0, 0], [8, 0]]],
+     "dimensions": [ { "from": [0, 0.6], "to": [8, 0.6], "value": 8 } ], "typed": [] },
++  { "name": "a wall that stops short of a crossing wall at each end", "subject": { "line": [[1, 0], [5, 0]] }, "references": [[[0, -2], [0, 2]], [[7, -2], [7, 2]], [[2, -2], [2, 2]]],
++    "dimensions": [ { "from": [0, 0.6], "to": [1, 0.6], "value": 1 }, { "from": [7, 0.6], "to": [5, 0.6], "value": 2 }, { "from": [1, 0.6], "to": [5, 0.6], "value": 4 } ], "typed": [ { "index": 0, "value": 1.5, "shift": [0.5, 0] }, { "index": 1, "value": 1, "shift": [1, 0] }, { "index": 2, "value": 6, "end": [7, 0] } ] },
++  { "name": "a grid line inside the half of an end counts and a wall that butts there does not", "subject": { "line": [[0, 0], [8, 0]] }, "references": [[[0.5, -1], [0.5, 1], true], [[7, 0], [7, 1]]],
++    "dimensions": [ { "from": [0.5, 0.6], "to": [0, 0.6], "value": 0.5 }, { "from": [0, 0.6], "to": [8, 0.6], "value": 8 } ], "typed": [ { "index": 0, "value": 1, "shift": [-0.5, 0] } ] },
++  { "name": "a wall that overshoots a crossing wall is measured back to it", "subject": { "line": [[0, 0], [5, 0]] }, "references": [[[4.5, -2], [4.5, 2]]],
++    "dimensions": [ { "from": [4.5, 0.6], "to": [5, 0.6], "value": 0.5 }, { "from": [0, 0.6], "to": [5, 0.6], "value": 5 } ], "typed": [ { "index": 0, "value": 1, "shift": [0.5, 0] } ] },
++  { "name": "an end that rests on a wall has no dimension although another lies beyond", "subject": { "line": [[0, 0], [4, 0]] }, "references": [[[0, -1], [0, 1]], [[-2, -1], [-2, 1]]],
++    "dimensions": [ { "from": [0, 0.6], "to": [4, 0.6], "value": 4 } ], "typed": [] },
++  { "name": "clear distances to layered walls of different thickness, one placed by its exterior face", "subject": { "line": [[0, 2], [8, 2]] }, "body": { "outline": [[0, 0.15], [0, -0.15]] },
++    "references": [[[0, 0], [8, 0], false, 0.2, 0.2], [[8, 6], [0, 6], false, 0.3, 0]], "walls": [ { "reference": 0, "location": "center", "layers": [0.3, 0.1] }, { "reference": 1, "location": "exterior", "layers": [0.2, 0.1] } ],
++    "dimensions": [ { "from": [4, 0.2], "to": [4, 1.85], "value": 1.65 }, { "from": [4, 5.7], "to": [4, 2.15], "value": 3.55 }, { "from": [0, 2.6], "to": [8, 2.6], "value": 8 } ], "typed": [ { "index": 0, "value": 1, "shift": [0, -0.65] }, { "index": 1, "value": 3, "shift": [0, 0.55] } ] },
++  { "name": "the clear distance across a room whose walls are joined at the ends", "subject": { "line": [[0, 0], [8, 0]] }, "body": { "outline": [[0, 0.15], [0, -0.15]] },
++    "references": [[[8, 6], [0, 6], false, 0.15, 0.15], [[0, 6], [0, 0], false, 0.15, 0.15], [[8, 0], [8, 6], false, 0.15, 0.15]],
++    "dimensions": [ { "from": [4, 5.85], "to": [4, 0.15], "value": 5.7 }, { "from": [0, 0.6], "to": [8, 0.6], "value": 8 } ], "typed": [ { "index": 0, "value": 5, "shift": [0, 0.7] } ] },
++  { "name": "the clear distances from the ends to the faces of crossing walls, one of them at an angle", "subject": { "line": [[2, 0], [5, 0]] }, "body": { "outline": [[0, 0.1], [0, -0.1]] },
++    "references": [[[0, -2], [0, 2], false, 0.2, 0.1], [[7, -1], [9, 1], false, 0.1, 0.1]],
++    "dimensions": [ { "from": [0.1, 0.6], "to": [2, 0.6], "value": 1.9 }, { "from": [7.858578643762691, 0.6], "to": [5, 0.6], "value": 2.858578643762691 }, { "from": [2, 0.6], "to": [5, 0.6], "value": 3 } ], "typed": [ { "index": 0, "value": 1, "shift": [-0.9, 0] }, { "index": 1, "value": 3, "shift": [-0.141421356237309, 0] } ] },
++  { "name": "a rectangular column clear of two wall faces", "subject": { "point": [2, 1.5] }, "body": { "outline": [[-0.2, -0.3], [0.2, -0.3], [0.2, 0.3], [-0.2, 0.3]] },
++    "references": [[[0, 0], [8, 0], false, 0.15, 0.15], [[0, 6], [0, 0], false, 0.15, 0.15]],
++    "dimensions": [ { "from": [2, 0.15], "to": [2, 1.2], "value": 1.05 }, { "from": [0.15, 1.5], "to": [1.8, 1.5], "value": 1.65 } ], "typed": [ { "index": 0, "value": 1, "shift": [0, -0.05] }, { "index": 1, "value": 2, "shift": [0.35, 0] } ] },
++  { "name": "a round column clear of two wall faces", "subject": { "point": [2, 1.5] }, "body": { "radius": 0.25 },
++    "references": [[[0, 0], [8, 0], false, 0.15, 0.15], [[0, 6], [0, 0], false, 0.15, 0.15]],
++    "dimensions": [ { "from": [2, 0.15], "to": [2, 1.25], "value": 1.1 }, { "from": [0.15, 1.5], "to": [1.75, 1.5], "value": 1.6 } ], "typed": [] },
++  { "name": "walls whose faces overlap have no distance between them", "subject": { "line": [[0, 0.2], [8, 0.2]] }, "body": { "outline": [[0, 0.15], [0, -0.15]] }, "references": [[[0, 0], [8, 0], false, 0.15, 0.15]],
++    "dimensions": [ { "from": [0, 0.8], "to": [8, 0.8], "value": 8 } ], "typed": [] },
+   { "name": "a point with nothing around it", "subject": { "point": [1, 1] }, "references": [], "dimensions": [], "typed": [] }
+ ]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🕳️along/🔣️.json
+@@ -0,0 +1,8 @@
++[
++  { "name": "a window alone on its wall", "length": 8, "offset": 2, "width": 1.2, "others": [],
++    "dimensions": [ { "beside": "hostStart", "from": 0, "to": 1.4 }, { "beside": "hostEnd", "from": 2.6, "to": 8 } ], "typed": [ { "index": 0, "value": 1, "offset": 1.6 }, { "index": 1, "value": 2, "offset": 5.4 } ] },
++  { "name": "a window between two neighbours, the farther ones left out", "length": 12, "offset": 6, "width": 1, "others": [[1, 1], [3, 1], [9, 2], [11, 0.5]],
++    "dimensions": [ { "beside": "hostStart", "from": 0, "to": 5.5 }, { "beside": "hostEnd", "from": 6.5, "to": 12 }, { "beside": "before", "from": 3.5, "to": 5.5 }, { "beside": "after", "from": 6.5, "to": 8 } ], "typed": [ { "index": 2, "value": 0.5, "offset": 4.5 }, { "index": 3, "value": 0.25, "offset": 7.25 } ] },
++  { "name": "a touching neighbour and one stacked above give no gap", "length": 8, "offset": 3, "width": 1, "others": [[2, 1], [3.2, 1], [6, 1]],
++    "dimensions": [ { "beside": "hostStart", "from": 0, "to": 2.5 }, { "beside": "hostEnd", "from": 3.5, "to": 8 }, { "beside": "after", "from": 3.5, "to": 5.5 } ], "typed": [ { "index": 2, "value": 1, "offset": 4 } ] }
++]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/⏱️temporary-dimensions/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,6 +1,37 @@
+-use super::{between, Segment, Subject, P};
++use super::{along_host, between, Beside, Body, Segment, Subject, P};
+ 
+ const CASES: &str = include_str!("🔣️.json");
++const ALONG: &str = include_str!("🕳️along/🔣️.json");
++
++fn number(value: &serde_json::Value) -> f64 {
++    value.as_f64().expect("a number")
++}
++
++#[test]
++fn the_committed_cases_measure_an_opening_along_its_host_as_written() {
++    let cases: serde_json::Value = serde_json::from_str(ALONG).expect("the cases parse");
++    for case in cases.as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let width = number(&case["width"]);
++        let others: Vec<(f64, f64)> = case["others"].as_array().expect("others").iter().map(|row| (number(&row[0]), number(&row[1]))).collect();
++        let found = along_host(number(&case["offset"]), width, number(&case["length"]), &others);
++        let expected = case["dimensions"].as_array().expect("dimensions");
++        assert_eq!(found.len(), expected.len(), "{name}: {found:?}");
++        for (row, want) in found.iter().zip(expected) {
++            let beside = match want["beside"].as_str().expect("beside") {
++                "hostStart" => Beside::HostStart,
++                "hostEnd" => Beside::HostEnd,
++                "before" => Beside::Before,
++                _ => Beside::After,
++            };
++            assert!(row.beside == beside && (row.from - number(&want["from"])).abs() < 1e-9 && (row.to - number(&want["to"])).abs() < 1e-9, "{name}: {row:?}");
++        }
++        for typed in case["typed"].as_array().expect("typed") {
++            let row = found[typed["index"].as_u64().expect("index") as usize];
++            assert!((row.offset_for(number(&typed["value"]), width) - number(&typed["offset"])).abs() < 1e-9, "{name}: {row:?}");
++        }
++    }
++}
+ 
+ fn point(value: &serde_json::Value) -> P {
+     [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")]
+@@ -19,8 +50,18 @@
+             Some(at) => Subject::Point(point(at)),
+             None => Subject::Line(point(&case["subject"]["line"][0]), point(&case["subject"]["line"][1])),
+         };
+-        let references: Vec<Segment> = case["references"].as_array().expect("references").iter().map(|row| Segment { a: point(&row[0]), b: point(&row[1]) }).collect();
+-        let found = between(subject, &references);
++        let references: Vec<Segment> = case["references"]
++            .as_array()
++            .expect("references")
++            .iter()
++            .map(|row| Segment { a: point(&row[0]), b: point(&row[1]), datum: row[2].as_bool().unwrap_or(false), left: row[3].as_f64().unwrap_or(0.0), right: row[4].as_f64().unwrap_or(0.0) })
++            .collect();
++        let body = match (case["body"].get("outline"), case["body"].get("radius")) {
++            (Some(corners), _) => Body::Outline(corners.as_array().expect("outline").iter().map(point).collect()),
++            (_, Some(radius)) => Body::Round(number(radius)),
++            _ => Body::Outline(Vec::new()),
++        };
++        let found = between(subject, &body, &references);
+         let expected = case["dimensions"].as_array().expect("dimensions");
+         assert_eq!(found.len(), expected.len(), "{name}: {found:?}");
+         for (row, want) in found.iter().zip(expected) {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+@@ -5,8 +5,8 @@
+ //! are live: dragging an end moves the wall's end (`set-wall-axis`, the joined walls stretching with it), dragging the midpoint bends the wall through the pointer (`set-wall-axis` with a bulge). With one slab or roof selected every corner of its outline is a handle: dragging one
+ //! reshapes the outline (`set-slab-boundary`, `set-roof-footprint`). Pressing an opening and
+ //! dragging slides it along its host or onto another wall (`move-opening`, with the new host when it lands on another wall). A selected opening shows its distances to both ends of the
+-//! host; Tab chooses one and a typed number sets it. In a plan the one selected wall, curtain wall, beam, column or free component shows its temporary dimensions: Tab or a press on a value
+-//! chooses one and a typed value moves the element, or for a length the end of its axis. A section or elevation window picks, extends and boxes the selection as a plan does, on the drawing of its view ([`SectionPick`](semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::pick::SectionPick)).
++//! host and to the openings beside it; Tab or a press on a value chooses one and a typed number sets it. In a plan the one selected wall, curtain wall, beam, column or free component shows
++//! its temporary dimensions: Tab or a press on a value chooses one and a typed value moves the element, or for a length the end of its axis. A pinned element is refused by name. A section or elevation window picks, extends and boxes the selection as a plan does, on the drawing of its view ([`SectionPick`](semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::pick::SectionPick)).
+ //! In the section window the top line of every storey is a handle: dragging it sets the
+ //! storey height (`set-storey-height`) and every wall, opening and stair that follows the storey follows by inference. While a vertex of a railing, ramp or MEP path or a handle of a stair is
+ //! dragged, its length and angle (the stair's direction: the angle) can be typed; while the base or top of a column is dragged a typed number sets the column's height. In 3D a press that
+@@ -14,13 +14,13 @@
+ 
+ use std::borrow::Cow;
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{Field, GestureKey, Modifiers, Pick, Surface};
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::{create_step, cut_outline, dimension_marks, fitted_offset, host_of, nearest_host_of, offset_at_distance, HostHit};
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::opening::{create_step, cut_outline, fitted_offset, host_of, nearest_host_of, span_marks, HostHit};
+ use semio_s_artifact_bim_model_coordination::editor::bim::gestures::transform::{ghost, move_step, reshape_marks, reshape_refusal, stretch_marks};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement;
+ use crate::editor::bim::gestures::duplicate::minted_targets;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{flattened, axis_ends, axis_length, axis_of, axis_point_at, axis_tangent_at, bulge_through, dist, flatten, from_point2, point2, same, translate, P};
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS};
+-use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Shape, Style};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pointer, Step, Tool, ToolContext, ToolEvent, DIMENSION_VALUE, PICK_PIXELS};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::drafting::set_shape;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::placement::{placement_issue, width_of};
+@@ -32,7 +32,7 @@
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanVertex;
+ use std::collections::BTreeMap;
+-use semio_s_artifact_bim_model_gestures_temporary_dimensions::editor::bim::gestures::temporary_dimensions::{self, Temporary};
++use semio_s_artifact_bim_model_gestures_temporary_dimensions::editor::bim::gestures::temporary_dimensions::{self, along_host, Along, Beside, Measure, Temporary};
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{format, Quantity};
+ use semio_ui_locale::Locale;
+ 
+@@ -74,10 +74,10 @@
+     Detail { id: String, grip: detail_grips::Grip, origin: P, current: P, alter: bool },
+ }
+ 
+-/// 🎯️ The select tool: its mode, which distance of the selected opening is typed (`true` the one to the host end) the temporary dimension that is typed (bound to the element it was chosen on) and the element an idle pointer is over in a plan, section or elevation.
++/// 🎯️ The select tool: its mode, which distance of the selected opening is typed and which temporary dimension (both bound to the element they were chosen on) and the element an idle pointer is over in a plan, section or elevation.
+ pub struct Select {
+     mode: Mode,
+-    focus: Option<bool>,
++    focus: Option<(String, Beside)>,
+     dimension: Option<(String, usize)>,
+     hover: Option<String>,
+     grip: Option<(String, usize)>,
+@@ -336,6 +336,21 @@
+     Some((only, opening, host_of(snapshot, &opening.host, opening.offset)?, width_of(snapshot, opening)?))
+ }
+ 
++/// 📏️ The distances of the opening `id`, `width` wide, along its host: to both ends and to the openings beside it.
++fn along_of(snapshot: &ModelSnapshot, id: &str, opening: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Opening, host: &HostHit, width: f64) -> Vec<Along> {
++    let others: Vec<(f64, f64)> = snapshot.openings.iter().filter(|(key, other)| other.host == opening.host && key.as_str() != id).filter_map(|(_, other)| Some((other.offset, width_of(snapshot, other)?))).collect();
++    along_host(opening.offset, width, host.length, &others)
++}
++
++/// 🫧️ The marks of the distances of an opening along its host, each with what it is measured to: those to the host ends on one side of the host, the gaps to the neighbours on the other,
++/// the chosen one in brackets; a distance of nothing has none.
++fn along_marks(host: &HostHit, rows: &[Along], chosen: Option<Beside>, written: &dyn Fn(f64) -> String) -> Vec<(Beside, [Mark; 2])> {
++    rows.iter()
++        .filter(|row| row.value() > 1e-6)
++        .map(|row| (row.beside, span_marks(host, row.from, row.to, matches!(row.beside, Beside::Before | Beside::After), chosen == Some(row.beside), written)))
++        .collect()
++}
++
+ /// 🤏️ How an opening is held in 3D, as the offset from the pointer to the point that slides and the distance along the host from there to the centre of the opening. A pointer on the host itself
+ /// (the host window sends the point of the surface under it) is held along the wall, so the grip survives on a wall of another direction; a pointer off the host holds the centre by its offset.
+ fn grip(ctx: &ToolContext<'_>, (id, offset): (&str, f64), host: &HostHit, at: P, reach: f64) -> (P, f64) {
+@@ -348,7 +363,6 @@
+     }
+ }
+ 
+-/// ⏱️ The one selected element of a plan with its temporary dimensions; none elsewhere, and none for an element that has none.
+ /// 📏️ The step that gives `id` a new `axis`, typed or dragged: the walls joined to a moved end follow in the same history row, refused whole as a move is.
+ fn axis_step(ctx: &ToolContext<'_>, id: &str, axis: Axis) -> Step {
+     let Some(mutation) = set_axis(ctx.snapshot, id, axis.clone()) else { return Step::default() };
+@@ -358,23 +372,25 @@
+     }
+ }
+ 
++/// ⏱️ The one selected element of a plan with its temporary dimensions; none elsewhere, and none for an element that has none.
+ fn temporaries(ctx: &ToolContext<'_>) -> Option<(String, Vec<Temporary>)> {
+     let ([only], Surface::Plan { .. }) = (ctx.selected, &ctx.surface) else { return None };
+-    Some((only.clone(), temporary_dimensions::of(ctx.snapshot, only))).filter(|(_, rows)| !rows.is_empty())
+-}
+-
+-/// 📏️ The end distance of the selected opening whose value is written within `reach` of `at`: `false` the one to the host start, `true` the one to its end.
+-fn opening_label_at(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<bool> {
+-    let (_, opening, host, width) = selected_opening(ctx.snapshot, ctx.selected).filter(|_| matches!(ctx.surface, Surface::Plan { .. }))?;
+-    let near_shown = opening.offset - width / 2.0 > 1e-6;
+-    let labels = dimension_marks(&host, opening.offset, width, None, &|metres| ctx.length(metres));
+-    labels.iter().filter(|mark| mark.shape == Shape::Label).enumerate().find(|(_, mark)| mark.corners().first().is_some_and(|label| dist(*label, at) <= reach)).map(|(index, _)| !near_shown || index == 1)
++    let shown = ctx.shown();
++    Some((only.clone(), temporary_dimensions::of(ctx.snapshot, only, &|id| shown.element(id), Measure::of_entries(ctx.options)))).filter(|(_, rows)| !rows.is_empty())
++}
++
++/// 📏️ The distance of the selected opening whose value is written within `reach` of `at`, with the opening it belongs to.
++fn opening_label_at(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<(String, Beside)> {
++    let (id, opening, host, width) = selected_opening(ctx.snapshot, ctx.selected).filter(|_| matches!(ctx.surface, Surface::Plan { .. }))?;
++    let rows = along_of(ctx.snapshot, id, opening, &host, width);
++    let marks = along_marks(&host, &rows, None, &|metres| ctx.length(metres));
++    marks.into_iter().find(|(_, [_, label])| label.corners().first().is_some_and(|label| dist(*label, at) <= reach)).map(|(beside, _)| (id.clone(), beside))
+ }
+ 
+ /// ➡️ The mutation a typed value of a temporary dimension writes.
+ fn dimensioned(ctx: &ToolContext<'_>, id: &str, row: &Temporary, value: f64) -> Step {
+     if value <= 1e-6 {
+-        return Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED);
++        return Step::refuse(DIMENSION_VALUE);
+     }
+     if let Some(shift) = row.shift(value) {
+         return move_step(ctx, std::slice::from_ref(&id.to_string()), shift);
+@@ -383,14 +399,15 @@
+     axis.map_or_else(Step::default, |axis| axis_step(ctx, id, axis))
+ }
+ 
+-/// 🔧️ The marks of the live handles in a plan: the distances of the one selected opening to both host ends, a handle dot on both ends and the midpoint of the one selected wall, curtain wall or beam, on every corner and edge of the
++/// 🔧️ The marks of the live handles in a plan: the distances of the one selected opening along its host, a handle dot on both ends and the midpoint of the one selected wall, curtain wall or beam, on every corner and edge of the
+ /// one selected slab, roof or ceiling and on every point of the one selected MEP element, railing, ramp or stair.
+ pub fn plan_marks(snapshot: &ModelSnapshot, selected: &[String], language: Locale) -> Vec<Mark> {
+     let wall = wall_handles(snapshot, selected).map(|(_, handles)| handles.to_vec()).unwrap_or_default();
+     let corners = outline_handles(snapshot, selected).map(|(_, _, corners)| corners).unwrap_or_default();
+     let edges = edge_midpoints(&corners);
+     let route = route_handles(snapshot, selected).map(|(_, vertices)| vertices).unwrap_or_default();
+-    let dimensions = selected_opening(snapshot, selected).map(|(_, opening, host, width)| dimension_marks(&host, opening.offset, width, None, &|metres| format(metres, Quantity::Length, &snapshot.project.units, language))).unwrap_or_default();
++    let written = |metres: f64| format(metres, Quantity::Length, &snapshot.project.units, language);
++    let dimensions: Vec<Mark> = selected_opening(snapshot, selected).map(|(id, opening, host, width)| along_marks(&host, &along_of(snapshot, id, opening, &host, width), None, &written).into_iter().flat_map(|(_, marks)| marks).collect()).unwrap_or_default();
+     wall.into_iter().chain(corners).chain(route).map(|at| Mark::dot(at, Style::Handle)).chain(edges.into_iter().map(|at| Mark::dot(at, Style::Selection))).chain(dimensions).collect()
+ }
+ 
+@@ -597,10 +614,13 @@
+ //#endregion 🔖️Picking
+ 
+ impl Select {
+-    /// 🧹️ Drops the chosen temporary dimension once the selection is no longer the element it was chosen on, whoever changed it.
++    /// 🧹️ Drops the chosen dimension once the selection is no longer the element it was chosen on, whoever changed it.
+     fn settle(&mut self, ctx: &ToolContext<'_>) {
+         if self.dimension.as_ref().is_some_and(|(id, _)| ctx.selected != std::slice::from_ref(id)) {
+             self.dimension = None;
++        }
++        if self.focus.as_ref().is_some_and(|(id, _)| ctx.selected != std::slice::from_ref(id)) {
++            self.focus = None;
+         }
+         if self.grip.as_ref().is_some_and(|(id, _)| ctx.selected != std::slice::from_ref(id)) {
+             self.grip = None;
+@@ -684,8 +704,8 @@
+                 return Step::default();
+             }
+         }
+-        if let Some(far) = opening_label_at(ctx, pointer.at, reach * 1.5) {
+-            self.focus = Some(far);
++        if let Some(chosen) = opening_label_at(ctx, pointer.at, reach * 1.5) {
++            self.focus = Some(chosen);
+             return Step::default();
+         }
+         if let Some(chosen) = temporaries(ctx).and_then(|(id, rows)| rows.iter().position(|row| dist(row.label(), pointer.at) <= reach * 1.5).map(|index| (id, index))) {
+@@ -992,13 +1012,16 @@
+             self.grip = Some((id, index));
+             return Some(Step::default());
+         }
+-        if selected_opening(ctx.snapshot, ctx.selected).is_some() {
+-            self.focus = Some(self.focus.is_some_and(|far| !far));
++        let back = key == GestureKey::Previous;
++        let ring = |at: Option<usize>, count: usize| at.map_or(if back { count - 1 } else { 0 }, |at| (at + if back { count - 1 } else { 1 }) % count);
++        if let Some((id, opening, host, width)) = selected_opening(ctx.snapshot, ctx.selected) {
++            let rows = along_of(ctx.snapshot, id, opening, &host, width);
++            let at = self.focus.as_ref().and_then(|(_, chosen)| rows.iter().position(|row| row.beside == *chosen));
++            self.focus = Some((id.clone(), rows[ring(at, rows.len())].beside));
+             return Some(Step::default());
+         }
+         let (id, rows) = temporaries(ctx).filter(|_| self.mode == Mode::Idle)?;
+-        let (count, back) = (rows.len(), key == GestureKey::Previous);
+-        let index = self.dimension.as_ref().map_or(if back { count - 1 } else { 0 }, |(_, index)| (index + if back { count - 1 } else { 1 }) % count);
++        let index = ring(self.dimension.as_ref().map(|(_, index)| *index), rows.len());
+         self.dimension = Some((id, index));
+         Some(Step::default())
+     }
+@@ -1041,7 +1064,15 @@
+             return Some(dimensioned(ctx, &id, &row, distance));
+         }
+         let (id, opening, host, width) = selected_opening(ctx.snapshot, ctx.selected)?;
+-        let offset = offset_at_distance(host.length, width, distance, self.focus.unwrap_or(false));
++        if distance < 0.0 {
++            return Some(Step::refuse(DIMENSION_VALUE));
++        }
++        let chosen = self.focus.as_ref().map_or(Beside::HostStart, |(_, beside)| *beside);
++        let row = along_of(ctx.snapshot, id, opening, &host, width).into_iter().find(|row| row.beside == chosen)?;
++        let offset = row.offset_for(distance, width);
++        if (offset - opening.offset).abs() < 1e-9 {
++            return Some(Step::default());
++        }
+         if placement_issue(ctx.snapshot, Some(id), &opening.host, host.length, offset, width).is_some() {
+             return Some(Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED));
+         }
+@@ -1068,10 +1099,12 @@
+                     marks.extend(temporary_dimensions::marks(std::slice::from_ref(&row), &|metres| ctx.length(metres), Some(0)));
+                     marks.push(Mark::dot(row.label(), Style::Handle));
+                 }
+-                if let Some((far, (_, opening, host, width))) = self.focus.zip(selected_opening(ctx.snapshot, ctx.selected)) {
+-                    let jamb = opening.offset + if far { width } else { -width } / 2.0;
++                let chosen = self.focus.as_ref().zip(selected_opening(ctx.snapshot, ctx.selected)).filter(|((held, _), (id, ..))| held == *id);
++                if let Some(((_, beside), (id, opening, host, width))) = chosen {
++                    let Some(row) = along_of(ctx.snapshot, id, opening, &host, width).into_iter().find(|row| row.beside == *beside) else { return Preview::of(marks) };
++                    let jamb = opening.offset + if row.far() { width } else { -width } / 2.0;
+                     let (at, tangent) = (axis_point_at(&host.axis, jamb), axis_tangent_at(&host.axis, jamb));
+-                    let end = axis_point_at(&host.axis, if far { host.length } else { 0.0 });
++                    let end = axis_point_at(&host.axis, if row.far() { row.to } else { row.from });
+                     marks.push(Mark::path(&[at, end], false, Style::Guide));
+                     marks.push(Mark::dot([at[0] - tangent[1] * host.thickness, at[1] + tangent[0] * host.thickness], Style::Handle));
+                 }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🧪️tests/🔬️unit/🦀️.rs
+@@ -634,11 +634,39 @@
+ }
+ 
+ //#region 🔖️Temporary
++/// 🗂️ The remembered choice that measures to the wall axes.
++fn to_axes() -> Vec<(String, String)> {
++    vec![("temporary-dimension.reference".to_string(), "axis".to_string())]
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_typed_clear_distance_is_the_one_between_the_faces_of_the_layered_walls_and_the_neighbour_stays() {
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::LocationLine;
++    let mut snapshot = room();
++    let mut north = snapshot.walls["w-north"].clone();
++    north.location = LocationLine::Interior;
++    snapshot.walls.cold_insert("w-north".into(), north);
++    let mut rig = Rig::plan("select", snapshot.clone());
++    rig.selected = vec!["w-south".into()];
++    assert!(rig.key(GestureKey::Next).0);
++    assert!(rig.preview.marks.iter().any(|mark| mark.text == "[5.85 m]"), "{:?}", rig.preview.marks);
++    let step = rig.typed("5");
++    let ModelMutation::MoveElements(moved) = &step.mutations[0] else { panic!("a move expected") };
++    assert_eq!((moved.ids.clone(), moved.vector.clone()), (vec!["w-south".to_string()], Point2 { x: 0.0, y: 0.85 }));
++    assert_eq!(rig.snapshot.walls["w-north"], snapshot.walls["w-north"], "the neighbour stays");
++    rig.options = to_axes();
++    rig.selected = vec!["w-south".into()];
++    assert!(rig.key(GestureKey::Next).0);
++    assert!(rig.preview.marks.iter().any(|mark| mark.text == "[5.15 m]"), "{:?}", rig.preview.marks);
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn tab_chooses_a_temporary_dimension_of_a_wall_and_a_typed_value_moves_it_or_its_end() {
+     use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
+     let mut rig = Rig::plan("select", room());
+     rig.selected = vec!["w-south".into()];
++    rig.options = to_axes();
+     assert!(rig.key(GestureKey::Next).0);
+     assert!(rig.preview.marks.iter().any(|mark| mark.shape == Shape::Label && mark.text == "[6.00 m]"), "{:?}", rig.preview.marks);
+     let step = rig.typed("5");
+@@ -656,6 +684,7 @@
+ async fn a_press_on_a_value_chooses_its_dimension_without_dropping_the_selection() {
+     let mut rig = Rig::plan("select", room());
+     rig.selected = vec!["w-south".into()];
++    rig.options = to_axes();
+     let step = rig.send(ToolEvent::Down(rig.pointer(4.0, 3.0, Modifiers::default())));
+     assert!(step.pick.is_none() && step.mutations.is_empty());
+     assert!(rig.preview.marks.iter().any(|mark| mark.text == "[6.00 m]"), "{:?}", rig.preview.marks);
+@@ -665,10 +694,11 @@
+ 
+ #[test]
+ fn tab_has_a_temporary_dimension_to_reach_in_a_plan_and_only_there() {
+-    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::{plan_tab_cycles, tab_cycles};
++    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::{plan_tab_cycles, tab_cycles, Measure};
+     let (snapshot, selected) = (room(), vec!["w-south".to_string()]);
+-    assert!(plan_tab_cycles(&snapshot, &selected, "select", &Preview::default()));
+-    assert!(!tab_cycles(&snapshot, &selected, "select", &Preview::default()) && !plan_tab_cycles(&snapshot, &[], "select", &Preview::default()));
++    let all = semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(&snapshot, &[], &[]);
++    assert!(plan_tab_cycles(&snapshot, &selected, &all, Measure::Faces, "select", &Preview::default()));
++    assert!(!tab_cycles(&snapshot, &selected, "select", &Preview::default()) && !plan_tab_cycles(&snapshot, &[], &all, Measure::Faces, "select", &Preview::default()));
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -692,6 +722,7 @@
+     use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
+     let mut typed = Rig::plan("select", room());
+     typed.selected = vec!["w-south".into()];
++    typed.options = to_axes();
+     typed.key(GestureKey::Next);
+     let by_value = typed.typed("5");
+     let mut dragged = Rig::plan("select", room());
+@@ -724,9 +755,9 @@
+ 
+ #[test]
+ fn a_selection_without_temporary_dimensions_says_why_in_english_and_german() {
+-    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::blocked_note;
++    use semio_s_artifact_bim_model_move_storey::editor::bim::gestures::overlay::{blocked_note, Measure};
+     use semio_ui_locale::Locale;
+-    let note = |snapshot: &ModelSnapshot, selected: &[&str], language: Locale| blocked_note(snapshot, &selected.iter().map(|id| id.to_string()).collect::<Vec<_>>(), language).map(|mark| (mark.corners()[0], mark.text));
++    let note = |snapshot: &ModelSnapshot, selected: &[&str], language: Locale| blocked_note(snapshot, &selected.iter().map(|id| id.to_string()).collect::<Vec<_>>(), &semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(snapshot, &[], &[]), Measure::Faces, language).map(|mark| (mark.corners()[0], mark.text));
+     let mut curved = room();
+     let mut bent = curved.walls["w-south"].clone();
+     bent.axis = Axis::Arc { start: Point2 { x: 0.0, y: 0.0 }, end: Point2 { x: 8.0, y: 0.0 }, bulge: 0.5 };
+@@ -740,6 +771,78 @@
+     assert_eq!(note(&room(), &["w-south"], Locale::En), None, "a straight wall has its dimensions");
+     assert_eq!(note(&room_with_window(), &["o-1"], Locale::En), None, "an opening has its end distances");
+     assert_eq!(note(&room(), &[], Locale::En), None);
++}
++
++/// 🪟️ The room with two windows of one metre on the south wall, centred 2 m and 6 m along it.
++fn room_with_two_windows() -> ModelSnapshot {
++    let mut snapshot = room_with_window();
++    let mut first = snapshot.openings["o-1"].clone();
++    first.width = Some(1.0);
++    let mut second = first.clone();
++    (second.offset, second.name) = (6.0, "Window 2".into());
++    snapshot.openings.cold_insert("o-1".into(), first);
++    snapshot.openings.cold_insert("o-2".into(), second);
++    snapshot
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_gap_to_the_opening_beside_the_selected_one_is_chosen_by_tab_and_typed() {
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
++    let mut rig = Rig::plan("select", room_with_two_windows());
++    rig.selected = vec!["o-1".into()];
++    for _ in 0..3 {
++        assert!(rig.key(GestureKey::Next).0);
++    }
++    let step = rig.typed("1");
++    let ModelMutation::MoveOpening(moved) = only_mutation(&step) else { panic!("a move of the opening") };
++    assert_eq!((moved.id.as_str(), moved.offset), ("o-1", 4.0));
++    assert_eq!(rig.snapshot.openings["o-2"].offset, 6.0, "the neighbour stays");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_wall_that_stops_short_takes_the_distance_from_its_end_and_refuses_nothing_as_a_value() {
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{GestureKey, DIMENSION_VALUE};
++    let mut snapshot = room();
++    let mut lone = snapshot.walls["w-south"].clone();
++    lone.axis = line([2.0, 3.0], [5.0, 3.0]);
++    snapshot.walls.cold_insert("w-lone".into(), lone);
++    let mut rig = Rig::plan("select", snapshot);
++    rig.selected = vec!["w-lone".into()];
++    rig.options = to_axes();
++    for _ in 0..3 {
++        rig.key(GestureKey::Next);
++    }
++    let step = rig.typed("0");
++    assert_eq!((step.refused, step.mutations.len()), (Some(DIMENSION_VALUE), 0));
++    for _ in 0..3 {
++        rig.key(GestureKey::Next);
++    }
++    let step = rig.typed("1");
++    let ModelMutation::MoveElements(moved) = only_mutation(&step) else { panic!("a move") };
++    assert_eq!((moved.ids.clone(), moved.vector.clone()), (vec!["w-lone".to_string()], Point2 { x: -1.0, y: 0.0 }));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_typed_dimension_of_a_pinned_wall_is_refused_by_the_name_of_the_wall() {
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{GestureKey, PINNED};
++    let mut snapshot = room();
++    snapshot.pins.cold_insert("w-south".into(), Default::default());
++    let mut rig = Rig::plan("select", snapshot.clone());
++    rig.selected = vec!["w-south".into()];
++    rig.key(GestureKey::Next);
++    let step = rig.typed("5");
++    assert_eq!((step.refused, step.mutations.len()), (Some(PINNED), 0));
++    assert!(step.params.iter().any(|(name, value)| *name == "element" && !value.is_empty()), "{:?}", step.params);
++    assert_eq!(rig.snapshot, snapshot, "nothing moved");
++}
++#[semio_framework_async_macros::async_test]
++async fn a_hidden_wall_is_not_measured_to() {
++    use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
++    let (mut rig, hidden) = (Rig::plan("select", room()), vec!["w-north".to_string()]);
++    rig.selected = vec!["w-south".into()];
++    rig.hidden = hidden;
++    assert!(rig.key(GestureKey::Next).0);
++    assert!(rig.preview.marks.iter().any(|mark| mark.text == "[8.00 m]"), "only the length is left: {:?}", rig.preview.marks);
+ }
+ //#endregion 🔖️Temporary
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -80,6 +80,12 @@
+                 pub use component::*;
+             }
+             #[path = "."]
++            pub mod toggle_dimension_reference {
++                #[path = "../../../../🎮️commands/📐️toggle-dimension-reference/🦀️.rs"]
++                mod component;
++                pub use component::*;
++            }
++            #[path = "."]
+             pub mod toggle_snap {
+                 #[path = "../../../../🎮️commands/🧲️toggle-snap/🦀️.rs"]
+                 mod component;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/🦀️.rs
+@@ -389,7 +389,7 @@
+         assert_eq!(rig.snapshot, before, "{utility}: the document stays untouched while the gesture shows");
+         assert!(shown.iter().all(|marks| *marks > 0), "{utility}: every step of the gesture shows something, {shown:?}");
+         assert_eq!(<semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Preview as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&rig.preview)).expect("the preview decodes"), rig.preview, "{utility}: the preview survives the window transient");
+-        assert!(!overlay::plan_records(&rig.snapshot, &rig.selected, utility, &rig.preview, 1.0, semio_ui_locale::Locale::En).is_empty(), "{utility}: the plan paints it");
++        assert!(!overlay::plan_records(&rig.snapshot, &rig.selected, &semio_s_artifact_bim_model_kit::editor::bim::kit::Shown::of(&rig.snapshot, &rig.hidden, &rig.isolated), overlay::Measure::Faces, utility, &rig.preview, 1.0, semio_ui_locale::Locale::En).is_empty(), "{utility}: the plan paints it");
+         let inference = semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::with_inference(None, &rig.snapshot, Clone::clone);
+         assert!(!world::preview_items(&rig.snapshot, &inference, &world::config::BimWorldWindowConfig::default(), &rig.preview).is_empty(), "{utility}: the 3D window paints it");
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Underlay;
+ use semio_s_artifact_bim_model_plan_linework::render::underlays::{placement_of, shown_in, UnderlayCache};
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section};
+-use semio_s_artifact_bim_model_entities::editor::bim::entities::id_taken;
++use semio_s_artifact_bim_model_entities::editor::bim::entities::{id_taken, kind_holding};
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::IdMint;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+@@ -36,6 +36,10 @@
+ pub const STRETCH_OPENINGS: &str = "bim.tool.stretch-openings";
+ /// 🔺️ A corner removal refused because the outline is down to three.
+ pub const CORNER_MINIMUM: &str = "bim.tool.corner-minimum";
++/// 📏️ A typed temporary dimension refused because no element can stand at that distance.
++pub const DIMENSION_VALUE: &str = "bim.tool.dimension-value";
++/// 📌️ A write refused because it would move, reshape or delete a pinned element; its notice names it.
++pub const PINNED: &str = "bim.pin.pinned";
+ //#endregion 🔖️Codes
+ 
+ //#region 🔖️Events
+@@ -504,6 +508,16 @@
+     (!add.is_empty()).then(|| ModelMutation::SetGroup(semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::leaves::set_group::SetGroup { id: group.to_string(), name: None, add, remove: Vec::new() }))
+ }
+ 
++/// 📌️ The id of the pinned element `mutation` is refused for, if a pin is why.
++pub fn pinned_by(snapshot: &ModelSnapshot, mutation: &ModelMutation) -> Option<String> {
++    use protocol::ColdMutation;
++    if snapshot.pins.is_empty() {
++        return None;
++    }
++    let (_diff, messages) = mutation.diff(snapshot).into_parts();
++    messages.iter().filter(|message| message.message.ends_with("is pinned; unpin it first.")).find_map(|message| snapshot.pins.keys().find(|id| message.message.starts_with(&format!("\"{id}\""))).cloned())
++}
++
+ /// 🛡️ Whether `snapshot` accepts `mutation`: its diff against it raises no error.
+ pub fn accepts_on(snapshot: &ModelSnapshot, mutation: &ModelMutation) -> bool {
+     use protocol::{ColdMutation, Mutation};
+@@ -605,9 +619,18 @@
+         self
+     }
+ 
+-    /// 🛡️ The step writing `mutation` when the model accepts it, else the refusal.
++    /// 🛡️ The step writing `mutation` when the model accepts it, else the refusal, which names the pinned element that caused it.
+     pub fn write(ctx: &ToolContext<'_>, mutation: ModelMutation) -> Self {
+-        if ctx.accepts(&mutation) { Self::mutate(vec![mutation]) } else { Self::refuse(REJECTED) }
++        if ctx.accepts(&mutation) {
++            return Self::mutate(vec![mutation]);
++        }
++        match pinned_by(ctx.snapshot, &mutation) {
++            Some(id) => {
++                let name = kind_holding(ctx.snapshot, &id).and_then(|row| (row.name)(ctx.snapshot, &id)).unwrap_or(id);
++                Self { params: vec![("element", name)], ..Self::refuse(PINNED) }
++            }
++            None => Self::refuse(REJECTED),
++        }
+     }
+ }
+ //#endregion 🔖️Step
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🪟️opening/🦀️.rs
+@@ -150,21 +150,20 @@
+ 
+ /// 📏️ The two dimensions of an opening on its host: from the start of the host to its near jamb and from its far jamb to the end, beside the host, the focused one in brackets.
+ pub fn dimension_marks(host: &HostHit, offset: f64, width: f64, focus: Option<bool>, written: &dyn Fn(f64) -> String) -> Vec<Mark> {
++    [(false, 0.0, offset - width / 2.0), (true, offset + width / 2.0, host.length)].into_iter().filter(|(_, from, to)| to - from > 1e-6).flat_map(|(far, from, to)| span_marks(host, from, to, false, focus == Some(far), written)).collect()
++}
++
++/// ↔️ The dimension from `from` to `to` metres along a host, its line and then its value, beside the host or with `opposite` on its other side, in brackets while `focused`.
++pub fn span_marks(host: &HostHit, from: f64, to: f64, opposite: bool, focused: bool, written: &dyn Fn(f64) -> String) -> [Mark; 2] {
++    let gap = (host.thickness / 2.0 + DIMENSION_GAP) * if opposite { -1.0 } else { 1.0 };
+     let beside = |along: f64| {
+         let (at, tangent) = (axis_point_at(&host.axis, along), axis_tangent_at(&host.axis, along));
+-        let gap = host.thickness / 2.0 + DIMENSION_GAP;
+         [at[0] - tangent[1] * gap, at[1] + tangent[0] * gap]
+     };
+-    [(false, 0.0, offset - width / 2.0), (true, offset + width / 2.0, host.length)]
+-        .into_iter()
+-        .filter(|(_, from, to)| to - from > 1e-6)
+-        .flat_map(|(far, from, to)| {
+-            let line: Vec<P> = (0..=8).map(|step| beside(from + (to - from) * f64::from(step) / 8.0)).collect();
+-            let text = written(to - from);
+-            let text = if focus == Some(far) { format!("[{text}]") } else { text };
+-            [Mark::path(&line, false, Style::Guide), Mark::label(beside((from + to) / 2.0), text)]
+-        })
+-        .collect()
++    let line: Vec<P> = (0..=8).map(|step| beside(from + (to - from) * f64::from(step) / 8.0)).collect();
++    let text = written(to - from);
++    let text = if focused { format!("[{text}]") } else { text };
++    [Mark::path(&line, false, Style::Guide), Mark::label(beside((from + to) / 2.0), text)]
+ }
+ 
+ /// 🚪️ The leaf and swing a placed door or window shows in the plan, from the same strokes the plan linework draws.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🫧️overlay/🦀️.rs
+@@ -7,9 +7,10 @@
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::components::placeable;
+-use semio_s_artifact_bim_model_kit::editor::bim::kit::{gesture_record, path, path_record, text_record, Colour, Ink, Medium, Paint};
++use semio_s_artifact_bim_model_kit::editor::bim::kit::{gesture_record, path, path_record, text_record, Colour, Ink, Medium, Paint, Shown};
+ use semio_plugin::DslValue;
+ use semio_s_artifact_bim_model_gestures_temporary_dimensions::editor::bim::gestures::temporary_dimensions::{self, Blocked};
++pub use semio_s_artifact_bim_model_gestures_temporary_dimensions::editor::bim::gestures::temporary_dimensions::Measure;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_ui_locale::Terminology;
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{format, Quantity};
+@@ -136,27 +137,27 @@
+ }
+ 
+ /// 🗺️ The overlay of a plan window: the live handles and temporary dimensions of the selection while the select utility is armed, then the preview of the gesture in progress.
+-pub fn plan_records(snapshot: &ModelSnapshot, selected: &[String], utility: &str, preview: &Preview, per_pixel: f64, language: Locale) -> Vec<DslValue> {
++pub fn plan_records(snapshot: &ModelSnapshot, selected: &[String], shown: &Shown<'_>, measure: Measure, utility: &str, preview: &Preview, per_pixel: f64, language: Locale) -> Vec<DslValue> {
+     let selecting = utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY;
+     let mut handles = if selecting { select::plan_marks(snapshot, selected, language) } else { Vec::new() };
+     if let Some(only) = one_dimensioned(selected).filter(|_| selecting && !preview.running) {
+         let text = |metres: f64| format(metres, Quantity::Length, &snapshot.project.units, language);
+-        let rows = temporary_dimensions::marks(&temporary_dimensions::of(snapshot, only), &text, None);
++        let rows = temporary_dimensions::marks(&temporary_dimensions::of(snapshot, only, &|id| shown.element(id), measure), &text, None);
+         let chosen = |label: &semio_s_artifact_bim_model_storey_levels::editor::bim::marks::Mark| preview.marks.iter().any(|mark| mark.shape == Shape::Label && mark.points == label.points);
+         handles.extend(rows.chunks_exact(2).filter(|pair| !chosen(&pair[1])).flatten().cloned());
+     }
+     if selecting && !preview.running {
+-        handles.extend(blocked_note(snapshot, selected, language));
++        handles.extend(blocked_note(snapshot, selected, shown, measure, language));
+     }
+     let mut records = records(&Preview::of(handles.into_iter().chain(preview.marks.iter().cloned()).collect()), per_pixel, Medium::Screen);
+     records.extend(text_edit_record(preview, true));
+-    records.extend(gesture_record(preview.running, plan_tab_cycles(snapshot, selected, utility, preview)));
++    records.extend(gesture_record(preview.running, plan_tab_cycles(snapshot, selected, shown, measure, utility, preview)));
+     records
+ }
+ 
+ /// 🚫️ The note that says why the selection shows no temporary dimensions; an opening keeps its own end distances and gets none.
+-pub fn blocked_note(snapshot: &ModelSnapshot, selected: &[String], language: Locale) -> Option<Mark> {
+-    let (at, why) = temporary_dimensions::blocked(snapshot, selected)?;
++pub fn blocked_note(snapshot: &ModelSnapshot, selected: &[String], shown: &Shown<'_>, measure: Measure, language: Locale) -> Option<Mark> {
++    let (at, why) = temporary_dimensions::blocked(snapshot, selected, &|id| shown.element(id), measure)?;
+     let label = BimLabels::localized(match why {
+         Blocked::Curved => |labels| labels.dimension_blocked_curved,
+         Blocked::Hosted => |labels| labels.dimension_blocked_hosted,
+@@ -175,8 +176,8 @@
+ }
+ 
+ /// ⇥️ [`tab_cycles`] in a plan window, where the temporary dimensions of the one selected element are further targets of the select utility.
+-pub fn plan_tab_cycles(snapshot: &ModelSnapshot, selected: &[String], utility: &str, preview: &Preview) -> bool {
+-    tab_cycles(snapshot, selected, utility, preview) || utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY && one_dimensioned(selected).is_some_and(|only| !temporary_dimensions::of(snapshot, only).is_empty())
++pub fn plan_tab_cycles(snapshot: &ModelSnapshot, selected: &[String], shown: &Shown<'_>, measure: Measure, utility: &str, preview: &Preview) -> bool {
++    tab_cycles(snapshot, selected, utility, preview) || utility == semio_s_artifact_bim_model_kit::editor::bim::utilities::DEFAULT_UTILITY && one_dimensioned(selected).is_some_and(|only| !temporary_dimensions::of(snapshot, only, &|id| shown.element(id), measure).is_empty())
+ }
+ 
+ /// ⇥️ Whether Tab has a target now: a gesture runs, the select utility holds one opening (its two end distances), or an armed tool has something to cycle before its first click (the end distances of a new opening, several component
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -28133,6 +28133,7 @@
+  "semio-s-artifact-bim-model-entities",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures-snap",
++ "semio-s-artifact-bim-model-gestures-temporary-dimensions",
+  "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+@@ -29256,6 +29257,7 @@
+  "semio-s-artifact-bim-model-schema",
+  "semio-s-artifact-bim-model-snapshot",
+  "semio-s-artifact-bim-model-storey-levels",
++ "semio-s-artifact-bim-model-wall-layout",
+  "serde_json",
+ ]
+ 

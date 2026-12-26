@@ -1,3 +1,4 @@
+import { naturalBindV1, type NaturalBindV1 } from "../📥️open-and-bind/🟦️.ts";
 import { EXPORT_MEDIA_FILE_ACTION_ID, EXPORT_SNAPSHOT_FILE_ACTION_ID, EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, OPEN_ARTIFACT_FILE_ACTION_ID, SAVE_ARTIFACT_FILE_ACTION_ID, parseResolvedPluginViewState, resolveProgramCommandAddressV1, type CommandResolutionTargetV1, type PluginViewState, type ResolvedPluginViewState } from "@semio-tech/framework";
 import { guestWindowIdV1, spawnedIdOfWindowInstanceV1 } from "../🪟️spawned-program/🟦️.ts";
 /** 📨️ Selects the declared typed input channel while preserving the shell's operation lifecycle. */
@@ -94,7 +95,7 @@ export function isShellMediaExportV1(verb: string): boolean {
 }
 
 /** 🚢️ Performs the document transfer verb the shell itself owns for a declared program command (document archive export and import, natural file save and open) and tells whether the verb was one of them. */
-export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: () => unknown }>): boolean {
+export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ exportDocumentArchive: () => unknown; importDocumentArchive: () => unknown; saveNaturalFile: () => unknown; openNaturalFile: (dropped?: File, bind?: NaturalBindV1 | null) => unknown }>, args?: unknown): boolean {
   switch (verb) {
     case EXPORT_ARTIFACT_DOCUMENT_ACTION_ID:
       void transfer.exportDocumentArchive();
@@ -106,7 +107,7 @@ export function performShellOwnedTransferV1(verb: string, transfer: Readonly<{ e
       void transfer.saveNaturalFile();
       return true;
     case OPEN_ARTIFACT_FILE_ACTION_ID:
-      void transfer.openNaturalFile();
+      void transfer.openNaturalFile(undefined, naturalBindV1(args));
       return true;
     default:
       return false;

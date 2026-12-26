@@ -78,6 +78,21 @@ pub struct ProgramFixtureDocument {
 }
 
 impl ProgramBridgeEntry {
+    /// 📸️ Reads the exact browser document revision through its bounded snapshot export owner.
+    #[cfg(target_arch = "wasm32")]
+    pub async fn read_snapshot_pack(&self, instance: u32, document_id: &str, revision: u64, cancelled: impl Fn() -> bool + 'static) -> Result<Vec<u8>, String> {
+        use wasm_bindgen::JsCast;
+        let probe = wasm_bindgen::closure::Closure::<dyn Fn() -> bool>::new(cancelled);
+        let args = Array::new();
+        args.push(&JsValue::from_f64(f64::from(instance)));
+        args.push(&JsValue::from_str(document_id));
+        args.push(&JsValue::from_str(&revision.to_string()));
+        args.push(probe.as_ref().unchecked_ref());
+        let answer = call_js(self.js_bridge(), "readSnapshotPack", &args).await?;
+        let bytes: js_sys::Uint8Array = answer.dyn_into().map_err(|_| "snapshot-read.invalid-answer")?;
+        Ok(bytes.to_vec())
+    }
+
     /// 🔐 Returns the digest of the immutable bytes consumed to create this live native instance.
     pub fn verified_instance_component(&self, instance: u32) -> Option<[u8; 32]> {
         #[cfg(not(target_arch = "wasm32"))]

@@ -1,0 +1,223 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	2026-12-25 03:13:52
+@@ -3,6 +3,7 @@
+  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
+  */
+ 
++import { SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS } from "../🎚️shell-model/🟦️.tsx";
+ import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
+ import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
+ import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1 } from "../🗨️dialog-origin/🟦️.ts";
+@@ -127,7 +128,7 @@
+         if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
+         if (effect === "requestSync") continue;
+         if ("notify" in effect) {
+-          if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
++          if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning", undefined, undefined, SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS);
+           continue;
+         }
+         if ("clipboardWrite" in effect) {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx	2026-12-25 03:13:52
+@@ -64,9 +64,12 @@
+ /** ⏰️ Browser timer duration shared with the native Shell chrome deadline contract. */
+ export const SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS = 4000;
+ 
++/** 📣️ How long a notice a program sends stays: it reports what happened to the person's own data. */
++export const SHELL_PROGRAM_NOTICE_AUTO_DISMISS_MS = 12000;
++
+ /** ⏰️ Arms the actual ShellHost notice dismissal timer. */
+-export function scheduleShellTransientNoticeDismissV1(dismiss: () => void): ReturnType<typeof setTimeout> {
+-  return setTimeout(dismiss, SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
++export function scheduleShellTransientNoticeDismissV1(dismiss: () => void, afterMs: number = SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS): ReturnType<typeof setTimeout> {
++  return setTimeout(dismiss, afterMs);
+ }
+ 
+ /** ⚖️ `Fault.code` for a rejected local dispatch (contract freeze §C8/§C9) — never invented locally,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts	2026-12-25 03:13:52
+@@ -61,12 +61,12 @@
+   /** 🧯️ Shows a non-blocking, auto-dismissing notice (contract freeze §2.3/§5) — replaces whatever
+    * notice is currently showing rather than queuing, since only one can render at a time. */
+   const showTransientNotice = useCallback(
+-    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"]) => {
++    (message: string, kind: Severity = "info", code?: string, action?: TransientNotice["action"], dismissAfterMs?: number) => {
+       if (transientNoticeTimerRef.current) clearTimeout(transientNoticeTimerRef.current);
+       transientNoticeIdRef.current += 1;
+       const id = transientNoticeIdRef.current;
+       dispatch({ type: "SET_TRANSIENT_NOTICE", value: { id, message, kind, code, action } });
+-      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }));
++      transientNoticeTimerRef.current = action !== undefined ? null : scheduleShellTransientNoticeDismissV1(() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null }), dismissAfterMs);
+     },
+     [dispatch],
+   );
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts	2026-12-25 03:13:52
+@@ -221,7 +221,7 @@
+    * `addBrushObject`/`acceptSuggestion` rejecting a colliding placement). Without this branch the
+    * effect reached `wireEffectToFriendly` and was dropped, so a refusal looked exactly like nothing
+    * happening. Assigned right after `showTransientNotice` itself is defined. */
+-  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"]) => void>(() => {});
++  const showTransientNoticeRef = useRef<(message: string, kind?: Severity, code?: string, action?: TransientNotice["action"], dismissAfterMs?: number) => void>(() => {});
+   /** 📌️ Same idiom for the explicit check-in: `onAction` answers the history body's `framework.checkin` `submit` with
+    * `dispatchCheckpoint`, which is declared below it in the 🔖️CheckIn region. */
+   const dispatchCheckpointRef = useRef<(message: string) => void>(() => {});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	2026-12-25 03:13:52
+@@ -1,5 +1,6 @@
+ import { StagedActionDialog } from "./📝️staging/🟦️.tsx";
+ import { OperationDocumentLoadBand, OperationImportBand } from "./🏁️operation-settle/📥️handoff/🟦️.tsx";
++import { importOperationTasksV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "./🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import { OpenSecretPrompt } from "./🔑️secret-prompt/🟦️.tsx";
+ import { OpenWithPrompt } from "./🧭️open-with/🟦️.tsx";
+ import { OwnedShellDialog } from "./🗨️dialog-origin/🌐️browser/🟦️.tsx";
+@@ -10,7 +11,7 @@
+ import { isTerminalDocumentCheckInPhaseV1 } from "@semio-tech/framework/document/check-in";
+ import { SessionAuthorityNotice } from "./🔖️session-notice/🟦️.tsx";
+ import * as React from "../⚛️react-port/🟦️.ts";
+-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "../⚛️react-port/🟦️.ts";
+ import { localeRequestToApply } from "./🌐️locale-request/🟦️.ts";
+ import { type Anchor, ANCHORS, Button, CanvasSkeleton, ContextMenuController, ContextMenuTriggerButton, createShellScope, detectShellLocale, disposeShellI18nInstance, Footer, Layout, LevelProvider, useShellScope, Navbar, PanelDockProvider, type ShellScope, SharedBorderRow, SharedBorderRowCell, ShellScopeProvider, TextSelectionContextMenuHost, TutorialBar, UIIntroduction, UiKeybindingsProvider } from "@semio-tech/ui-react";
+ import { commitUiPreferencesConfigMutation, readUiPreferences } from "../🎚️UiPreferences/🟦️.ts";
+@@ -204,6 +205,8 @@
+ }
+ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
+   const { supersedeGate, operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads } = useCoreState({ props });
++  const documentLoading = useSyncExternalStore(operationDocumentLoads.subscribe, () => operationDocumentLoads.snapshot().length > 0, () => false);
++  const importRunning = useSyncExternalStore(subscribeOperationTasksV1, () => importOperationTasksV1(operationTasksSnapshotV1()).length > 0, () => false);
+   const { storage: menuBarStorage } = useShellScope();
+   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
+   useEffect(() => registerInteractionSelectionPortV1({ subscribe: localInteraction.subscribe, selection: domain => localInteraction.get().selection[domain]?.ids ?? null }), [localInteraction]);
+@@ -394,7 +397,7 @@
+               }
+               footer={<Footer items={footerItems} />}
+               subfooter={
+-                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null ? (
++                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || importRunning || documentLoading ? (
+                   <div data-semio-bottom-bands="" className="flex w-full flex-col items-stretch">
+                     {folderReconnectOffer === null ? null : (
+                       <LocalFolderReconnectBand
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-25 03:13:52
+@@ -2,7 +2,7 @@
+ import { world3dSelectionActionArgs } from "../../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
+ import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
+ /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
+-import { flushSync, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
++import { flushSync, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject,useSyncExternalStore} from "../../⚛️react-port/🟦️.ts";
+ import { GestureRecognizer, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
+ import { canvasPinchCamera, type CanvasCamera } from "../../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
+ import { useTranslation, sharedBorderlessBoxProps, SHELL_KEYBINDINGS, formatKeybindingShortcut, resolveControlKeybindingRaw, useUiKeybindingsByControlId } from "@semio-tech/ui-react";
+@@ -20,6 +20,7 @@
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
+ import {Paint2dNoPixelLayer,noPixelLayerNoticeV1} from "./🪧️no-layer/🟦️.tsx";
++import {importOperationTasksV1,operationTasksSnapshotV1,subscribeOperationTasksV1} from "../../🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+@@ -437,7 +438,8 @@
+   const active=chosenLayer??fallbackLayer;
+   /** 👁️ The layer the paint goes to is selected as the paint starts. */
+   const selectPaintTarget=()=>{if(fallbackLayer)void dispatch("interactionSelect",world3dSelectionActionArgs("layers","layer",[fallbackLayer.id],"replace"));};
+-  const noLayer=noPixelLayerNoticeV1({target,loaded:documentJson!=="",layers:layers.length,active:active!==undefined,tool,pressed:hint!==""&&hint===text?.noLayer});
++  const importing=useSyncExternalStore(subscribeOperationTasksV1,()=>importOperationTasksV1(operationTasksSnapshotV1()).length>0,()=>false);
++  const noLayer=importing?null:noPixelLayerNoticeV1({target,loaded:documentJson!=="",layers:layers.length,active:active!==undefined,tool,pressed:hint!==""&&hint===text?.noLayer});
+   const gestureRevision=pixelGestureRevision(active);
+   const strokeKey=()=>active?JSON.stringify([active.id,tool,target,active.width,active.height]):"";
+   const selectionKey=JSON.stringify([pixelSelectionJson,active?.id,active?.width,active?.height,target]);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts	2026-12-25 03:13:52
+@@ -0,0 +1,17 @@
++/** 🖼️ When a surface should frame its whole canvas by itself: a document without layers got its first one on another canvas, as an import does. */
++export interface Paint2dFrameV1 { readonly canvas: string; readonly layers: number }
++
++/** 📐️ The canvas and layer count of one document payload; `null` while there is none. */
++export function paint2dFrameV1(documentSyncJson: string | undefined): Paint2dFrameV1 | null {
++  try {
++    const parsed = JSON.parse(documentSyncJson || "null") as { readonly canvas?: unknown; readonly layers?: unknown } | null;
++    return parsed?.canvas && Array.isArray(parsed.layers) ? { canvas: JSON.stringify(parsed.canvas), layers: parsed.layers.length } : null;
++  } catch {
++    return null;
++  }
++}
++
++/** 🚦️ True once, on the payload that brings the first layer together with the new canvas. */
++export function paint2dNeedsFitV1(previous: Paint2dFrameV1 | null, next: Paint2dFrameV1 | null): boolean {
++  return previous !== null && next !== null && previous.layers === 0 && next.layers > 0 && previous.canvas !== next.canvas;
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json	2026-12-25 03:13:52
+@@ -0,0 +1,9 @@
++{
++  "cases": [
++    { "name": "an import sets the canvas of an empty document", "previous": { "canvas": [512, 512], "layers": 0 }, "next": { "canvas": [2364, 1773], "layers": 1 }, "fit": true },
++    { "name": "a layer added to an empty document", "previous": { "canvas": [512, 512], "layers": 0 }, "next": { "canvas": [512, 512], "layers": 1 }, "fit": false },
++    { "name": "a second import", "previous": { "canvas": [2364, 1773], "layers": 1 }, "next": { "canvas": [2364, 1773], "layers": 2 }, "fit": false },
++    { "name": "a canvas resize of a painted document", "previous": { "canvas": [512, 512], "layers": 1 }, "next": { "canvas": [600, 600], "layers": 1 }, "fit": false },
++    { "name": "no document yet", "previous": null, "next": { "canvas": [2364, 1773], "layers": 1 }, "fit": false }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts	2026-12-25 03:13:52
+@@ -0,0 +1,10 @@
++/** 🖼️ Which document changes make a surface frame its canvas by itself. */
++import { test, expect } from "bun:test";
++import { paint2dFrameV1, paint2dNeedsFitV1 } from "../🟦️.ts";
++import spec from "./🔣️.json" with { type: "json" };
++
++const frame = (row: { readonly canvas: readonly number[]; readonly layers: number } | null) => paint2dFrameV1(row === null ? undefined : JSON.stringify({ canvas: { x: -row.canvas[0]! / 2, y: -row.canvas[1]! / 2, width: row.canvas[0], height: row.canvas[1] }, layers: Array.from({ length: row.layers }, (_, id) => ({ id })) }));
++
++for (const row of spec.cases) test(row.name, () => {
++  expect(paint2dNeedsFitV1(frame(row.previous), frame(row.next))).toBe(row.fit);
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx	2026-12-25 03:13:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx	2026-12-25 03:13:52
+@@ -7,6 +7,7 @@
+ // #endregion 🧲️Header
+ 
+ // #region 🔌️Adapters
++import { paint2dFrameV1, paint2dNeedsFitV1, type Paint2dFrameV1 } from "./🖼️canvas-fit/🟦️.ts";
+ import { useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "../⚛️react-port/🟦️.ts";
+ import {
+   ContextMenuController,
+@@ -281,6 +282,7 @@
+     },
+     [node.controllerId, node.surfaceId, onAction],
+   );
++  const framedRef = useRef<Paint2dFrameV1 | null>(null);
+   const updateNavigatorOverlay = useCallback((camera: CanvasCamera) => {
+     const rect = containerRef.current?.getBoundingClientRect();
+     const viewport = parsePaint2dViewport(scene.compositeViewportJson);
+@@ -425,6 +427,12 @@
+       session.setCamera(navigatorCamera.x, navigatorCamera.y, navigatorCamera.zoom);
+       cameraRef.current = navigatorCamera;
+       updateNavigatorOverlay(navigatorCamera);
++    } else if (paint2dNeedsFitV1(framedRef.current, paint2dFrameV1(scene.documentSyncJson))) {
++      const rect = containerRef.current?.getBoundingClientRect();
++      const fitted = parsePaint2dCameraJson(session.navigatorFitCameraJson(rect?.width || 1, rect?.height || 1));
++      session.setCamera(fitted.x, fitted.y, fitted.zoom);
++      cameraRef.current = fitted;
++      dispatchCameraRef.current();
+     } else {
+       const sceneCamera = parsePaint2dCameraJson(scene.cameraJson);
+       if (!paint2dCameraEqual(sceneCamera, cameraRef.current)) {
+@@ -432,6 +440,7 @@
+         cameraRef.current = sceneCamera;
+       }
+     }
++    framedRef.current = paint2dFrameV1(scene.documentSyncJson) ?? framedRef.current;
+     session.renderFrame();
+   }, [isNavigator, scene.documentSyncJson, scene.assetsJson, scene.cameraJson, scene.selectionJson, scene.hoveredId, scene.activeUtility, scene.brushSize, scene.brushOpacity, scene.viewMode, updateNavigatorOverlay]);
+   const syncAllRef = useRef(syncAll);

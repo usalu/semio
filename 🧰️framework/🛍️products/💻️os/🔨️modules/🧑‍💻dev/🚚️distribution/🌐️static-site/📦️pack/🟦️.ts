@@ -1,9 +1,13 @@
 /** 📦️ Turns a finished single-app distribution into static-host files: large programs split into compressed parts, the local routes prepended to every script and the boot screen in front of the application. */
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { lstat, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { dirname, join, resolve, sep } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
+import { isCompressedBrowserCore } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
 import type { StaticSiteManifest, StaticSiteSplitFile } from "../🛰️routes/🟦️.ts";
+import { versionPackedStaticSiteV1, type StaticSiteReleasePaths } from "./🏷️release/🟦️.ts";
 
 export type StaticSiteNotices = Readonly<{ license: string; modules: string; packages: readonly string[]; files?: readonly string[] }>;
 export type StaticSitePackInput = Readonly<{
@@ -12,12 +16,30 @@ export type StaticSitePackInput = Readonly<{
   splitAboveBytes?: number;
   partBytes?: number;
   notices?: StaticSiteNotices;
+  documentStorage?: StaticSiteManifest["documentStorage"];
+  versioned?: StaticSiteReleasePaths;
   signal?: AbortSignal;
   progress?: (row: Readonly<{ done: number; total: number; path: string }>) => void;
 }>;
 
 const PART_BYTES = 20 * 1024 * 1024;
+const PACK_ORIGIN = "https://static-site.invalid";
 const fail = (en: string, de: string): never => { throw new Error(`${en} / ${de}`); };
+const assetPath = (path: string): string => "/" + path.split("/").map(encodeURIComponent).join("/");
+
+/** 🧭️ Resolves an authored module URL against its own page and admits only bundled scripts. */
+function bundledEntry(src: string, page: string, modules: ReadonlySet<string>): string {
+  const missing = () => fail(`Missing local module entry in ${page}: ${src}`, `Lokaler Moduleinstieg fehlt in ${page}: ${src}`);
+  let url: URL, path: string;
+  try {
+    url = new URL(src, PACK_ORIGIN + assetPath(page));
+    path = decodeURIComponent(url.pathname.slice(1));
+  } catch {
+    return missing();
+  }
+  if (url.origin !== PACK_ORIGIN || !modules.has(path)) return missing();
+  return assetPath(path) + url.search + url.hash;
+}
 
 async function files(root: string, prefix = ""): Promise<string[]> {
   const found: string[] = [];
@@ -52,42 +74,88 @@ export async function staticSiteNotices(modules: string, names: readonly string[
   return [...seen.keys()].sort().map(name => seen.get(name)!).join("\n");
 }
 
+/** 🧵️ Splits a core using bounded buffering and preserves existing gzip assets byte for byte. */
+async function splitCore(path: string, source: string, partBytes: number, encoded: boolean, put: (path: string, bytes: Uint8Array) => Promise<void>, signal?: AbortSignal): Promise<StaticSiteSplitFile> {
+  const hash = createHash("sha256"), parts: StaticSiteSplitFile["parts"][number][] = [];
+  let bytes = 0;
+  const count = async function* (chunks: AsyncIterable<Buffer>) {
+    for await (const chunk of chunks) {
+      hash.update(chunk);
+      bytes += chunk.length;
+      yield chunk;
+    }
+  };
+  const write = async (chunks: AsyncIterable<Buffer>) => {
+    const buffer = Buffer.allocUnsafe(partBytes);
+    let filled = 0;
+    const flush = async () => {
+      signal?.throwIfAborted();
+      const part = buffer.subarray(0, filled);
+      const digest = createHash("sha256").update(part).digest("hex");
+      const name = `semio-parts/${digest}.gzpart`;
+      await put(name, part);
+      parts.push({ path: `/${name}`, bytes: filled });
+      filled = 0;
+    };
+    for await (const chunk of chunks) {
+      let offset = 0;
+      while (offset < chunk.length) {
+        const copied = chunk.copy(buffer, filled, offset, offset + partBytes - filled);
+        offset += copied;
+        filled += copied;
+        if (filled === partBytes) await flush();
+      }
+    }
+    if (filled) await flush();
+  };
+  const stream = createReadStream(source);
+  if (encoded) await pipeline(stream, count, write, { signal });
+  else await pipeline(stream, count, createGzip({ level: 9 }), write, { signal });
+  return {
+    path: assetPath(path),
+    type: encoded ? "application/octet-stream" : "application/wasm",
+    ...(encoded ? { encoding: "identity" as const } : {}),
+    bytes,
+    sha256: hash.digest("hex"),
+    parts,
+  };
+}
+
 /** 📦️ Writes the packed site into a folder that does not exist yet and returns its manifest.
  * @see ../🛰️routes/🟦️.ts */
 export async function packStaticSite(input: StaticSitePackInput): Promise<StaticSiteManifest> {
-  const { source, out } = input, partBytes = input.partBytes ?? PART_BYTES, splitAbove = input.splitAboveBytes ?? PART_BYTES;
+  const source = resolve(input.source), out = resolve(input.out), partBytes = input.partBytes ?? PART_BYTES, splitAbove = input.splitAboveBytes ?? PART_BYTES;
+  if (out === source || out.startsWith(source + sep) || source.startsWith(out + sep)) fail("Source and output must be separate folders", "Quelle und Ausgabe müssen getrennte Ordner sein");
+  if (!Number.isSafeInteger(partBytes) || partBytes < 1 || partBytes > PART_BYTES || !Number.isSafeInteger(splitAbove) || splitAbove < 1) fail("Invalid static site split size", "Ungültige Teilgröße der statischen Seite");
   if (await lstat(out).then(() => true, () => false)) fail(`Output folder exists already: ${out}`, `Ausgabeordner existiert bereits: ${out}`);
   const paths = await files(source);
   if (!paths.includes("index.html")) fail("The build has no index.html", "Dem Build fehlt index.html");
   if (paths.some(path => path.startsWith("semio-"))) fail("The build is packed already", "Der Build ist bereits gepackt");
-  const split: StaticSiteSplitFile[] = [], scripts: string[] = [], entries: string[] = [], pages = new Map<string, string>();
+  const split: StaticSiteSplitFile[] = [], scripts = new Set(paths.filter(path => /\.m?js$/u.test(path))), entries = new Set<string>(), pages = new Map<string, string>();
+  for (const path of paths.filter(path => path.endsWith(".html"))) {
+    input.signal?.throwIfAborted();
+    const markup = await readFile(join(source, path), "utf8");
+    pages.set(path, markup.replace(/[ \t]*<script\b([^>]*)\ssrc="([^"]*)"([^>]*)><\/script>\n?/gu, (tag, before: string, src: string, after: string) => {
+      if (!/(?:^|\s)type="module"(?:\s|$)/u.test(before + " " + after)) return tag;
+      entries.add(bundledEntry(src, path, scripts));
+      return "";
+    }));
+  }
+  if (!entries.size) fail("No module entry script in the distribution pages", "Kein Modul-Einstiegsskript in den Seiten");
   const put = async (path: string, content: string | Uint8Array): Promise<void> => { await mkdir(dirname(join(out, path)), { recursive: true }); await writeFile(join(out, path), content); };
   for (const [done, path] of paths.entries()) {
     input.signal?.throwIfAborted();
-    const bytes = await readFile(join(source, path));
-    if (path.endsWith(".wasm") && bytes.length > splitAbove) {
-      const sha256 = createHash("sha256").update(bytes).digest("hex"), packed = gzipSync(bytes, { level: 9 }), parts = [];
-      for (let at = 0, index = 0; at < packed.length; at += partBytes, index++) {
-        const slice = packed.subarray(at, at + partBytes), name = `semio-parts/${sha256.slice(0, 16)}-${index}.gzpart`;
-        await put(name, slice);
-        parts.push({ path: `/${name}`, bytes: slice.length });
+    if (!pages.has(path)) {
+      const file = join(source, path), encoded = isCompressedBrowserCore(path);
+      if ((path.endsWith(".wasm") || encoded) && (await lstat(file)).size > splitAbove) {
+        split.push(await splitCore(path, file, partBytes, encoded, put, input.signal));
+      } else {
+        await put(path, await readFile(file));
       }
-      split.push({ path: `/${path.split("/").map(encodeURIComponent).join("/")}`, type: "application/wasm", bytes: bytes.length, sha256, parts });
-    } else if (path.endsWith(".html")) {
-      pages.set(path, bytes.toString("utf8").replace(/[ \t]*<script\b([^>]*)\bsrc="([^"]+)"([^>]*)><\/script>\n?/gu, (tag, before: string, src: string, after: string) => {
-        if (!/type="module"/u.test(before + after)) return tag;
-        const entry = src.startsWith("/") ? src : `/${src.replace(/^\.\//u, "")}`;
-        if (!entries.includes(entry)) entries.push(entry);
-        return "";
-      }));
-    } else {
-      await put(path, bytes);
-      if (/\.m?js$/u.test(path)) scripts.push(path);
     }
     input.progress?.({ done: done + 1, total: paths.length, path });
   }
-  if (!entries.length) fail("No module entry script in the distribution pages", "Kein Modul-Einstiegsskript in den Seiten");
-  const manifest: StaticSiteManifest = { version: 1, files: split, entries };
+  const manifest: StaticSiteManifest = { version: 1, files: split, entries: [...entries], ...(input.documentStorage ? { documentStorage: input.documentStorage } : {}) };
   const routes = await script("🛰️routes/🚪️install/🟦️.ts", manifest);
   for (const path of scripts) await put(path, `${routes}\n${await readFile(join(out, path), "utf8")}`);
   await put("semio-boot.js", await script("🚀️boot/🚪️install/🟦️.ts", manifest));
@@ -98,5 +166,5 @@ export async function packStaticSite(input: StaticSitePackInput): Promise<Static
     await put("LICENSE.md", await readFile(license));
     await put("NOTICE.txt", ["Third-party software and fonts in this website. The website itself is under the licence in LICENSE.md.\n", await staticSiteNotices(modules, packages), ...await Promise.all((input.notices.files ?? []).map(file => readFile(file, "utf8")))].join("\n"));
   }
-  return manifest;
+  return input.versioned ? versionPackedStaticSiteV1(out, await files(out), input.versioned, input.signal) : manifest;
 }

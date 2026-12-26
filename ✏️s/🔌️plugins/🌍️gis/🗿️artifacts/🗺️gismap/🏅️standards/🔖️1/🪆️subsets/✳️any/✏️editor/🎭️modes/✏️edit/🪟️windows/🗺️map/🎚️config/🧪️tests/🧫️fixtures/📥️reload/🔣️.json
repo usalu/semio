@@ -1,0 +1,6 @@
+{"window":"map-main","maximumTurns":20000,"mutations":[
+  {"operation":"setCamera","cameraJson":"{\"x\":8.5,\"y\":47.4,\"zoom\":11.5}"},
+  {"operation":"setLayerOrder","order":["roads","water","buildings"]},
+  {"operation":"setLayerVisibility","layerId":"water","visible":false},
+  {"operation":"setLayerStrokeScale","layerId":"roads","value":1.5}
+]}

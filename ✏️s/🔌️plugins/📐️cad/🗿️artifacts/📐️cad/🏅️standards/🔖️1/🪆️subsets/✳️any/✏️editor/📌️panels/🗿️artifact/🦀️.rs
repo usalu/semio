@@ -103,13 +103,14 @@ pub fn reference_tree_item(model_definition_id: &str, reference: &CadReference, 
 
 /// 🌳️ One scene-node row. The `cad` domain covers objects, vertices, edges and faces but not graph nodes, so the row only
 /// names its entity and selects it through the one `setNodeSelection` activation — a view-only verb.
-pub fn node_tree_item(node: &CadNode, labels: &CadLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn node_tree_item(node: &CadNode, members: usize, labels: &CadLabels) -> UiAssemblyResult<BuiltNode> {
     let admission = || PluginAssemblyError::new("ui.fixed-capacity", "cad node row admission failed");
     let args = ui_value_map([("nodeIds", ui_value_list([ui_value_text(&node.id)?])?)])?;
     ui::tree_item(ui_label(&node_name(node, labels))?)
         .try_id(format!("cad-node:{}", node.id))
         .map_err(|_| admission())?
         .icon(ui_key("git-branch")?)
+        .description(UiText::try_from_string(format!("{members} {}", labels.objects.as_str())).map_err(|_| admission())?)
         .target(row_target(CAD_PLAY_CONTROLLER_ID, Some(args), Some("setNodeSelection"))?)
         .try_build()
         .map_err(|_| admission())
@@ -298,7 +299,7 @@ pub fn build_document_tree(envelope: &CadPlayView, labels: &CadLabels, windows: 
     if !document.construction_planes.is_empty() {
         builder = builder.window_section(windows, "cad-play-document.planes", Some(ui_label(labels.construction_planes.as_str())?), true, &document.construction_planes, |plane| construction_plane_tree_item(plane, &document.layers, labels))?;
     }
-    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, labels))?;
+    builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, shown.iter().flatten().filter(|object| object.styling.node.as_ref() == Some(&node.id)).count(), labels))?;
     if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
         builder = builder.selected(ids)?;
     }

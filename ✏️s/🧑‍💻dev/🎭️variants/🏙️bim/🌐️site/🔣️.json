@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": {
+    "en": "BIM editor",
+    "de": "BIM-Editor"
+  },
+  "purpose": {
+    "en": "Explore and edit building information models in your browser.",
+    "de": "Bauwerksinformationsmodelle im Browser erkunden und bearbeiten."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "editors": [
+    {
+      "variant": "bim",
+      "name": {
+        "en": "BIM",
+        "de": "BIM"
+      },
+      "purpose": {
+        "en": "Work with building information models.",
+        "de": "Mit Bauwerksinformationsmodellen arbeiten."
+      },
+      "picture": "bim.svg",
+      "example": "demo"
+    }
+  ]
+}

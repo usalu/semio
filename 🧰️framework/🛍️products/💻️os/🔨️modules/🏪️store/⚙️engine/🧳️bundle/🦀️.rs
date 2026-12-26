@@ -242,6 +242,9 @@ where
             }
             if publication.stage.as_ref().is_some_and(|stage|stage.folding.is_some()){return fold_batch_item(store, publication,item_grant);}
             if publication.preparation.is_none() {
+                if publication.registry_retirement.is_some() || store.owners.returned_snapshot_read_count() != 0 {
+                    return pump_returned_batch_read(store, publication, item_grant, receiving);
+                }
                 if let Some(stage) = publication.stage.as_mut() { retire_superseded_roots::<P, Mutation>(&mut stage.superseded); }
                 let staged_root = publication.stage.as_ref().and_then(|stage| stage.post.as_ref());
                 let remaining = publication.source.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its admitted item source".into()))?.remaining();
@@ -1017,6 +1020,55 @@ where
     P: semio_os_spr::StoreState,
     Mutation: semio_os_spr::StoreMutationFor<P>,
 { store.log.batch_amend_target_ref(transaction) }
+
+/// 🚰️ Retires returned reads of the store staging this batch before it acquires another read.
+/// During preparation the registry retirement slot holds a returned root. Closure takes that
+/// root to completion before using the same slot to retire the publication's registry alias.
+fn pump_returned_batch_read<P, Mutation>(
+    store: &mut StoreParts<'_, P, Mutation>,
+    publication: &mut ArtifactStoreBatchPublication<P, Mutation>,
+    grant: ArtifactStoreOneItemGrant,
+    receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,
+) -> Result<ArtifactStoreOneItemAdvance, VcsError>
+where
+    P: semio_os_spr::StoreState,
+    Mutation: semio_os_spr::StoreMutationFor<P>,
+{
+    use semio_framework_value::RetainedWorkPoll;
+
+    let refused = |error: ValueError| VcsError::ValidationFailed(error.into_message());
+    let unit = grant.retained_grant();
+    let mut spent = RetainedCloneProgress::default();
+    for _ in 0..ITEM_CLOSE_RUN_STEPS {
+        let left = RetainedCloneGrant {
+            maximum_copy_bytes: unit.maximum_copy_bytes.saturating_sub(spent.copied_bytes),
+            maximum_capacity_bytes: unit.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes),
+            maximum_release_bytes: unit.maximum_release_bytes.saturating_sub(spent.released_bytes),
+            ..unit
+        };
+        let progress = if publication.registry_retirement.is_some() {
+            let Some(poll) = receiving.with_effect(left, STEP_WORK, |_, effect| {
+                artifact_retirement_box_close_step(&mut publication.registry_retirement, effect.grant().maximum_copy_bytes, effect)
+            }).map_err(refused)? else { break };
+            match poll {
+                RetainedWorkPoll::Complete(turn) => turn.result.map_err(|error| refused(error.into_value_error()))?.progress(),
+                RetainedWorkPoll::Pending { .. } => break,
+            }
+        } else {
+            if store.owners.returned_snapshot_read_count() == 0 { break }
+            let Some(taken) = receiving.with_effect(left, STEP_WORK, |_, effect| {
+                store.owners.take_returned_snapshot_read_retirement(effect)
+            }).map_err(refused)? else { break };
+            let (owner, progress) = taken.map_err(refused)?;
+            publication.registry_retirement = owner;
+            progress
+        };
+        if progress == RetainedCloneProgress::default() { break }
+        spent = RetainedCloneProgress { copied_items: 1, ..spent.saturating_add(progress) };
+    }
+    if spent == RetainedCloneProgress::default() { return Ok(blocked_here()); }
+    Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(), spent))
+}
 
 #[inline]
 fn batch_item_base<P, Mutation>(store: &StoreParts<'_, P, Mutation>, staged_root: Option<&Arc<P>>) -> Result<SnapshotRead<P>, VcsError>

@@ -9115,6 +9115,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-site",
  "semio-s-plugin-energy-engine-units",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

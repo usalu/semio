@@ -34,3 +34,21 @@ fn esri_ascii_picker_routes_the_result_to_one_invertible_terrain_edit() {
     let restored = protocol::apply_diff_cold(&undo.diff(&next).into_parts().0, &next).unwrap();
     assert_eq!(restored, before);
 }
+
+/// 🎥️ A surface import asks the importing window to fit the new grid; an overlay import leaves its camera alone.
+#[test]
+fn only_surface_imports_frame_the_terrain_as_the_neutral_fixture_states() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🎮️commands/📥️import-elevation/🧪️tests/🧫️fixtures/🎥️framing.json")).unwrap();
+    let before = GisTerrainSnapshot::default();
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&before, &history);
+    let cfg = ConfigView { snapshot: &NoConfig::default(), window: None };
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut args = Some(DslValue::from(&case["args"]));
+        let command = Gis3dPlayApp::command_from_action(case["action"].as_str().unwrap(), &mut args, &mut None).unwrap();
+        let emit = command.dispatch(&doc, &cfg).unwrap();
+        let framed = emit.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { action, .. } if action == "fitTerrainView"));
+        assert_eq!(framed, case["frames"].as_bool().unwrap(), "{}", case["name"]);
+        assert!(emit.window_config_mutations.is_empty(), "{}: the camera moves through the fit view action only", case["name"]);
+    }
+}

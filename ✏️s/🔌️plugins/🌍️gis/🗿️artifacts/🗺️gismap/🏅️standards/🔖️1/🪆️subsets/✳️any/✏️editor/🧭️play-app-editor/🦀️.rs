@@ -37,8 +37,9 @@ fn select_feature_action_args(feature_id: &str) -> semio_framework_value::DslVal
 /// 🕹️ `selected_ids` is the live `"features"` domain selection when this is reached through
 /// `context_menu_with_request_context`, and empty through the interaction-less `context_menu` twin —
 /// it decides whether `clearSelection` renders enabled and whether a delete addresses the whole selection.
-async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>, selected_ids: &[String]) -> Vec<semio_plugin::ContextMenuItemSpec> {
+async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, view_state: &semio_plugin::ViewModel, surface: Option<&semio_plugin::ContextMenuSurfaceTarget>, selected_ids: &[String], document: &GisMapSnapshot) -> Vec<semio_plugin::ContextMenuItemSpec> {
     let hits = surface.map_or(&[][..], |s| s.hits.as_slice());
+    let joinable = document.routes.iter().filter(|route| selected_ids.contains(&route.id)).count() == 2;
     let feature = hits.iter().find(|h| h.domain == "feature" || h.domain == "position" || h.domain == "route" || h.domain == "region");
     if let Some(feature) = feature {
         let (kind, collection) = match feature.domain.as_str() {
@@ -54,10 +55,25 @@ async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, vi
             menu = menu.action_args("openSource", semio_framework_value::DslValue::object([("featureId".to_string(), id.clone())]));
         }
         if selected_ids.contains(&feature.id) {
-            menu = menu.action("duplicateSelection").action("fitSelection");
+            menu = menu.command("duplicateSelection").action("fitSelection");
+        }
+        if joinable && selected_ids.contains(&feature.id) {
+            menu = menu.command("joinRoutes");
+        }
+        let place = hits.iter().find(|hit| hit.domain == "coordinate").filter(|hit| parse_coordinate(&hit.id).is_some());
+        let splittable = document.routes.iter().any(|route| route.id == feature.id && route.data.get("points").and_then(semio_framework_value::DslValue::as_array).is_some_and(|points| points.len() > 2));
+        if let Some(place) = place.filter(|_| collection == "routes" && splittable) {
+            menu = menu.item(semio_plugin::ContextMenuItemSpec {
+                id: "splitRoute".into(),
+                label: Some(semio_ui_locale::LocalizedLabel::native("Split Route Here", "Route hier teilen").resolve(view_state.terminology, view_state.locale).to_string()),
+                icon: Some("scissors".into()),
+                action: Some("splitRoute".into()),
+                args: Some(semio_framework_value::DslValue::object([("featureId".to_string(), id.clone()), ("place".to_string(), semio_framework_value::DslValue::String(place.id.clone()))])),
+                ..Default::default()
+            });
         }
         return if selected_ids.len() > 1 && selected_ids.contains(&feature.id) {
-            menu.destructive("deleteSelection").build()
+            menu.destructive_command("deleteSelection").build()
         } else {
             menu.item(semio_plugin::ContextMenuItemSpec {
                 id: "deleteFeature".into(),
@@ -94,7 +110,8 @@ async fn gis2d_context_menu_items(registry: &semio_plugin::AppActionRegistry, vi
         });
     }
     menu = menu.action("selectAll").action("fitWorld").destructive("clearSelection").when(selected_ids.is_empty(), |menu| menu.disabled_because(&semio_plugin::nothing_selected()));
-    menu.when(!selected_ids.is_empty(), |menu| menu.action("duplicateSelection").action("fitSelection").destructive("deleteSelection")).build()
+    menu = menu.when(joinable, |menu| menu.command("joinRoutes"));
+    menu.when(!selected_ids.is_empty(), |menu| menu.command("duplicateSelection").action("fitSelection").destructive_command("deleteSelection")).build()
 }
 
 /// 🧭️ The `"<lon>,<lat>"` id of the map surface's `coordinate` hit, when it names a place on the globe.
@@ -124,7 +141,7 @@ impl Gis2dPlayApp {
             map::GIS2D_PLAY_BODY_COMPOSITE => map::render(doc.snapshot, config, interaction, view_state).map(semio_plugin::built_to_component_tree),
             document_panel::GIS2D_PLAY_BODY_ARTIFACT => document_panel::render(doc.snapshot, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GIS2D_PLAY_BODY_ARTIFACT)).and_then(|node| with_operation_progress(node, doc.operations(), view_state.locale)).map(semio_plugin::built_to_component_tree),
             catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GIS2D_PLAY_BODY_CATALOGUE)).map(semio_plugin::built_to_component_tree),
-            inspection_panel::GIS2D_PLAY_BODY_INSPECTION => inspection_panel::render(doc.snapshot, config, interaction, labels).map(semio_plugin::built_to_component_tree),
+            inspection_panel::GIS2D_PLAY_BODY_INSPECTION => inspection_panel::render(doc.snapshot, config, interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::GIS2D_PLAY_BODY_INSPECTION)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(semio_ui_locale::LocalizedLabel::native(&format!("Unknown body: {body_key}"), &format!("Unbekannter Inhalt: {body_key}")).resolve(view_state.terminology, view_state.locale))),
         }
     }
@@ -317,6 +334,15 @@ impl ArtifactEditor for Gis2dPlayApp {
         }
     }
 
+    /// 🪦️ What a step removed leaves the selection, so counts, menus and commands only name what the map holds; layer picks stay.
+    fn interaction_live_ids(doc: &ArtifactView<'_, GisMapSnapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
+        (domain_id == GIS2D_INTERACTION_DOMAIN).then(|| {
+            let features = [&doc.snapshot.positions, &doc.snapshot.routes, &doc.snapshot.regions].into_iter().flatten().map(|feature| feature.id.as_str());
+            let held: std::collections::HashSet<&str> = GIS_MAP_LAYER_IDS.iter().map(|(layer, _, _)| *layer).chain(features).collect();
+            ids.iter().filter(|id| held.contains(id.as_str())).cloned().collect()
+        })
+    }
+
     fn command_id(command: &Gis2dCommand) -> &'static str {
         command.command_id()
     }
@@ -418,8 +444,30 @@ impl ArtifactEditor for Gis2dPlayApp {
                 value: str_arg(&["value"]).or_else(|| f64_arg(&["value"]).map(|value| value.to_string())).unwrap_or_default(),
             })),
             "duplicateSelection" => Ok(Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {})),
+            "addFeatureProperty" => {
+                let (key, value) = features::attribute_entry(str_arg(&["key"]), str_arg(&["value"]).unwrap_or_default());
+                Ok(Gis2dCommand::AddFeatureProperty(add_feature_property::AddFeatureProperty {
+                    collection: str_arg(&["collection"]).unwrap_or_else(|| "positions".into()),
+                    feature_id: str_arg(&["featureId", "feature_id"]).unwrap_or_default(),
+                    key,
+                    kind: str_arg(&["kind"]).unwrap_or_default(),
+                    value,
+                }))
+            }
+            "removeFeatureProperty" => Ok(Gis2dCommand::RemoveFeatureProperty(remove_feature_property::RemoveFeatureProperty {
+                collection: str_arg(&["collection"]).unwrap_or_else(|| "positions".into()),
+                feature_id: str_arg(&["featureId", "feature_id"]).unwrap_or_default(),
+                key: str_arg(&["key"]).unwrap_or_default(),
+            })),
+            "splitRoute" => Ok(Gis2dCommand::SplitRoute(split_route::SplitRoute {
+                feature_id: str_arg(&["featureId", "feature_id"]).unwrap_or_default(),
+                vertex: f64_arg(&["vertex"]).filter(|vertex| vertex.fract() == 0.0 && (0.0..f64::from(u32::MAX)).contains(vertex)).map_or(0, |vertex| vertex as u32),
+                place: str_arg(&["place"]).unwrap_or_default(),
+            })),
+            "joinRoutes" => Ok(Gis2dCommand::JoinRoutes(join_routes::JoinRoutes {})),
+            "toggleSnapping" => Ok(Gis2dCommand::ToggleSnapping(toggle_snapping::ToggleSnapping {})),
             "goTo" => Ok(Gis2dCommand::GoTo(go_to::GoTo { query: str_arg(&["query", "value"]).unwrap_or_default() })),
-            "fitSelection" => Ok(Gis2dCommand::FitSelection(fit_selection::FitSelection {})),
+            "fitSelection" => Ok(Gis2dCommand::FitSelection(fit_selection::FitSelection { area: str_arg(&["area"]).unwrap_or_default() })),
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
                  app actions are dispatched exclusively through the typed command channel now (see `dispatch_typed_command`)"
@@ -440,6 +488,9 @@ impl ArtifactEditor for Gis2dPlayApp {
         let mut emit = match command {
             Gis2dCommand::DeleteSelection(_) => delete_features(doc.snapshot, &selected),
             Gis2dCommand::DuplicateSelection(_) => duplicate_features(doc.snapshot, &selected),
+            Gis2dCommand::JoinRoutes(_) => join_selected_routes(doc.snapshot, &selected)?,
+            Gis2dCommand::SplitRoute(payload) => split_route::apply(payload, doc.snapshot, &selected)?,
+            Gis2dCommand::ImportMapFileContent(file) => transfer::import_emit(doc.snapshot, file, _view_state)?,
             command => command.dispatch(doc, cfg)?,
         };
         if let Some(view) = _view_state {
@@ -486,12 +537,12 @@ impl ArtifactEditor for Gis2dPlayApp {
     /// domain, so `clearSelection` renders disabled.
     fn context_menu(
         request: &semio_plugin::ContextMenuRequest,
-        _doc: &ArtifactView<'_, GisMapSnapshot>,
+        doc: &ArtifactView<'_, GisMapSnapshot>,
         _cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
         registry: &semio_plugin::AppActionRegistry,
     ) -> Vec<semio_plugin::ContextMenuItemSpec> {
-        ::semio_framework_async::poll::resolve_ready(async { gis2d_context_menu_items(registry, view_state, request.surface.as_ref(), &[]).await })
+        ::semio_framework_async::poll::resolve_ready(async { gis2d_context_menu_items(registry, view_state, request.surface.as_ref(), &[], doc.snapshot).await })
     }
 
     /// 🕹️ `clearSelection` is gated on the AUTHORITATIVE framework-owned `"features"` selection, not on
@@ -500,14 +551,14 @@ impl ArtifactEditor for Gis2dPlayApp {
     /// disabled (ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM).
     fn context_menu_with_request_context(
         request: &semio_plugin::ContextMenuRequest,
-        _doc: &ArtifactView<'_, GisMapSnapshot>,
+        doc: &ArtifactView<'_, GisMapSnapshot>,
         _cfg: &ConfigView<'_, NoConfig>,
         view_state: &semio_plugin::ViewModel,
         interaction: &InteractionView<'_>,
         registry: &semio_plugin::AppActionRegistry,
     ) -> Vec<semio_plugin::ContextMenuItemSpec> {
         let selected = Gis2dInteractionSnapshot::from_interaction(interaction).ids;
-        ::semio_framework_async::poll::resolve_ready(async { gis2d_context_menu_items(registry, view_state, request.surface.as_ref(), &selected).await })
+        ::semio_framework_async::poll::resolve_ready(async { gis2d_context_menu_items(registry, view_state, request.surface.as_ref(), &selected, doc.snapshot).await })
     }
 }
 //#endregion 🔖️Gis2dPlayApp

@@ -277,6 +277,7 @@ pub struct PendingLatestWinsCommand<A: ArtifactApp> {
     pub context_frontier:Option<[u64;4]>,
     pub retain_composed_result:bool,
     pub operation: semio_framework_job::Operation,
+    pub admission_generation: u64,
     pub source_identity:semio_framework_job::OriginalSourceBinding,
     pub revision: [u8; 32],
     pub lease: Option<ToolCancellationLease>,

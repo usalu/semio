@@ -18,6 +18,9 @@ pub mod preparation;
 
 impl pack::snapshot::ArtifactDsl for TestConfig {
     const EXTENSION: &'static str = "testkit-macro-cfg";
+    fn envelope_id() -> &'static str {
+        "testkit.macro-cfg"
+    }
     fn parse_dsl(text: &str) -> Result<Self, semio_framework_diagnostic::TextError> {
         if text.trim().is_empty() {
             return Ok(Self::default());

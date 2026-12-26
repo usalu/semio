@@ -163,5 +163,5 @@ fn shipped_examples_reach_their_outcomes() {
     use crate::examples;
     assert_eq!(run(examples::prune_stubs::PRIMARY_TEXT), (engine::Outcome::Converged, 1, 0));
     assert_eq!(run(examples::cap_open_ports::PRIMARY_TEXT), (engine::Outcome::Converged, 6, 3));
-    assert_eq!(run(examples::grow_chain::PRIMARY_TEXT), (engine::Outcome::StepLimit, 33, 32));
+    assert_eq!(run(examples::grow_chain::PRIMARY_TEXT), (engine::Outcome::StepLimit, 9, 8));
 }

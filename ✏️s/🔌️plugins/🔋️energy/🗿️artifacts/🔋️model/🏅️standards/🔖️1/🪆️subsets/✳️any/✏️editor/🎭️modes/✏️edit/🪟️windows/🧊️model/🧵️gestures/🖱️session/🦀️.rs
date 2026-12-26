@@ -74,11 +74,26 @@ pub struct Step {
 
 /// 🧽️ The state of a window with no gesture open; the typed height and level stay.
 pub fn idle(state: &State, tool: Tool) -> State {
-    State { tool: tool.id().to_string(), height: state.height, base: state.base, ..State::default() }
+    State { tool: tool.id().to_string(), height: state.height, base: state.base, period: state.period, ..State::default() }
 }
 
-fn held_state(state: &State, tool: Tool) -> State {
-    if state.tool == tool.id() { state.clone() } else { idle(state, tool) }
+/// 🔏️ Names the geometry a gesture started on, never zero. 🔗️ http://www.isthe.com/chongo/tech/comp/fnv/
+fn stamp(building: &Building) -> u32 {
+    let zones = building.zones.iter().map(|zone| u64::from(zone.id));
+    let faces = building.faces.iter().map(|face| (face.id, &face.ring)).chain(building.apertures.iter().map(|window| (window.id, &window.ring)));
+    let words = zones.chain(faces.flat_map(|(id, ring)| std::iter::once(u64::from(id)).chain(ring.iter().flatten().map(|value| value.to_bits()))));
+    let hash = words.fold(0xcbf2_9ce4_8422_2325_u64, |hash, word| (hash ^ word).wrapping_mul(0x0100_0000_01b3));
+    ((hash >> 32) as u32 ^ hash as u32).max(1)
+}
+
+/// ✊️ The gesture of `state` while its tool is armed and its building stands unchanged: a pointer event answered beside the edit that finished it must not bring it back.
+fn held_state(state: &State, building: &Building, tool: Tool) -> State {
+    if state.tool == tool.id() && (state.stamp == 0 || state.stamp == stamp(building)) { state.clone() } else { idle(state, tool) }
+}
+
+fn stamped(mut step: Step, building: &Building) -> Step {
+    step.state.stamp = if step.state.held || !step.state.points.is_empty() { stamp(building) } else { 0 };
+    step
 }
 
 /// 📐️ The storey height a drawn zone gets.
@@ -103,7 +118,7 @@ fn round(value: f64, grid: f64) -> f64 { (value / grid).round() * grid }
 
 /// 🧲️ Snaps a footprint point: a zone corner on the level, then a zone edge, then the previous point's axes, then the grid.
 pub fn snap_footprint(building: &Building, at: P2, base: f64, previous: Option<P2>, reach: f64) -> P2 {
-    let rings = building.faces.iter().map(|face| &face.ring);
+    let rings = building.snappable().map(|face| &face.ring);
     let corners = rings.clone().flatten().filter(|point| (point[2] - base).abs() < COINCIDENCE_M).map(|point| [point[0], point[1]]);
     if let Some(corner) = corners.map(|corner| (geometry::apart(at, corner), corner)).filter(|(distance, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0)) { return corner.1; }
     let edges = rings.flat_map(|ring| (0..ring.len()).map(move |index| (ring[index], ring[(index + 1) % ring.len()]))).filter(|(a, b)| (a[2] - base).abs() < COINCIDENCE_M && (b[2] - base).abs() < COINCIDENCE_M);
@@ -134,7 +149,7 @@ fn snap_window(building: &Building, wall: u32, at: P3, reach: f64) -> P3 {
 
 fn snap_delta(building: &Building, targets: &Targets, references: &[P3], delta: P3, reach: f64) -> P3 {
     let moved_zones: Vec<u32> = targets.zones.iter().copied().chain(targets.faces.iter().filter_map(|id| building.face(*id).map(|face| face.zone))).collect();
-    let others: Vec<P3> = building.faces.iter().filter(|face| !moved_zones.contains(&face.zone)).flat_map(|face| face.ring.iter().copied()).collect();
+    let others: Vec<P3> = building.snappable().filter(|face| !moved_zones.contains(&face.zone)).flat_map(|face| face.ring.iter().copied()).collect();
     let best = references
         .iter()
         .flat_map(|reference| { let landed = geometry::add(*reference, delta); others.iter().filter(move |other| (other[2] - landed[2]).abs() < COINCIDENCE_M).map(move |other| geometry::sub(*other, landed)) })
@@ -188,7 +203,11 @@ fn rectangle_corners(a: P3, b: P3) -> Vec<P2> { Rect::spanning([a[0], a[1]], [b[
 
 /// ⏩️ Advances the gesture by one pointer event.
 pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
-    let mut next = held_state(state, tool);
+    stamped(advanced(state, building, tool, selection, phase, pointer, locale), building)
+}
+
+fn advanced(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
+    let mut next = held_state(state, building, tool);
     let reach = pointer.reach();
     let stay = |state: State| Step { state, commit: None };
     if !geometry::finite(&[pointer.at]) { return stay(next); }
@@ -268,18 +287,20 @@ pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[u32]
 
 /// ✅️ Closes the footprint being drawn (Enter, or a click on its first point).
 pub fn commit(state: &State, building: &Building, locale: Locale) -> Step {
-    if state.tool != DRAW_ZONE_UTILITY || state.points.is_empty() { return Step { state: state.clone(), commit: None }; }
+    if state.tool != DRAW_ZONE_UTILITY { return Step { state: state.clone(), commit: None }; }
+    let state = &held_state(state, building, Tool::DrawZone);
+    if state.points.is_empty() { return Step { state: state.clone(), commit: None }; }
     finished(state, Tool::DrawZone, plan::draw_zone(building, &footprint(&points(state)), state.base, height_of(state), None, locale))
 }
 
 /// ⌨️ Adds a typed footprint corner, absolute or from the last one.
-pub fn typed_point(state: &State, x: f64, y: f64, relative: bool) -> Step {
-    let mut next = held_state(state, Tool::DrawZone);
+pub fn typed_point(state: &State, building: &Building, x: f64, y: f64, relative: bool) -> Step {
+    let mut next = held_state(state, building, Tool::DrawZone);
     let last = points(&next).last().copied().filter(|_| relative);
     let at = [x + last.map_or(0.0, |point| point[0]), y + last.map_or(0.0, |point| point[1]), next.base];
     next.problem.clear();
     if !geometry::finite(&[at]) { next.problem = Refusal::NotFinite.code().to_string(); } else { next.points.extend(at); next.cursor = at.to_vec(); }
-    Step { state: next, commit: None }
+    stamped(Step { state: next, commit: None }, building)
 }
 
 /// 📐️ The plane the host intersects the pointer with, and which presses belong to the gesture.
@@ -348,7 +369,7 @@ fn changes(marks: &mut Vec<Mark>, before: &Building, after: &Building) {
 
 /// 🎞️ What the window draws over the model for the armed tool, computed on every render from the transient state.
 pub fn preview(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> Preview {
-    let state = held_state(state, tool);
+    let state = held_state(state, building, tool);
     let mut preview = Preview::default();
     let placed = points(&state);
     let reach = 0.1;
@@ -397,6 +418,6 @@ pub fn status(state: &State, building: &Building, tool: Tool, selection: &[u32],
         Tool::DrawWindow => ("Select a wall, then drag a rectangle on it.", "Eine Wand auswählen und dann darauf ein Rechteck aufziehen."),
         Tool::Select => ("Drag the selection to move it, or drag one of its corner points.", "Die Auswahl ziehen, um sie zu verschieben, oder einen ihrer Eckpunkte ziehen."),
     };
-    let problem = preview(state, building, tool, selection, locale).refusal.or_else(|| Refusal::ALL.into_iter().find(|refusal| refusal.code() == held_state(state, tool).problem));
+    let problem = preview(state, building, tool, selection, locale).refusal.or_else(|| Refusal::ALL.into_iter().find(|refusal| refusal.code() == held_state(state, building, tool).problem));
     (match locale { Locale::En => en, Locale::De => de }, problem.map(|refusal| refusal.message(locale)))
 }

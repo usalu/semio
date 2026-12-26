@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { buildModePolicy, readBuildMode, type BuildMode } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
 import { join } from "node:path";
 import { fontAssetPublicationRootV1 } from "../../../../../../🔨️modules/🖼️canvas/📦️packages/🟦️typescript/🔤️fonts/📦️publication/🟦️.ts";
@@ -48,7 +49,7 @@ export function productionBrowserSources(workspace: string, input: unknown): rea
     { root: join(modules, PREVIEW2_VENDOR_RELATIVE), destination: shimDirectory, owner: "browser-support:preview2" },
     { root: join(modules, MODULE_SHARD_DIRECTORY), destination: pluginRoute + "/" + MODULE_SHARD_DIRECTORY, owner: "browser-support:shard" },
     { root: fontAssetPublicationRootV1(repositoryCachePartitionRootDataV1(workspace, "products"), plan.profile), destination: pluginRoute + "/" + MODULE_VENDOR_DIRECTORY, owner: "infinite:fonts" },
-    ...canvasRuntimeAssetSources(repositoryCachePartitionRootDataV1(workspace, "products"), plan.profile),
+    ...canvasRuntimeAssetSources(repositoryCachePartitionRootDataV1(workspace, "products"), plan.profile).filter(source => process.env.SEMIO_STATIC_SITE !== "1" || existsSync(join(source.root, ".semio-artifact.json"))),
   ];
   const admittedComponents = plan.components.map(component => ({ ...component, directoryName: parseInstallationDirectoryV1(component.directoryName) }));
   const ids = new Set<string>();
@@ -69,5 +70,5 @@ export function productionBrowserSources(workspace: string, input: unknown): rea
 
 /** 🚚️ Copies declared runtime files only when Vite writes its production bundle. */
 export function productionBrowserArtifactsVitePlugin(workspace: string, plan: ProductionBrowserComponents) {
-  return { ...browserArtifactVitePlugin(productionBrowserSources(workspace, plan)), name: "semio-production-browser-artifacts" };
+  return { ...browserArtifactVitePlugin(productionBrowserSources(workspace, plan), { gzipComponentCores: process.env.SEMIO_STATIC_SITE === "1" }), name: "semio-production-browser-artifacts" };
 }

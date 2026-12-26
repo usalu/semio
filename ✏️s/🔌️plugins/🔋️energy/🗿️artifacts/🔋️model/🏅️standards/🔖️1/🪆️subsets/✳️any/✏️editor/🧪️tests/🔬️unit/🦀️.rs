@@ -18,10 +18,13 @@ include!("🧰️definition-and-vocabulary-laws/🦀️.rs");
 include!("🧵️dispatch-scrub-and-run-laws/🦀️.rs");
 
 include!("🔍️inspector-and-verb-laws/🦀️.rs");
+include!("🌦️bind-epw-laws/🦀️.rs");
 
 include!("🌉️host-merge-ownership-and-recolour-laws/🦀️.rs");
 
 include!("✏️direct-editing-laws/🦀️.rs");
+
+include!("🧺️multi-edit-laws/🦀️.rs");
 
 /// 📜️ The energy document contract distinguishes fresh model imports from archived event histories.
 #[semio_framework_async_macros::async_test]

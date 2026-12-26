@@ -1,0 +1,28 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+index 1bce332..a3dbf56 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+@@ -1,4 +1,5 @@
+-//! 🗃️ Laws of everyday edits over five hundred objects of one shared model: each publishes whole through the private child group.
++//! 🗃️ Laws of everyday edits in a model of five hundred objects: each publishes the whole shared model through the private
++//! child group. A command carries at most 8 KB, so an edit names a hundred objects here; a selection travels as no ids at all.
+ 
+ use super::*;
+ 
+@@ -39,11 +40,12 @@ async fn move_property_duplicate_and_delete_run_over_five_hundred_objects() {
+     let objects = pane_objects(&app, CadPaneId::Shape).await;
+     assert_eq!(objects.len(), held + 520);
+     let ids: Vec<String> = objects.iter().map(|object| object.id.clone()).collect();
+-    run(&mut app, CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: ids.clone(), dx: 1.0, dy: 0.0, dz: 0.0 })).await;
++    let named: Vec<String> = ids.iter().take(100).cloned().collect();
++    run(&mut app, CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: named.clone(), dx: 1.0, dy: 0.0, dz: 0.0 })).await;
+     let moved = pane_objects(&app, CadPaneId::Shape).await;
+-    assert!(moved.iter().zip(&objects).all(|(after, before)| (after.origin[0] - before.origin[0] - 1.0).abs() < 1e-9), "every object moved once");
+-    run(&mut app, command_from_action("patchSelection", Some(&json!({ "objectIds": ids, "field": "visible", "value": "false" })))).await;
+-    assert!(pane_objects(&app, CadPaneId::Shape).await.iter().all(|object| !object.visible), "every object took the property");
++    assert!(moved.iter().zip(&objects).take(100).all(|(after, before)| (after.origin[0] - before.origin[0] - 1.0).abs() < 1e-9), "every named object moved once");
++    run(&mut app, command_from_action("patchSelection", Some(&json!({ "objectIds": named, "field": "visible", "value": "false" })))).await;
++    assert_eq!(pane_objects(&app, CadPaneId::Shape).await.iter().filter(|object| !object.visible).count(), 100, "every named object took the property");
+     run(&mut app, command_from_action("duplicateObject", Some(&json!({ "objectId": ids[0] })))).await;
+     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), held + 521);
+     run(&mut app, command_from_action("deleteObject", Some(&json!({ "objectId": ids[1] })))).await;

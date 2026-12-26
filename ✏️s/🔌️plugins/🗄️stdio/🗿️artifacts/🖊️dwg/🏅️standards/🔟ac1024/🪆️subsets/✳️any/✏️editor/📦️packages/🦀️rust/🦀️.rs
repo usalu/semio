@@ -17,24 +17,19 @@ pub mod editor {
         pub mod edit_rules;
         #[path = "../../🎮️commands/🦀️.rs"]
         pub mod commands;
-        #[path = "../../📐️input/🦀️.rs"]
-        pub mod input;
-        #[path = "../../📏️shapes/🦀️.rs"]
-        pub mod shapes;
-        #[path = "../../⌨️command-line/🦀️.rs"]
-        pub mod command_line;
+        pub use semio_s_artifact_stdio_dwg_editor_support::input;
+        pub use semio_s_artifact_stdio_dwg_editor_support::shapes;
+        pub use semio_s_artifact_stdio_dwg_editor_support::command_line;
         #[path = "../../👻️preview/🦀️.rs"]
         pub mod preview;
-        #[path = "../../🧠️session/🦀️.rs"]
-        pub mod session;
+        pub use semio_s_artifact_stdio_dwg_editor_support::session;
         #[path = "../../🫧️transient/🦀️.rs"]
         pub mod transient;
         #[path = "../../🏷️labels/🦀️.rs"]
         pub mod labels;
         #[path = "../../🕹️interaction/🦀️.rs"]
         pub mod interaction;
-        #[path = "../../📤️export/🦀️.rs"]
-        pub mod export;
+        pub use semio_s_artifact_stdio_dwg_editor_export as export;
         #[path = "../../📌️panels/🦀️.rs"]
         pub mod panels;
         #[path = "../../📋️clipboard/🦀️.rs"]
@@ -69,42 +64,4 @@ pub mod editor {
         }
     }
 }
-#[path = "."]
-pub mod viewer {
-    #[path = "."]
-    pub mod dwg_ac1024 {
-        #[path = "../../../👁️viewer/🦀️.rs"]
-        mod component;
-        pub use component::*;
-        #[path = "../../../👁️viewer/🖼️canvas/🦀️.rs"]
-        pub mod canvas;
-        #[path = "."]
-        pub mod presence {
-            #[path = "../../../👁️viewer/👥️presence/🧬️schema/🦀️.rs"]
-            pub mod schema;
-        }
-        #[path = "."]
-        pub mod config {
-            #[path = "../../../👁️viewer/🎚️config/🧬️schema/🦀️.rs"]
-            pub mod schema;
-        }
-        #[path = "."]
-        pub mod modes {
-            #[path = "."]
-            pub mod view {
-                #[path = "../../../👁️viewer/🎭️modes/👁️view/🦀️.rs"]
-                mod component;
-                pub use component::*;
-                #[path = "."]
-                pub mod windows {
-                    #[path = "."]
-                    pub mod main {
-                        #[path = "../../../👁️viewer/🎭️modes/👁️view/🪟️windows/🪟️main/🦀️.rs"]
-                        mod component;
-                        pub use component::*;
-                    }
-                }
-            }
-        }
-    }
-}
+pub use semio_s_artifact_stdio_dwg_viewer::viewer;

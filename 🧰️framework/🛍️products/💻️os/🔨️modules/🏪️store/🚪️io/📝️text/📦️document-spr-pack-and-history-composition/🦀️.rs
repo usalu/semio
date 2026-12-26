@@ -129,9 +129,6 @@ where
         if message_ledger.insert(entry.edit_id.as_str(), entry.messages.as_slice()).is_some() {
             return Err(VcsError::ValidationFailed(format!("duplicate message ledger for edit {}", entry.edit_id)));
         }
-        if !envelope.vcs.edits.iter().any(|edit| edit.id == entry.edit_id) {
-            return Err(VcsError::ValidationFailed(format!("message ledger references unknown edit {}", entry.edit_id)));
-        }
         let operation_count = envelope.vcs.edits.find_near(|edit| edit.id == entry.edit_id).map(|edit| edit.forwards.len()).ok_or_else(|| VcsError::ValidationFailed(format!("message ledger references unknown edit {}", entry.edit_id)))?;
         if entry.messages.is_empty() {
             return Err(VcsError::ValidationFailed(format!("message ledger for edit {} is empty", entry.edit_id)));
@@ -336,9 +333,9 @@ where
     P: Clone + 'static,
     Mutation: super::Mutation<P> + semio_os_spr::ColdMutation<P> + OpBinary + 'static,
 {
-    validate_durable_history(envelope).await?;
     applied.extend(later.iter().cloned());
     adopt_history_head(envelope, position, applied)?;
+    validate_durable_history(envelope).await?;
     if later.is_empty() {
         return Ok(Arc::new(snapshot));
     }
@@ -399,8 +396,15 @@ pub async fn print_document_pack_sealed<P, Mutation>(envelope: &ArtifactEnvelope
 where
     Mutation: OpText + OpBinary,
 {
-    let pack = envelope.vcs.genesis.pack().to_vec();
-    let spr = print_document_spr_sealed(envelope, head).await?;
+    let (pack, spr) = print_document_pair_sealed(envelope, head).await?;
     let ops = print_ops_log(envelope).await?;
     Ok(ArtifactPackFiles { pack, spr, ops })
+}
+
+/// 💾️ The authoritative `(pack, spr)` pair alone, for every save and archive: it prints no text mirror of the history.
+pub async fn print_document_pair_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<(Vec<u8>, Vec<u8>), VcsError>
+where
+    Mutation: OpBinary,
+{
+    Ok((envelope.vcs.genesis.pack().to_vec(), print_document_spr_sealed(envelope, head).await?))
 }

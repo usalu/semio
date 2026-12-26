@@ -272,7 +272,7 @@ pub fn flagged_objects(config: &LowpolyConfig, key: &str) -> Vec<String> {
     utility_params_value(config).get(key).and_then(serde_json::Value::as_array).map(|ids| ids.iter().filter_map(serde_json::Value::as_str).map(str::to_string).collect()).unwrap_or_default()
 }
 
-/// 👁️ The document without the hidden objects — what is drawn, picked, framed and exported.
+/// 👁️ The document without the hidden objects — what is drawn, picked, framed and exported as geometry.
 pub fn visible_snapshot<'a>(snapshot: &'a LowpolySnapshot, config: &LowpolyConfig) -> std::borrow::Cow<'a, LowpolySnapshot> {
     let hidden = flagged_objects(config, HIDDEN_OBJECTS_PARAM);
     if !snapshot.objects.iter().any(|object| hidden.contains(&object.id)) {

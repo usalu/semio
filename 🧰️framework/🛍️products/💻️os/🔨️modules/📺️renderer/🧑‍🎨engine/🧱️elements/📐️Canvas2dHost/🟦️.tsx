@@ -16,6 +16,7 @@ import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦
 import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
 import { canvasCursorAtV1, canvasCursorZonesV1 } from "./🖱️cursors/🟦️.ts";
 import { CanvasOutlineV1 } from "./🌳️outline/🟦️.tsx";
+import { CanvasChartReadoutV1 } from "./📈️chart-readout/🟦️.tsx";
 import { useCanvasKeyboardCursorV1 } from "./🎯️keyboard-cursor/🟦️.tsx";
 import { canvasEmptyStateV1, canvasGestureFlagsV1 } from "./🧭️navigation/🟦️.ts";
 import { SurfaceEmptyStateOverlayV1 } from "../🈳️empty-state/🟦️.tsx";
@@ -78,6 +79,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
     >
       <WasmCanvas className="h-full w-full" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+      <CanvasChartReadoutV1 layersJson={scene.layersJson} camera={cameraRef} surface={containerRef} viewportWidth={viewportSize.width} viewportHeight={viewportSize.height} />
       {keyboardCursor.crosshair}
       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}

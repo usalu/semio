@@ -1,0 +1,554 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -25706,6 +25706,7 @@
+  "semio-s-artifact-bim-model-tests",
+  "semio-s-artifact-bim-model-type-loading",
+  "semio-ui-locale",
++ "serde_json",
+ ]
+ 
+ [[package]]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/📦️packages/🦀️rust/Cargo.toml
+@@ -36,5 +36,8 @@
+ semio-s-artifact-bim-model-tests = { path = "../../../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-type-loading = { path = "../../../../../🧬️schema/💡️inferences/📚️type-loading/📦️packages/🦀️rust" }
+ 
++[dev-dependencies]
++serde_json.workspace = true
++
+ [features]
+ testkit = ["semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-dxf-import/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-type-loading/testkit"]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🦀️.rs
+@@ -1,5 +1,5 @@
+-//! 🆕️ `newFromTemplate`: starts a new project from a built-in template, or from any model file with its placed elements left out. Like an import it replaces the document through the load effect,
+-//! outside undo history, so a document that holds anything is replaced only after the confirm dialog.
++//! 🆕️ `newFromTemplate`: starts a new project from a built-in template, or from any model file with its placed elements left out. Like an import it replaces the document through the load effect;
++//! the framework keeps the replaced document inside the history of the loaded one, so undo brings it back. An empty document comes from the shell's File ▸ New.
+ 
+ use crate::editor::bim::commands::new_from_template::templates::{instantiate, stripped, TEMPLATES};
+ use semio_framework::kernel::UiDirtyScope;
+@@ -17,8 +17,6 @@
+ pub const ACTION: &str = "newFromTemplate";
+ /// 📄️ The template word that takes a model file as the template.
+ pub const FILE: &str = "file";
+-/// ⚠️ The dialog that warns before the document is replaced.
+-pub const CONFIRM_DIALOG: &str = "newFromTemplate";
+ 
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
+ #[dsl(keyword = "new-from-template")]
+@@ -37,15 +35,6 @@
+     /// 🔘️ The state a toggle that triggers the command reports; ignored.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub pressed: Option<bool>,
+-    /// ✅️ Set by the confirm dialog once the loss of the current document is accepted.
+-    #[value(default)]
+-    pub confirmed: bool,
+-}
+-
+-fn confirmation(payload: &NewFromTemplate) -> Emit<ModelMutation, BimConfigMutation> {
+-    let args = NewFromTemplate { confirmed: true, ..payload.clone() };
+-    let effect = Effect::OpenDialog { req: RequestId(0x6269_6d63), dialog_id: CONFIRM_DIALOG.into(), args: Some(semio_framework_value::ToValue::to_value(&args)) };
+-    Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) }
+ }
+ 
+ fn german(locale: Option<&str>, ctx: &BimDispatchCtx) -> Result<bool, Fault> {
+@@ -57,14 +46,10 @@
+     }
+ }
+ 
+-pub fn handle(payload: &NewFromTemplate, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let unconfirmed = !payload.confirmed && *doc.snapshot != ModelSnapshot::default();
++pub fn handle(payload: &NewFromTemplate, _doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     if payload.template == FILE {
+-        if unconfirmed {
+-            return Ok(confirmation(payload));
+-        }
+         let Some(text) = &payload.payload else {
+-            let args = NewFromTemplate { template: FILE.into(), confirmed: true, ..Default::default() };
++            let args = NewFromTemplate { template: FILE.into(), ..Default::default() };
+             let effect = Effect::RequestFileOpen { req: RequestId(0x6269_6d74), accept: ACCEPT.into(), read_as: None, import_action: ACTION.into(), args: Some(semio_framework_value::ToValue::to_value(&args)), multiple: false, max_file_bytes: Some(MAXIMUM_BYTES) };
+             return Ok(Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) });
+         };
+@@ -73,5 +58,5 @@
+     }
+     let template = TEMPLATES.iter().find(|template| template.id == payload.template).ok_or_else(|| fault("bim.start.unknown", format!("there is no template '{}'", payload.template)))?;
+     let model = instantiate(template, german(payload.locale.as_deref(), ctx)?).map_err(|message| fault("bim.start.broken", message))?;
+-    Ok(if unconfirmed { confirmation(payload) } else { Emit::effect(load_effect(&model)) })
++    Ok(Emit::effect(load_effect(&model)))
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧩️templates/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧩️templates/🦀️.rs
+@@ -18,7 +18,7 @@
+     Template { id: "office", model: include_str!("../../../../🖼️assets/🧩️templates/🏢️office/📸️snapshot.json"), names: include_str!("../../../../🖼️assets/🧩️templates/🏢️office/🔤️names.tsv") },
+ ];
+ 
+-/// 🌐️ The model of a built-in template with its texts in German or English.
++/// 🌐️ The model of a built-in template with its texts, and the language its generated names are written in, German or English.
+ pub fn instantiate(template: &Template, german: bool) -> Result<ModelSnapshot, String> {
+     let mut text = template.model.to_string();
+     for line in template.names.lines().filter(|line| !line.is_empty()) {
+@@ -28,7 +28,9 @@
+         };
+         text = text.replace(&format!("\"@{key}\""), &format!("\"{}\"", if german { translated } else { english }));
+     }
+-    from_json_str(&text, JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++    let mut model: ModelSnapshot = from_json_str(&text, JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
++    model.project.language = if german { "de" } else { "en" }.to_string();
++    Ok(model)
+ }
+ 
+ /// ✂️ The template a model is once nothing is placed: project settings, libraries, families, levels, grids, views, sheets and drawing settings stay; elements, annotations and issues are left out.
+@@ -46,13 +48,19 @@
+             $(out.$field = model.$field.clone();)*
+         };
+     }
+-    keep!(materials, wall_types, slab_types, ceiling_types, roof_types, column_types, beam_types, curtain_wall_types, window_types, door_types, foundation_types, families, family_parameters, family_solids, sites, buildings, storeys, grids, sheets, annotation_styles, line_styles, object_styles, view_templates, view_filters, category_overrides, filter_overrides, schedules, property_templates, classification_systems, area_schemes, rules, clash_sets, worksets);
++    keep!(materials, wall_types, slab_types, ceiling_types, roof_types, column_types, beam_types, curtain_wall_types, window_types, door_types, foundation_types, families, family_parameters, family_solids, sites, buildings, storeys, grids, sheets, annotation_styles, line_styles, object_styles, view_templates, view_filters, schedules, property_templates, classification_systems, area_schemes, rules, clash_sets, worksets);
+     for (id, view) in model.views.iter().filter(|(_, view)| view.detail_of.is_none() && view.callout.is_none()) {
+         let mut view = view.clone();
+         view.scope_box = None;
+         out.views.cold_insert(id.clone(), view);
+     }
+-    for (id, viewport) in model.viewports.iter().filter(|(_, viewport)| out.views.contains_key(&viewport.view)) {
++    for (id, row) in model.category_overrides.iter().filter(|(_, row)| out.views.contains_key(&row.owner) || out.view_templates.contains_key(&row.owner)) {
++        out.category_overrides.cold_insert(id.clone(), row.clone());
++    }
++    for (id, row) in model.filter_overrides.iter().filter(|(_, row)| out.views.contains_key(&row.owner) || out.view_templates.contains_key(&row.owner)) {
++        out.filter_overrides.cold_insert(id.clone(), row.clone());
++    }
++    for (id, viewport) in model.viewports.iter().filter(|(_, viewport)| if viewport.table.is_some() { out.schedules.contains_key(&viewport.view) } else { out.views.contains_key(&viewport.view) }) {
+         out.viewports.cold_insert(id.clone(), viewport.clone());
+     }
+     out
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,21 +1,80 @@
+-//! 🧪️ The built-in templates parse in both languages, name every text key, hold libraries whose references all resolve, and stripping a model keeps the libraries and drops what is placed.
++//! 🧪️ The built-in templates parse in both languages with the counts and names of the shared fixture, hold libraries whose references all resolve, stripping a model keeps the libraries and drops what is
++//! placed, and the command loads exactly the instantiated template, or asks for the file first.
+ 
+-use super::templates::{instantiate, stripped, TEMPLATES};
++use super::templates::{instantiate, stripped, Template, TEMPLATES};
++use super::{handle, NewFromTemplate, FILE};
++use semio_plugin::{ArtifactView, ConfigView, Effect, HistoryView};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++use semio_s_artifact_bim_model_export_commands::editor::bim::commands::import_model::load_effect;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::FilterOverride;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+ use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{plan_load, Kind};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use std::collections::BTreeSet;
+ 
++const FIXTURE: &str = include_str!("../../🧫️fixtures/🔣️.json");
++
++fn count(model: &ModelSnapshot, collection: &str) -> usize {
++    match collection {
++        "materials" => model.materials.len(),
++        "wall_types" => model.wall_types.len(),
++        "slab_types" => model.slab_types.len(),
++        "roof_types" => model.roof_types.len(),
++        "column_types" => model.column_types.len(),
++        "beam_types" => model.beam_types.len(),
++        "window_types" => model.window_types.len(),
++        "door_types" => model.door_types.len(),
++        "curtain_wall_types" => model.curtain_wall_types.len(),
++        "sites" => model.sites.len(),
++        "buildings" => model.buildings.len(),
++        "storeys" => model.storeys.len(),
++        "views" => model.views.len(),
++        "grids" => model.grids.len(),
++        "sheets" => model.sheets.len(),
++        "viewports" => model.viewports.len(),
++        other => panic!("the fixture names an unknown collection '{other}'"),
++    }
++}
++
++fn template(id: &str) -> &'static Template {
++    TEMPLATES.iter().find(|template| template.id == id).unwrap_or_else(|| panic!("there is a template '{id}'"))
++}
++
++fn run(payload: NewFromTemplate, current: &ModelSnapshot) -> Vec<Effect> {
++    let history = HistoryView::empty();
++    let doc = ArtifactView::new(current, &history);
++    handle(&payload, &doc, &ConfigView { snapshot: &BimConfig::default(), window: None }, &mut BimDispatchCtx::default()).expect("the command runs").effects
++}
++
++fn asked(template: &str) -> NewFromTemplate {
++    NewFromTemplate { template: template.into(), locale: Some("de".into()), ..Default::default() }
++}
++
+ #[test]
+-fn every_template_parses_in_both_languages_and_names_every_key() {
++fn every_template_holds_the_counts_and_names_of_the_fixture_in_both_languages() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("the fixture parses");
++    let rows = fixture["templates"].as_object().expect("templates");
++    assert_eq!(rows.keys().map(String::as_str).collect::<BTreeSet<_>>(), TEMPLATES.iter().map(|template| template.id).collect::<BTreeSet<_>>());
++    for (id, row) in rows {
++        for (german, language) in [(false, "en"), (true, "de")] {
++            let model = instantiate(template(id), german).unwrap_or_else(|error| panic!("{id}: {error}"));
++            for (collection, expected) in row["counts"].as_object().expect("counts") {
++                assert_eq!(Some(count(&model, collection) as u64), expected.as_u64(), "{id}: {collection}");
++            }
++            assert_eq!(model.project.language, language, "{id}");
++            assert_eq!(Some(model.project.name.as_str()), row["names"][language]["project"].as_str(), "{id}");
++            assert!(model.storeys.values().any(|storey| Some(storey.name.as_str()) == row["names"][language]["ground"].as_str()), "{id}");
++            assert!(model.walls.is_empty() && model.slabs.is_empty(), "{id}: nothing is placed");
++        }
++    }
++}
++
++#[test]
++fn every_text_key_of_a_template_is_named() {
+     for template in &TEMPLATES {
+         let used: BTreeSet<&str> = template.model.split("\"@").skip(1).map(|rest| rest.split('"').next().expect("a closing quote")).collect();
+         let named: BTreeSet<&str> = template.names.lines().filter_map(|line| line.split('\t').next()).filter(|key| !key.is_empty()).collect();
+         assert_eq!(used, named, "{}", template.id);
+-        for german in [false, true] {
+-            let model = instantiate(template, german).unwrap_or_else(|error| panic!("{}: {error}", template.id));
+-            assert!(!model.project.name.starts_with('@') && !model.storeys.is_empty(), "{}", template.id);
+-            assert!(model.walls.is_empty() && model.slabs.is_empty(), "{}: nothing is placed", template.id);
+-        }
+     }
+ }
+ 
+@@ -29,11 +88,42 @@
+ }
+ 
+ #[test]
+-fn stripping_keeps_libraries_levels_and_views_and_drops_what_is_placed() {
+-    let office = instantiate(&TEMPLATES[2], false).expect("parses");
++fn stripping_keeps_libraries_levels_views_and_sheets_and_drops_what_is_placed() {
++    let office = instantiate(template("office"), false).expect("parses");
+     let again = stripped(&office);
+     assert_eq!(again.wall_types, office.wall_types);
+     assert_eq!(again.storeys, office.storeys);
++    assert_eq!(again.grids, office.grids);
+     assert_eq!(again.views, office.views);
++    assert_eq!(again.sheets, office.sheets);
++    assert_eq!(again.viewports, office.viewports);
+     assert!(again.project.name.is_empty() && again.walls.is_empty());
+ }
++
++#[test]
++fn stripping_drops_the_overrides_of_a_view_it_drops() {
++    let mut office = instantiate(template("office"), false).expect("parses");
++    let (kept, mut detail) = office.views.iter().next().map(|(id, view)| (id.clone(), view.clone())).expect("a view");
++    detail.detail_of = Some(kept.clone());
++    office.views.cold_insert("v-detail".into(), detail);
++    for owner in [kept.as_str(), "v-detail"] {
++        office.filter_overrides.cold_insert(format!("{owner}.filter"), FilterOverride { owner: owner.into(), filter: "filter".into(), graphic: Default::default(), order: None });
++    }
++    let again = stripped(&office);
++    assert_eq!(again.filter_overrides.values().map(|row| row.owner.as_str()).collect::<Vec<_>>(), [kept.as_str()]);
++}
++
++#[test]
++fn the_command_loads_the_instantiated_template_over_any_document_as_one_load() {
++    let expected = load_effect(&instantiate(template("residential"), true).expect("parses"));
++    for current in [ModelSnapshot::default(), instantiate(template("office"), false).expect("parses")] {
++        assert_eq!(run(asked("residential"), &current), [expected.clone()]);
++    }
++}
++
++#[test]
++fn a_model_file_is_asked_for_before_anything_happens() {
++    let current = instantiate(template("office"), false).expect("parses");
++    let effects = run(asked(FILE), &current);
++    assert!(matches!(&effects[..], [Effect::RequestFileOpen { import_action, .. }] if import_action == "newFromTemplate"));
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔮️oracle/🔮️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔮️oracle/🔮️.py
+@@ -1,36 +1,69 @@
+-"""🔮️ Independent standard-library check of the built-in templates: every text key is named in both languages and every reference resolves (no third-party library reads these files)."""
++"""🔮️ Independent standard-library check of the built-in templates against the shared fixture: expected counts and names per language, every text key named in both, every reference resolves and every viewport
++lies on its sheet (ISO 216 paper, frame margins 20 and 10 mm, title block 180 x 48 mm) without overlapping another or the title block. No third-party library reads these files."""
+ 
+ import json
+ import pathlib
+ 
+-HERE = pathlib.Path(__file__).resolve().parents[5] / "🖼️assets" / "🧩️templates"
+-folders = sorted(path for path in HERE.iterdir() if path.is_dir())
+-assert len(folders) == 3, folders
+-for folder in folders:
++HERE = pathlib.Path(__file__).resolve()
++TEMPLATES = HERE.parents[5] / "🖼️assets" / "🧩️templates"
++EXPECTED = json.loads((HERE.parents[2] / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))["templates"]
++PAPER = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}
++REFERENCES = {"material": "materials", "panel_material": "materials", "mullion_material": "materials", "storey": "storeys", "building": "buildings", "site": "sites", "sheet": "sheets", "view": "views"}
++
++
++def resolve(model, value, where):
++    if isinstance(value, dict):
++        for key, item in value.items():
++            if key in REFERENCES:
++                assert item in model.get(REFERENCES[key], {}), (where, key, item)
++            resolve(model, item, where)
++    elif isinstance(value, list):
++        for item in value:
++            resolve(model, item, where)
++
++
++def overlap(a, b):
++    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
++
++
++def lay_out(model, folder):
++    for sheet_id, sheet in model.get("sheets", {}).items():
++        long, short = PAPER[sheet["paper"]["Iso"]["size"]]
++        width, height = (long, short) if sheet["orientation"] == "Landscape" else (short, long)
++        title = (width - 10 - 180, height - 10 - 48, 180, 48)
++        placed = []
++        for viewport in model["viewports"].values():
++            if viewport["sheet"] != sheet_id:
++                continue
++            low, high, mm = viewport["crop"]["min"], viewport["crop"]["max"], 1000 / viewport["scale"]
++            window = (viewport["position"]["x"], viewport["position"]["y"], (high["x"] - low["x"]) * mm, (high["y"] - low["y"]) * mm)
++            assert window[0] >= 20 and window[1] >= 10 and window[0] + window[2] <= width - 10 and window[1] + window[3] <= height - 10, (folder, viewport["view"], window)
++            assert not overlap(window, title) and not any(overlap(window, other) for other in placed), (folder, viewport["view"])
++            assert model["views"][viewport["view"]]["kind"] == "Plan", (folder, viewport["view"])
++            assert all(low[axis] < grid[end][axis] < high[axis] for grid in model["grids"].values() for end in ("start", "end") for axis in ("x", "y")), (folder, viewport["view"])
++            placed.append(window)
++        assert placed, (folder, sheet_id)
++
++
++assert sorted(path.name for path in TEMPLATES.iterdir() if path.is_dir()) == sorted(row["folder"] for row in EXPECTED.values())
++for template, row in EXPECTED.items():
++    folder = TEMPLATES / row["folder"]
+     text = (folder / "📸️snapshot.json").read_text(encoding="utf-8")
+-    rows = [line.split("\t") for line in (folder / "🔤️names.tsv").read_text(encoding="utf-8").splitlines()]
+-    assert all(len(row) == 3 and all(row) and '"' not in "".join(row) for row in rows), folder.name
++    names = [line.split("\t") for line in (folder / "🔤️names.tsv").read_text(encoding="utf-8").splitlines()]
++    assert all(len(name) == 3 and all(name) and '"' not in "".join(name) for name in names), template
++    used = {part.split('"')[0] for part in text.split('"@')[1:]}
++    assert used == {name[0] for name in names}, (template, used ^ {name[0] for name in names})
+     model = json.loads(text)
+-    used = {part.split('"')[0] for part in text.split('"@')[1:]}
+-    assert used == {row[0] for row in rows}, (folder.name, used ^ {row[0] for row in rows})
+-
+-    def resolve(value):
+-        if isinstance(value, dict):
+-            for key, item in value.items():
+-                if key in ("material", "panel_material", "mullion_material"):
+-                    assert item in model["materials"], (folder.name, item)
+-                elif key == "storey":
+-                    assert item in model["storeys"], (folder.name, item)
+-                elif key == "building":
+-                    assert item in model["buildings"], (folder.name, item)
+-                elif key == "site":
+-                    assert item in model["sites"], (folder.name, item)
+-                resolve(item)
+-        elif isinstance(value, list):
+-            for item in value:
+-                resolve(item)
+-
+-    resolve(model)
++    assert {name: len(model.get(name, {})) for name in row["counts"]} == row["counts"], template
++    assert set(model) - {"schema", "project"} <= set(row["counts"]), template
++    for column, language in ((1, "en"), (2, "de")):
++        said = {name[0]: name[column] for name in names}
++        assert {"project": said["project"], "ground": said["st-ground"]} == row["names"][language], (template, language)
++    resolve(model, model, template)
+     identifiers = [key for name, collection in model.items() if name not in ("project", "schema") for key in collection]
+-    assert len(identifiers) == len(set(identifiers)), folder.name
+-print(f"{len(folders)} templates agree")
++    assert len(identifiers) == len(set(identifiers)), template
++    labels = [(grid["building"], grid["label"]) for grid in model.get("grids", {}).values()]
++    assert len(labels) == len(set(labels)), template
++    assert all(any(view["kind"] == "Plan" and view.get("storey") == storey for view in model["views"].values()) for storey in model["storeys"]), template
++    lay_out(model, template)
++print(f"{len(EXPECTED)} templates agree")
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧫️fixtures/🔣️.json
+@@ -0,0 +1,19 @@
++{
++  "templates": {
++    "blank": {
++      "folder": "📄️blank",
++      "counts": { "materials": 0, "sites": 1, "buildings": 1, "storeys": 2, "views": 3, "grids": 0, "sheets": 0, "viewports": 0 },
++      "names": { "en": { "project": "New project", "ground": "Ground floor" }, "de": { "project": "Neues Projekt", "ground": "Erdgeschoss" } }
++    },
++    "residential": {
++      "folder": "🏡️residential",
++      "counts": { "materials": 9, "wall_types": 2, "slab_types": 2, "roof_types": 1, "window_types": 2, "door_types": 2, "sites": 1, "buildings": 1, "storeys": 4, "views": 5, "grids": 6, "sheets": 1, "viewports": 4 },
++      "names": { "en": { "project": "New house", "ground": "Ground floor" }, "de": { "project": "Neues Wohnhaus", "ground": "Erdgeschoss" } }
++    },
++    "office": {
++      "folder": "🏢️office",
++      "counts": { "materials": 9, "wall_types": 2, "slab_types": 1, "roof_types": 1, "column_types": 1, "beam_types": 1, "window_types": 1, "door_types": 2, "curtain_wall_types": 1, "sites": 1, "buildings": 1, "storeys": 4, "views": 5, "grids": 8, "sheets": 1, "viewports": 4 },
++      "names": { "en": { "project": "New office building", "ground": "Ground floor" }, "de": { "project": "Neues Bürogebäude", "ground": "Erdgeschoss" } }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_s_artifact_bim_model_coordination::editor::bim::panels::coordination as coordination_panel;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT;
+-use semio_plugin::{ActionArgDef, ActionArgOption, ActionRef, DialogDefinition};
++use semio_plugin::{ActionArgDef, ActionArgOption};
+ use semio_framework::{ArgSchema, ReferenceIdType};
+ 
+ pub use semio_s_artifact_bim_model_shell::editor::bim::picks;
+@@ -166,7 +166,7 @@
+     ("viewFilter", "document"), ("drawingStyle", "document"), ("pinElements", "document"), ("unpinElements", "document"), ("togglePin", "document"),
+     ("flipWalls", "document"), ("pasteInPlace", "document"), ("duplicateSelection", "document"), ("groupSelection", "document"), ("ungroupSelection", "document"), ("removeFromGroup", "document"), ("copyToStoreys", "document"), ("tagUntagged", "document"), ("flipOpenings", "document"), ("attachWalls", "document"), ("joinWalls", "document"), ("unjoinWalls", "document"), ("attachWallBases", "document"), ("detachWalls", "document"), ("storeyUp", "document"), ("storeyDown", "document"), ("splitWall", "document"), ("setProperty", "document"), ("removeProperty", "document"),
+     ("setClassification", "document"), ("removeClassification", "document"), ("applyTemplate", "document"), ("editTemplate", "document"), ("editClassification", "document"), ("placeElements", "document"),
+-    ("raiseIssue", "document"), ("importIssues", "transfer"), ("importModel", "transfer"), ("newFromTemplate", "transfer"), ("importDxfModel", "transfer"), ("loadTypes", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
++    ("raiseIssue", "document"), ("importIssues", "transfer"), ("importModel", "transfer"), ("newFromTemplate", "open"), ("importDxfModel", "transfer"), ("loadTypes", "transfer"), ("applyConditions", "document"), ("clearConditions", "document"), ("analyseModel", "document"), ("exportModel", "transfer"), ("exportSheets", "transfer"),
+ ];
+ 
+ /// 🎀️ The rail section and menu of every window action, by the shell's ribbon category ids.
+@@ -241,9 +241,6 @@
+         if let Some((_, category)) = ARTIFACT_COMMAND_CATEGORIES.iter().find(|(verb, _)| *verb == id) {
+             let mut command = CommandDefinition::new(id.clone(), action.label.clone(), *category, "box", action.kind).with_args(bim_action_args(&id));
+             command.semantics.description = action.semantics.description.clone();
+-            if id == "newFromTemplate" {
+-                command = command.destructive();
+-            }
+             builder = builder.command(command).action_interactive_job(&id, InteractiveJobClassification::Migrated);
+             continue;
+         }
+@@ -256,11 +253,6 @@
+         }
+     }
+     builder = builder.action_destructive("deleteSelection");
+-    builder = builder.dialog(
+-        DialogDefinition::new("newFromTemplate", LocalizedLabel::native("Replace this document?", "Dieses Dokument ersetzen?"), ActionRef::new("newFromTemplate"))
+-            .body(LocalizedLabel::native("The new project replaces the whole document. This cannot be undone. If others work on this document, tell them first.", "Das neue Projekt ersetzt das ganze Dokument. Dies kann nicht rückgängig gemacht werden. Wenn andere an diesem Dokument arbeiten, sagen Sie ihnen vorher Bescheid."))
+-            .submit_label(LocalizedLabel::native("Replace", "Ersetzen")),
+-    );
+     for (keys, action) in all_keybindings() {
+         builder = builder.keybinding(keys, action);
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
+@@ -129,7 +129,7 @@
+         "editSchedule" => BimCommand::EditSchedule(decode(action, fold(args, &[], &[("key", text("")), ("value", text(""))]))?),
+         "importModel" => BimCommand::ImportModel(decode(action, only(fold(args, &[], &[]), &["name", "payload", "pressed"]))?),
+         "importDxfModel" => BimCommand::ImportDxfModel(decode(action, only(fold(args, &[], &[]), &["unit", "grids", "walls", "columns", "slabs", "rooms", "doors", "windows", "pressed"]))?),
+-        "newFromTemplate" => BimCommand::NewFromTemplate(decode(action, only(fold(args, &[("value", "template")], &[("template", text(""))]), &["template", "locale", "name", "payload", "pressed", "confirmed"]))?),
++        "newFromTemplate" => BimCommand::NewFromTemplate(decode(action, only(fold(args, &[("value", "template")], &[("template", text(""))]), &["template", "locale", "name", "payload", "pressed"]))?),
+         "loadTypes" => BimCommand::LoadTypes(decode(action, only(fold(args, &[("value", "kind")], &[]), &["kind", "names", "name", "payload", "pressed"]))?),
+         "armCalibrateUnderlay" => BimCommand::ArmCalibrateUnderlay(decode(action, fold(args, &[], &[]))?),
+         "armMoveUnderlay" => BimCommand::ArmMoveUnderlay(decode(action, fold(args, &[], &[]))?),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -93,10 +93,22 @@
+             let menu = menu.when(selected, |menu| ["duplicateSelection", "groupSelection", "ungroupSelection"].into_iter().fold(menu, Menu::command).action("selectSimilar").action("isolateElements").action("hideElements").command("togglePin"));
+             let menu = menu.when(selected && kind != world::WINDOW_KIND_ID, |menu| menu.action("hideInView").action("halftoneInView"));
+             let menu = menu.action("showAllElements").when(drawn, |menu| menu.action("armPaste")).command("pasteInPlace").when(drawn, |menu| menu.command("tagUntagged"));
++            let menu = new_project_menu(menu, &bim_labels(view_state));
+             menu.when(selected, |menu| menu.destructive_command("deleteSelection")).build()
+         }
+         _ => Vec::new(),
+     }
++}
++
++/// 🆕️ The submenu that starts a new project: one row per template, each dispatching `newFromTemplate` with its choice.
++fn new_project_menu<'a>(menu: Menu<'a>, labels: &BimLabels) -> Menu<'a> {
++    let templates = [("blank", labels.template_blank), ("residential", labels.template_residential), ("office", labels.template_office), ("file", labels.template_file)];
++    menu.submenu("bim.new-project", labels.cmd_new_from_template.as_str(), "box", |rows| {
++        templates.into_iter().fold(rows, |rows, (template, label)| {
++            let args = semio_plugin::DslValue::Object(vec![("template".to_string(), semio_plugin::DslValue::String(template.to_string()))]);
++            rows.item(ContextMenuItemSpec { id: format!("newFromTemplate.{template}"), label: Some(label.as_str().to_string()), action: Some("newFromTemplate".to_string()), args: Some(args), ..Default::default() })
++        })
++    })
+ }
+ 
+ fn hover_ids(interaction: &InteractionView<'_>, domain: &str) -> Vec<String> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -394,7 +394,7 @@
+     export_names_english: "Unnamed elements are named in English.", "Unbenannte Bauteile sind auf Englisch benannt.";
+     export_names_german: "Unnamed elements are named in German.", "Unbenannte Bauteile sind auf Deutsch benannt.";
+     cmd_new_from_template: "New Project from Template", "Neues Projekt aus Vorlage";
+-    cmd_new_from_template_describe: "Replaces the document with a new project from a built-in template or from a model file without its placed elements (Ctrl/Cmd+Alt+N). This step is not part of the undo history.", "Ersetzt das Dokument durch ein neues Projekt aus einer Vorlage oder aus einer Modelldatei ohne platzierte Bauteile (Strg/Befehl+Alt+N). Dieser Schritt gehört nicht zum Rückgängig-Verlauf.";
++    cmd_new_from_template_describe: "Starts a new project from a built-in template or from a model file without its placed elements (Ctrl/Cmd+Alt+N). It replaces the content of this document; Undo brings the replaced content back. To keep it open as well, choose File > New first.", "Beginnt ein neues Projekt aus einer Vorlage oder aus einer Modelldatei ohne platzierte Bauteile (Strg/Befehl+Alt+N). Es ersetzt den Inhalt dieses Dokuments; Rückgängig holt den ersetzten Inhalt zurück. Um ihn zusätzlich offen zu behalten, zuerst Datei > Neu wählen.";
+     cmd_load_types: "Load Types from File", "Typen aus Datei laden";
+     cmd_load_types_describe: "Loads types, families and materials of another model or IFC file with everything they refer to (Ctrl/Cmd+Alt+L). Equal records are reused; a taken name gets a number.", "Lädt Typen, Familien und Materialien einer anderen Modell- oder IFC-Datei samt allem, worauf sie verweisen (Strg/Befehl+Alt+L). Gleiche Einträge werden weiterverwendet; ein belegter Name erhält eine Nummer.";
+     arg_project_template: "Template", "Vorlage";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+@@ -1161,7 +1161,7 @@
+     use semio_ui_locale::Terminology;
+     let app = create_bim_app();
+     let worded = |label: &semio_ui_locale::LocalizedLabel| [Locale::En, Locale::De].into_iter().all(|locale| !label.resolve(Terminology::Native, locale).trim().is_empty());
+-    let menus = ["tools", "create", "transform", "view", "selection", "export", "document", "transfer"];
++    let menus = ["open", "tools", "create", "transform", "view", "selection", "export", "document", "transfer"];
+     for id in BIM_TOOL_IDS {
+         let (label, description, menu, palette) = match app.commands.iter().find(|command| command.id == *id) {
+             Some(command) => (&command.label, command.semantics.description.as_ref(), Some(command.category.as_str()), command.in_palette),
+@@ -1197,7 +1197,12 @@
+     for (kind, drawn) in [(plan::WINDOW_KIND_ID, true), (world::WINDOW_KIND_ID, true), (section::WINDOW_KIND_ID, false)] {
+         for selected in [false, true] {
+             for locale in [Locale::En, Locale::De] {
+-                let rows = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected);
++                let mut rows = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected);
++                let start = rows.remove(rows.iter().position(|row| row.id == "bim.new-project").expect("the templates have a submenu"));
++                assert!(start.label.as_deref().is_some_and(|label| !label.is_empty()));
++                let templates = start.children.expect("the submenu has rows");
++                assert_eq!(templates.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["newFromTemplate.blank", "newFromTemplate.residential", "newFromTemplate.office", "newFromTemplate.file"]);
++                assert!(templates.iter().all(|row| row.action.as_deref() == Some("newFromTemplate") && row.args.is_some() && row.label.as_deref().is_some_and(|label| !label.is_empty())));
+                 let expected: std::collections::BTreeSet<&str> = common.into_iter().chain(drawn.then_some("armPaste")).chain(drawn.then_some("tagUntagged")).chain(chosen.into_iter().filter(|_| selected)).chain(armed.into_iter().filter(|_| selected && drawn)).chain(["hideInView", "halftoneInView"].into_iter().filter(|_| selected && kind != world::WINDOW_KIND_ID)).collect();
+                 assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<std::collections::BTreeSet<_>>(), expected, "{kind} selected={selected}");
+                 assert!(rows.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && row.action.as_deref() == Some(row.id.as_str())));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏡️residential/📸️snapshot.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏡️residential/📸️snapshot.json
+@@ -370,5 +370,22 @@
+       "scale": 100,
+       "detail": "Medium"
+     }
++  },
++  "grids": {
++    "g-a": { "building": "bldg-1", "label": "A", "start": { "x": 0.0, "y": -2.0 }, "end": { "x": 0.0, "y": 11.0 } },
++    "g-b": { "building": "bldg-1", "label": "B", "start": { "x": 6.0, "y": -2.0 }, "end": { "x": 6.0, "y": 11.0 } },
++    "g-c": { "building": "bldg-1", "label": "C", "start": { "x": 12.0, "y": -2.0 }, "end": { "x": 12.0, "y": 11.0 } },
++    "g-1": { "building": "bldg-1", "label": "1", "start": { "x": -2.0, "y": 0.0 }, "end": { "x": 14.0, "y": 0.0 } },
++    "g-2": { "building": "bldg-1", "label": "2", "start": { "x": -2.0, "y": 4.5 }, "end": { "x": 14.0, "y": 4.5 } },
++    "g-3": { "building": "bldg-1", "label": "3", "start": { "x": -2.0, "y": 9.0 }, "end": { "x": 14.0, "y": 9.0 } }
++  },
++  "sheets": {
++    "sh-plans": { "number": "A-101", "name": "@sh-plans", "paper": { "Iso": { "size": "A2" } }, "orientation": "Landscape", "project": "", "drawn_by": "", "checked_by": "", "date": "", "revision": "", "scale_label": "" }
++  },
++  "viewports": {
++    "vp-st-basement": { "sheet": "sh-plans", "view": "v-plan-st-basement", "position": { "x": 30.0, "y": 20.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 15.0, "y": 12.0 } } },
++    "vp-st-ground": { "sheet": "sh-plans", "view": "v-plan-st-ground", "position": { "x": 230.0, "y": 20.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 15.0, "y": 12.0 } } },
++    "vp-st-upper": { "sheet": "sh-plans", "view": "v-plan-st-upper", "position": { "x": 30.0, "y": 200.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 15.0, "y": 12.0 } } },
++    "vp-st-attic": { "sheet": "sh-plans", "view": "v-plan-st-attic", "position": { "x": 230.0, "y": 200.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 15.0, "y": 12.0 } } }
+   }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏡️residential/🔤️names.tsv
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏡️residential/🔤️names.tsv
+@@ -28,3 +28,4 @@
+ st-attic	Attic	Dachgeschoss
+ plan-st-attic	Plan Attic	Grundriss Dachgeschoss
+ v-3d	3D view	3D-Ansicht
++sh-plans	Floor plans	Grundrisse
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏢️office/📸️snapshot.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏢️office/📸️snapshot.json
+@@ -469,5 +469,14 @@
+         "y": 12.0
+       }
+     }
++  },
++  "sheets": {
++    "sh-plans": { "number": "A-101", "name": "@sh-plans", "paper": { "Iso": { "size": "A1" } }, "orientation": "Landscape", "project": "", "drawn_by": "", "checked_by": "", "date": "", "revision": "", "scale_label": "" }
++  },
++  "viewports": {
++    "vp-st-ground": { "sheet": "sh-plans", "view": "v-plan-st-ground", "position": { "x": 30.0, "y": 20.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 27.0, "y": 15.0 } } },
++    "vp-st-first": { "sheet": "sh-plans", "view": "v-plan-st-first", "position": { "x": 350.0, "y": 20.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 27.0, "y": 15.0 } } },
++    "vp-st-second": { "sheet": "sh-plans", "view": "v-plan-st-second", "position": { "x": 30.0, "y": 230.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 27.0, "y": 15.0 } } },
++    "vp-st-roof": { "sheet": "sh-plans", "view": "v-plan-st-roof", "position": { "x": 350.0, "y": 230.0 }, "scale": 100, "crop": { "min": { "x": -3.0, "y": -3.0 }, "max": { "x": 27.0, "y": 15.0 } } }
+   }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏢️office/🔤️names.tsv
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🧩️templates/🏢️office/🔤️names.tsv
+@@ -29,3 +29,4 @@
+ st-roof	Roof	Dach
+ plan-st-roof	Plan Roof	Grundriss Dach
+ v-3d	3D view	3D-Ansicht
++sh-plans	Floor plans	Grundrisse

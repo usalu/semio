@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AtomicGeometryReplacementDraft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["surfaces", "apertures"],
+  "properties": {
+    "surfaces": {"type": "array", "items": {"$ref": "#/definitions/surface"}},
+    "apertures": {"type": "array", "items": {"$ref": "#/definitions/aperture"}}
+  },
+  "anyOf": [{"properties": {"surfaces": {"type": "array", "minItems": 1}}}, {"properties": {"apertures": {"type": "array", "minItems": 1}}}],
+  "definitions": {
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "ring": {"type": "array", "items": {"$ref": "#/definitions/point"}, "minItems": 3},
+    "surface": {"type": "object", "additionalProperties": false, "required": ["id", "verticesM"], "properties": {"id": {"type": "integer", "minimum": 0}, "verticesM": {"$ref": "#/definitions/ring"}}},
+    "aperture": {"type": "object", "additionalProperties": false, "required": ["id", "verticesM"], "properties": {"id": {"type": "integer", "minimum": 0}, "verticesM": {"type": "array", "items": {"$ref": "#/definitions/point"}, "anyOf": [{"maxItems": 0}, {"minItems": 3}]}}}
+  }
+}

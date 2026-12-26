@@ -5,8 +5,8 @@
 
 export type TreeRowReuseV1 = {
   readonly rows: Map<string, { readonly signature: readonly unknown[]; readonly data: unknown }>;
-  readonly keysByDomId: Map<string, string>;
-  readonly pickTargets: Map<string, { readonly key: string; readonly granularity: string }>;
+  keysByDomId: Map<string, string>;
+  pickTargets: Map<string, { readonly key: string; readonly granularity: string }>;
   scope: readonly unknown[];
   seen: Set<string>;
   hits: number;
@@ -23,37 +23,36 @@ export function sameSignatureV1(left: readonly unknown[], right: readonly unknow
   return true;
 }
 
-/** 🚦 Opens one walk: a changed scope (store, root record, context, admission, windows) retires everything reused so far. */
+/** 🚦 Opens one walk with empty translation tables: a changed scope (store, root record, context, admission, windows) retires everything reused so far. */
 export function beginTreeWalkV1(reuse: TreeRowReuseV1, scope: readonly unknown[]): void {
   if (!sameSignatureV1(reuse.scope, scope)) {
     reuse.rows.clear();
-    reuse.keysByDomId.clear();
-    reuse.pickTargets.clear();
     reuse.scope = scope;
   }
+  reuse.keysByDomId = new Map();
+  reuse.pickTargets = new Map();
   reuse.seen = new Set();
   reuse.hits = 0;
   reuse.misses = 0;
 }
 
-/** ♻️ The previous walk's object for `id` when `signature` is unchanged, otherwise a fresh `build()` remembered for the next walk. */
+/** ♻️ The previous walk's object for `id` when `signature` is unchanged, otherwise a fresh `build()` remembered for the next walk. An `id` repeated within one walk is rebuilt and forgotten. */
 export function reuseTreeRowV1<T>(reuse: TreeRowReuseV1, id: string, signature: readonly unknown[], build: () => T): T {
+  const repeated = reuse.seen.has(id);
   reuse.seen.add(id);
-  const previous = reuse.rows.get(id);
+  const previous = repeated ? undefined : reuse.rows.get(id);
   if (previous !== undefined && sameSignatureV1(previous.signature, signature)) {
     reuse.hits += 1;
     return previous.data as T;
   }
   reuse.misses += 1;
   const data = build();
-  reuse.rows.set(id, { signature, data });
+  if (repeated) reuse.rows.delete(id);
+  else reuse.rows.set(id, { signature: [...signature], data });
   return data;
 }
 
-/** 🧹️ Closes one walk: rows the walk did not visit leave the cache and the translation tables with it. */
+/** 🧹️ Closes one walk: rows the walk did not visit leave the cache. */
 export function endTreeWalkV1(reuse: TreeRowReuseV1): void {
-  if (reuse.rows.size === reuse.seen.size) return;
   for (const id of reuse.rows.keys()) if (!reuse.seen.has(id)) reuse.rows.delete(id);
-  for (const domId of reuse.keysByDomId.keys()) if (!reuse.seen.has(domId)) reuse.keysByDomId.delete(domId);
-  for (const domId of reuse.pickTargets.keys()) if (!reuse.seen.has(domId)) reuse.pickTargets.delete(domId);
 }

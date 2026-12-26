@@ -1,0 +1,532 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs
+index eeb86bb..f5b4645 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⌨️command-from-action/🦀️.rs
+@@ -46,8 +46,8 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
+         "setCamera" => CadCommand::SetCamera(set_camera::SetCamera { pane: str_field("surfaceId"), camera: args.and_then(|value| value.get("camera")).and_then(|value| semio_framework_value::FromValue::from_value(value.clone()).ok()).unwrap_or_default() }),
+         "setProjection" => CadCommand::SetProjection(set_projection::SetProjection {
+             pane: str_field("surfaceId"),
+-            field: str_field("field"),
+-            value_str: args.and_then(|value| value.get("value")).and_then(semio_framework_value::DslValue::as_str).map(String::from),
++            field: str_field("field").or_else(|| projection_choice().map(|(field, _)| field)),
++            value_str: projection_choice().filter(|_| str_field("field").is_none()).map(|(_, value)| value).or_else(|| str_field("value")),
+             value_num: args.and_then(|value| value.get("value")).and_then(semio_framework_value::DslValue::as_f64),
+             param: str_field("param"),
+         }),
+@@ -70,7 +70,7 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
+         }),
+         "scaleSelection" => CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: gumball_ids(), sx: motion("sx", 1.0), sy: motion("sy", 1.0), sz: motion("sz", 1.0) }),
+         "addObject" => CadCommand::AddObject(add_object::AddObject { typology: str_field("typology") }),
+-        "patchObject" => CadCommand::PatchObject(patch_object::PatchObject { object_id: str_field("objectId").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
++        "patchObject" => CadCommand::PatchObject(patch_object::PatchObject { object_id: str_field("objectId").unwrap_or_default(), field: str_field("field").unwrap_or_else(|| "text".to_string()), value: value_string(), delta: f64_field("delta") }),
+         "patchSelection" => CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: str_vec_field("objectIds"), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
+         "deleteObject" => CadCommand::DeleteObject(delete_object::DeleteObject { object_id: str_field("objectId").unwrap_or_default() }),
+         "duplicateObject" => CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: str_field("objectId").unwrap_or_default() }),
+@@ -84,7 +84,7 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
+         "setLayerMaterial" => CadCommand::SetLayerMaterial(set_layer_material::SetLayerMaterial { layer_id: str_field("layerId").unwrap_or_default(), value: str_field("value").unwrap_or_default() }),
+         "setLayerHidden" => CadCommand::SetLayerHidden(set_layer_hidden::SetLayerHidden { layer_id: str_field("layerId").unwrap_or_default(), hidden: bool_field("hidden").ok_or_else(|| cad_flag_value_required(action, "hidden"))? }),
+         "setLayerLocked" => CadCommand::SetLayerLocked(set_layer_locked::SetLayerLocked { layer_id: str_field("layerId").unwrap_or_default(), locked: bool_field("locked").ok_or_else(|| cad_flag_value_required(action, "locked"))? }),
+-        "moveLayer" => CadCommand::MoveLayer(move_layer::MoveLayer { layer_id: str_field("layerId").unwrap_or_default(), offset: f64_field("offset").unwrap_or(0.0) }),
++        "moveLayer" => CadCommand::MoveLayer(move_layer::MoveLayer { layer_id: str_field("layerId").unwrap_or_default(), offset: f64_field("offset").or_else(|| str_field("offset").and_then(|offset| offset.parse().ok())).unwrap_or(0.0) }),
+         "deleteLayer" => CadCommand::DeleteLayer(delete_layer::DeleteLayer { layer_id: str_field("layerId").unwrap_or_default() }),
+         "applyTransformation" => CadCommand::ApplyTransformation(apply_transformation::ApplyTransformation { qid: str_field("qid").unwrap_or_default() }),
+         "saveSelected" => CadCommand::SaveSelected(save_selected::SaveSelected {}),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
+index db68ff7..43f1131 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🕸️ CAD play app commands — the scene's node tree: create and rename.
+ 
++use semio_s_artifact_cad_cad_kit::cad_target;
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+@@ -48,11 +49,12 @@ pub mod rename_node {
+         pub value: String,
+     }
+ 
+-    pub fn handle(payload: &RenameNode, _doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        if payload.node_id.is_empty() || payload.value.is_empty() {
++    pub fn handle(payload: &RenameNode, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let node_id = cad_target(&payload.node_id, &runtime_of(cfg, &ctx.window_transient).selected_node_ids, doc.snapshot.nodes.iter().map(|node| node.id.as_str()))?;
++        if payload.value.is_empty() || doc.snapshot.nodes.iter().any(|node| node.id == node_id && node.label == payload.value) {
+             return Ok(Emit::default());
+         }
+-        Ok(Emit::mutations(vec![CadMutation::RenameNode(RenameNodeMutation { node_id: payload.node_id.clone(), new_label: payload.value.clone() })]))
++        Ok(Emit::mutations(vec![CadMutation::RenameNode(RenameNodeMutation { node_id, new_label: payload.value.clone() })]))
+     }
+ }
+ //#endregion 🔖️RenameNode
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
+index 6db083f..6a94eed 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+-use semio_s_artifact_cad_cad_kit::{assigned, snapshot_of, CadDispatchCtx};
++use semio_s_artifact_cad_cad_kit::{cad_target, assigned, snapshot_of, CadDispatchCtx};
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color, cad_material, CadLayer, CadSnapshot};
+ use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+ use semio_s_artifact_cad_cad_mut_layers::change_layer_color::ChangeLayerColor;
+@@ -23,6 +23,11 @@ fn addressed<'a>(document: &'a CadSnapshot, layer_id: &str) -> Option<&'a CadLay
+     document.layers.iter().find(|layer| layer.id == layer_id)
+ }
+ 
++/// 🎯️ The layer a verb means: the named one, the selected one or the only one.
++fn meant(document: &CadSnapshot, cfg: &ConfigView<'_, CadConfig>, ctx: &CadDispatchCtx, layer_id: &str) -> Result<String, Fault> {
++    cad_target(layer_id, &runtime_of(cfg, &ctx.window_transient).selected_node_ids, document.layers.iter().map(|layer| layer.id.as_str()))
++}
++
+ /// 🪜️ `mutation` alone when it changes something, else nothing.
+ fn emit_when(changes: bool, mutation: impl FnOnce() -> CadMutation) -> Emit<CadMutation, CadConfigMutation> {
+     if changes { Emit::mutations(vec![mutation()]) } else { Emit::default() }
+@@ -64,10 +69,11 @@ pub mod rename_layer {
+         pub value: String,
+     }
+ 
+-    pub fn handle(payload: &RenameLayer, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    pub fn handle(payload: &RenameLayer, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
+         let name = payload.value.trim();
+-        let changes = !name.is_empty() && addressed(doc.snapshot, &payload.layer_id).is_some_and(|layer| layer.name != name);
+-        Ok(emit_when(changes, || CadMutation::RenameLayer(RenameLayerMutation { layer_id: payload.layer_id.clone(), new_name: name.to_string() })))
++        let changes = !name.is_empty() && addressed(doc.snapshot, &layer_id).is_some_and(|layer| layer.name != name);
++        Ok(emit_when(changes, || CadMutation::RenameLayer(RenameLayerMutation { layer_id: layer_id.clone(), new_name: name.to_string() })))
+     }
+ }
+ //#endregion 🔖️RenameLayer
+@@ -83,7 +89,8 @@ pub mod set_layer_color {
+         pub value: String,
+     }
+ 
+-    pub fn handle(payload: &SetLayerColor, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    pub fn handle(payload: &SetLayerColor, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
+         let color = match assigned(&payload.value) {
+             Some(text) => match cad_color(&text) {
+                 Some(color) => Some(color),
+@@ -91,8 +98,8 @@ pub mod set_layer_color {
+             },
+             None => None,
+         };
+-        let changes = addressed(doc.snapshot, &payload.layer_id).is_some_and(|layer| layer.color != color);
+-        Ok(emit_when(changes, || CadMutation::ChangeLayerColor(ChangeLayerColor { layer_id: payload.layer_id.clone(), new_color: color.clone() })))
++        let changes = addressed(doc.snapshot, &layer_id).is_some_and(|layer| layer.color != color);
++        Ok(emit_when(changes, || CadMutation::ChangeLayerColor(ChangeLayerColor { layer_id: layer_id.clone(), new_color: color.clone() })))
+     }
+ }
+ //#endregion 🔖️SetLayerColor
+@@ -108,13 +115,14 @@ pub mod set_layer_material {
+         pub value: String,
+     }
+ 
+-    pub fn handle(payload: &SetLayerMaterial, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    pub fn handle(payload: &SetLayerMaterial, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
+         let material = assigned(&payload.value);
+         if material.as_deref().is_some_and(|id| cad_material(id).is_none()) {
+             return Ok(Emit::default());
+         }
+-        let changes = addressed(doc.snapshot, &payload.layer_id).is_some_and(|layer| layer.material != material);
+-        Ok(emit_when(changes, || CadMutation::ChangeLayerMaterial(ChangeLayerMaterial { layer_id: payload.layer_id.clone(), new_material: material.clone() })))
++        let changes = addressed(doc.snapshot, &layer_id).is_some_and(|layer| layer.material != material);
++        Ok(emit_when(changes, || CadMutation::ChangeLayerMaterial(ChangeLayerMaterial { layer_id: layer_id.clone(), new_material: material.clone() })))
+     }
+ }
+ //#endregion 🔖️SetLayerMaterial
+@@ -131,9 +139,10 @@ pub mod set_layer_hidden {
+         pub hidden: bool,
+     }
+ 
+-    pub fn handle(payload: &SetLayerHidden, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let changes = addressed(doc.snapshot, &payload.layer_id).is_some_and(|layer| layer.hidden != payload.hidden);
+-        Ok(emit_when(changes, || CadMutation::ChangeLayerHidden(ChangeLayerHidden { layer_id: payload.layer_id.clone(), new_hidden: payload.hidden })))
++    pub fn handle(payload: &SetLayerHidden, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
++        let changes = addressed(doc.snapshot, &layer_id).is_some_and(|layer| layer.hidden != payload.hidden);
++        Ok(emit_when(changes, || CadMutation::ChangeLayerHidden(ChangeLayerHidden { layer_id: layer_id.clone(), new_hidden: payload.hidden })))
+     }
+ }
+ 
+@@ -148,9 +157,10 @@ pub mod set_layer_locked {
+         pub locked: bool,
+     }
+ 
+-    pub fn handle(payload: &SetLayerLocked, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let changes = addressed(doc.snapshot, &payload.layer_id).is_some_and(|layer| layer.locked != payload.locked);
+-        Ok(emit_when(changes, || CadMutation::ChangeLayerLocked(ChangeLayerLocked { layer_id: payload.layer_id.clone(), new_locked: payload.locked })))
++    pub fn handle(payload: &SetLayerLocked, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
++        let changes = addressed(doc.snapshot, &layer_id).is_some_and(|layer| layer.locked != payload.locked);
++        Ok(emit_when(changes, || CadMutation::ChangeLayerLocked(ChangeLayerLocked { layer_id: layer_id.clone(), new_locked: payload.locked })))
+     }
+ }
+ //#endregion 🔖️SetLayerFlag
+@@ -167,13 +177,14 @@ pub mod move_layer {
+     }
+ 
+     /// ↕️ Moves the layer `offset` positions, stopping at either end of the order.
+-    pub fn handle(payload: &MoveLayer, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    pub fn handle(payload: &MoveLayer, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
+         let layers = &doc.snapshot.layers;
+-        let Some(from) = layers.iter().position(|layer| layer.id == payload.layer_id) else {
++        let Some(from) = layers.iter().position(|layer| layer.id == layer_id) else {
+             return Ok(Emit::default());
+         };
+         let to = (from as f64 + payload.offset).clamp(0.0, (layers.len() - 1) as f64) as usize;
+-        Ok(emit_when(to != from, || CadMutation::ReorderLayer(ReorderLayer { layer_id: payload.layer_id.clone(), new_index: u32::try_from(to).unwrap_or(u32::MAX) })))
++        Ok(emit_when(to != from, || CadMutation::ReorderLayer(ReorderLayer { layer_id: layer_id.clone(), new_index: u32::try_from(to).unwrap_or(u32::MAX) })))
+     }
+ }
+ //#endregion 🔖️MoveLayer
+@@ -188,9 +199,10 @@ pub mod delete_layer {
+         pub layer_id: String,
+     }
+ 
+-    pub fn handle(payload: &DeleteLayer, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let changes = addressed(doc.snapshot, &payload.layer_id).is_some();
+-        Ok(emit_when(changes, || CadMutation::DeleteLayer(DeleteLayerMutation { layer_id: payload.layer_id.clone() })))
++    pub fn handle(payload: &DeleteLayer, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let layer_id = meant(doc.snapshot, cfg, ctx, &payload.layer_id)?;
++        let changes = addressed(doc.snapshot, &layer_id).is_some();
++        Ok(emit_when(changes, || CadMutation::DeleteLayer(DeleteLayerMutation { layer_id: layer_id.clone() })))
+     }
+ }
+ //#endregion 🔖️DeleteLayer
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
+index f0e8689..718898a 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_interaction::work_plane::WORLD_PLANE_IDS;
+-use semio_s_artifact_cad_cad_kit::{assigned, command_value_json, resolve_number_edit, snapshot_of, CadDispatchCtx, CadInteractionSnapshot, CadPlayView, CAD_INTERACTION_DOMAIN};
++use semio_s_artifact_cad_cad_kit::{cad_target, assigned, command_value_json, resolve_number_edit, snapshot_of, CadDispatchCtx, CadInteractionSnapshot, CadPlayView, CAD_INTERACTION_DOMAIN};
+ use semio_s_artifact_cad_cad_modes::windows::config::{self as window_config, cad_pane_for_command, runtime_of};
+ use semio_s_artifact_cad_cad_modes::windows::{building, energy, shape, structure_classic};
+ use semio_s_artifact_cad_cad_modes::{annotations, CAD_WORLD_PICK_GRANULARITY};
+@@ -92,8 +92,9 @@ pub mod patch_annotation {
+         pub delta: Option<f64>,
+     }
+ 
+-    pub fn handle(payload: &PatchAnnotation, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let Some(current) = doc.snapshot.annotations.iter().find(|row| row.id == payload.annotation_id) else { return Ok(Emit::default()) };
++    pub fn handle(payload: &PatchAnnotation, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let named = cad_target(&payload.annotation_id, &runtime_of(cfg, &ctx.window_transient).selected_node_ids, doc.snapshot.annotations.iter().map(|row| row.id.as_str()))?;
++        let Some(current) = doc.snapshot.annotations.iter().find(|row| row.id == named) else { return Ok(Emit::default()) };
+         let mut next = current.clone();
+         if payload.field == "text" {
+             let Some(text) = payload.value.clone() else { return Ok(Emit::default()) };
+@@ -126,7 +127,7 @@ pub mod delete_annotation {
+     /// 🚮️ Deletes the named annotation, or the selected one when none is named; one on a locked layer stays.
+     pub fn handle(payload: &DeleteAnnotation, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let mut runtime = runtime_of(cfg, &ctx.window_transient);
+-        let named = if payload.annotation_id.is_empty() { runtime.selected_node_ids.first().cloned().unwrap_or_default() } else { payload.annotation_id.clone() };
++        let named = cad_target(&payload.annotation_id, &runtime.selected_node_ids, doc.snapshot.annotations.iter().map(|row| row.id.as_str()))?;
+         let Some(row) = doc.snapshot.annotations.iter().find(|row| row.id == named) else { return Ok(Emit::default()) };
+         if doc.snapshot.layers.iter().any(|layer| layer.locked && layer.id == row.layer) {
+             return Ok(Emit::default());
+@@ -191,8 +192,9 @@ pub mod rename_construction_plane {
+         pub field: Option<String>,
+     }
+ 
+-    pub fn handle(payload: &RenameConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let Some((index, plane)) = doc.snapshot.construction_planes.iter().enumerate().find(|(_, plane)| plane.id == payload.plane_id) else { return Ok(Emit::default()) };
++    pub fn handle(payload: &RenameConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let plane_id = cad_target(&payload.plane_id, &runtime_of(cfg, &ctx.window_transient).selected_node_ids, doc.snapshot.construction_planes.iter().map(|plane| plane.id.as_str()))?;
++        let Some((index, plane)) = doc.snapshot.construction_planes.iter().enumerate().find(|(_, plane)| plane.id == plane_id) else { return Ok(Emit::default()) };
+         let mut renamed = plane.clone();
+         match payload.field.as_deref() {
+             Some("layer") => renamed.layer = assigned(&payload.value).unwrap_or_default(),
+@@ -203,7 +205,7 @@ pub mod rename_construction_plane {
+             return Ok(Emit::default());
+         }
+         Ok(Emit::mutations(vec![
+-            CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id: payload.plane_id.clone() }),
++            CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id }),
+             CadMutation::CreateConstructionPlane(CreateConstructionPlane { plane: renamed, index: u32::try_from(index).ok() }),
+         ]))
+     }
+@@ -220,8 +222,9 @@ pub mod delete_construction_plane {
+         pub plane_id: String,
+     }
+ 
+-    pub fn handle(payload: &DeleteConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        Ok(if doc.snapshot.construction_planes.iter().any(|plane| plane.id == payload.plane_id && !doc.snapshot.layers.iter().any(|layer| layer.locked && layer.id == plane.layer)) { Emit::mutations(vec![CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id: payload.plane_id.clone() })]) } else { Emit::default() })
++    pub fn handle(payload: &DeleteConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++        let plane_id = cad_target(&payload.plane_id, &runtime_of(cfg, &ctx.window_transient).selected_node_ids, doc.snapshot.construction_planes.iter().map(|plane| plane.id.as_str()))?;
++        Ok(if doc.snapshot.construction_planes.iter().any(|plane| plane.id == plane_id && !doc.snapshot.layers.iter().any(|layer| layer.locked && layer.id == plane.layer)) { Emit::mutations(vec![CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id })]) } else { Emit::default() })
+     }
+ }
+ //#endregion 🔖️DeleteConstructionPlane
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index a1256fb..b36d9c8 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,12 +7,15 @@ use semio_ui_locale::LocalizedLabel;
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 44] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 47] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+     ("app.history.nothing-to-redo", "Nothing to redo.", "Es gibt nichts wiederherzustellen."),
+     ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
++    ("cad.command.choose-one", "There are several. Select the one you mean in the artifact panel and run this again.", "Es gibt mehrere. Wähle im Artefaktbereich das gemeinte aus und führe den Befehl erneut aus."),
++    ("cad.command.nothing-there", "There is nothing of this kind in the document yet.", "Im Dokument gibt es noch nichts dieser Art."),
++    ("cad.command.unchanged", "Nothing was changed: it is already so.", "Nichts wurde geändert: Es ist bereits so."),
+     ("cad.edit.nothing-selected", "Nothing is selected. Select what to change first.", "Nichts ist ausgewählt. Wähle zuerst aus, was geändert werden soll."),
+     ("cad.group.not-grouped", "No selected object belongs to a group.", "Kein ausgewähltes Objekt gehört zu einer Gruppe."),
+     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗣️silent-commands/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗣️silent-commands/🦀️.rs
+new file mode 100644
+index 0000000..6c7c887
+--- /dev/null
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗣️silent-commands/🦀️.rs
+@@ -0,0 +1,53 @@
++//! 🗣️ Laws of the commands a person runs from the menu, the palette or the search: each declares what it asks for, and each
++//! ends in a change or in words, never in a refusal the editor has no words for.
++
++use super::*;
++use semio_plugin::ArtifactView;
++use semio_s_artifact_cad_cad_model::snapshot::CadAnnotation;
++use semio_framework::{ActionDefinition, ActionKind};
++use semio_plugin::ArtifactEditor;
++
++/// 🔌️ Gestures and panel plumbing between the page and the editor.
++const PLUMBING: [&str; 5] = ["patchObject", "patchSelection", "dragAnnotation", "setCamera", "setProjectionParam"];
++
++fn offered() -> Vec<ActionDefinition> {
++    let definition = create_cad_app();
++    let mut seen = std::collections::BTreeSet::new();
++    definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).filter(|action| action.in_palette && seen.insert(action.id.to_string())).collect()
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_command_a_person_runs_declares_what_it_asks_for() {
++    let offered = offered();
++    assert!(offered.iter().all(|action| !PLUMBING.contains(&action.id.as_str())), "plumbing is in the menu");
++    for id in ["translateSelection", "rotateSelection", "scaleSelection", "setProjection", "renameNode", "patchAnnotation", "renameConstructionPlane", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "setSunAzimuth", "setSunElevation", "setSunIntensity"] {
++        let action = offered.iter().find(|action| action.id == id).unwrap_or_else(|| panic!("{id} is offered"));
++        assert!(!action.args.is_empty(), "{id} asks for its values");
++    }
++}
++
++/// 🏃️ Every offered edit, run with the first values its form shows while one box, nothing or an annotation is selected,
++/// changes something, says why not, or leaves an emit without any change, which the retained route turns into a notice.
++#[semio_framework_async_macros::async_test]
++async fn an_offered_edit_never_ends_in_a_refusal_without_words() {
++    let words = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
++    let mut app = new_app().await;
++    let mut snapshot = app.snapshot().expect("snapshot");
++    snapshot.annotations.push(CadAnnotation { id: "annotation-law".into(), model_definition_id: CadPaneId::Shape.model_definition_id().into(), kind: "note".into(), text: "Note".into(), ..CadAnnotation::default() });
++    let boxed = pane_objects(&app, CadPaneId::Shape).await[0].id.clone();
++    let history = empty_history();
++    for (state, objects, entries) in [("one box", vec![boxed.as_str()], vec![]), ("nothing", vec![], vec![]), ("an annotation", vec![], vec!["annotation-law".to_string()])] {
++        for action in offered().into_iter().filter(|action| action.kind == ActionKind::Mutation) {
++            let first = DslValue::object(action.args.iter().filter_map(|arg| arg.default.clone().map(|value| (arg.id.to_string(), value))));
++            let args = semio_framework_pack_json::from_dsl_value(&first);
++            let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
++            let config = CadConfig { selected_node_ids: entries.clone(), ..CadConfig::default() };
++            let cfg = ConfigView { snapshot: &config, window: None };
++            let mut ctx = CadDispatchCtx::new(selecting(&objects), None, CadWorldWindowTransient::default());
++            if let Err(fault) = command_from_action(&action.id, Some(&args)).dispatch(&doc, &cfg, &mut ctx) {
++                assert!(words.iter().any(|notice| notice.code == fault.code.0), "{} with {state} selected: {fault:?}", action.id);
++            }
++        }
++    }
++    close(&mut app);
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
+index 91bbba5..a93c021 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
+@@ -12,3 +12,6 @@ mod import_and_progress;
+ 
+ #[path = "../../🗺️document-copy/🦀️.rs"]
+ mod document_copy;
++
++#[path = "../../🗣️silent-commands/🦀️.rs"]
++mod silent_commands;
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index 49a9843..7bb104e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework::InteractiveJobClassification;
+ use semio_plugin::app::Editor;
+-use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, CommandDefinition, UtilityCategory, UtilityDefinition};
++use semio_plugin::{ArgFormat, ArgSchema, ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, CommandDefinition, UtilityCategory, UtilityDefinition};
+ use semio_s_artifact_cad_cad_inferences::CAD_EXAMPLE_FOREST_LEFT;
+ use semio_s_artifact_cad_cad_model::snapshot::artifact_kind;
+ use semio_s_artifact_cad_cad_modes as edit;
+@@ -22,6 +22,43 @@ fn cad_view_choice(id: &str, label: LocalizedLabel, rows: &[(&str, &str, &str)])
+     ActionArgDef::select(id, label, rows.iter().map(|(value, english, german)| ActionArgOption::new(*value, LocalizedLabel::native(*english, *german))).collect()).required()
+ }
+ 
++/// 🔢️ A number a person is asked for, starting at `first`, in `unit` and shown in `shown` (the unit times `factor`).
++fn cad_number(id: &str, label: LocalizedLabel, first: f64, unit: Option<&str>, shown: Option<(&str, f64)>) -> ActionArgDef {
++    let mut schema = ArgSchema::number(None, None, None, false);
++    if let ArgSchema::Number { unit: stored, display_unit, display_factor, .. } = &mut schema {
++        *stored = unit.map(str::to_string);
++        *display_unit = shown.map(|(name, _)| name.to_string());
++        *display_factor = shown.map(|(_, factor)| factor);
++    }
++    ActionArgDef::with_schema(id, label, schema).default_value(&first).required()
++}
++
++/// 📝️ A text a person is asked for.
++fn cad_text(id: &str, english: &str, german: &str) -> ActionArgDef {
++    ActionArgDef::text(id, LocalizedLabel::native(english, german)).required()
++}
++
++/// 🔭️ The projections `setProjection` offers, each as `field:value` of the viewport's projection.
++const CAD_PROJECTION_WORDS: [(&str, &str, &str); 17] = [
++    ("perspectiveKind:threePoint", "Perspective, 3-point", "Perspektive, 3-Punkt"),
++    ("perspectiveKind:twoPoint", "Perspective, 2-point", "Perspektive, 2-Punkt"),
++    ("perspectiveKind:onePoint", "Perspective, 1-point", "Perspektive, 1-Punkt"),
++    ("perspectiveKind:curvilinear", "Perspective, curvilinear", "Perspektive, kurvilinear"),
++    ("orthographicView:plan", "Plan", "Grundriss"),
++    ("orthographicView:top", "Top", "Draufsicht"),
++    ("orthographicView:bottom", "Bottom", "Untersicht"),
++    ("orthographicView:front", "Front", "Vorderansicht"),
++    ("orthographicView:back", "Back", "Rückansicht"),
++    ("orthographicView:left", "Left", "Ansicht links"),
++    ("orthographicView:right", "Right", "Ansicht rechts"),
++    ("axonometricVariant:isometric", "Isometric", "Isometrie"),
++    ("axonometricVariant:dimetric", "Dimetric", "Dimetrie"),
++    ("axonometricVariant:trimetric", "Trimetric", "Trimetrie"),
++    ("obliqueVariant:cabinet", "Oblique, cabinet", "Schrägprojektion, Kabinett"),
++    ("obliqueVariant:cavalier", "Oblique, cavalier", "Schrägprojektion, Kavalier"),
++    ("obliqueVariant:military", "Oblique, military", "Schrägprojektion, Militär"),
++];
++
+ /// ▦ The grid steps as the choices of `setGridStep`.
+ const CAD_GRID_STEP_WORDS: [(&str, &str, &str); 5] = [("0.1", "0.1 m", "0,1 m"), ("0.25", "0.25 m", "0,25 m"), ("0.5", "0.5 m", "0,5 m"), ("1", "1 m", "1 m"), ("5", "5 m", "5 m")];
+ /// 🧲️ The object snaps as the choices of `setSnap`.
+@@ -104,8 +141,8 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .window_kind_def(structure_classic::definition())
+             .default_layout(edit::layout())
+             .mutation("addObject", LocalizedLabel::native("Add Object", "Objekt hinzufügen"))
+-            .app_command("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
+-            .app_command("patchSelection", LocalizedLabel::native("Patch Selection", "Auswahl aktualisieren"), "document", semio_plugin::ActionKind::Mutation)
++            .command(CommandDefinition::bounded_catalog("patchObject", LocalizedLabel::native("Patch Object", "Objekt aktualisieren"), "document", ActionKind::Mutation).with_in_palette(false))
++            .command(CommandDefinition::bounded_catalog("patchSelection", LocalizedLabel::native("Patch Selection", "Auswahl aktualisieren"), "document", ActionKind::Mutation).with_in_palette(false))
+             .app_command("deleteObject", LocalizedLabel::native("Delete Object", "Objekt löschen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("duplicateObject", LocalizedLabel::native("Duplicate Object", "Objekt duplizieren"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("groupSelection", LocalizedLabel::native("Group", "Gruppieren"), "document", semio_plugin::ActionKind::Mutation)
+@@ -114,7 +151,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .keybinding("mod+shift+g", "ungroupSelection")
+             .app_command("addNode", LocalizedLabel::native("Add Node", "Knoten hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("renameNode", LocalizedLabel::native("Rename Node", "Knoten umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+-            .app_command("dragAnnotation", LocalizedLabel::native("Drag Annotation", "Bemaßung oder Notiz ziehen"), "document", semio_plugin::ActionKind::Mutation)
++            .command(CommandDefinition::bounded_catalog("dragAnnotation", LocalizedLabel::native("Drag Annotation", "Bemaßung oder Notiz ziehen"), "document", ActionKind::Mutation).with_in_palette(false))
+             .app_command("patchAnnotation", LocalizedLabel::native("Edit Annotation", "Bemaßung oder Notiz bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("deleteAnnotation", LocalizedLabel::native("Delete Annotation", "Bemaßung oder Notiz löschen"), "document", semio_plugin::ActionKind::Mutation)
+             .command(CommandDefinition::new("setConstructionPlane", LocalizedLabel::native("Set Construction Plane", "Konstruktionsebene wählen"), "view", "square", ActionKind::View).with_args([cad_view_choice("planeId", LocalizedLabel::native("Plane", "Ebene"), &[("world.xy", "Ground plane (XY)", "Grundebene (XY)"), ("world.xz", "Front plane (XZ)", "Frontebene (XZ)"), ("world.yz", "Side plane (YZ)", "Seitenebene (YZ)"), ("next", "Next construction plane", "Nächste Konstruktionsebene")])]))
+@@ -185,9 +222,9 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .command(cad_reference_flag_command("setReferenceHidden", "hidden", LocalizedLabel::native("Set Reference Hidden", "Referenz verborgen festlegen"), LocalizedLabel::native("Hidden", "Verborgen")))
+             .command(cad_reference_flag_command("setReferenceLocked", "locked", LocalizedLabel::native("Set Reference Locked", "Referenz gesperrt festlegen"), LocalizedLabel::native("Locked", "Gesperrt")))
+             .action_with(ActionDefinition::bounded_catalog("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"), ActionKind::Mutation).in_palette(false))
+-            .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera"))
++            .action_with(ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera").in_palette(false))
+             .action_with(ActionDefinition::new("setProjection", LocalizedLabel::native("Set Projection", "Projektion festlegen"), ActionKind::View, "scan"))
+-            .action_with(ActionDefinition::new("setProjectionParam", LocalizedLabel::native("Set Projection Parameter", "Projektionsparameter festlegen"), ActionKind::View, "scan"))
++            .action_with(ActionDefinition::new("setProjectionParam", LocalizedLabel::native("Set Projection Parameter", "Projektionsparameter festlegen"), ActionKind::View, "scan").in_palette(false))
+             .command(CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", ActionKind::Mutation))
+             .action_with(ActionDefinition::bounded_catalog("setNodeSelection", LocalizedLabel::native("Set Node Selection", "Knotenauswahl festlegen"), ActionKind::View).in_palette(false))
+             .action_with(ActionDefinition::bounded_catalog("setReferenceSelection", LocalizedLabel::native("Set Reference Selection", "Referenzauswahl festlegen"), ActionKind::View).in_palette(false))
+@@ -211,6 +248,22 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .shell_action("saveCurrent", LocalizedLabel::native("Export Model", "Modell exportieren"))
+             .app_command("loadRawRequest", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"), "transfer", semio_plugin::ActionKind::Shell)
+             .command_args("loadRawRequest", cad_file_drop_args())
++            .action_args("translateSelection", vec![cad_number("dx", LocalizedLabel::native("Along X (m)", "Entlang X (m)"), 1.0, Some("m"), None), cad_number("dy", LocalizedLabel::native("Along Y (m)", "Entlang Y (m)"), 0.0, Some("m"), None), cad_number("dz", LocalizedLabel::native("Along Z (m)", "Entlang Z (m)"), 0.0, Some("m"), None)])
++            .action_args("rotateSelection", vec![cad_number("angle", LocalizedLabel::native("Angle (°)", "Winkel (°)"), std::f64::consts::FRAC_PI_2, Some("rad"), Some(("°", 180.0 / std::f64::consts::PI))), cad_number("ax", LocalizedLabel::native("Axis X", "Achse X"), 0.0, None, None), cad_number("ay", LocalizedLabel::native("Axis Y", "Achse Y"), 0.0, None, None), cad_number("az", LocalizedLabel::native("Axis Z", "Achse Z"), 1.0, None, None)])
++            .action_args("scaleSelection", vec![cad_number("sx", LocalizedLabel::native("Factor X", "Faktor X"), 2.0, None, None), cad_number("sy", LocalizedLabel::native("Factor Y", "Faktor Y"), 2.0, None, None), cad_number("sz", LocalizedLabel::native("Factor Z", "Faktor Z"), 2.0, None, None)])
++            .action_args("setProjection", vec![cad_view_choice("value", LocalizedLabel::native("Projection", "Projektion"), &CAD_PROJECTION_WORDS)])
++            .action_args("setSunAzimuth", vec![cad_number("value", LocalizedLabel::native("Azimuth (°)", "Azimut (°)"), 180.0, Some("°"), None)])
++            .action_args("setSunElevation", vec![cad_number("value", LocalizedLabel::native("Elevation (°)", "Höhe (°)"), 45.0, Some("°"), None)])
++            .action_args("setSunIntensity", vec![cad_number("value", LocalizedLabel::native("Intensity", "Intensität"), 1.0, None, None)])
++            .command_args("renameNode", vec![cad_text("value", "Name", "Name")])
++            .command_args("patchAnnotation", vec![cad_text("value", "Text", "Text")])
++            .command_args("renameConstructionPlane", vec![cad_text("value", "Name", "Name")])
++            .command_args("renameLayer", vec![cad_text("value", "Name", "Name")])
++            .command_args("setLayerColor", vec![ActionArgDef::with_schema("value", LocalizedLabel::native("Colour", "Farbe"), ActionArgDef::plain_string(Some(ArgFormat::Color))).default_value(&"#3b82f6").required()])
++            .command_args("setLayerMaterial", vec![ActionArgDef::select("value", LocalizedLabel::native("Material", "Material"), semio_s_artifact_cad_cad_model::snapshot::CAD_MATERIALS.iter().map(|material| ActionArgOption::new(material.id, LocalizedLabel::native(material.label_en, material.label_de))).collect()).required()])
++            .command_args("setLayerHidden", vec![ActionArgDef::toggle("hidden", LocalizedLabel::native("Hidden", "Verborgen")).default_value(&true).required()])
++            .command_args("setLayerLocked", vec![ActionArgDef::toggle("locked", LocalizedLabel::native("Locked", "Gesperrt")).default_value(&true).required()])
++            .command_args("moveLayer", vec![cad_view_choice("offset", LocalizedLabel::native("Direction", "Richtung"), &[("-1", "Up", "Nach oben"), ("1", "Down", "Nach unten")])])
+             .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_cad_cad_model::snapshot::cad_export_formats().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label_en, format.label_de))).collect()).default_value(&semio_s_artifact_cad_cad_model::snapshot::CAD_FORMATS[0].id)])
+             .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+                 ActionArgOption::new(semio_s_artifact_cad_cad_examples::house::ID, semio_s_artifact_cad_cad_examples::house::label()),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index fc7a7e8..6a37c6e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -533,6 +533,23 @@ pub(crate) fn cad_object_copy(source: &CadObject, offset: [f64; 3]) -> CadObject
+ pub fn delete_object_leaves(models: &CadPaneModels, object_id: &str) -> Vec<CadToolLeaf> {
+     models.pane_of(object_id).map_or_else(Vec::new, |pane| vec![CadToolLeaf { pane, leaf: SemioModelMutation::RemoveElement(RemoveElement { id: object_id.to_string() }) }])
+ }
++/// 🎯️ The entry a command means: `named`, else the selected one of `known`, else the only one there is. With none there, or
++/// several and none selected, the refusal tells the person which.
++pub fn cad_target<'a>(named: &str, selected: &[String], known: impl Iterator<Item = &'a str>) -> Result<String, Fault> {
++    if !named.is_empty() {
++        return Ok(named.to_string());
++    }
++    let known: Vec<&str> = known.collect();
++    if let Some(id) = selected.iter().find(|id| known.contains(&id.as_str())) {
++        return Ok(id.clone());
++    }
++    match known.as_slice() {
++        [only] => Ok((*only).to_string()),
++        [] => Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.command.nothing-there"), "the document holds nothing this command changes")),
++        _ => Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.command.choose-one"), "several entries could be meant")),
++    }
++}
++
+ /// 🗂️ The node `element` hangs on.
+ pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
+     cad_object_from_model_element(element).styling.node
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+index 31bc73c..71e6e95 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+@@ -281,6 +281,22 @@ fn cad_retained_dispatch_context<'a>(input: &ArtifactCommandInputs<'a, EditorApp
+     (doc, cfg, ctx)
+ }
+ 
++/// 🖱️ Gestures and panel plumbing: what they leave unchanged is nothing a person has to be told.
++const CAD_GESTURE_TOOL_IDS: [&str; 10] = ["dragAnnotation", "patchCadPlayReference", "patchObject", "patchSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation"];
++
++/// 📣️ An edit a person asked for that changes nothing ends in a notice, never in silence.
++fn told_when_unchanged(command_id: &str, mut emit: Emit<CadMutation, CadConfigMutation, NoDraftMutation>, view: Option<&semio_plugin::ViewModel>) -> Emit<CadMutation, CadConfigMutation, NoDraftMutation> {
++    let edits = CAD_RETAINED_ARTIFACT_TOOL_IDS.contains(&command_id) && !CAD_GESTURE_TOOL_IDS.contains(&command_id);
++    let silent = emit.artifact_mutations.is_empty() && emit.child_preparations.is_empty() && emit.config_mutations.is_empty() && emit.window_config_mutations.is_empty() && emit.effects.is_empty();
++    if let Some(view) = view.filter(|_| edits && silent) {
++        let notices = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
++        if let Some(message) = semio_framework::fault_notice_text(&notices, "cad.command.unchanged", None, view.terminology, view.locale) {
++            emit.effects.push(semio_framework::kernel::Effect::Notify { message });
++        }
++    }
++    emit
++}
++
+ fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>) -> Result<(Emit<CadMutation, CadConfigMutation, NoDraftMutation>, Option<CadWorldWindowTransient>), Fault> {
+     let ArtifactCommandInputs { command, snapshot, config, .. } = *input;
+     let (doc, cfg, mut ctx) = cad_retained_dispatch_context(input);
+@@ -297,6 +313,7 @@ fn cad_retained_reduce(input: &ArtifactCommandInputs<'_, EditorApp<CadPlayApp>>)
+         return Err(Fault::from("cad-retained-route-mismatch"));
+     };
+     let emit = semio_s_artifact_cad_cad_kit::cad_admit_emit(snapshot, &doc.children, emit)?;
++    let emit = told_when_unchanged(command_id, emit, input.context.and_then(|context| context.view_state.as_deref()));
+     Ok((emit, ctx.next_window_transient.take()))
+ }
+ 

@@ -112,6 +112,35 @@ export function createNodeGraphInteractionLedger(windowInstanceId?: string | nul
     },
   };
 }
+
+export const SELECTION_REPLY_MAXIMUM_MS = 3000;
+
+/** 🔁️ Keeps the newest selection of a surface on screen while the program still answers older ones. Every publication is answered by a scene,
+ * and on a busy machine the answer to the first of two quick picks arrives after the second: taking it over would undo the second pick.
+ * The program answers in order, so until it answers the newest one every scene is older than that pick, also one that shows a selection the
+ * program made itself, such as a node it has just added. A publication the program answers otherwise or never is given up after
+ * {@link SELECTION_REPLY_MAXIMUM_MS}. */
+export function createSelectionReplyGuardV1(now: () => number = () => performance.now()) {
+  const keyOf = (nodeIds: readonly string[]): string => JSON.stringify([...nodeIds].sort());
+  let shown: string | null = null;
+  let waiting: { readonly key: string; readonly nodeIds: readonly string[]; readonly at: number }[] = [];
+  return {
+    published(nodeIds: readonly string[]): void {
+      const key = keyOf(nodeIds);
+      if (key !== (waiting.at(-1)?.key ?? shown)) waiting.push({ key, nodeIds: [...nodeIds], at: now() });
+    },
+    waits(): boolean {
+      return waiting.length > 0;
+    },
+    /** The node ids to show for a scene that selects `nodeIds`; `null` when the scene's own selection stands. */
+    received(nodeIds: readonly string[]): readonly string[] | null {
+      const key = keyOf(nodeIds), newest = waiting.at(-1);
+      waiting = newest === undefined || now() - newest.at >= SELECTION_REPLY_MAXIMUM_MS ? [] : waiting.slice(waiting.findIndex((entry) => entry.key === key) + 1);
+      shown = key;
+      return waiting.at(-1)?.nodeIds ?? null;
+    },
+  };
+}
 //#endregion 🫱️InteractionPublication
 //#endregion FlowGraphCanvasHost
 //#endregion 🔖️flow-graph-canvas-host

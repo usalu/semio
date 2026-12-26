@@ -17,11 +17,14 @@
 //! 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING): a press previews its value and commits ONE transaction of the absolute
 //! `change-*` leaf on release. Name fields bind `Trigger::Commit` with the blur policy: one edit per rename.
 
-use crate::editor_interaction::{
+use crate::editor_interaction::{ENERGY_GRANULARITY_SCHEDULE, 
     energy_target_id, EnergyModelInteractionSnapshot, ENERGY_GRANULARITY_CONSTRUCTION, ENERGY_GRANULARITY_FENESTRATION, ENERGY_GRANULARITY_GAS_MATERIAL, ENERGY_GRANULARITY_GLAZING_MATERIAL, ENERGY_GRANULARITY_MATERIAL,
     ENERGY_GRANULARITY_HVAC, ENERGY_GRANULARITY_LOAD, ENERGY_GRANULARITY_SHADING, ENERGY_GRANULARITY_SPACE, ENERGY_GRANULARITY_SURFACE, ENERGY_GRANULARITY_THERMOSTAT, ENERGY_GRANULARITY_ZONE,
 };
 use crate::editor_config::EnergyModelConfig;
+use crate::editor_config::display_units::{Dimension, UnitSystem};
+use crate::editor_config::unit_system;
+use crate::editor_interaction::catalogue::findings::cache::RevisionKey;
 use crate::editor_config::{result_field, ResultField};
 use crate::editor_commands::{
     energy_model_action, gas_kind_id, outside_boundary_kind_id, surface_class_id, surface_roughness_id, ui_label, DELETE_SURFACE_ACTION_ID, DELETE_ZONE_ACTION_ID, GAS_KIND_IDS, OUTSIDE_BOUNDARY_KIND_IDS,
@@ -61,6 +64,10 @@ use semio_ui_contract as ui;
 
 #[path = "🗂️entities/🦀️.rs"]
 mod entities;
+#[path = "📈️schedule-profile/🦀️.rs"]
+mod schedule_profile;
+#[path = "📐️units/🦀️.rs"]
+mod units;
 
 //#region 🔖️Constants
 pub const BODY_KEY: &str = "energy.model.inspection";
@@ -162,6 +169,12 @@ fn number_row(suffix: &str, label: &str, value: f64, step: f64, action: &str, fi
     let row_id = format!("{ROOT}.{suffix}");
     let control = ui_id(ui::input(InputKind::Number).value(ui_text(format!("{}", (value * 1e6).round() / 1e6))?).step(step), format!("{row_id}.input"))?;
     control_row(&row_id, label, ui_build(bind(control, action, field_name, id)?)?)
+}
+
+/// 📏️ A number row of a dimensional value held in SI, shown and typed in `system`.
+#[allow(clippy::too_many_arguments)]
+fn unit_row(suffix: &str, name: &str, dimension: Dimension, value: f64, step: f64, action: &str, field_name: &str, id: &str, system: UnitSystem) -> UiAssemblyResult<BuiltNode> {
+    units::number_row(suffix, name, dimension, value, step, Trigger::Change, units::Target { system, action, field: field_name, id: Some(id) })
 }
 
 /// ✍️ A name field commits once on blur or Enter (`Trigger::Commit`), never per keystroke — one edit per rename.
@@ -307,7 +320,7 @@ fn surface_geometry(model: &EnergyRowsView<'_>, surface: &Surface) -> (f64, f64,
 //#endregion 🔖️Geometry
 
 //#region 🔖️Sections
-fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: &Surface, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: &Surface, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(surface.id);
     let (area, tilt, azimuth) = surface_geometry(model, surface);
     let mut rows = UiFixedList::default();
@@ -349,36 +362,36 @@ fn surface_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, surface: 
     push(&mut rows, toggle_row("surface.sun-exposed", say(locale, "Sun exposed", "Besonnt"), surface.sun_exposed, SET_SURFACE_PROPERTY_ACTION_ID, "sunExposed", &id))?;
     push(&mut rows, toggle_row("surface.wind-exposed", say(locale, "Wind exposed", "Windexponiert"), surface.wind_exposed, SET_SURFACE_PROPERTY_ACTION_ID, "windExposed", &id))?;
     push(&mut rows, number_row("surface.multiplier", say(locale, "Multiplier", "Multiplikator"), f64::from(surface.multiplier), 1.0, SET_SURFACE_PROPERTY_ACTION_ID, "multiplier", &id))?;
-    push(&mut rows, read_only_row("surface.area", say(locale, "Area (m²)", "Fläche (m²)"), format!("{area:.2}")))?;
+    push(&mut rows, read_only_row("surface.area", &units::caption(say(locale, "Area", "Fläche"), Dimension::Area, system), format!("{:.2}", system.convert(Dimension::Area, area))))?;
     push(&mut rows, read_only_row("surface.tilt", say(locale, "Tilt (°)", "Neigung (°)"), format!("{tilt:.1}")))?;
     push(&mut rows, read_only_row("surface.azimuth", say(locale, "Azimuth (°)", "Azimut (°)"), format!("{azimuth:.1}")))?;
     Ok(rows)
 }
 
 /// 🪟️ Windowed coordinate rows keep arbitrary polygon sizes inside the shared tree capacity.
-fn geometry_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, entity: &str, id: &str, vertices: &[[f64; 3]], action: &str, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
+fn geometry_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, entity: &str, id: &str, vertices: &[[f64; 3]], action: &str, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
     let polygon = vertices.iter().map(|vertex| format!("{},{},{}", vertex[0], vertex[1], vertex[2])).collect::<Vec<_>>().join("; ");
     let builder = if UiText::try_from_str(&polygon).is_some() {
         let mut rows = UiFixedList::default();
-        push(&mut rows, text_row(&format!("{entity}.vertices"), say(locale, "Polygon: x,y,z; … (m)", "Polygon: x,y,z; … (m)"), &polygon, action, "vertices", id))?;
+        push(&mut rows, units::text_row(&format!("{entity}.vertices"), say(locale, "Polygon: x,y,z; …", "Polygon: x,y,z; …"), Dimension::Length, &polygon, units::Target { system, action, field: "vertices", id: Some(id) }))?;
         builder.section(format!("{ROOT}.{entity}.polygon"), Some(ui_label(say(locale, "Polygon", "Polygon"))?), true, rows)?
     } else { builder };
     builder.window_indexed_section(
         windows,
         &format!("{ROOT}.{entity}.geometry"),
-        Some(ui_label(say(locale, "Vertices (m)", "Eckpunkte (m)"))?),
+        Some(ui_label(units::caption(say(locale, "Vertices", "Eckpunkte"), Dimension::Length, system))?),
         true,
         vertices.len().saturating_mul(3),
         |coordinate| {
             let index = coordinate / 3;
             let axis_index = coordinate % 3;
             let axis = ["x", "y", "z"][axis_index];
-            number_row(&format!("{entity}.vertex.{index}.{axis}"), &format!("{} {} · {axis} (m)", say(locale, "Vertex", "Eckpunkt"), index + 1), vertices[index][axis_index], 0.01, action, &format!("vertex:{index}:{axis}"), id)
+            unit_row(&format!("{entity}.vertex.{index}.{axis}"), &format!("{} {} · {axis}", say(locale, "Vertex", "Eckpunkt"), index + 1), Dimension::Length, vertices[index][axis_index], 0.01, action, &format!("vertex:{index}:{axis}"), id, system)
         },
     )
 }
 
-fn fenestration_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, window: &Fenestration, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn fenestration_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, window: &Fenestration, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(window.id);
     let action = SET_FENESTRATION_PROPERTY_ACTION_ID;
     let mut rows = UiFixedList::default();
@@ -386,30 +399,30 @@ fn fenestration_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, wind
     push(&mut rows, text_row("fenestration.name", say(locale, "Name", "Bezeichnung"), &window.name, action, "name", &id))?;
     let surfaces = surface_options(model);
     push(&mut rows, reference_row(windows, "fenestration.surface", say(locale, "Surface", "Fläche"), &energy_target_id(window.surface_id), surfaces, action, "surface", &id))?;
-    push(&mut rows, number_row("fenestration.u-value", say(locale, "U-value (W/m²K)", "U-Wert (W/m²K)"), window.u_value_w_m2k, 0.1, action, "uValueWM2K", &id))?;
+    push(&mut rows, unit_row("fenestration.u-value", say(locale, "U-value", "U-Wert"), Dimension::Transmittance, window.u_value_w_m2k, 0.1, action, "uValueWM2K", &id, system))?;
     push(&mut rows, slider_row("fenestration.shgc", say(locale, "SHGC", "g-Wert"), window.shgc, (0.0, 1.0, 0.01), action, "shgc", &id))?;
     push(&mut rows, slider_row("fenestration.vlt", say(locale, "VLT", "Lichttransmission"), window.vlt, (0.0, 1.0, 0.01), action, "vlt", &id))?;
-    push(&mut rows, number_row("fenestration.area", say(locale, "Area (m²)", "Fläche (m²)"), window.area_m2, 0.1, action, "areaM2", &id))?;
-    push(&mut rows, number_row("fenestration.height", say(locale, "Height (m)", "Höhe (m)"), window.height_m, 0.05, action, "heightM", &id))?;
-    push(&mut rows, number_row("fenestration.sill-height", say(locale, "Sill height (m)", "Brüstungshöhe (m)"), window.sill_height_m, 0.05, action, "sillHeightM", &id))?;
-    push(&mut rows, number_row("fenestration.frame", say(locale, "Frame conductance (W/K)", "Rahmenleitwert (W/K)"), window.frame_conductance_w_k, 0.1, action, "frameConductanceWK", &id))?;
-    push(&mut rows, number_row("fenestration.divider", say(locale, "Divider conductance (W/K)", "Sprossenleitwert (W/K)"), window.divider_conductance_w_k, 0.1, action, "dividerConductanceWK", &id))?;
-    push(&mut rows, number_row("fenestration.overhang-depth", say(locale, "Overhang depth (m)", "Auskragung Tiefe (m)"), window.overhang_depth_m, 0.05, action, "overhangDepthM", &id))?;
-    push(&mut rows, number_row("fenestration.overhang-offset", say(locale, "Overhang offset (m)", "Auskragung Abstand (m)"), window.overhang_offset_m, 0.05, action, "overhangOffsetM", &id))?;
-    push(&mut rows, number_row("fenestration.fin-depth", say(locale, "Fin depth (m)", "Seitenblende Tiefe (m)"), window.fin_depth_m, 0.05, action, "finDepthM", &id))?;
-    push(&mut rows, number_row("fenestration.fin-offset", say(locale, "Fin offset (m)", "Seitenblende Abstand (m)"), window.fin_offset_m, 0.05, action, "finOffsetM", &id))?;
+    push(&mut rows, unit_row("fenestration.area", say(locale, "Area", "Fläche"), Dimension::Area, window.area_m2, 0.1, action, "areaM2", &id, system))?;
+    push(&mut rows, unit_row("fenestration.height", say(locale, "Height", "Höhe"), Dimension::Length, window.height_m, 0.05, action, "heightM", &id, system))?;
+    push(&mut rows, unit_row("fenestration.sill-height", say(locale, "Sill height", "Brüstungshöhe"), Dimension::Length, window.sill_height_m, 0.05, action, "sillHeightM", &id, system))?;
+    push(&mut rows, unit_row("fenestration.frame", say(locale, "Frame conductance", "Rahmenleitwert"), Dimension::Conductance, window.frame_conductance_w_k, 0.1, action, "frameConductanceWK", &id, system))?;
+    push(&mut rows, unit_row("fenestration.divider", say(locale, "Divider conductance", "Sprossenleitwert"), Dimension::Conductance, window.divider_conductance_w_k, 0.1, action, "dividerConductanceWK", &id, system))?;
+    push(&mut rows, unit_row("fenestration.overhang-depth", say(locale, "Overhang depth", "Auskragung Tiefe"), Dimension::Length, window.overhang_depth_m, 0.05, action, "overhangDepthM", &id, system))?;
+    push(&mut rows, unit_row("fenestration.overhang-offset", say(locale, "Overhang offset", "Auskragung Abstand"), Dimension::Length, window.overhang_offset_m, 0.05, action, "overhangOffsetM", &id, system))?;
+    push(&mut rows, unit_row("fenestration.fin-depth", say(locale, "Fin depth", "Seitenblende Tiefe"), Dimension::Length, window.fin_depth_m, 0.05, action, "finDepthM", &id, system))?;
+    push(&mut rows, unit_row("fenestration.fin-offset", say(locale, "Fin offset", "Seitenblende Abstand"), Dimension::Length, window.fin_offset_m, 0.05, action, "finOffsetM", &id, system))?;
     let glazing = window.glazing_construction_id.map(energy_target_id).unwrap_or_default();
     push(&mut rows, reference_row(windows, "fenestration.glazing", say(locale, "Glazing construction", "Verglasungsaufbau"), &glazing, glazing_construction_options(model, locale), action, "glazingConstruction", &id))?;
     Ok(rows)
 }
 
-fn zone_rows(zone: &Zone, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn zone_rows(zone: &Zone, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(zone.id);
     let action = SET_ZONE_PROPERTY_ACTION_ID;
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("zone.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("zone.name", say(locale, "Name", "Bezeichnung"), &zone.name, action, "name", &id))?;
-    push(&mut rows, number_row("zone.volume", say(locale, "Volume (m³)", "Volumen (m³)"), zone.volume_m3, 1.0, action, "volumeM3", &id))?;
+    push(&mut rows, unit_row("zone.volume", say(locale, "Volume", "Volumen"), Dimension::Volume, zone.volume_m3, 1.0, action, "volumeM3", &id, system))?;
     push(&mut rows, number_row("zone.multiplier", say(locale, "Multiplier", "Multiplikator"), f64::from(zone.multiplier), 1.0, action, "multiplier", &id))?;
     push(&mut rows, toggle_row("zone.conditioned", say(locale, "Conditioned", "Konditioniert"), zone.conditioned, action, "conditioned", &id))?;
     push(&mut rows, toggle_row("zone.floor-area", say(locale, "Part of floor area", "Teil der Nettofläche"), zone.part_of_total_floor_area, action, "partOfTotalFloorArea", &id))?;
@@ -420,14 +433,14 @@ fn zone_rows(zone: &Zone, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltN
 /// `set-material-property` now carries TEXT, and `change-material-roughness` is a real mutation kind,
 /// so nothing here is read-only any more.
 /// 🪑️ Space records retain their own identity while their thermal zone assignment remains editable.
-fn space_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, space: &Space, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn space_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, space: &Space, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     let id = energy_target_id(space.id);
     push(&mut rows, read_only_row("space.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("space.name", say(locale, "Name", "Bezeichnung"), &space.name, SET_SPACE_PROPERTY_ACTION_ID, "name", &id))?;
     let zones = zone_options(model);
     push(&mut rows, reference_row(windows, "space.zone", say(locale, "Thermal zone", "Thermische Zone"), &energy_target_id(space.zone_id), zones, SET_SPACE_PROPERTY_ACTION_ID, "zone", &id))?;
-    push(&mut rows, number_row("space.floor-area", say(locale, "Floor area (m²)", "Grundfläche (m²)"), space.floor_area_m2, 0.1, SET_SPACE_PROPERTY_ACTION_ID, "floorAreaM2", &id))?;
+    push(&mut rows, unit_row("space.floor-area", say(locale, "Floor area", "Grundfläche"), Dimension::Area, space.floor_area_m2, 0.1, SET_SPACE_PROPERTY_ACTION_ID, "floorAreaM2", &id, system))?;
     Ok(rows)
 }
 
@@ -442,13 +455,13 @@ fn load_reference_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, id
 }
 
 /// 💨️ Loads and infiltration expose their own complete native scalar records.
-fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crate::model::EntityId, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crate::model::EntityId, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(entity);
     if let Some(target) = model.people.find(|row| row.id == entity) {
         let mut rows = load_reference_rows(windows, model, &id, target.zone_id, target.schedule_id.0, locale)?;
         push(&mut rows, reference_row(windows, "load.activity", say(locale, "Activity schedule", "Aktivitätsprofil"), &target.activity_schedule_id.0.to_string(), schedule_options(model), SET_LOAD_PROPERTY_ACTION_ID, "activitySchedule", &id))?;
+        push(&mut rows, unit_row("load.peoplePerArea", say(locale, "People", "Personen"), Dimension::PeoplePerArea, target.people_per_area, 0.01, SET_LOAD_PROPERTY_ACTION_ID, "peoplePerArea", &id, system))?;
         for (field, en, de, value, fraction) in [
-            ("peoplePerArea", "People per m²", "Personen je m²", target.people_per_area, false),
             ("sensibleFraction", "Sensible fraction", "Sensibler Anteil", target.sensible_fraction, true),
             ("latentFraction", "Latent fraction", "Latenter Anteil", target.latent_fraction, true),
             ("radiantFraction", "Radiant fraction", "Strahlungsanteil", target.radiant_fraction, true),
@@ -461,8 +474,8 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
     }
     if let Some(target) = model.lighting.find(|row| row.id == entity) {
         let mut rows = load_reference_rows(windows, model, &id, target.zone_id, target.schedule_id.0, locale)?;
+        push(&mut rows, unit_row("load.wattsPerArea", say(locale, "Power", "Leistung"), Dimension::ElectricPowerDensity, target.watts_per_area, 0.01, SET_LOAD_PROPERTY_ACTION_ID, "wattsPerArea", &id, system))?;
         for (field, en, de, value, fraction) in [
-            ("wattsPerArea", "Power (W/m²)", "Leistung (W/m²)", target.watts_per_area, false),
             ("radiantFraction", "Radiant fraction", "Strahlungsanteil", target.radiant_fraction, true),
             ("visibleFraction", "Visible fraction", "Sichtbarer Anteil", target.visible_fraction, true),
             ("returnAirFraction", "Return air fraction", "Abluftanteil", target.return_air_fraction, true),
@@ -475,8 +488,8 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
     }
     if let Some(target) = model.equipment.find(|row| row.id == entity) {
         let mut rows = load_reference_rows(windows, model, &id, target.zone_id, target.schedule_id.0, locale)?;
+        push(&mut rows, unit_row("load.wattsPerArea", say(locale, "Power", "Leistung"), Dimension::ElectricPowerDensity, target.watts_per_area, 0.01, SET_LOAD_PROPERTY_ACTION_ID, "wattsPerArea", &id, system))?;
         for (field, en, de, value, fraction) in [
-            ("wattsPerArea", "Power (W/m²)", "Leistung (W/m²)", target.watts_per_area, false),
             ("radiantFraction", "Radiant fraction", "Strahlungsanteil", target.radiant_fraction, true),
             ("latentFraction", "Latent fraction", "Latenter Anteil", target.latent_fraction, true),
         ] {
@@ -492,20 +505,27 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
         let method = match target.method { InfiltrationMethod::ScheduledAch => "scheduledAch", InfiltrationMethod::PerExteriorArea => "perExteriorArea", InfiltrationMethod::EffectiveLeakageArea => "effectiveLeakageArea", InfiltrationMethod::WindAndStack => "windAndStack" };
         let methods = [("scheduledAch", "Scheduled ACH", "Geplanter Luftwechsel"), ("perExteriorArea", "Per exterior area", "Je Außenfläche"), ("effectiveLeakageArea", "Effective leakage area", "Effektive Leckagefläche"), ("windAndStack", "Wind and stack", "Wind und Auftrieb")].into_iter().map(|(id, en, de)| (id.to_string(), say(locale, en, de).to_string())).collect();
         push(&mut rows, select_row("load.method", say(locale, "Method", "Methode"), method, methods, SET_LOAD_PROPERTY_ACTION_ID, "method", &id))?;
-        for (field, en, de, value, fraction) in [
-            ("designFlowAch", "Air changes per hour", "Luftwechsel pro Stunde", target.design_flow_ach, false),
-            ("flowPerExteriorAreaM3SM2", "Flow per exterior area (m³/s·m²)", "Volumenstrom je Außenfläche (m³/s·m²)", target.flow_per_exterior_area_m3_s_m2, false),
-            ("effectiveLeakageAreaM2", "Leakage area (m²)", "Leckagefläche (m²)", target.effective_leakage_area_m2, false),
-            ("dischargeCoefficient", "Discharge coefficient", "Ausflusskoeffizient", target.discharge_coefficient, true),
-            ("stackHeightM", "Stack height (m)", "Auftriebshöhe (m)", target.stack_height_m, false),
-            ("constantTermCoefficient", "Constant coefficient", "Konstanter Koeffizient", target.constant_term_coefficient, false),
-            ("temperatureTermCoefficient", "Temperature coefficient", "Temperaturkoeffizient", target.temperature_term_coefficient, false),
-            ("velocityTermCoefficient", "Velocity coefficient", "Geschwindigkeitskoeffizient", target.velocity_term_coefficient, false),
-            ("velocitySquaredTermCoefficient", "Velocity squared coefficient", "Quadratischer Geschwindigkeitskoeffizient", target.velocity_squared_term_coefficient, false),
+        let stack = matches!(target.method, InfiltrationMethod::WindAndStack);
+        let coefficient = |dimension: Dimension| stack.then_some(dimension);
+        let kept = |en: &'static str, de: &'static str| if stack { say(locale, en, de).to_string() } else { format!("{} (SI)", say(locale, en, de)) };
+        for (field, label, value, dimension, fraction) in [
+            ("designFlowAch", say(locale, "Air changes per hour", "Luftwechsel pro Stunde").to_string(), target.design_flow_ach, None, false),
+            ("flowPerExteriorAreaM3SM2", say(locale, "Flow per exterior area", "Volumenstrom je Außenfläche").to_string(), target.flow_per_exterior_area_m3_s_m2, Some(Dimension::FlowPerArea), false),
+            ("effectiveLeakageAreaM2", say(locale, "Leakage area", "Leckagefläche").to_string(), target.effective_leakage_area_m2, Some(Dimension::LeakageArea), false),
+            ("dischargeCoefficient", say(locale, "Discharge coefficient", "Ausflusskoeffizient").to_string(), target.discharge_coefficient, None, true),
+            ("stackHeightM", say(locale, "Stack height", "Auftriebshöhe").to_string(), target.stack_height_m, Some(Dimension::Length), false),
+            ("constantTermCoefficient", kept("Constant coefficient", "Konstanter Koeffizient"), target.constant_term_coefficient, coefficient(Dimension::AirFlow), false),
+            ("temperatureTermCoefficient", kept("Temperature coefficient", "Temperaturkoeffizient"), target.temperature_term_coefficient, coefficient(Dimension::PerTemperature), false),
+            ("velocityTermCoefficient", kept("Velocity coefficient", "Geschwindigkeitskoeffizient"), target.velocity_term_coefficient, coefficient(Dimension::PerSpeed), false),
+            ("velocitySquaredTermCoefficient", kept("Velocity squared coefficient", "Quadratischer Geschwindigkeitskoeffizient"), target.velocity_squared_term_coefficient, coefficient(Dimension::PerSpeedSquared), false),
         ] {
             let suffix = format!("load.{field}");
-            let label = say(locale, en, de);
-            push(&mut rows, if fraction { slider_row(&suffix, label, value, (0.0, 1.0, 0.01), SET_LOAD_PROPERTY_ACTION_ID, field, &id) } else { number_row(&suffix, label, value, 0.01, SET_LOAD_PROPERTY_ACTION_ID, field, &id) })?;
+            let row = match dimension {
+                Some(dimension) => unit_row(&suffix, &label, dimension, value, 0.01, SET_LOAD_PROPERTY_ACTION_ID, field, &id, system),
+                None if fraction => slider_row(&suffix, &label, value, (0.0, 1.0, 0.01), SET_LOAD_PROPERTY_ACTION_ID, field, &id),
+                None => number_row(&suffix, &label, value, 0.01, SET_LOAD_PROPERTY_ACTION_ID, field, &id),
+            };
+            push(&mut rows, row)?;
         }
         return Ok(rows);
     }
@@ -513,41 +533,41 @@ fn load_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crat
 }
 
 /// 🌡️ Ideal loads include supply air temperatures, outdoor air and optional capacity limits.
-fn hvac_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crate::model::EntityId, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn hvac_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, entity: crate::model::EntityId, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let target = model.ideal_loads.find(|row| row.id == entity).ok_or_else(|| ui_error("ui.document"))?;
     let mut rows = UiFixedList::default();
     let id = energy_target_id(entity);
     let zones = zone_options(model);
     push(&mut rows, read_only_row("hvac.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, reference_row(windows, "hvac.zone", say(locale, "Thermal zone", "Thermische Zone"), &energy_target_id(target.zone_id), zones, SET_HVAC_PROPERTY_ACTION_ID, "zone", &id))?;
-    for (field, en, de, value, step) in [
-        ("maxHeatingSupplyAirTempC", "Heating supply temperature (°C)", "Heiz-Zulufttemperatur (°C)", target.max_heating_supply_air_temp_c, 0.1),
-        ("minCoolingSupplyAirTempC", "Cooling supply temperature (°C)", "Kühl-Zulufttemperatur (°C)", target.min_cooling_supply_air_temp_c, 0.1),
-        ("outdoorAirPerPersonM3S", "Outdoor air per person (m³/s)", "Außenluft je Person (m³/s)", target.outdoor_air_per_person_m3_s, 0.001),
-        ("outdoorAirPerAreaM3SM2", "Outdoor air per area (m³/s·m²)", "Außenluft je Fläche (m³/s·m²)", target.outdoor_air_per_area_m3_s_m2, 0.0001),
+    for (field, en, de, value, step, dimension) in [
+        ("maxHeatingSupplyAirTempC", "Heating supply temperature", "Heiz-Zulufttemperatur", target.max_heating_supply_air_temp_c, 0.1, Dimension::Temperature),
+        ("minCoolingSupplyAirTempC", "Cooling supply temperature", "Kühl-Zulufttemperatur", target.min_cooling_supply_air_temp_c, 0.1, Dimension::Temperature),
+        ("outdoorAirPerPersonM3S", "Outdoor air per person", "Außenluft je Person", target.outdoor_air_per_person_m3_s, 0.001, Dimension::AirFlow),
+        ("outdoorAirPerAreaM3SM2", "Outdoor air per area", "Außenluft je Fläche", target.outdoor_air_per_area_m3_s_m2, 0.0001, Dimension::FlowPerArea),
     ] {
-        push(&mut rows, number_row(&format!("hvac.{field}"), say(locale, en, de), value, step, SET_HVAC_PROPERTY_ACTION_ID, field, &id))?;
+        push(&mut rows, unit_row(&format!("hvac.{field}"), say(locale, en, de), dimension, value, step, SET_HVAC_PROPERTY_ACTION_ID, field, &id, system))?;
     }
     for (field, en, de, capacity) in [
-        ("maxHeatingCapacityW", "Heating capacity (W; empty = unlimited)", "Heizleistung (W; leer = unbegrenzt)", target.max_heating_capacity_w),
-        ("maxCoolingCapacityW", "Cooling capacity (W; empty = unlimited)", "Kühlleistung (W; leer = unbegrenzt)", target.max_cooling_capacity_w),
+        ("maxHeatingCapacityW", "Heating capacity, empty = unlimited", "Heizleistung, leer = unbegrenzt", target.max_heating_capacity_w),
+        ("maxCoolingCapacityW", "Cooling capacity, empty = unlimited", "Kühlleistung, leer = unbegrenzt", target.max_cooling_capacity_w),
     ] {
-        push(&mut rows, text_row(&format!("hvac.{field}"), say(locale, en, de), &capacity.map(|value| value.to_string()).unwrap_or_default(), SET_HVAC_PROPERTY_ACTION_ID, field, &id))?;
+        push(&mut rows, units::text_row(&format!("hvac.{field}"), say(locale, en, de), Dimension::Capacity, &capacity.map(|value| value.to_string()).unwrap_or_default(), units::Target { system, action: SET_HVAC_PROPERTY_ACTION_ID, field, id: Some(&id) }))?;
     }
     Ok(rows)
 }
 
-fn material_rows(material: &Material, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn material_rows(material: &Material, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(material.id);
     let action = SET_MATERIAL_PROPERTY_ACTION_ID;
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("material.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("material.name", say(locale, "Name", "Bezeichnung"), &material.name, action, "name", &id))?;
     push(&mut rows, select_row("material.roughness", say(locale, "Roughness", "Rauigkeit"), surface_roughness_id(material.roughness), roughness_options(locale), action, "roughness", &id))?;
-    push(&mut rows, number_row("material.thickness", say(locale, "Thickness (m)", "Dicke (m)"), material.thickness_m, 0.01, action, "thicknessM", &id))?;
-    push(&mut rows, number_row("material.conductivity", say(locale, "Conductivity (W/mK)", "Leitfähigkeit (W/mK)"), material.conductivity_w_m_k, 0.01, action, "conductivityWMK", &id))?;
-    push(&mut rows, number_row("material.density", say(locale, "Density (kg/m³)", "Rohdichte (kg/m³)"), material.density_kg_m3, 10.0, action, "densityKgM3", &id))?;
-    push(&mut rows, number_row("material.specific-heat", say(locale, "Specific heat (J/kgK)", "Wärmekapazität (J/kgK)"), material.specific_heat_j_kg_k, 10.0, action, "specificHeatJKgK", &id))?;
+    push(&mut rows, unit_row("material.thickness", say(locale, "Thickness", "Dicke"), Dimension::Thickness, material.thickness_m, 0.01, action, "thicknessM", &id, system))?;
+    push(&mut rows, unit_row("material.conductivity", say(locale, "Conductivity", "Leitfähigkeit"), Dimension::Conductivity, material.conductivity_w_m_k, 0.01, action, "conductivityWMK", &id, system))?;
+    push(&mut rows, unit_row("material.density", say(locale, "Density", "Rohdichte"), Dimension::Density, material.density_kg_m3, 10.0, action, "densityKgM3", &id, system))?;
+    push(&mut rows, unit_row("material.specific-heat", say(locale, "Specific heat", "Wärmekapazität"), Dimension::SpecificHeat, material.specific_heat_j_kg_k, 10.0, action, "specificHeatJKgK", &id, system))?;
     push(&mut rows, slider_row("material.thermal-absorptance", say(locale, "Thermal absorptance", "Emissionsgrad"), material.thermal_absorptance, (0.0, 1.0, 0.01), action, "thermalAbsorptance", &id))?;
     push(&mut rows, slider_row("material.solar-absorptance", say(locale, "Solar absorptance", "Solarer Absorptionsgrad"), material.solar_absorptance, (0.0, 1.0, 0.01), action, "solarAbsorptance", &id))?;
     push(&mut rows, slider_row("material.visible-absorptance", say(locale, "Visible absorptance", "Visueller Absorptionsgrad"), material.visible_absorptance, (0.0, 1.0, 0.01), action, "visibleAbsorptance", &id))?;
@@ -557,14 +577,14 @@ fn material_rows(material: &Material, locale: Locale) -> UiAssemblyResult<UiFixe
 /// 🌾️ Glazing material. The six fields `change-glazing-material-*`/`rename-glazing-material` name
 /// are editable; the four reflectances and the infrared transmittance have NO mutation kind, so they
 /// are reported read-only rather than offered as a control that would refuse on change.
-fn glazing_material_rows(material: &GlazingMaterial, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn glazing_material_rows(material: &GlazingMaterial, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(material.id);
     let action = SET_GLAZING_MATERIAL_PROPERTY_ACTION_ID;
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("glazing.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("glazing.name", say(locale, "Name", "Bezeichnung"), &material.name, action, "name", &id))?;
-    push(&mut rows, number_row("glazing.thickness", say(locale, "Thickness (m)", "Dicke (m)"), material.thickness_m, 0.001, action, "thicknessM", &id))?;
-    push(&mut rows, number_row("glazing.conductivity", say(locale, "Conductivity (W/mK)", "Leitfähigkeit (W/mK)"), material.conductivity_w_m_k, 0.01, action, "conductivityWMK", &id))?;
+    push(&mut rows, unit_row("glazing.thickness", say(locale, "Thickness", "Dicke"), Dimension::Thickness, material.thickness_m, 0.001, action, "thicknessM", &id, system))?;
+    push(&mut rows, unit_row("glazing.conductivity", say(locale, "Conductivity", "Leitfähigkeit"), Dimension::Conductivity, material.conductivity_w_m_k, 0.01, action, "conductivityWMK", &id, system))?;
     push(&mut rows, slider_row("glazing.solar-transmittance", say(locale, "Solar transmittance", "Solare Transmission"), material.solar_transmittance, (0.0, 1.0, 0.01), action, "solarTransmittance", &id))?;
     push(&mut rows, slider_row("glazing.visible-transmittance", say(locale, "Visible transmittance", "Lichttransmission"), material.visible_transmittance, (0.0, 1.0, 0.01), action, "visibleTransmittance", &id))?;
     push(&mut rows, slider_row("glazing.emissivity-front", say(locale, "Emissivity front", "Emissionsgrad außen"), material.infrared_emissivity_front, (0.0, 1.0, 0.01), action, "infraredEmissivityFront", &id))?;
@@ -575,13 +595,13 @@ fn glazing_material_rows(material: &GlazingMaterial, locale: Locale) -> UiAssemb
 }
 
 /// 🪣️ Gas gap: thickness, fill gas and name — the record's whole addressable surface.
-fn gas_material_rows(material: &GasMaterial, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn gas_material_rows(material: &GasMaterial, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(material.id);
     let action = SET_GAS_MATERIAL_PROPERTY_ACTION_ID;
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("gas.id", say(locale, "Id", "Id"), &id))?;
     push(&mut rows, text_row("gas.name", say(locale, "Name", "Bezeichnung"), &material.name, action, "name", &id))?;
-    push(&mut rows, number_row("gas.thickness", say(locale, "Thickness (m)", "Dicke (m)"), material.thickness_m, 0.001, action, "thicknessM", &id))?;
+    push(&mut rows, unit_row("gas.thickness", say(locale, "Thickness", "Dicke"), Dimension::Thickness, material.thickness_m, 0.001, action, "thicknessM", &id, system))?;
     push(&mut rows, select_row("gas.kind", say(locale, "Gas", "Gas"), gas_kind_id(material.gas), gas_options(locale), action, "gas", &id))?;
     Ok(rows)
 }
@@ -589,7 +609,7 @@ fn gas_material_rows(material: &GasMaterial, locale: Locale) -> UiAssemblyResult
 /// 👆️ A construction: its name, the `select` that APPENDS a layer and the U-value the stack implies.
 /// The stack itself is the windowed [`construction_layers_section`] beside this one, because a stack
 /// is a list of unbounded length and this section is a fixed form.
-fn construction_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, construction: &Construction, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn construction_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, construction: &Construction, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let id = energy_target_id(construction.id);
     let action = SET_CONSTRUCTION_PROPERTY_ACTION_ID;
     let options = layer_options(model, locale);
@@ -599,7 +619,7 @@ fn construction_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, cons
     if !options.is_empty() {
         push(&mut rows, reference_row(windows, "construction.add-layer", say(locale, "Add layer", "Schicht hinzufügen"), "", options, action, "addLayer", &id))?;
     }
-    push(&mut rows, read_only_row("construction.u-value", say(locale, "U-value (W/m²K)", "U-Wert (W/m²K)"), construction_u_value_text(model, construction, locale)))?;
+    push(&mut rows, read_only_row("construction.u-value", &units::caption(say(locale, "U-value", "U-Wert"), Dimension::Transmittance, system), construction_u_value_text(model, construction, locale, system)))?;
     Ok(rows)
 }
 
@@ -663,7 +683,7 @@ fn layer_button(row_id_suffix: &str, label: &str, id: &str, property: &str, inde
 /// has no `Material` row for that layer, and this helper takes opaque layers only, so such a
 /// construction reports honestly that its U-value is not derivable here instead of printing a number
 /// computed from the layers it happened to resolve.
-fn construction_u_value_text(model: &EnergyRowsView<'_>, construction: &Construction, locale: Locale) -> String {
+fn construction_u_value_text(model: &EnergyRowsView<'_>, construction: &Construction, locale: Locale, system: UnitSystem) -> String {
     let mut layers: Vec<Material> = Vec::with_capacity(construction.layer_material_ids.len());
     for layer in &construction.layer_material_ids {
         let Some(material) = model.materials.find(|material| material.id == *layer) else {
@@ -675,13 +695,13 @@ fn construction_u_value_text(model: &EnergyRowsView<'_>, construction: &Construc
         return say(locale, "—", "—").to_string();
     }
     let u = crate::material::construction_u_value(&layers, crate::material::R_FILM_INTERIOR_M2K_W, crate::material::R_FILM_EXTERIOR_M2K_W);
-    format!("{u:.3}")
+    format!("{:.3}", system.convert(Dimension::Transmittance, u))
 }
 
 /// 🌀️ A thermostat's four fields, all carried by ONE `set-thermostat-setpoints` payload — so each
 /// control has to restate the other three, which `patch_args` cannot express. They are therefore
 /// bound with the full payload map instead of the flat `{field, id}` one.
-fn thermostat_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, thermostat: &Thermostat, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn thermostat_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, thermostat: &Thermostat, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let mut rows = UiFixedList::default();
     push(&mut rows, read_only_row("thermostat.id", say(locale, "Id", "Id"), energy_target_id(thermostat.id)))?;
     let zones = zone_options(model);
@@ -695,8 +715,8 @@ fn thermostat_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, thermo
         &mut rows,
         thermostat_select(windows, "thermostat.cooling-schedule", say(locale, "Cooling setpoint schedule", "Kühl-Sollwertprofil"), thermostat, "coolingSchedule", &thermostat.cooling_setpoint_schedule_id.0.to_string(), options),
     )?;
-    push(&mut rows, thermostat_number("thermostat.heating-throttle", say(locale, "Heating throttle range (K)", "Heiz-Regelbereich (K)"), thermostat, "heatingThrottleRangeK", thermostat.heating_throttle_range_k))?;
-    push(&mut rows, thermostat_number("thermostat.cooling-throttle", say(locale, "Cooling throttle range (K)", "Kühl-Regelbereich (K)"), thermostat, "coolingThrottleRangeK", thermostat.cooling_throttle_range_k))?;
+    push(&mut rows, thermostat_number("thermostat.heating-throttle", &units::caption(say(locale, "Heating throttle range", "Heiz-Regelbereich"), Dimension::TemperatureDifference, system), thermostat, "heatingThrottleRangeK", thermostat.heating_throttle_range_k, system))?;
+    push(&mut rows, thermostat_number("thermostat.cooling-throttle", &units::caption(say(locale, "Cooling throttle range", "Kühl-Regelbereich"), Dimension::TemperatureDifference, system), thermostat, "coolingThrottleRangeK", thermostat.cooling_throttle_range_k, system))?;
     Ok(rows)
 }
 
@@ -708,7 +728,7 @@ fn thermostat_rows(windows: &TreeWindows<'_>, model: &EnergyRowsView<'_>, thermo
 /// action's arm never did, so every setpoint edit silently wrote the arm's own default (2.0 K, or
 /// schedule 0). Authoring every key means that even a lost `field` marker degrades to a no-op rather
 /// than to a wrong number. `UiMapBuilder` admits ascending keys only, hence the order below.
-fn thermostat_args(thermostat: &Thermostat, edited: &str, picked: Option<&str>) -> UiAssemblyResult<UiValue> {
+fn thermostat_args(thermostat: &Thermostat, edited: &str, picked: Option<&str>, unit: Option<&str>) -> UiAssemblyResult<UiValue> {
     let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
     let entries: Vec<(&str, String)> = vec![
         ("coolingSchedule", thermostat.cooling_setpoint_schedule_id.0.to_string()),
@@ -718,7 +738,7 @@ fn thermostat_args(thermostat: &Thermostat, edited: &str, picked: Option<&str>) 
         ("heatingThrottleRangeK", thermostat.heating_throttle_range_k.to_string()),
         ("thermostat", thermostat.id.0.to_string()),
     ];
-    let tail = picked.map(|value| ("value", value.to_string())).into_iter().chain([("zone", thermostat.zone_id.0.to_string())]);
+    let tail = unit.map(|unit| ("unit", unit.to_string())).into_iter().chain(picked.map(|value| ("value", value.to_string()))).chain([("zone", thermostat.zone_id.0.to_string())]);
     for (key, value) in entries.into_iter().chain(tail) {
         args.push(key.to_owned(), ui_value_text(value)?).map_err(|_| ui_error("ui.value.map.entry"))?;
     }
@@ -728,23 +748,24 @@ fn thermostat_args(thermostat: &Thermostat, edited: &str, picked: Option<&str>) 
 fn thermostat_select(windows: &TreeWindows<'_>, suffix: &str, label: &str, thermostat: &Thermostat, field: &str, value: &str, options: Vec<(String, String)>) -> UiAssemblyResult<BuiltNode> {
     let row_id = format!("{ROOT}.{suffix}");
     if options.len() > REFERENCE_SELECT_ITEMS_MAX {
-        return reference_picker_item(windows, &row_id, ui_label(label)?, value, &options, |option| energy_model_action(SET_THERMOSTAT_SETPOINTS_ACTION_ID, Some(thermostat_args(thermostat, field, Some(option))?)));
+        return reference_picker_item(windows, &row_id, ui_label(label)?, value, &options, |option| energy_model_action(SET_THERMOSTAT_SETPOINTS_ACTION_ID, Some(thermostat_args(thermostat, field, Some(option), None)?)));
     }
     let mut control = ui_id(ui::select(ui_text(value)?), format!("{row_id}.select"))?;
     for (option, option_label) in options {
         control = control.try_item(ui_text(option)?, ui_label(option_label)?).map_err(|_| ui_error("ui.select.item"))?;
     }
-    control_row(&row_id, label, ui_build(bind_full(control, thermostat, field)?)?)
+    control_row(&row_id, label, ui_build(bind_full(control, thermostat, field, None)?)?)
 }
 
-fn thermostat_number(suffix: &str, label: &str, thermostat: &Thermostat, field: &str, value: f64) -> UiAssemblyResult<BuiltNode> {
+fn thermostat_number(suffix: &str, label: &str, thermostat: &Thermostat, field: &str, value: f64, system: UnitSystem) -> UiAssemblyResult<BuiltNode> {
     let row_id = format!("{ROOT}.{suffix}");
-    let control = ui_id(ui::input(InputKind::Number).value(ui_text(format!("{value}"))?).step(0.1), format!("{row_id}.input"))?;
-    control_row(&row_id, label, ui_build(bind_full(control, thermostat, field)?)?)
+    let dimension = Dimension::TemperatureDifference;
+    let control = ui_id(ui::input(InputKind::Number).value(ui_text(system.shown(dimension, &value.to_string()))?).step(system.step(dimension, 0.1)), format!("{row_id}.input"))?;
+    control_row(&row_id, label, ui_build(bind_full(control, thermostat, field, (system == UnitSystem::Ip).then_some(dimension.unit().id))?)?)
 }
 
-fn bind_full<B: HasBase>(builder: B, thermostat: &Thermostat, field: &str) -> UiAssemblyResult<B> {
-    let (action, args) = energy_model_action(SET_THERMOSTAT_SETPOINTS_ACTION_ID, Some(thermostat_args(thermostat, field, None)?))?;
+fn bind_full<B: HasBase>(builder: B, thermostat: &Thermostat, field: &str, unit: Option<&str>) -> UiAssemblyResult<B> {
+    let (action, args) = energy_model_action(SET_THERMOSTAT_SETPOINTS_ACTION_ID, Some(thermostat_args(thermostat, field, None, unit)?))?;
     match args {
         Some(args) => builder.try_on_with(Trigger::Change, action, args).map_err(|_| ui_error("ui.control.binding")),
         None => builder.try_on(Trigger::Change, action).map_err(|_| ui_error("ui.control.binding")),
@@ -752,12 +773,12 @@ fn bind_full<B: HasBase>(builder: B, thermostat: &Thermostat, field: &str) -> Ui
 }
 
 /// 📍️ The site's five scalars, each a continuous control that presses exactly its own `change-site-<field>` leaf.
-fn site_rows(model: &EnergyRowsView<'_>, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+fn site_rows(model: &EnergyRowsView<'_>, locale: Locale, system: UnitSystem) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
     let site = &model.site;
     let mut rows = UiFixedList::default();
     push(&mut rows, site_number("site.latitude", say(locale, "Latitude (°)", "Breitengrad (°)"), "latitudeDeg", site.latitude_deg))?;
     push(&mut rows, site_number("site.longitude", say(locale, "Longitude (°)", "Längengrad (°)"), "longitudeDeg", site.longitude_deg))?;
-    push(&mut rows, site_number("site.elevation", say(locale, "Elevation (m)", "Höhe (m)"), "elevationM", site.elevation_m))?;
+    push(&mut rows, unit_site_elevation(say(locale, "Elevation", "Höhe"), site.elevation_m, system))?;
     push(&mut rows, site_number("site.time-zone", say(locale, "Time zone (h)", "Zeitzone (h)"), "timeZoneHours", site.time_zone_hours))?;
     push(&mut rows, site_number("site.north-axis", say(locale, "North axis (°)", "Nordachse (°)"), "northAxisDeg", site.north_axis_deg))?;
     Ok(rows)
@@ -769,6 +790,27 @@ fn site_args(edited: &str) -> UiAssemblyResult<UiValue> {
     let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
     args.push("field".to_owned(), ui_value_text(edited.to_string())?).map_err(|_| ui_error("ui.value.map.entry"))?;
     Ok(UiValue::Map(args.finish()))
+}
+
+/// ⛰️ The site elevation, shown and typed in `system`; in IP the argument map names the unit and the SI value it holds.
+fn unit_site_elevation(name: &str, value: f64, system: UnitSystem) -> UiAssemblyResult<BuiltNode> {
+    let row_id = format!("{ROOT}.site.elevation");
+    let dimension = Dimension::Length;
+    let held = value.to_string();
+    let mut args = UiMapBuilder::try_new().ok_or_else(|| ui_error("ui.value.map"))?;
+    let ip = system == UnitSystem::Ip;
+    for (key, entry) in [("field", Some("elevationM")), ("held", ip.then_some(held.as_str())), ("unit", ip.then_some(dimension.unit().id))] {
+        if let Some(entry) = entry {
+            args.push(key.to_owned(), ui_value_text(entry)?).map_err(|_| ui_error("ui.value.map.entry"))?;
+        }
+    }
+    let control = ui_id(ui::input(InputKind::Number).value(ui_text(system.shown(dimension, &held))?).step(system.step(dimension, 0.1)), format!("{row_id}.input"))?;
+    let (action, args) = energy_model_action(SET_SITE_ACTION_ID, Some(UiValue::Map(args.finish())))?;
+    let control = match args {
+        Some(args) => control.try_on_with(Trigger::Change, action, args).map_err(|_| ui_error("ui.control.binding"))?,
+        None => control.try_on(Trigger::Change, action).map_err(|_| ui_error("ui.control.binding"))?,
+    };
+    control_row(&row_id, &units::caption(name, dimension, system), ui_build(control)?)
 }
 
 fn site_number(suffix: &str, label: &str, field: &str, value: f64) -> UiAssemblyResult<BuiltNode> {
@@ -821,17 +863,18 @@ fn results_rows(config: &EnergyModelConfig, locale: Locale) -> UiAssemblyResult<
     let control = control.try_on(Trigger::Change, action).map_err(|_| ui_error("ui.control.binding"))?;
     let mut rows = UiFixedList::default();
     push(&mut rows, control_row(&row_id, say(locale, "Surfaces coloured by", "Flächen eingefärbt nach"), ui_build(control)?))?;
+    units::system_rows(&mut rows, unit_system(config), locale)?;
     Ok(rows)
 }
 
 /// 🧍️ The Results section every body carries — the document summary AND every entity form's footer,
 /// so the colour field is one click away whatever is selected.
 fn results_section(builder: PanelTreeBuilder, config: &EnergyModelConfig, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    builder.section(format!("{ROOT}.results"), Some(ui_label(say(locale, "Results", "Ergebnisse"))?), true, results_rows(config, locale)?)?.build()
+    builder.section(format!("{ROOT}.results"), Some(ui_label(say(locale, "Results and units", "Ergebnisse und Einheiten"))?), true, results_rows(config, locale)?)?.build()
 }
 
 //#region 🔖️Render
-fn summary(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, config: &EnergyModelConfig, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+fn summary(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, config: &EnergyModelConfig, key: Option<&RevisionKey>, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let view = snapshot.model.read();
     let mut counts = UiFixedList::default();
     push(&mut counts, read_only_row("summary.name", say(locale, "Model", "Modell"), &model.name))?;
@@ -852,85 +895,90 @@ fn summary(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, config: &
         push(&mut network, read_only_row("airflow.note", say(locale, "Simulation", "Simulation"), note))?;
     }
     let builder = PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.summary"), Some(ui_label(say(locale, "Document", "Dokument"))?), true, counts)?;
-    let builder = entities::problems_section(builder, windows, &view, locale)?;
-    let builder = builder.section(format!("{ROOT}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, site_rows(model, locale)?)?;
+    let builder = entities::problems_section(builder, windows, &view, key, locale)?;
+    let builder = builder.section(format!("{ROOT}.site"), Some(ui_label(say(locale, "Site", "Standort"))?), true, site_rows(model, locale, unit_system(config))?)?;
     let builder = entities::add_section(builder, windows, locale)?;
     let builder = entities::library_section(builder, windows, None, locale)?;
-    let builder = entities::ground_section(builder, windows, &view, locale)?;
+    let builder = entities::ground_section(builder, windows, &view, locale, unit_system(config))?;
     let builder = builder.section(format!("{ROOT}.airflow"), Some(ui_label(say(locale, "Airflow", "Luftströmung"))?), false, network)?;
-    let builder = entities::findings_section(builder, windows, snapshot, locale)?;
+    let builder = crate::editor_edit::windows::results::findings::model_section(builder, windows, &format!("{ROOT}.findings"), snapshot, key, locale)?;
     results_section(builder, config, locale)
 }
 
 /// 🗂️ The panel body: the first resolvable selected entity's editable fields, or the document +
 /// site summary. Every group title is the entity's own noun, so the panel reads as "Window" /
 /// "Construction" rather than as a generic "Properties".
-pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, key: Option<&RevisionKey>, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let latch = crate::snapshot::state::ProjectionFault::default();
     let view = snapshot.model.read();
     let rows = view.rows(&latch);
-    let tree = render_rows(&rows, snapshot, interaction, config, locale, windows);
+    let tree = render_rows(&rows, snapshot, interaction, config, key, locale, windows);
     latch.finish().map_err(|_| ui_error("ui.document"))?;
     tree
 }
 
-fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, interaction: &EnergyModelInteractionSnapshot, config: &EnergyModelConfig, key: Option<&RevisionKey>, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let view = snapshot.model.read();
     let Some((id, family, index)) = interaction.selected_ids.iter().find_map(|id| crate::editor_interaction::catalogue::resolve(&view, id).map(|(family, index)| (id.as_str(), family, index))) else {
-        return summary(model, snapshot, config, locale, windows);
+        return summary(model, snapshot, config, key, locale, windows);
     };
     let kind = family.granularity.as_str();
     let entity = crate::model::EntityId(id.parse().unwrap_or(0));
+    let system = unit_system(config);
     let mut builder = PanelTreeBuilder::new(ROOT)?;
     if interaction.selected_ids.len() > 1 {
-        let title = format!("{} {}", interaction.selected_ids.len(), say(locale, "selected", "ausgewählt"));
+        let title = crate::editor_interaction::multi_selection::heading(&view, &interaction.selected_ids, locale).unwrap_or_else(|| format!("{} {}", interaction.selected_ids.len(), say(locale, "selected", "ausgewählt")));
         builder = builder.window_section(windows, &format!("{ROOT}.selection"), Some(ui_label(&title)?), true, &interaction.selected_ids, |selected| tree_item(format!("{ROOT}.selection.{selected}"), selected.clone()))?;
     }
     builder = match kind {
         ENERGY_GRANULARITY_SURFACE => {
             let surface = model.surfaces.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            geometry_section(builder.section(format!("{ROOT}.surface"), Some(ui_label(say(locale, "Surface", "Fläche"))?), true, surface_rows(windows, model, &surface, locale)?)?, windows, "surface", &id, &surface.vertices_m, SET_SURFACE_PROPERTY_ACTION_ID, locale)?
+            geometry_section(builder.section(format!("{ROOT}.surface"), Some(ui_label(say(locale, "Surface", "Fläche"))?), true, surface_rows(windows, model, &surface, locale, system)?)?, windows, "surface", &id, &surface.vertices_m, SET_SURFACE_PROPERTY_ACTION_ID, locale, system)?
         }
         ENERGY_GRANULARITY_FENESTRATION => {
             let window = model.fenestrations.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            geometry_section(builder.section(format!("{ROOT}.fenestration"), Some(ui_label(say(locale, "Window", "Fenster"))?), true, fenestration_rows(windows, model, &window, locale)?)?, windows, "fenestration", &id, &window.vertices_m, SET_FENESTRATION_PROPERTY_ACTION_ID, locale)?
+            geometry_section(builder.section(format!("{ROOT}.fenestration"), Some(ui_label(say(locale, "Window", "Fenster"))?), true, fenestration_rows(windows, model, &window, locale, system)?)?, windows, "fenestration", &id, &window.vertices_m, SET_FENESTRATION_PROPERTY_ACTION_ID, locale, system)?
         }
         ENERGY_GRANULARITY_ZONE => {
             let zone = model.zones.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.zone"), Some(ui_label(say(locale, "Zone", "Zone"))?), true, zone_rows(&zone, locale)?)?
+            builder.section(format!("{ROOT}.zone"), Some(ui_label(say(locale, "Zone", "Zone"))?), true, zone_rows(&zone, locale, system)?)?
         }
         ENERGY_GRANULARITY_SPACE => {
             let space = model.spaces.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.space"), Some(ui_label(say(locale, "Space", "Raum"))?), true, space_rows(windows, model, &space, locale)?)?
+            builder.section(format!("{ROOT}.space"), Some(ui_label(say(locale, "Space", "Raum"))?), true, space_rows(windows, model, &space, locale, system)?)?
         }
-        ENERGY_GRANULARITY_HVAC => builder.section(format!("{ROOT}.hvac"), Some(ui_label(say(locale, "Ideal loads system", "Ideales Lastsystem"))?), true, hvac_rows(windows, model, entity, locale)?)?,
-        ENERGY_GRANULARITY_LOAD => builder.section(format!("{ROOT}.load"), Some(ui_label(say(locale, "Load", "Last"))?), true, load_rows(windows, model, entity, locale)?)?,
+        ENERGY_GRANULARITY_HVAC => builder.section(format!("{ROOT}.hvac"), Some(ui_label(say(locale, "Ideal loads system", "Ideales Lastsystem"))?), true, hvac_rows(windows, model, entity, locale, system)?)?,
+        ENERGY_GRANULARITY_LOAD => builder.section(format!("{ROOT}.load"), Some(ui_label(say(locale, "Load", "Last"))?), true, load_rows(windows, model, entity, locale, system)?)?,
         ENERGY_GRANULARITY_MATERIAL => {
             let material = model.materials.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.material"), Some(ui_label(say(locale, "Material", "Material"))?), true, material_rows(&material, locale)?)?
+            builder.section(format!("{ROOT}.material"), Some(ui_label(say(locale, "Material", "Material"))?), true, material_rows(&material, locale, system)?)?
         }
         ENERGY_GRANULARITY_GLAZING_MATERIAL => {
             let material = model.glazing_materials.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.glazing"), Some(ui_label(say(locale, "Glazing material", "Verglasungsmaterial"))?), true, glazing_material_rows(&material, locale)?)?
+            builder.section(format!("{ROOT}.glazing"), Some(ui_label(say(locale, "Glazing material", "Verglasungsmaterial"))?), true, glazing_material_rows(&material, locale, system)?)?
         }
         ENERGY_GRANULARITY_GAS_MATERIAL => {
             let material = model.gas_materials.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.gas"), Some(ui_label(say(locale, "Gas gap", "Gasfüllung"))?), true, gas_material_rows(&material, locale)?)?
+            builder.section(format!("{ROOT}.gas"), Some(ui_label(say(locale, "Gas gap", "Gasfüllung"))?), true, gas_material_rows(&material, locale, system)?)?
         }
         ENERGY_GRANULARITY_CONSTRUCTION => {
             let construction = model.constructions.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            let builder = builder.section(format!("{ROOT}.construction"), Some(ui_label(say(locale, "Construction", "Konstruktion"))?), true, construction_rows(windows, model, &construction, locale)?)?;
+            let builder = builder.section(format!("{ROOT}.construction"), Some(ui_label(say(locale, "Construction", "Konstruktion"))?), true, construction_rows(windows, model, &construction, locale, system)?)?;
             construction_layers_section(builder, windows, model, &construction, locale)?
         }
         ENERGY_GRANULARITY_THERMOSTAT => {
             let thermostat = model.thermostats.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            builder.section(format!("{ROOT}.thermostat"), Some(ui_label(say(locale, "Thermostat", "Thermostat"))?), true, thermostat_rows(windows, model, &thermostat, locale)?)?
+            builder.section(format!("{ROOT}.thermostat"), Some(ui_label(say(locale, "Thermostat", "Thermostat"))?), true, thermostat_rows(windows, model, &thermostat, locale, system)?)?
         }
         ENERGY_GRANULARITY_SHADING => {
             let shading = model.shading_surfaces.find(|entry| entry.id == entity).ok_or_else(|| ui_error("ui.document"))?;
-            geometry_section(builder.section(format!("{ROOT}.shading"), Some(ui_label(say(locale, "Shading surface", "Verschattungsfläche"))?), true, shading_rows(windows, model, &shading, locale)?)?, windows, "shading", id, &shading.vertices_m, SET_SHADING_PROPERTY_ACTION_ID, locale)?
+            geometry_section(builder.section(format!("{ROOT}.shading"), Some(ui_label(say(locale, "Shading surface", "Verschattungsfläche"))?), true, shading_rows(windows, model, &shading, locale)?)?, windows, "shading", id, &shading.vertices_m, SET_SHADING_PROPERTY_ACTION_ID, locale, system)?
         }
-        _ => entities::family_sections(builder, windows, &view, family, index, id, locale)?,
+        ENERGY_GRANULARITY_SCHEDULE => {
+            let builder = schedule_profile::profile_section(builder, windows, &view, &family.family, index, locale)?;
+            entities::family_sections(builder, windows, &view, family, index, id, locale, system)?
+        }
+        _ => entities::family_sections(builder, windows, &view, family, index, id, locale, system)?,
     };
     builder = entities::coverage_section(builder, family, locale)?;
     if family.family == "surfaces" {
@@ -938,6 +986,7 @@ fn render_rows(model: &EnergyRowsView<'_>, snapshot: &EnergyModelSnapshot, inter
     }
     builder = entities::entity_actions(builder, windows, family, id, locale)?;
     if family.family == "zones" {
+        builder = entities::bundles::section(builder, windows, &view, &interaction.selected_ids, locale)?;
         builder = entities::library_section(builder, windows, Some(id), locale)?;
     }
     results_section(builder, config, locale)

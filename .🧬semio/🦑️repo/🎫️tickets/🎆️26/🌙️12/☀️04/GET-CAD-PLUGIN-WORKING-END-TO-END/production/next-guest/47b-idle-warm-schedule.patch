@@ -1,0 +1,591 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🎞️event-sourced-history-reprojection/🦀️.rs	2026-12-25 23:47:42
+@@ -367,10 +367,79 @@
+         }
+     }
+ 
++    /// 🔥️ One idle slice of what the first undo after a load would otherwise do at once. Folds the applied history
++    /// forwards from the furthest retained prefix, one edit at a time until `ends` answers, keeping in the prefix ring what
++    /// it passes on the ring's stride and where it stopped, so the next slice goes on from there and a later edit keeps what
++    /// stands before it. Once the ring holds the projection before the tail, one further slice proves that the live state is
++    /// the fold of the log, so the undo is a tail step. Answers whether another slice is due.
++    pub fn warm_undo(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> where P: Clone, Mutation: ColdMutation<P> {
++        let applied = store_log.applied_edit_ids.len();
++        if applied < 2 || (*store_owners.snapshot_retirement_factory).is_none() {
++            return Ok(false);
++        }
++        let target = applied - 1;
++        self.prune_prefix_ring(store_owners)?;
++        if self.prefix_ring.iter().any(|entry| entry.length == target) {
++            return self.prove_fold(store_log).map(|()| false);
++        }
++        let (start, mut digest, mut running) = match self.prefix_ring.iter().rev().find(|entry| entry.length < target) {
++            Some(entry) => (entry.length, entry.digest, Arc::clone(&entry.snapshot)),
++            None => (0, forward_prefix_genesis(store_cursor.revision_accumulator.identity_digest), store_log.envelope.vcs.genesis.facts().share_snapshot()),
++        };
++        let stride = Self::prefix_stride(applied);
++        let mut recorded = Vec::new();
++        let mut reached = start;
++        for edit_id in store_log.applied_edit_ids.iter_from(start).take(target - start) {
++            let Some(edit) = store_log.envelope.vcs.edits.find_near(|edit| edit.id == *edit_id) else {
++                retire_shared_projection::<P, Mutation>(running);
++                for (_, _, snapshot) in recorded {
++                    retire_shared_projection::<P, Mutation>(snapshot);
++                }
++                return Err(VcsError::UnknownEdit(edit_id.clone()));
++            };
++            fold_effective_edit(&mut running, edit, &store_log.envelope.schema, &self.supersessions, usize::MAX);
++            digest = forward_prefix_step::<P, Mutation>(&digest, edit, &self.supersessions);
++            reached += 1;
++            let ended = reached == target || ends();
++            if ended || reached % stride == 0 {
++                recorded.push((reached, Some(digest), Arc::clone(&running)));
++            }
++            if ended {
++                break;
++            }
++        }
++        retire_shared_projection::<P, Mutation>(running);
++        self.admit_prefix_entries(store_log, store_owners, recorded, Some(reached))?;
++        if start % stride != 0 {
++            if let (Some(position), Some(factory)) = (self.prefix_ring.iter().position(|entry| entry.length == start), (*store_owners.snapshot_retirement_factory).clone()) {
++                store_owners.displaced_retirements.reserve(1)?;
++                self.evict_prefix_snapshot_reserved(store_owners, position, &factory);
++            }
++        }
++        Ok(true)
++    }
++
++    /// 🧾️ Claims the fold frontier when folding the log gives exactly the live cursor, as adopting that fold would.
++    fn prove_fold(&mut self, store_log: &StoreLog<P, Mutation>) -> Result<(), VcsError> {
++        if self.fold_frontier.is_some() || self.current_detached || store_log.envelope.viewer_checkpoint_id.is_some() {
++            return Ok(());
++        }
++        let fold = store_log.fold_live_log()?;
++        if fold.applied == *store_log.applied_edit_ids && fold.redo == *store_log.redo_edit_ids && fold.checkpoint == *store_log.current_checkpoint_id && fold.alternative == store_log.envelope.active_alternative_id && fold.supersessions == *self.supersessions {
++            self.fold_frontier = Some(store_log.event_frontier());
++        }
++        Ok(())
++    }
++
+     /// 🗃️ Admits prefix projections `(length, digest, projection)` of the live applied history whose forwards-only digests
+     /// the caller already holds ([`Self::retain_prefix_snapshots`], [`Self::live_prefix_state`]); one without a digest, off
+     /// the stride, or offered without a snapshot retirement factory retires at once.
+     pub fn admit_prefix_snapshots(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, snapshots: Vec<(usize, Option<[u8; 32]>, Arc<P>)>) -> Result<(), VcsError> {
++        self.admit_prefix_entries(store_log, store_owners, snapshots, None)
++    }
++
++    /// 🗂️ [`Self::admit_prefix_snapshots`] that also keeps the one entry of length `off_stride`.
++    fn admit_prefix_entries(&mut self, store_log: &mut StoreLog<P, Mutation>, store_owners: &mut StoreOwners<P, Mutation>, snapshots: Vec<(usize, Option<[u8; 32]>, Arc<P>)>, off_stride: Option<usize>) -> Result<(), VcsError> {
+         if snapshots.is_empty() {
+             return Ok(());
+         }
+@@ -392,7 +461,7 @@
+         };
+         let stride = Self::prefix_stride(store_log.applied_edit_ids.len());
+         for (length, digest, snapshot) in snapshots {
+-            let Some(digest) = digest.filter(|_| length != 0 && length % stride == 0) else {
++            let Some(digest) = digest.filter(|_| length != 0 && (length % stride == 0 || off_stride == Some(length))) else {
+                 retire_shared_projection::<P, Mutation>(snapshot);
+                 continue;
+             };
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 23:47:42
+@@ -397,6 +397,25 @@
+     /// 🪞️ Delegates to [`StoreReplay::step_reprojection`].
+     #[inline] pub async fn step_reprojection(&mut self, deadline_us: Option<u64>) -> Result<Option<ReplayProgress>, VcsError> where P: Clone, Mutation: ColdMutation<P> { self.replay.step_reprojection(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live, deadline_us).await }
+ 
++    /// 🔥️ One idle slice of preparing the first undo ([`StoreLive::warm_undo`]); nothing while a history change or a tool
++    /// transaction is open. Answers whether another slice is due.
++    pub fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> where P: Clone, Mutation: ColdMutation<P> {
++        if self.replay.pending_reprojection.is_some() || self.log.envelope.open_transaction.is_some() {
++            return Ok(false);
++        }
++        self.live.warm_undo(&mut self.log, &mut self.owners, &self.cursor, ends)
++    }
++
++    /// 🔑️ Names the state [`Self::warm_undo`] builds on; `0` while no undo could need it.
++    pub fn warm_undo_key(&self) -> u64 {
++        if self.log.applied_edit_ids.len() < 2 {
++            return 0;
++        }
++        let mut key = [0; 8];
++        key.copy_from_slice(&self.cursor.content_revision[..8]);
++        u64::from_le_bytes(key) | 1
++    }
++
+     /// 🪞️ Delegates to [`StoreReplay::defer_local_step`].
+     #[inline] pub async fn defer_local_step(&mut self, step: PendingLocalStep, clock: HybridLogicalTimestamp) -> Result<Option<PendingLocalStep>, VcsError> where P: Clone, Mutation: ColdMutation<P> { self.replay.defer_local_step(&mut self.log, &mut self.owners, &mut self.wire, &mut self.cursor, &mut self.live, step, clock).await }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎲️space-members-macro/🦀️.rs	2026-12-25 23:47:42
+@@ -396,6 +396,12 @@
+             async fn pack_at_checkpoint(&self, checkpoint_id: &str) -> Result<Vec<u8>, $crate::os_store::VcsError> {
+                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::pack_at_checkpoint(m.as_ref(), checkpoint_id).await),+ }
+             }
++            fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, $crate::os_store::VcsError> {
++                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::warm_undo(m.as_mut(), ends)),+ }
++            }
++            fn warm_undo_key(&self) -> u64 {
++                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::warm_undo_key(m.as_ref())),+ }
++            }
+         }
+     };
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-25 23:47:42
+@@ -131,6 +131,10 @@
+     /// a pinned reference resolves to the target's historical content rather than silently
+     /// degrading to its head.
+     async fn pack_at_checkpoint(&self, checkpoint_id: &str) -> Result<Vec<u8>, VcsError>;
++    /// 🔥️ This member's [`ArtifactStore::warm_undo`].
++    fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError>;
++    /// 🔑️ This member's [`ArtifactStore::warm_undo_key`].
++    fn warm_undo_key(&self) -> u64;
+ }
+ 
+ impl<P, Mutation> ReferenceSpaceMember for ArtifactStore<P, Mutation>
+@@ -305,6 +309,14 @@
+         let edit_ids = edit_ids_for_changes(envelope, &checkpoint.change_ids).await;
+         Ok(materialize_document_snapshot(envelope, &edit_ids).await?.encode_pack())
+     }
++
++    fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> {
++        ArtifactStore::warm_undo(self, ends)
++    }
++
++    fn warm_undo_key(&self) -> u64 {
++        ArtifactStore::warm_undo_key(self)
++    }
+ }
+ 
+ impl ReferenceSpaceMember for NoMembers {
+@@ -396,6 +408,14 @@
+     async fn pack_at_checkpoint(&self, _checkpoint_id: &str) -> Result<Vec<u8>, VcsError> {
+         match *self {}
+     }
++
++    fn warm_undo(&mut self, _ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> {
++        match *self {}
++    }
++
++    fn warm_undo_key(&self) -> u64 {
++        match *self {}
++    }
+ }
+ 
+ /// 🪪️ Declares the separately selected reference facet only for explicitly cold member enums.
+@@ -474,6 +494,12 @@
+             }
+             async fn pack_at_checkpoint(&self, checkpoint_id: &str) -> Result<Vec<u8>, $crate::os_store::VcsError> {
+                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::pack_at_checkpoint(m.as_ref(), checkpoint_id).await),+ }
++            }
++            fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, $crate::os_store::VcsError> {
++                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::warm_undo(m.as_mut(), ends)),+ }
++            }
++            fn warm_undo_key(&self) -> u64 {
++                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::warm_undo_key(m.as_ref())),+ }
+             }
+   }
+  };
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️testing/🎭️doubles/🗄️store/🦀️.rs	2026-12-25 23:48:01
+@@ -384,6 +384,12 @@
+     async fn pack_at_checkpoint(&self, checkpoint_id: &str) -> Result<Vec<u8>, VcsError> {
+         ReferenceSpaceMember::pack_at_checkpoint(&self.0, checkpoint_id).await
+     }
++    fn warm_undo(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, VcsError> {
++        ReferenceSpaceMember::warm_undo(&mut self.0, ends)
++    }
++    fn warm_undo_key(&self) -> u64 {
++        ReferenceSpaceMember::warm_undo_key(&self.0)
++    }
+ }
+ 
+ /// 🧪️ Exact factories for the three typed coordinator fixtures; empty genesis remains invalid.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 23:48:36
+@@ -164,3 +164,44 @@
+         assert!(decoded == snapshot);
+     }
+ }
++
++/// 🔥️ LAW: a store warmed in slices of one edit answers state, history, undo and redo exactly like one that was not, after
++/// 500 edits, also when an edit or an undo arrives between two slices; warmed to the end, its first undo folds nothing.
++#[semio_framework_async_macros::async_test]
++async fn a_warmed_store_answers_like_a_cold_one() {
++    let mut store = demo_store("warm-undo", Some(0)).await;
++    for delta in 0..500 {
++        apply(&mut store, vec![add(delta % 7 - 3)]).await;
++    }
++    let files = store.snapshot_pack().await.expect("the pair saves");
++    let actor = store.local_actor_id().clone();
++    for interrupt in [None, Some(ArtifactCommand::Undo), Some(ArtifactCommand::Apply { mutations: vec![add(5)], transaction: None })] {
++        let mut warm = opened(&files.pack, &files.spr, actor.clone()).await;
++        let mut cold = opened(&files.pack, &files.spr, actor.clone()).await;
++        let mut slices = 0usize;
++        while warm.0.warm_undo(&mut || true).expect("a slice") {
++            slices += 1;
++            if slices == 3 {
++                if let Some(command) = interrupt.clone() {
++                    fixture_author(&mut warm, command.clone()).await.expect("the store takes it while warming");
++                    fixture_author(&mut cold, command).await.expect("the cold store takes it too");
++                }
++            }
++            assert!(slices < 10_000, "warming ends");
++        }
++        assert!(slices > 400, "a slice that ends at once folds one edit: {slices}");
++        assert_eq!(observed(&mut warm.0), observed(&mut cold.0));
++        if interrupt.is_none() {
++            hot_path_census::take();
++            fixture_author(&mut warm, ArtifactCommand::Undo).await.expect("warm");
++            assert_eq!(hot_path_census::take().folds, 0, "the first undo of a warmed store is a tail step");
++            fixture_author(&mut cold, ArtifactCommand::Undo).await.expect("cold");
++            assert!(hot_path_census::take().folds > 0, "the census sees the fold a cold first undo makes");
++        }
++        for command in [ArtifactCommand::Undo, ArtifactCommand::Undo, ArtifactCommand::Redo, ArtifactCommand::Undo] {
++            fixture_author(&mut warm, command.clone()).await.expect("warm");
++            fixture_author(&mut cold, command).await.expect("cold");
++            assert_eq!(observed(&mut warm.0), observed(&mut cold.0));
++        }
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-25 23:49:15
+@@ -1,6 +1,7 @@
+ //! 🌀️ Poll kernel turn of the reactor turn: the one reactor turn that polls the kernel, routes events, drives retirement, reconciliation and publication and fills the turn patch. See [`super`].
+ 
+ use super::*;
++use semio_plugin_reactor_app::idle_warm::{IDLE_WARM_AFTER_MS, IDLE_WARM_TIMER_BASE, idle_warm_slice_ends, idle_warm_timer_id};
+ 
+ /// 🌀️ Runs one reactor turn that polls the kernel: admits the retained input, drives the retirement ladders, serves the one selected event, ingresses commands and cold pairs, renders dirty surfaces, reconciles, runs the executors, settles the more-work verdict and publishes the turn result. Each phase is a function of its own child module.
+ ///
+@@ -47,6 +48,10 @@
+     drive_spawned_jobs(runtime, SpawnedJobShare::Step, &mut dirty, &mut effects, identity, cx).await?;
+     let carries_command = command_page.is_some();
+     let selected_event = if prior_port_retired && !folder_archive { select_turn_event(runtime, events, cx)? } else { None };
++    let idle_fired = match selected_event {
++        Some(Event::Timer { id }) => id.checked_sub(IDLE_WARM_TIMER_BASE).and_then(|instance| u32::try_from(instance).ok()),
++        _ => None,
++    };
+     dispatch_turn_event(runtime, selected_event, &mut dirty, &mut effects, identity, cx).await?;
+     if control_response::ENABLED {
+         control_response::dispatch_pending(runtime, state, cx).await?;
+@@ -137,6 +142,8 @@
+     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
+     let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending() }, &effects)?;
+ 
++    let quiet = !atomic_document_work && !carries_command && cold_pair_page.is_none() && !cold_pair_loading && effects.is_empty();
++    if !more_work { drive_idle_warm(runtime, idle_fired, quiet, &mut effects); }
+     let lifecycle_receipt = focus.map(|instance| runtime.guest_lifetimes.borrow_mut().prepare_turn(instance, &ReactorClosePeers)).transpose()?.flatten();
+     let (ui_patches, ui_patch_receipt) = if cold_pair_loading { (semio_framework::kernel::UiTurnPatches::default(), None) } else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };
+     let presence = PRESENCE.with(|hub| {
+@@ -151,6 +158,34 @@
+     let retained_receipt=kernel_work_receipt(budget.retained,original_turn_progress(original_progress,cx.retained_progress())?,fuel_used,original_turn_progress(reserved_progress,cx.reserved_return_progress())?,reserved_work)?;
+     let result = semio_framework::kernel::TurnResult { retained_receipt, ui_patches, effects, presence, next_wake: ARMED_TIMERS.with(|timers| timers.borrow().first()), status, fuel_used, command_ingress, cold_pair_ingress, lifecycle_receipt, ui_patch_receipt };
+     publish_turn_result(runtime, result, focus, retryable_lifecycle, prepare, publish)
++}
++
++/// 🛌️ After a turn that needs no other turn: notes what each live instance could prepare, takes the one slice its own
++/// idle timer woke it for when that turn carried nothing else, and sets the timer while more is due. A slice ends after
++/// [`IDLE_WARM_SLICE_US`] of the turn, so input queued behind it waits no longer.
++fn drive_idle_warm<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, fired: Option<u32>, quiet: bool, effects: &mut Vec<Effect>) {
++    let (Ok(instances), Ok(guest_lifetimes)) = (runtime.instances.try_borrow(), runtime.guest_lifetimes.try_borrow()) else { return };
++    let mut cursor = 0;
++    while let Some((index, id, cell)) = instances.next_entry_from(cursor) {
++        if index < cursor { break; }
++        cursor = index + 1;
++        if guest_lifetimes.get(id).is_some_and(|slot| !slot.cell.is_live()) { continue; }
++        let Ok(mut instance) = cell.instance.try_lock() else { continue };
++        let key = instance.app.idle_warm_key();
++        let Some(mut warm) = instance.app.idle_warm().map(|warm| *warm) else { continue };
++        warm.seen(key);
++        if fired == Some(id) {
++            let (executed, started) = (guest_turn_executing_us(), semio_framework_job::default_now_us());
++            let sliced = warm.fired(quiet, || instance.app.idle_warm_step(&mut || idle_warm_slice_ends(executed.zip(started).zip(semio_framework_job::default_now_us()).map(|((executed, started), now)| executed.saturating_add(now.saturating_sub(started))))));
++            if let Err(fault) = sliced {
++                semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] idle preparation of instance {id} refused: {}", fault.message));
++            }
++        }
++        if warm.arm() {
++            push_admitted_effect(effects, id, Effect::SetTimer { id: idle_warm_timer_id(id), after_ms: IDLE_WARM_AFTER_MS, repeat: false });
++        }
++        if let Some(slot) = instance.app.idle_warm() { *slot = warm; }
++    }
+ }
+ 
+ /// 🧮️ Keeps the nested input receipt fresh-conserved; fixed Core receipts carry the authenticated aggregate.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	2026-12-25 23:49:15
+@@ -157,7 +157,9 @@
+                 ARMED_TIMERS.with(|timers| {
+                     timers.borrow_mut().remove(id);
+                 });
+-                TASK_EXECUTOR.with(|executor| executor.wake(id));
++                if id < semio_plugin_reactor_app::idle_warm::IDLE_WARM_TIMER_BASE {
++                    TASK_EXECUTOR.with(|executor| executor.wake(id));
++                }
+             }
+             Event::Wake => {}
+             Event::Request { req, from, capability, payload } => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-25 23:48:01
+@@ -2,6 +2,8 @@
+ 
+ #[path = "📟️atomic-document.rs"]
+ pub mod atomic_document;
++#[path = "../../🛌️idle-warm/🦀️.rs"]
++pub mod idle_warm;
+ extern crate semio_os_kernel as store;
+ extern crate semio_os_kernel as protocol;
+ #[path="🌱️construction/🦀️.rs"]
+@@ -132,6 +134,12 @@
+     /// 🏇️ Advances the real live mounted owner under its original scheduling and physical turn.
+     fn mounted_owner_maintenance_phase(&self) -> Result<MountedOwnerPhaseV1, Fault>;
+     fn mounted_owner_maintenance_step(&mut self, turn: &mut MountedOwnerTurnV1<'_, '_>) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
++    /// 🛌️ The idle preparation this instance keeps; `None` for an app with nothing to prepare.
++    fn idle_warm(&mut self) -> Option<&mut idle_warm::IdleWarm> { None }
++    /// 🔑️ Names the state the preparation builds on, `0` while there is nothing to prepare.
++    fn idle_warm_key(&self) -> u64 { 0 }
++    /// 🔥️ One slice of preparing the first history step, ending once `ends` answers. Answers whether another is due.
++    fn idle_warm_step(&mut self, _ends: &mut dyn FnMut() -> bool) -> Result<bool, Fault> { Ok(false) }
+     /// 🔔️ Takes a mounted owner's one-shot pending-effects retry.
+     fn take_mounted_pending_effects_retry(&mut self, _instance_id: u32) -> bool { false }
+     /// ⏳️ Whether a pending effect awaits its mounted owner's retirement.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🦀️.rs	2026-12-25 23:47:42
+@@ -0,0 +1,71 @@
++//! 🛌️ When an instance prepares, in idle time, what its first history step after a load would otherwise do at once: one
++//! timer at most, one slice per timer and only in a turn that has nothing else to do, a slice that ends after
++//! [`IDLE_WARM_SLICE_US`] so that input never waits longer, and no timer at all once the preparation is complete. The
++//! guest never reports `more-work` for it, so no command waits for it. Law `🧪️tests`.
++
++/// ⏲️ The first id of the timers idle preparations are woken by, one per instance; a host does not fire them in a tab
++/// nobody sees.
++pub const IDLE_WARM_TIMER_BASE: u64 = u64::MAX - u32::MAX as u64;
++
++/// 🪪️ The one idle timer of `instance`.
++pub const fn idle_warm_timer_id(instance: u32) -> u64 {
++    IDLE_WARM_TIMER_BASE + instance as u64
++}
++/// ⏳️ How long after a turn the next slice is asked for.
++pub const IDLE_WARM_AFTER_MS: u64 = 16;
++/// 📏️ How long one slice may execute: the most a click that arrives during it waits, beyond the step already begun.
++pub const IDLE_WARM_SLICE_US: u64 = 10_000;
++
++/// 🛎️ Whether a turn that has executed `executing_us` ends its slice; a lost clock ends it at once.
++pub fn idle_warm_slice_ends(executing_us: Option<u64>) -> bool {
++    executing_us.is_none_or(|us| us >= IDLE_WARM_SLICE_US)
++}
++
++/// 🗓️ The preparation of one instance.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct IdleWarm {
++    armed: bool,
++    complete: bool,
++    key: u64,
++}
++
++impl IdleWarm {
++    /// 🔁️ The state the preparation builds on, `0` when there is nothing to prepare: a different one makes it due again.
++    pub fn seen(&mut self, key: u64) {
++        if key != self.key {
++            self.key = key;
++            self.complete = false;
++        }
++    }
++
++    /// 🔔️ After any turn: whether to set the timer now. Never while one is set, never once complete.
++    pub fn arm(&mut self) -> bool {
++        let arm = !self.armed && !self.complete && self.key != 0;
++        self.armed |= arm;
++        arm
++    }
++
++    /// 🧩️ The timer fired. `quiet` says the turn carries nothing else and nothing else waits to run; only then is one
++    /// `slice` taken, which answers whether another is due. A refused slice ends the preparation: the first history step
++    /// then does what it does without it.
++    pub fn fired<E>(&mut self, quiet: bool, slice: impl FnOnce() -> Result<bool, E>) -> Result<(), E> {
++        self.armed = false;
++        if !quiet || self.complete {
++            return Ok(());
++        }
++        match slice() {
++            Ok(more) => {
++                self.complete = !more;
++                Ok(())
++            }
++            Err(error) => {
++                self.complete = true;
++                Err(error)
++            }
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧪️tests/🦀️.rs	2026-12-25 23:47:42
+@@ -0,0 +1,82 @@
++//! 🧪️ Laws of the idle preparation's timer and slice.
++
++use super::*;
++
++fn run(warm: &mut IdleWarm, slices: &mut u32, quiet: bool) {
++    warm.fired::<()>(quiet, || {
++        *slices -= 1;
++        Ok(*slices > 0)
++    })
++    .unwrap();
++}
++
++fn due(key: u64) -> IdleWarm {
++    let mut warm = IdleWarm::default();
++    warm.seen(key);
++    warm
++}
++
++#[test]
++fn slices_end_by_themselves_with_one_timer_at_a_time_and_none_after() {
++    let (mut warm, mut left) = (due(1), 3u32);
++    let mut timers = 0;
++    while warm.arm() {
++        timers += 1;
++        assert!(!warm.arm(), "a second timer while one is set");
++        run(&mut warm, &mut left, true);
++        assert!(timers <= 3, "a timer after the preparation was complete");
++    }
++    assert_eq!((timers, left), (3, 0));
++    warm.seen(1);
++    assert!(!warm.arm());
++}
++
++#[test]
++fn nothing_to_prepare_sets_no_timer() {
++    assert!(!due(0).arm());
++}
++
++#[test]
++fn a_turn_that_carries_something_else_takes_no_slice_and_asks_again() {
++    let (mut warm, mut left) = (due(1), 2u32);
++    assert!(warm.arm());
++    run(&mut warm, &mut left, false);
++    assert_eq!(left, 2);
++    assert!(warm.arm(), "the preparation is still due");
++}
++
++#[test]
++fn a_change_makes_it_due_again_and_a_refused_slice_ends_it() {
++    let (mut warm, mut left) = (due(1), 1u32);
++    assert!(warm.arm());
++    run(&mut warm, &mut left, true);
++    assert!(!warm.arm());
++    warm.seen(2);
++    assert!(warm.arm());
++    assert_eq!(warm.fired(true, || Err::<bool, &str>("refused")), Err("refused"));
++    assert!(!warm.arm(), "no retry loop after a refusal");
++}
++
++#[test]
++fn a_slice_ends_once_the_turn_has_executed_its_length() {
++    let mut executing = 0;
++    let mut steps = 0u64;
++    loop {
++        executing += 3_000;
++        steps += 1;
++        if idle_warm_slice_ends(Some(executing)) {
++            break;
++        }
++    }
++    assert_eq!(steps, IDLE_WARM_SLICE_US.div_ceil(3_000));
++    assert!(idle_warm_slice_ends(None), "a lost clock never lets a slice run on");
++}
++
++#[test]
++fn the_host_reads_the_same_timer_id() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
++    assert_eq!(fixture["timerBase"].as_str().unwrap().parse::<u64>().unwrap(), IDLE_WARM_TIMER_BASE);
++    assert_eq!((idle_warm_timer_id(0), idle_warm_timer_id(u32::MAX)), (IDLE_WARM_TIMER_BASE, u64::MAX));
++    assert_eq!(fixture["afterMs"].as_u64(), Some(IDLE_WARM_AFTER_MS));
++    assert_eq!(fixture["sliceUs"].as_u64(), Some(IDLE_WARM_SLICE_US));
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json	2026-12-25 23:47:05
+@@ -0,0 +1,5 @@
++{
++  "timerBase": "18446744069414584320",
++  "afterMs": 16,
++  "sliceUs": 10000
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	2026-12-25 23:49:57
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	2026-12-25 23:49:57
+@@ -233,6 +233,7 @@
+     pub use crate::app::*;
+     pub use crate::app::{tree_item, PeerMark};
+     pub use semio_plugin_reactor_app::OriginalMediaImport;
++    pub use semio_plugin_reactor_app::idle_warm;
+     pub use semio_framework_job::{OriginalTurnFailure, StepContext};
+     pub use semio_framework;
+     pub use semio_framework::kernel::ActionId;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-25 23:49:15
+@@ -177,6 +177,25 @@
+         A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit)
+     }
+ 
++    fn idle_warm(&mut self) -> Option<&mut semio_plugin_reactor_app::idle_warm::IdleWarm> { Some(&mut self.maintenance.idle_warm) }
++
++    fn idle_warm_key(&self) -> u64 {
++        self.child_composition.children.entries_physical().fold(self.stores.store.warm_undo_key(), |key, entry| key.wrapping_add(entry.member.warm_undo_key()))
++    }
++
++    fn idle_warm_step(&mut self, ends: &mut dyn FnMut() -> bool) -> Result<bool, Fault> {
++        let refused = |error: store::VcsError| plugin_sdk_fault(format!("preparing the first undo was refused: {error}"));
++        if self.stores.store.warm_undo(ends).map_err(refused)? {
++            return Ok(true);
++        }
++        for entry in self.child_composition.children.entries_mut_physical() {
++            if ends() || entry.member.warm_undo(ends).map_err(refused)? {
++                return Ok(true);
++            }
++        }
++        Ok(false)
++    }
++
+     fn begin_projection_capture(&mut self, operation:u64, receipt:[u8;32], maximum_bytes:usize, cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+         let instance=self.tools.live_runtime_instance_id.ok_or_else(|| plugin_sdk_fault("projection capture requires the live instance"))?;
+         if !self.ingest.begin_projection_capture(&self.stores.store,instance,&self.stores.store.local_actor_id().0,operation,receipt,maximum_bytes,cx)? { return Ok(false); }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs	2026-12-25 23:46:51
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧱️components/🦀️.rs	2026-12-25 23:49:15
+@@ -40,11 +40,14 @@
+     pub fixed_unit_won_last_pass: bool,
+     /// 🔎️ What the last refused store-replacement commit waits on, so a stalled load names its blocker.
+     pub replacement_wait: Option<&'static str>,
++    /// 🛌️ The idle preparation of this instance's first undo.
++    pub idle_warm: semio_plugin_reactor_app::idle_warm::IdleWarm,
+ }
+ 
+ impl MaintenanceCursors {
+     /// 🪼️ Builds the component from the parts the composer constructs first; every other field starts at its construction value.
+     pub fn new() -> Self {
++            idle_warm: Default::default(),
+         Self {
+             maintenance_window_retirement_cursor: 0,
+             maintenance_stage: 0,

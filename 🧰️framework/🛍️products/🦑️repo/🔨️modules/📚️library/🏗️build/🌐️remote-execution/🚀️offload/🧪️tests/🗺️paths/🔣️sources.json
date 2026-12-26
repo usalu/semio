@@ -1,0 +1,55 @@
+{
+ "derives": [
+  {
+   "name": "applied",
+   "source": "#[derive(Mutations)]\nenum M{}",
+   "found": true
+  },
+  {
+   "name": "after a lifetime and a quote character",
+   "source": "fn f<'a>(x:&'a str)->char{'\"'}\n#[derive(MutationLeaf)]\nstruct A;",
+   "found": true
+  },
+  {
+   "name": "after a comment opener in a string",
+   "source": "const A:&str=\"/*\";\n#[derive(Mutations)]\nenum M{}",
+   "found": true
+  },
+  {
+   "name": "line doc comment",
+   "source": "/// `#[derive(Mutations)]` is the one way.\ntrait T{}",
+   "found": false
+  },
+  {
+   "name": "nested block comment",
+   "source": "/* a /* b */ #[derive(Mutations)] */\nstruct A;",
+   "found": false
+  },
+  {
+   "name": "string",
+   "source": "const A:&str=\"#[derive(MutationLeaf)]\";",
+   "found": false
+  },
+  {
+   "name": "raw string",
+   "source": "const A:&str=r#\"say \"derive(Mutations)\" \"#;",
+   "found": false
+  }
+ ],
+ "modules": {
+  "files": {
+   "lib.rs": "#[rustfmt::skip] mod colors;\nmod r#type;\nmod arm {\n    mod shared;\n}\nmod x86 {\n    mod shared;\n}\n",
+   "colors.rs": "",
+   "type.rs": "",
+   "arm/shared.rs": "",
+   "x86/shared.rs": ""
+  },
+  "entry": "lib.rs",
+  "reached": [
+   "arm/shared.rs",
+   "colors.rs",
+   "type.rs",
+   "x86/shared.rs"
+  ]
+ }
+}

@@ -8,6 +8,11 @@ import { type CargoPreparationControlV1 } from "../../../../../🗂️workspaces
 import type {NativeCallerPhaseV1} from "../🟦️.ts";
 const authoredProgress=progressSchema.definitions.Policy.const;
 
+/** 📴️ Reserves compiler storage for registry writes only when Cargo can fetch from the network. */
+export function cargoSynchronizationWriteOperationV1(offline:boolean):"offline-workspace-lock"|"compiler"{
+ return offline?"offline-workspace-lock":"compiler";
+}
+
 /** 🎚️ Delegates Cargo custody, recipe transport and deadlines to the admitted repository caller. */
 export function cargoPreparationControlV1(phase:NativeCallerPhaseV1,nowMilliseconds:()=>number=()=>performance.now()):CargoPreparationControlV1{
  if(validateJsonSchemaSubset(progressSchema,authoredProgress).length)throw Error("Closed preparation progress policy required");let lastPublished=-Infinity,lastObserved=-Infinity;

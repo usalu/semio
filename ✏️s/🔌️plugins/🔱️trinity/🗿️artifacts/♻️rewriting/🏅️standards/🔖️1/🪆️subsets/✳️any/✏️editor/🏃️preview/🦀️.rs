@@ -63,6 +63,24 @@ impl PreviewResult {
         self.outcome.is_some() || !self.diagnostics.is_empty()
     }
 
+    /// 🌱️ Takes over what `newer` has beyond this result. Matches and steps of one run only ever grow at the end, so a follower
+    /// of the same run copies the new ones alone; any other result is taken whole.
+    pub fn follow(&mut self, newer: &Self) {
+        if self.digest != newer.digest || self.matches.len() > newer.matches.len() || self.steps.len() > newer.steps.len() {
+            *self = newer.clone();
+            return;
+        }
+        self.matches.extend_from_slice(&newer.matches[self.matches.len()..]);
+        self.steps.extend_from_slice(&newer.steps[self.steps.len()..]);
+        self.matches_complete = newer.matches_complete;
+        self.explanation = newer.explanation.clone();
+        self.selected = newer.selected.clone();
+        self.elements = newer.elements;
+        self.outcome = newer.outcome.clone();
+        self.diagnostics = newer.diagnostics.clone();
+        self.warnings = newer.warnings.clone();
+    }
+
     /// 🧺️ The steps up to and including `step`, all of them when `step` is absent.
     pub fn steps_until(&self, step: Option<usize>) -> &[Arc<Step>] {
         &self.steps[..step.map_or(self.steps.len(), |step| step.min(self.steps.len()))]
@@ -217,6 +235,7 @@ pub struct PreviewStore {
     drafted_over: Option<Rule>,
     inputs: u64,
     cancel_requested: bool,
+    read_failed: bool,
 }
 
 impl PreviewStore {
@@ -238,6 +257,32 @@ impl PreviewStore {
     /// 📊️ The newest result there is.
     pub fn shown(&self) -> Option<&PreviewResult> {
         self.shown.as_ref()
+    }
+
+    /// 🚫️ Whether the working graph could not be read.
+    pub fn read_failed(&self) -> bool {
+        self.read_failed
+    }
+
+    /// 🚫️ Invalidates results when the working graph is unavailable.
+    pub fn fail_read(&mut self) {
+        self.wanted = None;
+        self.session = None;
+        self.shown = None;
+        self.selected = None;
+        self.step = None;
+        self.cancel_requested = false;
+        self.read_failed = true;
+    }
+
+    /// 🖼️ The steps that belong to the current graph and selected position.
+    pub fn displayed_steps(&self) -> &[Arc<Step>] {
+        self.shown.as_ref().filter(|_| !self.outdated()).map_or(&[], |shown| shown.steps_until(self.step))
+    }
+
+    /// 🕸️ Whether the displayed request was computed from this graph.
+    pub fn matches_graph(&self, graph: &SemioGraphSnapshot) -> bool {
+        !self.outdated() && self.wanted.as_ref().is_some_and(|wanted| wanted.graph.as_ref() == graph)
     }
 
     /// 🕰️ Whether the shown result belongs to older inputs.
@@ -272,6 +317,7 @@ impl PreviewStore {
 
     /// 🎯️ Asks for a result; an unchanged request changes nothing, a new one supersedes the running session at once.
     pub fn request(&mut self, request: PreviewRequest) -> bool {
+        self.read_failed = false;
         if self.wanted_digest() == Some(request.digest) {
             return false;
         }
@@ -309,9 +355,9 @@ impl PreviewStore {
         };
         let result = session.result();
         let found = result.settled() || result.matches_complete || !result.matches.is_empty();
-        let marker = |result: &PreviewResult| (result.digest, result.matches.len(), result.matches_complete, result.steps.len(), result.outcome.clone(), result.diagnostics.len(), result.warnings.len());
+        let marker = |result: &PreviewResult| (result.digest, result.matches.len(), result.matches_complete, result.steps.len(), result.elements, result.outcome.clone(), result.diagnostics.len(), result.warnings.len());
         if found && self.shown.as_ref().map(marker) != Some(marker(result)) {
-            self.shown = Some(result.clone());
+            self.shown.get_or_insert_with(PreviewResult::default).follow(result);
         }
         if session.is_done() {
             self.session = None;

@@ -1,4 +1,10 @@
 [
   "🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs",
-  "📸️snapshot/📌️read/🟦️.ts"
+  "📸️snapshot/📌️read/🟦️.ts",
+  "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🟦️.ts",
+  "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧬️schema/🔣️.json",
+  "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts",
+  "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🪟️policy/🟦️.ts",
+  "../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🧬️schema/🔣️.json",
+  "🕸️graph/🚪️admission/💰️budget/🧬️schema/🔣️.json"
 ]

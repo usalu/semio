@@ -1,0 +1,68 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -65,6 +65,16 @@
+     Err(Fault::new(FaultOrigin::App, DOCUMENT_FULL_CODE, message.to_string()))
+ }
+ 
++/// 🔁️ Raw pixel bytes an edit writes into the history: the new image, and the replaced ones its inverse keeps (`released`
++/// counts their stored bytes).
++pub const fn rewritten_pixels(raw: usize, released: usize) -> usize {
++    if raw == 0 {
++        0
++    } else {
++        raw.saturating_add(released / 4 * 3)
++    }
++}
++
+ /// 📈️ Counts an admitted image until the next saved length arrives, so edits between two saves add up.
+ pub fn note_new_pixels(raw: usize) {
+     semio_os_spr::grow_document_archive_extent(raw.saturating_mul(ARCHIVE_TENTHS_PER_RAW_BYTE) / 10);
+@@ -90,7 +100,7 @@
+ /// refuses a new image above [`IMPORT_FIT_PIXELS`] and a document that would end up both over the budget and larger than before. The editor is not told whether
+ /// the document is shared, so an image too large to sync is admitted and the person is told so by the returned notice.
+ pub fn admit_exchange(held: usize, released: usize, raw: usize, width: u32, height: u32, locale: &str) -> Result<Option<String>, Fault> {
+-    admit_archive(semio_os_spr::document_archive_extent(), raw, locale)?;
++    admit_archive(semio_os_spr::document_archive_extent(), rewritten_pixels(raw, released), locale)?;
+     let german = locale.starts_with("de");
+     let stored = stored_bytes(raw);
+     let kept = held.saturating_sub(released);
+@@ -140,7 +150,7 @@
+             _ => {}
+         }
+     }
+-    admit_exchange(held_bytes(snapshot), released, raw, largest.0, largest.1, locale).inspect(|_| note_new_pixels(raw))
++    admit_exchange(held_bytes(snapshot), released, raw, largest.0, largest.1, locale).inspect(|_| note_new_pixels(rewritten_pixels(raw, released)))
+ }
+ 
+ /// 👥️ Whether more than one layer or mask shows the image `key`, so replacing one use leaves it held.
+@@ -163,7 +173,7 @@
+         replaced = image_key.as_deref().filter(|key| !shown_again(snapshot, key)).and_then(|key| snapshot.assets.get(key)).and_then(|child| child.local_owner::<SemioImageSnapshot>()).map_or(0, |image| image_bytes(&image));
+     }
+     let raw = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+-    admit_exchange(held_bytes(snapshot), replaced, raw, width, height, locale).map(|_| note_new_pixels(raw))
++    admit_exchange(held_bytes(snapshot), replaced, raw, width, height, locale).map(|_| note_new_pixels(rewritten_pixels(raw, replaced)))
+ }
+ 
+ /// 📚️ Judges a whole document that replaces the open one. Its refusal names only the numbers, as no locale reaches here.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
+@@ -1,5 +1,14 @@
+ //! 🧪️ The shared image-size vectors: at each limit and one byte over, in English and German.
+ use super::*;
++
++#[test]
++fn an_edit_that_replaces_images_counts_the_old_pixels_too() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("full.json")).unwrap();
++    for row in fixture["rewritten"].as_array().unwrap() {
++        let number = |key: &str| row[key].as_u64().unwrap() as usize;
++        assert_eq!(rewritten_pixels(number("raw"), stored_bytes(number("replacedRaw"))), number("counted"), "{row}");
++    }
++}
+ 
+ #[test]
+ fn images_admitted_between_two_saves_add_up() {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.json
+@@ -1 +1 @@
+-{"maximumBytes": 134217728, "tenthsPerRawByte": 26, "cases": [{"extent": 0, "raw": 16777216, "admitted": true}, {"extent": 134215128, "raw": 999, "admitted": true}, {"extent": 134215128, "raw": 1000, "admitted": false}, {"extent": 134217728, "raw": 1, "admitted": false}, {"extent": 134217728, "raw": 0, "admitted": true}, {"extent": 90000000, "raw": 16777216, "admitted": true}, {"extent": 100000000, "raw": 16777216, "admitted": false}], "sequence": {"saved": 90000000, "raw": 16777216, "admitted": [true, false, false], "savedAgain": 1000, "afterSave": true}}
++{"maximumBytes": 134217728, "tenthsPerRawByte": 26, "cases": [{"extent": 0, "raw": 16777216, "admitted": true}, {"extent": 134215128, "raw": 999, "admitted": true}, {"extent": 134215128, "raw": 1000, "admitted": false}, {"extent": 134217728, "raw": 1, "admitted": false}, {"extent": 134217728, "raw": 0, "admitted": true}, {"extent": 90000000, "raw": 16777216, "admitted": true}, {"extent": 100000000, "raw": 16777216, "admitted": false}], "sequence": {"saved": 90000000, "raw": 16777216, "admitted": [true, false, false], "savedAgain": 1000, "afterSave": true}, "rewritten": [{"raw": 16777216, "replacedRaw": 0, "counted": 16777216}, {"raw": 16777216, "replacedRaw": 16777216, "counted": 33554434}, {"raw": 1960000, "replacedRaw": 19600, "counted": 1979602}, {"raw": 0, "replacedRaw": 16777216, "counted": 0}]}

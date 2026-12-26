@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { playwrightTestTimeoutMs } from "@semio-tech/repo-lib/testing";
+import { playwrightTestTimeoutMs } from "@semio-tech/repo-lib/testing/levels";
 // #endregion 🔌️Adapters
 
 const playDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");

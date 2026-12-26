@@ -224,6 +224,7 @@ function create(vitest: Vitest, dependencies: BackboneWorkerTestDependencies, so
       envelope: MutationEnvelope,
       diffPayload = encodePackValue(envelope.diff.payload),
       timestamp: Readonly<{ actor: bigint; physical_ms: bigint; logical: bigint }> = { actor: 1n, physical_ms: 9_007_199_254_740_992n, logical: 3n },
+      inversePayload = encodePackValue(envelope.inverse.inverseDiff.payload),
     ): Uint8Array {
       return encodeBackboneMessage({
         kind: "mutations",
@@ -235,7 +236,7 @@ function create(vitest: Vitest, dependencies: BackboneWorkerTestDependencies, so
           observed: null,
           target: [],
           diff: { schema: envelope.diff.schemaId, payload: diffPayload },
-          inverse: { schema: envelope.inverse.inverseDiff.schemaId, payload: encodePackValue(envelope.inverse.inverseDiff.payload) },
+          inverse: { schema: envelope.inverse.inverseDiff.schemaId, payload: inversePayload },
           timestamp,
           transaction: null,
           verb: null, line: null,

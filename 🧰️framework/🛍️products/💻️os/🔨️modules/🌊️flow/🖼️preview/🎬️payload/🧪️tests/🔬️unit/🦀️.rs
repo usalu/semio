@@ -1,6 +1,16 @@
 use super::*;
 use semio_framework_pack_json::JsonMemberPolicy;
 
+/// 🖼️ Mixed previews retain the authored text layer and its node identity in the shared plane contract.
+#[test]
+fn drawing_text_plane_matches_language_neutral_contract() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🌐️world3d/✏️drawing-plane/🧪️tests/🔣️.json"), JsonMemberPolicy::Reject).unwrap();
+    let expected = &fixture.get("valid").unwrap().as_array().unwrap()[0];
+    let layers = expected.get("layers").unwrap().as_array().unwrap().clone();
+    assert_eq!(drawing_plane("label-1", "node-1", layers), Some(expected.clone()));
+    assert!(drawing_plane("empty", "node-1", vec![Value::Object(Object::default())]).is_none());
+}
+
 /// 📏️ The wire outline of every shared primitive spans the bounds the independent TypeScript geometry library confirms.
 #[test]
 fn wire_outline_spans_the_reference_bounds() {
@@ -14,5 +24,20 @@ fn wire_outline_spans_the_reference_bounds() {
         for (actual, expected) in [minimum[0], minimum[1], maximum[0], maximum[1]].into_iter().zip(expected) {
             assert!((actual - expected).abs() < 1e-5, "{:?}", row.get("id"));
         }
+    }
+}
+
+/// 🏹️ Curved drawing wires pass through the independently verified arc midpoints.
+#[test]
+fn drawing_arc_wires_follow_svg_geometry() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/arc.json"), JsonMemberPolicy::Reject).unwrap();
+    for row in fixture.get("rows").unwrap().as_array().unwrap() {
+        let mut arc = row.as_object().unwrap().clone();
+        arc.insert("kind", "arc".into());
+        let start: Object = [("kind".into(), "move".into()), ("to".into(), row.get("from").unwrap().clone())].into_iter().collect();
+        let layer: Object = [("segments".into(), Value::from(vec![Value::Object(start), Value::Object(arc)]))].into_iter().collect();
+        let mesh = drawing_wire_mesh(&[Value::Object(layer)]);
+        let expected = point_of(row.get("mid")).unwrap();
+        assert!(mesh.edge_positions.chunks_exact(3).any(|p| (p[0] as f64 - expected[0]).abs() < 1e-5 && (p[1] as f64 - expected[1]).abs() < 1e-5), "{:?}", row.get("id"));
     }
 }

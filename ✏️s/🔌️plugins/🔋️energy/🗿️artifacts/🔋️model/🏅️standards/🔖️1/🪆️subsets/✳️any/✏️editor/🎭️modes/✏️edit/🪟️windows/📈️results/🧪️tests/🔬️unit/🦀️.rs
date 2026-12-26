@@ -48,10 +48,11 @@ fn every_section_and_verb_is_named_in_english_and_german() {
 
 #[test]
 fn without_results_every_section_still_renders_and_prices_stay_editable() {
+    let snapshot = EnergyModelSnapshot::from_model(&crate::examples::demo::model()).expect("admissible model");
     for section in Section::ALL {
         for locale in [Locale::En, Locale::De] {
             let view = ResultsViewState { section: section.id().into(), ..ResultsViewState::default() };
-            render(None, &EnergyModelConfig::default(), &view, None, locale).unwrap_or_else(|error| panic!("{}: {error:?}", section.id()));
+            render(None, &EnergyModelConfig::default(), &view, None, &snapshot, None, &TreeWindows::unhosted(), locale).unwrap_or_else(|error| panic!("{}: {error:?}", section.id()));
         }
     }
 }

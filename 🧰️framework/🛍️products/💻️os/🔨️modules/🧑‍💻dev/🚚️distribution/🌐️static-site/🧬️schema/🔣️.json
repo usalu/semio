@@ -3,12 +3,36 @@
   "$id": "https://semio-tech.com/schema/dev-distribution/static-site",
   "definitions": {
     "Text": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "minLength": 1 }, "de": { "type": "string", "minLength": 1 } } },
+    "BuildInputPath": {
+      "type": "string",
+      "pattern": "^(?!\\.git(?:/|$))(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\:\\x00-\\x1f]+(?:/[^/\\\\:\\x00-\\x1f]+)*$"
+    },
+    "BuildInput": {
+      "anyOf": [
+        { "$ref": "#/definitions/BuildInputPath" },
+        { "type": "array", "minItems": 2, "uniqueItems": true, "items": { "$ref": "#/definitions/BuildInputPath" } }
+      ]
+    },
     "Site": {
       "type": "object",
       "additionalProperties": false,
       "required": ["host", "panes", "name", "title", "description", "image", "imageAlt"],
       "properties": {
         "host": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" },
+        "documentStorage": { "const": "application", "description": "Use the application's document storage. The site supplies only packed asset routes." },
+        "versioned": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stableRoots"],
+          "properties": {
+            "stableRoots": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(?![ .])(?!.*[ .]$)[^/\\\\:<>\"|?*\\x00-\\x1f]+$(?![\\s\\S])" },
+              "description": "Root directories kept at their original URLs across releases."
+            }
+          }
+        },
         "name": { "type": "string", "minLength": 1 },
         "panes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "title": { "$ref": "#/definitions/Text" },
@@ -17,6 +41,7 @@
         "engines": { "type": "array", "uniqueItems": true, "items": { "enum": ["surface", "editor", "puzzle", "flow", "graph"] } },
         "packages": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
         "omit": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^(?:[^*]+/|\\*\\.[a-z0-9]+)$" }, "description": "Folders (ending in /) and *.suffix files of the build this site never requests." },
+        "requiredFiles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/BuildInput" }, "description": "Nonempty regular files required before packing. An array names alternatives for one file." },
         "imageAlt": { "$ref": "#/definitions/Text" }
       }
     },
@@ -42,6 +67,8 @@
       "properties": {
         "version": { "const": 1 },
         "host": { "type": "string" },
+        "release": { "type": "string", "maxLength": 12, "pattern": "^[0-9a-f]{12}$" },
+      "deployedRelease": { "type": "string", "maxLength": 12, "pattern": "^[0-9a-f]{12}$" },
         "files": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["path", "bytes", "sha256"], "properties": { "path": { "type": "string", "pattern": "^(?!/)(?!.*(^|/)\\.\\.?(/|$))(?!\\.git(/|$))[^\\\\:]+$" }, "bytes": { "type": "integer" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } } }
       }
     }

@@ -4,6 +4,7 @@ import { isContextMenuPointerTarget } from "@semio-tech/ui-react";
 import { createCoalescingActionDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_DEFAULT_MARKER_GRANULARITY, world3dComponentInteractionTarget, world3dInstanceHoverTargetsJson, world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, type World3dSuggestionsRightDownRoute, registerWorld3dSuggestionsRoute } from "../../🔗️instance-selection/🟦️.ts";
 import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️.ts";
+import { worldCommandSelectionV1 } from "../../🔗️instance-selection/🟦️.ts";
 import { resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { world3dHoverActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import type { WorldCore3 } from "../../🏗️brush-mesh-and-menus/🟦️.ts";
@@ -19,7 +20,7 @@ type WorldHoverPublication = {
 
 /** 🔷 Builds activeUtility, altHeldRef, brushMode, cameraRef of useWorldHoverAndPlacement. */
 export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
-  const { activeUtility, altHeldRef, brushMode, cameraRef, connectDropConsumedRef, dispatch, dispatchSettled, geometryRevisionRef, gridFactor, hostRef, hoveredInstanceInteractionTargetRef, hoveredVortexFullIdRef, instances, instancesRef, interactionDomainId, interactionGranularity, meshesRef, persistentSelectionMode, selection, selectionMode, setConnectDragHoverPosition, setConnectDragSource, setVortexPointerArm, setVoxelHoverOrigin, suggestionMenuOpen, suggestionMenuOwnsThisWindow, volumeBrushMode, vortices, vorticesRef, windowInstanceId } = core;
+  const { activeUtility, altHeldRef, brushMode, cameraRef, connectDropConsumedRef, dispatch, dispatchSettled, geometryRevisionRef, gridFactor, hostRef, hoveredInstanceInteractionTargetRef, hoveredVortexFullIdRef, instances, instancesRef, interactionDomainId, interactionGranularity, meshesRef, persistentSelectionMode, selection, selectionMode, setConnectDragHoverPosition, setConnectDragSource, setVortexPointerArm, setVoxelHoverOrigin, suggestionMenuOpen, suggestionMenuOwnsThisWindow, volumeBrushMode, vortices, vorticesRef, windowInstanceId, guestSelectionIds } = core;
   const handleWorldOrbitRightPointerDown = useCallback(
     (event: PointerEvent) => {
       const alt = world3dSuggestionsAltHeld(event.altKey, altHeldRef.current);
@@ -72,7 +73,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
     };
   }, [handleSuggestionClose, suggestionMenuOpen, suggestionMenuOwnsThisWindow]);
 
-  const selectionArgs = useCallback(() => world3dGumballSelectionArgsV1(selection), [selection]);
+  const selectionArgs = useCallback(() => world3dGumballSelectionArgsV1(worldCommandSelectionV1(selection, guestSelectionIds)), [selection, guestSelectionIds]);
 
   const handleInstancePointerDown = useCallback(
     (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {

@@ -92,3 +92,14 @@ async fn long_text_answers_render_native_inputs_with_a_paged_value() {
         }
     }
 }
+
+#[test]
+fn restored_answers_only_discard_unkept_files() {
+    let source = include_str!("../🧫️fixtures/🔣️controls.json");
+    let fixture: serde_json::Value = serde_json::from_str(source).unwrap();
+    let answers = serde_json::to_string(&fixture["restore"]["answers"]).unwrap();
+    let definition = crate::schema::definition::FormsDefinition { steps: serde_json::from_value(fixture["restore"]["steps"].clone()).unwrap(), ..Default::default() };
+    let actual = persisted_answers(&definition, &answers);
+    let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(actual))).unwrap();
+    assert_eq!(actual, fixture["restore"]["expected"]);
+}

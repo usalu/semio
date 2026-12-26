@@ -233,7 +233,7 @@ pub fn decode_app_frame(value: &serde_json::Value) -> Result<AppFrame, String> {
     }
     let kind = value.get("kind").and_then(serde_json::Value::as_str).ok_or_else(|| "shell AppFrame payload has no `kind`".to_string())?;
     match kind {
-        "historySnapshot" => Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: field_str(value, "artifactId")?, head_edit_id: field_str(value, "headEditId")?, cursor: field_str(value, "cursor")? })),
+        "historySnapshot" => Ok(AppFrame::HistorySnapshot(RevisionStamp { artifact_id: field_str(value, "artifactId")?, head_edit_id: field_str(value, "headEditId")?, cursor: field_str(value, "cursor")?, line: None })),
         "emit" => {
             let ops = value.get("ops").ok_or_else(|| "emit payload has no `ops`".to_string())?;
             let warnings = value.get("warnings").and_then(serde_json::Value::as_array).map(|entries| entries.iter().filter_map(|entry| entry.as_str().map(str::to_string)).collect()).unwrap_or_default();

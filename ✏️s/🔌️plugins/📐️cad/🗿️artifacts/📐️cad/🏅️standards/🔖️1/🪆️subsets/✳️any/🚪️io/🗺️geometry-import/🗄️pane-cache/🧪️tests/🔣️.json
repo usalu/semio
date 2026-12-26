@@ -1,0 +1,7 @@
+{
+  "breps": ["north", "south", "court"],
+  "panes": ["shape", "building", "energy", "structure-classic"],
+  "changedPaneKeyIndices": [0],
+  "rosterReadsPerBatch": 3,
+  "rosterReadsPerSinglePane": 3
+}

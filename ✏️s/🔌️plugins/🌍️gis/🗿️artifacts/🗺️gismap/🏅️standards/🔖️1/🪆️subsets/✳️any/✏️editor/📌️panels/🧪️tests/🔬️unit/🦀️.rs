@@ -169,6 +169,25 @@ async fn layer_rows_carry_localized_names_a_visibility_row_action_and_their_feat
     retire(tree);
 }
 
+#[test]
+fn named_features_display_labels_with_ids() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let snapshot = GisMapSnapshot { positions: vec![
+        MapFeature { id: "named".into(), data: semio_framework_value::DslValue::Object(vec![("label".into(), semio_framework_value::DslValue::String("Station".into()))]) },
+        MapFeature { id: "unnamed".into(), data: semio_framework_value::DslValue::Null },
+    ], ..Default::default() };
+    let view = viewport(48, vec![request(None, 0, 48), layer_request("positions")]);
+    let tree = render(&snapshot, &MapWindowConfig::default(), gis2d_labels(&view), &TreeWindows::for_body(&view, GIS2D_PLAY_BODY_ARTIFACT)).unwrap();
+    let positions = layers_section(&tree).children.iter().find(|row| row.key.as_str() == "positions").unwrap();
+    let Component::TreeItem(named) = &positions.children.iter().next().unwrap().component else { panic!("tree item") };
+    assert_eq!(named.label.0.as_str(), "Station");
+    assert_eq!(named.description.as_ref().map(|text| text.as_str()), Some("named"));
+    let Component::TreeItem(unnamed) = &positions.children.iter().nth(1).unwrap().component else { panic!("tree item") };
+    assert_eq!(unnamed.label.0.as_str(), "unnamed");
+    assert!(unnamed.description.is_none());
+    retire(tree);
+}
+
 /// 🌳️ A hidden layer is dimmed and its row action offers to show it again.
 #[semio_framework_async_macros::async_test]
 async fn a_hidden_layer_row_is_dimmed_and_offers_show() {
@@ -240,7 +259,7 @@ async fn the_inspector_detail_section_follows_the_features_selection() {
     let cfg = MapWindowConfig::default();
     let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let json = |interaction: &Gis2dInteractionSnapshot| -> String {
-        let tree = semio_plugin::built_to_component_tree(render(&document, &cfg, interaction, labels).expect("inspector"));
+        let tree = semio_plugin::built_to_component_tree(render(&document, &cfg, interaction, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), GIS2D_PLAY_BODY_INSPECTION)).expect("inspector"));
         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("inspector projection")
     };
 
@@ -270,7 +289,7 @@ async fn the_inspector_summary_projects_each_document_collection_extent() {
     let cfg = MapWindowConfig::default();
     let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let json = |document: &GisMapSnapshot| -> String {
-        let tree = semio_plugin::built_to_component_tree(render(document, &cfg, &Gis2dInteractionSnapshot::default(), labels).expect("inspector"));
+        let tree = semio_plugin::built_to_component_tree(render(document, &cfg, &Gis2dInteractionSnapshot::default(), labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), GIS2D_PLAY_BODY_INSPECTION)).expect("inspector"));
         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("inspector projection")
     };
 
@@ -287,6 +306,26 @@ async fn the_inspector_summary_projects_each_document_collection_extent() {
     assert!(after.contains(&document.positions.len().to_string()), "the positions row must follow the document: {after}");
 }
 
+
+#[test]
+fn later_attributes_remain_editable_and_removable() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let properties = (0..24).map(|i| (format!("property-{i:02}"), semio_framework_value::DslValue::String(format!("value-{i:02}")))).collect();
+    let document = GisMapSnapshot { positions: vec![semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "position".into(), data: semio_framework_value::DslValue::Object(properties) }], ..Default::default() };
+    let selection = Gis2dInteractionSnapshot { granularity: GIS2D_FEATURE_GRANULARITY.into(), ids: vec!["position".into()], hovered_ids: Vec::new() };
+    let view = semio_plugin::ViewModel { tree_windows: vec![semio_plugin::TreeWindowRequest { body_key: GIS2D_PLAY_BODY_INSPECTION.into(), node_key: "gis2d-play-inspector.properties".into(), open: Some(true), offset: 16, rows: 8 }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);
+    let tree = render(&document, &MapWindowConfig::default(), &selection, labels, &semio_plugin::TreeWindows::for_body(&view, GIS2D_PLAY_BODY_INSPECTION)).unwrap();
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+    assert!(json.contains("\"total\":24") && json.contains("\"offset\":16"), "{json}");
+    assert!(json.contains("property-23") && json.contains("value-23"), "{json}");
+    assert!(json.contains("setFeatureProperty") && json.contains("removeFeatureProperty"), "{json}");
+    assert!(!json.contains("property-15"), "{json}");
+    let small = GisMapSnapshot { positions: vec![semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "position".into(), data: semio_framework_value::DslValue::Object(vec![("only".into(), semio_framework_value::DslValue::String("value".into()))]) }], ..Default::default() };
+    let tree = render(&small, &MapWindowConfig::default(), &selection, labels, &semio_plugin::TreeWindows::for_body(&view, GIS2D_PLAY_BODY_INSPECTION)).unwrap();
+    let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+    assert!(json.contains("\"total\":1") && json.contains("\"offset\":0") && json.contains("only"), "{json}");
+}
 
 #[test]
 fn selected_position_details_project_exact_payload_and_localized_labels() {
@@ -309,7 +348,7 @@ fn selected_position_details_project_exact_payload_and_localized_labels() {
         for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
             let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
             let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);
-            let tree = render(&map, &config, &selection, labels).expect("inspector");
+            let tree = render(&map, &config, &selection, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), GIS2D_PLAY_BODY_INSPECTION)).expect("inspector");
             let section = tree.children.iter().find(|node| node.key.as_str() == "gis2d-play-inspector.feature").expect("feature section");
             for name in ["label", "longitude", "latitude"] {
                 let key = format!("gis2d-play-inspector.feature.{name}");
@@ -350,7 +389,7 @@ fn inspector_rows_follow_the_neutral_fixture_in_english_and_german() {
         for (locale, language) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
             let view = semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native);
             let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&view);
-            let tree = semio_plugin::built_to_component_tree(render(&document, &MapWindowConfig::default(), &selection, labels).expect("inspector"));
+            let tree = semio_plugin::built_to_component_tree(render(&document, &MapWindowConfig::default(), &selection, labels, &semio_plugin::TreeWindows::for_body(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), GIS2D_PLAY_BODY_INSPECTION)).expect("inspector"));
             let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("inspector projection");
             for expected in case["contains"]["all"].as_array().unwrap().iter().chain(case["contains"][language].as_array().unwrap()) {
                 assert!(json.contains(expected.as_str().unwrap()), "{} {language} misses {expected}: {json}", case["id"]);

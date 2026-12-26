@@ -1,0 +1,7 @@
+{
+  "mutation": "changeMeshSize",
+  "id": "tip",
+  "patch": {
+    "size": 0.5
+  }
+}

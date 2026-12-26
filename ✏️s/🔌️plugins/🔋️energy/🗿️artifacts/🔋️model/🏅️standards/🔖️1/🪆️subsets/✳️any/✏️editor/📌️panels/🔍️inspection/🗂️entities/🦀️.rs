@@ -10,6 +10,9 @@ use semio_framework_value::DslValue;
 use semio_plugin::row_target;
 use semio_plugin::INTERACTION_SELECT_ACTION_ID;
 
+#[path = "../🎁️bundles/🦀️.rs"]
+pub(super) mod bundles;
+
 fn language(locale: Locale) -> &'static str {
     if locale == Locale::De {
         "de"
@@ -77,7 +80,7 @@ fn referable(kinds: &[String]) -> bool {
 }
 
 /// 🎛️ The control of one plain field.
-fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Family, field: &Field, id: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Family, field: &Field, id: &str, locale: Locale, system: UnitSystem) -> UiAssemblyResult<BuiltNode> {
     let suffix = format!("entity.{}", field.name);
     let label = caption(family, field, locale);
     let action = SET_ENTITY_FIELD_ACTION_ID;
@@ -90,6 +93,12 @@ fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Fam
         }
         return reference_row(windows, &suffix, &label, &current, options, action, &field.name, id);
     }
+    let dimension = Dimension::of_field(&input.unit, &field.name).filter(|_| system == UnitSystem::Ip);
+    let named = || match catalogue::field_note(&family.family, &field.name, locale) {
+        Some(note) => clipped(&format!("{} · {note}", input.label.get(locale))),
+        None => input.label.get(locale).to_string(),
+    };
+    let target = units::Target { system, action, field: &field.name, id: Some(id) };
     match input.ty {
         InputType::Boolean => toggle_row(&suffix, &label, field.value.as_bool().unwrap_or(false), action, &field.name, id),
         InputType::Choice => {
@@ -97,6 +106,9 @@ fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Fam
             select_row(&suffix, &label, field.value.as_str().unwrap_or(""), options, action, &field.name, id)
         }
         InputType::Number | InputType::Integer => {
+            if let (Some(dimension), Some(held)) = (dimension, field.value.as_f64()) {
+                return units::number_row(&suffix, &named(), dimension, (held * input.factor * 1e9).round() / 1e9, 1.0, Trigger::Commit, target);
+            }
             let value = field.value.as_f64().map(|value| shown_number(value * input.factor)).unwrap_or_default();
             typed_row(&suffix, &label, InputKind::Number, &value, action, &field.name, id)
         }
@@ -104,6 +116,9 @@ fn field_row(windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Fam
             let value = plain(&field.value);
             if UiText::try_from_str(&value).is_none() {
                 return read_only_row(&suffix, &label, clipped(&value));
+            }
+            if let Some(dimension) = dimension.filter(|_| input.ty == InputType::Array) {
+                return units::text_row(&suffix, &named(), dimension, &value, target);
             }
             typed_row(&suffix, &label, InputKind::Text, &value, action, &field.name, id)
         }
@@ -178,12 +193,12 @@ fn is_list(family: &Family, field: &Field) -> bool {
 }
 
 /// 🗂️ The whole form of a family the hand-written sections do not cover.
-pub(super) fn family_sections(mut builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Family, index: usize, id: &str, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
+pub(super) fn family_sections(mut builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, family: &Family, index: usize, id: &str, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
     let row = catalogue::row(view, &family.family, index).ok_or_else(|| ui_error("ui.document"))?;
     let fields = catalogue::fields(family, &row);
     let plain_fields: Vec<&Field> = fields.iter().filter(|field| !is_list(family, field) && !(family.family == "weekly" && field.name == "daily_schedule_ids")).collect();
     let title = catalogue::title(view, family, &row, index, locale);
-    builder = builder.window_section(windows, &format!("{ROOT}.entity"), Some(semio_ui_contract::Label(UiText::clipped(&title))), true, &plain_fields, |field| field_row(windows, view, family, field, id, locale))?;
+    builder = builder.window_section(windows, &format!("{ROOT}.entity"), Some(semio_ui_contract::Label(UiText::clipped(&title))), true, &plain_fields, |field| field_row(windows, view, family, field, id, locale, system))?;
     for field in &fields {
         if is_list(family, field) {
             builder = list_section(builder, windows, view, family, field, id, locale)?;
@@ -283,8 +298,8 @@ fn select_row_of(row_id: &str, label: &str, view: &EnergyModelView<'_>, target: 
 }
 
 /// 🩺️ The live problems of the model; activating one selects the entity it names.
-pub(super) fn problems_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
-    let found = problems::problems(view);
+pub(super) fn problems_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, key: Option<&catalogue::findings::cache::RevisionKey>, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
+    let found = catalogue::findings::cache::problems_for(key, view);
     let title = format!("{} ({})", say(locale, "Problems", "Probleme"), found.len());
     let positions: Vec<usize> = (0..found.len().max(1)).collect();
     builder.window_section(windows, &format!("{ROOT}.problems"), Some(ui_label(&title)?), true, &positions, |at| match found.get(*at) {
@@ -293,27 +308,13 @@ pub(super) fn problems_section(builder: PanelTreeBuilder, windows: &TreeWindows<
     })
 }
 
-/// 🚦️ What a run will not take at face value, as the engine reports it for this model.
-pub(super) fn findings_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, snapshot: &EnergyModelSnapshot, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
-    let findings = catalogue::coverage_findings(snapshot, locale);
-    if findings.is_empty() {
-        return Ok(builder);
-    }
-    let title = format!("{} ({})", say(locale, "Simulation limits", "Grenzen der Simulation"), findings.len());
-    let positions: Vec<usize> = (0..findings.len()).collect();
-    builder.window_section(windows, &format!("{ROOT}.findings"), Some(ui_label(&title)?), false, &positions, |at| {
-        let (text, entities) = &findings[*at];
-        tree_item_desc(format!("{ROOT}.findings.{at}"), semio_ui_contract::Label(UiText::clipped(text)), Some(clipped(entities)))
-    })
-}
-
 /// 🌡️ The ground temperatures: twelve months below the building and shallow, and the deep value.
-pub(super) fn ground_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, locale: Locale) -> UiAssemblyResult<PanelTreeBuilder> {
+pub(super) fn ground_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, view: &EnergyModelView<'_>, locale: Locale, system: UnitSystem) -> UiAssemblyResult<PanelTreeBuilder> {
     let ground = view.ground_temperature;
     let slots: Vec<usize> = (0..25).collect();
     let building = *ground.building_surface_c.get();
     let shallow = *ground.shallow_c.get();
-    builder.window_section(windows, &format!("{ROOT}.ground"), Some(ui_label(say(locale, "Ground temperature (°C)", "Bodentemperatur (°C)"))?), false, &slots, |slot| {
+    builder.window_section(windows, &format!("{ROOT}.ground"), Some(ui_label(units::caption(say(locale, "Ground temperature", "Bodentemperatur"), Dimension::Temperature, system))?), false, &slots, |slot| {
         let (label, value, field) = match *slot {
             0 => (say(locale, "Deep", "Tief").to_string(), ground.deep_c, "deep".to_string()),
             month @ 1..=12 => (format!("{} {month}", say(locale, "Below building, month", "Unter dem Gebäude, Monat")), building[month - 1], format!("building:{month}")),
@@ -322,6 +323,6 @@ pub(super) fn ground_section(builder: PanelTreeBuilder, windows: &TreeWindows<'_
                 (format!("{} {month}", say(locale, "Shallow, month", "Oberflächennah, Monat")), shallow[month - 1], format!("shallow:{month}"))
             }
         };
-        typed_row(&format!("ground.{slot}"), &label, InputKind::Number, &shown_number(value), SET_ENTITY_FIELD_ACTION_ID, &field, "ground")
+        units::number_row(&format!("ground.{slot}"), &label, Dimension::Temperature, (value * 1e9).round() / 1e9, 1.0, Trigger::Commit, units::Target { system, action: SET_ENTITY_FIELD_ACTION_ID, field: &field, id: Some("ground") })
     })
 }

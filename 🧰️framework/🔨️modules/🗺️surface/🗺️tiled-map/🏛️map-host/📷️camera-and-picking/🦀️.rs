@@ -4,8 +4,8 @@
 
 use super::*;
 
-/// 🔬️ The deepest zoom focusing a line or area uses, about 1.4° of longitude across 800 px.
-const FOCUS_ZOOM_MAX: f64 = 100_000.0;
+/// 🔬️ The deepest zoom focusing a line or area uses, about 0.07° of longitude across 800 px.
+const FOCUS_ZOOM_MAX: f64 = 2_000_000.0;
 
 // #region 🔖️CameraAndPicking
 // #region 🔖️MapContent
@@ -98,6 +98,28 @@ impl MapHost {
 
     pub fn clamp_camera_to_world(&mut self) {
         clamp_camera_to_world_bounds(&mut self.camera, &self.viewport);
+    }
+
+    /// 🖼️ Resolves a framing request against this window's size ([`framing_camera`]); `true` when the camera moved.
+    pub fn frame_camera(&mut self, centre_and_max_zoom: [f64; 3], span: [f64; 2], keep: bool, focus: bool) -> bool {
+        let Some(framed) = framing_camera(&self.camera, &self.viewport, centre_and_max_zoom, span, keep, focus) else { return false };
+        self.set_camera(framed.x, framed.y, framed.zoom);
+        true
+    }
+
+    /// 🎞️ Applies a scene camera: a plain `{x,y,zoom}` as it is, one carrying `span` (and `keep`, `focus`) as a framing request.
+    pub fn apply_camera_json(&mut self, json: &str) -> bool {
+        let Ok(camera) = serde_json::from_str::<serde_json::Value>(json) else { return false };
+        let number = |key: &str| camera.get(key).and_then(serde_json::Value::as_f64);
+        let (Some(x), Some(y), Some(zoom)) = (number("x"), number("y"), number("zoom")) else { return false };
+        match camera.get("span").and_then(serde_json::Value::as_array).and_then(|span| Some([span.first()?.as_f64()?, span.get(1)?.as_f64()?])) {
+            Some(span) => {
+                let flag = |key: &str| camera.get(key).and_then(serde_json::Value::as_bool).unwrap_or(false);
+                self.frame_camera([x, y, zoom], span, flag("keep"), flag("focus"));
+            }
+            None => self.set_camera(x, y, zoom),
+        }
+        true
     }
 
     pub fn camera_json(&self) -> String {

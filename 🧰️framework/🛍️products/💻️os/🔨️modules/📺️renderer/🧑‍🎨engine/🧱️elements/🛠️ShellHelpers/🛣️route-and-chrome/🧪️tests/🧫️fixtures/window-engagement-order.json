@@ -1,0 +1,16 @@
+{
+  "selection": {
+    "controllerId": "cad",
+    "action": "engagementPossibleSelect",
+    "args": { "pane": "shape", "possibleId": "value.mark:diameter" }
+  },
+  "label": "Diameter: —",
+  "active": {
+    "whileBlocked": ["press", "release started"],
+    "afterRelease": ["press", "release started", "release settled", "action on next step"]
+  },
+  "idle": {
+    "whileBlocked": ["press", "release started", "action on previous step"],
+    "afterRelease": ["press", "release started", "action on previous step", "release settled"]
+  }
+}

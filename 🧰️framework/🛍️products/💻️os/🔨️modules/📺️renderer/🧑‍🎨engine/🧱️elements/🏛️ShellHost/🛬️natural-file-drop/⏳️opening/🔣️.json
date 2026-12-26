@@ -1,0 +1,15 @@
+{
+  "schema": "semio.os.shell-dropped-file-opening/v1",
+  "description": "The notices of files dropped while a saved document is still opening (en, de; any other locale renders every language joined). `{file}` is the file name, or the names of several files.",
+  "codePrefix": "shell.fileDrop.",
+  "notices": {
+    "waiting": {
+      "en": "The document is still opening. “{file}” is taken in as soon as it is open.",
+      "de": "Das Dokument wird noch geöffnet. „{file}“ wird übernommen, sobald es offen ist."
+    },
+    "not-opened": {
+      "en": "The document did not open, so “{file}” was not imported.",
+      "de": "Das Dokument wurde nicht geöffnet, daher wurde „{file}“ nicht importiert."
+    }
+  }
+}

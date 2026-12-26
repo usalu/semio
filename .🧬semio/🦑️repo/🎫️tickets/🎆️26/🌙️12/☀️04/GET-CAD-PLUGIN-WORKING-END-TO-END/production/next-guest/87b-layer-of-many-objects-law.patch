@@ -1,0 +1,72 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs	2026-12-26 09:32:45
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs	2026-12-26 09:32:45
+@@ -15,3 +15,6 @@
+ 
+ #[path = "../../🗃️large-edits/🦀️.rs"]
+ mod large_edits;
++
++#[path = "../../🧱️layer-receipts/🦀️.rs"]
++mod layer_receipts;
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧱️layer-receipts/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧱️layer-receipts/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧱️layer-receipts/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧱️layer-receipts/🦀️.rs	2026-12-26 10:15:07
+@@ -0,0 +1,58 @@
++//! 🧱️ Law of a panel change of the layer over many objects of one shared model: it publishes and never traps.
++
++use super::*;
++use semio_plugin::artifact_app_laws::{dispatch_fixture_action, settle_framework_reserved_admission};
++
++const HOUSE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
++
++/// 🧩️ One inline import of twenty copies of the house's shape objects, small enough for one command.
++fn portion(round: usize) -> String {
++    let mut file: serde_json::Value = serde_json::from_str(HOUSE).unwrap();
++    let mut model = file["models"][0].clone();
++    let originals = model["semioModel"]["elements"].as_array().unwrap().clone();
++    let elements = model["semioModel"]["elements"].as_array_mut().unwrap();
++    elements.clear();
++    for at in 0..20 {
++        let mut copy = originals[at % originals.len()].clone();
++        copy["id"] = serde_json::Value::String(format!("o{round}-{at}"));
++        elements.push(copy);
++    }
++    for (key, value) in file.as_object_mut().unwrap() {
++        if value.is_array() {
++            *value = if key == "models" { serde_json::Value::Array(vec![model.clone()]) } else { serde_json::Value::Array(Vec::new()) };
++        }
++    }
++    file.to_string()
++}
++
++async fn run(app: &mut CadFixtureApp, command: CadCommand) {
++    semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the host births one stock per event");
++    eprintln!("[step] {:.120}", format!("{command:?}"));
++    dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the edit runs");
++    settle(app).await;
++}
++
++/// 🧾️ LAW: with more than five hundred objects selected, colour, layer and move each publish one step: returned reads of the composed model
++/// are retired while the step publishes, so their registry never bounds the number of objects.
++#[semio_framework_async_macros::async_test]
++async fn the_layer_of_many_objects_changes_like_their_colour() {
++    let mut app = new_app().await;
++    let held = pane_objects(&app, CadPaneId::Shape).await.len();
++    for round in 0..26 {
++        run(&mut app, CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "model.json".into(), payload: portion(round) })).await;
++    }
++    run(&mut app, command_from_action("addLayer", Some(&json!({ "name": "Walls" })))).await;
++    let layer = app.snapshot().expect("snapshot").layers.last().expect("layer").id.clone();
++    let admitted = dispatch_fixture_action(&mut app.0, "selectAll", None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("select all");
++    settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("the selection is committed");
++    settle(&mut app).await;
++    run(&mut app, command_from_action("patchSelection", Some(&json!({ "objectIds": [], "field": "color", "value": "#ff0000" })))).await;
++    run(&mut app, command_from_action("patchSelection", Some(&json!({ "objectIds": [], "field": "layer", "value": layer })))).await;
++    let before = pane_objects(&app, CadPaneId::Shape).await;
++    run(&mut app, command_from_action("translateSelection", Some(&json!({ "ids": [], "dx": 1.0, "dy": 0.0, "dz": 0.0 })))).await;
++    let objects = pane_objects(&app, CadPaneId::Shape).await;
++    assert_eq!(objects.len(), held + 520);
++    assert!(objects.iter().zip(&before).all(|(after, before)| after.id == before.id && (after.origin[0] - before.origin[0] - 1.0).abs() < 1e-9), "the move moves every selected object");
++    assert_eq!(objects.iter().filter(|object| object.styling.layer.as_deref() == Some(layer.as_str())).count(), objects.len());
++    close(&mut app);
++}

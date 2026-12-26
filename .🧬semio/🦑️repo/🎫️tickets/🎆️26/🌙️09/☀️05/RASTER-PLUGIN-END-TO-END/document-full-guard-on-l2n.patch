@@ -1,0 +1,148 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
+@@ -4,6 +4,19 @@
+ /// 🔰️ The leading byte of every encoded document archive (a snapshot pack starts with its magic `0x89` instead), so a reader tells
+ /// a composed carrier from a plain pack by its first byte.
+ pub const DOCUMENT_ARCHIVE_VERSION: u8 = 1;
++
++thread_local! { static DOCUMENT_ARCHIVE_EXTENT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
++
++/// 📏️ Keeps the pack bytes of the archive this program last wrote or loaded, so an editor can refuse an edit that
++/// would no longer be loadable.
++pub fn record_document_archive_extent(bytes: usize) {
++    DOCUMENT_ARCHIVE_EXTENT.with(|extent| extent.set(bytes));
++}
++
++/// 📏️ The pack bytes of the archive this program last wrote or loaded; `0` before either.
++pub fn document_archive_extent() -> usize {
++    DOCUMENT_ARCHIVE_EXTENT.with(std::cell::Cell::get)
++}
+ 
+ /// 🪪️ Full artifact identity carried by a recursive document archive without depending on a
+ /// concrete store implementation.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -56,7 +56,7 @@
+ //#region 🔖️DocumentArchive
+ pub use semio_os_channel_archive::{archive_decoding,archive_reopen_route,archive_schema};
+ pub use semio_os_channel_archive_ingress as archive_ingress;
+-pub use archive_schema::{DocumentArchiveArtifactRef,DocumentArchiveOwnerRef,OwnedDocumentMemberPackEntry,DocumentArchivePack,DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,DOCUMENT_ARCHIVE_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_VERSION};
++pub use archive_schema::{DocumentArchiveArtifactRef,DocumentArchiveOwnerRef,OwnedDocumentMemberPackEntry,DocumentArchivePack,DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,DOCUMENT_ARCHIVE_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_VERSION,document_archive_extent,record_document_archive_extent};
+ pub use archive_decoding::{decode_document_archive_bytes_controlled,decode_document_archive_head_controlled};
+ 
+ #[path = "🚚️archive-load/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -82,7 +82,7 @@
+ pub use crate::channel::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
+ pub use crate::channel::{
+     admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, DocumentArchiveArtifactRef,
+-    AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
++    AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, document_archive_extent, record_document_archive_extent, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
+ };
+ pub use crate::command::{
+     RetainedMutation, RetainedMutationPreparation, RetainedMutationLeaf, RetainedMutationLeafPreparation, RetainedMutationOwner, RetainedMutationCloseContext, RetainedFieldPreparation,    RetainedFieldChange, RetainedRecordChange, RetainedRecordChangeField, RetainedRecordFieldChange, RetainedRecordChangeOwner, boxed_record_field, RetainedByteSpan, RetainedKeyLookup, RetainedKeyedRow, RetainedKeyMatch, RetainedRowPatch, RetainedRowPatchFields, RetainedPatchSource, RetainedDiagnosticSpec, RetainedDiagnosticTarget, RetainedDiagnosticPreparation, RetainedDiagnosticList, RetainedDiagnosticPart, TextReadView, RetainedMutationDecisionStep, RetainedMutationInverseStep, RetainedMutationDecision, RetainedDiff, RetainedDiffFragment, RetainedRowPatchApply, RetainedDiffApply, RetainedDiffOwner, RetainedDiffAdmission, RetainedDiffPreflightAdvance, RetainedDiffPreflightStep, retained_diff_birth_demand, begin_retained_diff, preflight_retained_diff_into, recover_preflight_retained_diff_into, commit_retained_diff, retained_mutation_birth_demand, begin_retained_mutation, decide_retained_mutation_into, recover_decide_retained_mutation_into, inverse_retained_mutation_into, recover_inverse_retained_mutation_into, retained_mutation_demand_fits,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs
+@@ -14,6 +14,8 @@
+ ) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+     let protocol::AppCommand::LoadDocumentArchive { seq, archive } = command else { unreachable!("arm_load_document_archive is dispatched only for its own command") };
+     let seq=*seq;
++    let parent_bytes = parent.as_ref().map_or(archive.parent_pack.len() + archive.parent_spr.len(), |pages| pages.pack.len() + pages.spr.len());
++    protocol::record_document_archive_extent(archive.members.iter().fold(parent_bytes, |total, member| total.saturating_add(member.envelope_pack.len())));
+     let admitted = with_instances_original_mut(runtime, |list| {
+         let mut instance = find_instance(list, instance_id)?;
+         let admitted = match parent {
+@@ -144,7 +146,10 @@
+         ::semio_framework_async::poll::resolve_ready(instance.app.document_archive())
+     });
+     match read.await {
+-        Ok(archive) => frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive }),
++        Ok(archive) => {
++            protocol::record_document_archive_extent(archive.members.iter().fold(archive.parent_pack.len() + archive.parent_spr.len(), |total, member| total.saturating_add(member.envelope_pack.len())));
++            frames.push(protocol::AppFrame::DocumentArchive { in_reply_to: seq, archive })
++        }
+         Err(fault) => push_app_fault(frames, Some(seq), fault).await,
+     }
+     Ok(())
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -18,6 +18,21 @@
+ /// 🚫️ The code of every refusal of an image a document cannot take.
+ pub const IMAGE_TOO_LARGE_CODE: &str = "raster.image.too-large";
+ 
++/// 🈵️ The code of the refusal of a new image in a document that could no longer be loaded with it.
++pub const DOCUMENT_FULL_CODE: &str = "raster.document.full";
++/// ⚖️ Archive bytes one byte of new pixels costs, in tenths: the image in the snapshot and again in the history.
++pub const ARCHIVE_TENTHS_PER_RAW_BYTE: usize = 26;
++
++/// 🈵️ Refuses `raw` new pixel bytes when an archive of `extent` bytes would reach the loadable maximum with them.
++pub fn admit_archive(extent: usize, raw: usize, locale: &str) -> Result<(), Fault> {
++    let growth = raw.saturating_mul(ARCHIVE_TENTHS_PER_RAW_BYTE) / 10;
++    if raw == 0 || extent.saturating_add(growth) < semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES {
++        return Ok(());
++    }
++    let message = if locale.starts_with("de") { "Dieses Dokument ist voll. Exportieren oder ein neues Dokument beginnen." } else { "This document is full. Export it or start a new one." };
++    Err(Fault::new(FaultOrigin::App, DOCUMENT_FULL_CODE, message.to_string()))
++}
++
+ /// 🧮️ The bytes `raw` pixel bytes take as base64, the larger of the two forms a document stores them in.
+ pub const fn stored_bytes(raw: usize) -> usize {
+     raw.div_ceil(3).saturating_mul(4)
+@@ -38,6 +53,7 @@
+ /// refuses a new image above [`IMPORT_FIT_PIXELS`] and a document that would end up both over the budget and larger than before. The editor is not told whether
+ /// the document is shared, so an image too large to sync is admitted and the person is told so by the returned notice.
+ pub fn admit_exchange(held: usize, released: usize, raw: usize, width: u32, height: u32, locale: &str) -> Result<Option<String>, Fault> {
++    admit_archive(semio_os_spr::document_archive_extent(), raw, locale)?;
+     let german = locale.starts_with("de");
+     let stored = stored_bytes(raw);
+     let kept = held.saturating_sub(released);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
+@@ -1,5 +1,19 @@
+ //! 🧪️ The shared image-size vectors: at each limit and one byte over, in English and German.
+ use super::*;
++
++#[test]
++fn a_full_document_takes_no_new_image() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("full.json")).unwrap();
++    for row in fixture["cases"].as_array().unwrap() {
++        for locale in ["en", "de"] {
++            let admission = admit_archive(row["extent"].as_u64().unwrap() as usize, row["raw"].as_u64().unwrap() as usize, locale);
++            assert_eq!(admission.is_ok(), row["admitted"].as_bool().unwrap(), "{row}");
++            if let Err(fault) = admission {
++                assert_eq!(fault.code.0, DOCUMENT_FULL_CODE, "{row}");
++            }
++        }
++    }
++}
+ 
+ #[test]
+ fn every_entry_way_follows_the_shared_limits() {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.json
+@@ -0,0 +1 @@
++{"maximumBytes": 134217728, "tenthsPerRawByte": 26, "cases": [{"extent": 0, "raw": 16777216, "admitted": true}, {"extent": 134215128, "raw": 999, "admitted": true}, {"extent": 134215128, "raw": 1000, "admitted": false}, {"extent": 134217728, "raw": 1, "admitted": false}, {"extent": 134217728, "raw": 0, "admitted": true}, {"extent": 90000000, "raw": 16777216, "admitted": true}, {"extent": 100000000, "raw": 16777216, "admitted": false}]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.test.ts
+@@ -0,0 +1,10 @@
++/** 🧪️ Checks the shared full-document vectors with exact integer arithmetic. */
++import { expect, test } from "bun:test";
++import fixture from "./full.json";
++
++test("🈵️ a new image is admitted only while the archive stays loadable with it", () => {
++  for (const row of fixture.cases) {
++    const growth = Number((BigInt(row.raw) * BigInt(fixture.tenthsPerRawByte)) / 10n);
++    expect([row.extent, row.raw, row.raw === 0 || row.extent + growth < fixture.maximumBytes]).toEqual([row.extent, row.raw, row.admitted]);
++  }
++});
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -131,6 +131,7 @@
+             ("raster.clipboard.locked-layer", LocalizedLabel::native("A locked layer cannot be cut. Unlock it, or copy it instead.", "Eine gesperrte Ebene kann nicht ausgeschnitten werden. Entsperren oder stattdessen kopieren.")),
+             ("raster.clipboard.pixel-layer-required", LocalizedLabel::native("Groups and adjustment layers cannot be copied or cut yet. Select a pixel layer.", "Gruppen und Einstellungsebenen lassen sich noch nicht kopieren oder ausschneiden. Eine Pixelebene wählen.")),
+             ("raster.selection.none", LocalizedLabel::native("No layer selected.", "Keine Ebene ausgewählt.")),
++            ("raster.document.full", LocalizedLabel::native("This document is full. Export it or start a new one.", "Dieses Dokument ist voll. Exportieren oder ein neues Dokument beginnen.")),
+             ("raster.selection.one-layer-required", LocalizedLabel::native("This acts on one layer. Select exactly one layer and try again.", "Dies gilt für eine Ebene. Genau eine Ebene auswählen und erneut versuchen.")),
+             ("raster.clipboard.one-layer-required", LocalizedLabel::native("Copying and cutting work on one layer. Select exactly one layer.", "Kopieren und Ausschneiden gelten für eine Ebene. Genau eine Ebene wählen.")),
+             ("raster.clipboard.selection-empty", LocalizedLabel::native("The selection contains no pixels. Select an area on the layer first.", "Die Auswahl enthält keine Pixel. Zuerst einen Bereich der Ebene auswählen.")),

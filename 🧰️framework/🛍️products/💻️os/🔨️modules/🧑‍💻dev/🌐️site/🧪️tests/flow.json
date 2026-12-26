@@ -1,0 +1,9 @@
+{
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🧬️schema/🔣️.json",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/🌊️flow/🌐️site/🔣️.json",
+  "manifest": "🌎️hub/🧩️compositions/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "variant": "flow",
+  "guests": ["note"],
+  "engines": ["flow", "surface", "editor", "graph"],
+  "title": "Flow"
+}

@@ -69,11 +69,12 @@ for (const file of split.files) {
   scan(file.path, raw.toString("latin1"), false);
 }
 for (const { path } of all.filter((row) => row.path.endsWith(".html"))) {
+  const page = new URL("/" + relative(root, path).split(sep).map(encodeURIComponent).join("/"), "https://site.invalid");
   for (const match of readFileSync(path, "utf8").matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/gu)) {
     const url = match[1]!;
     if (/^(data:|#)/u.test(url)) continue;
     if (/^[a-z]+:|^\/\//u.test(url)) errors.push(`${relative(root, path)}: loads from another origin: ${url}`);
-    else if (!existsSync(local(url.replace(/^\.?\//u, "/")))) errors.push(`${relative(root, path)}: missing ${url}`);
+    else if (!existsSync(local(new URL(url, page).pathname))) errors.push(`${relative(root, path)}: missing ${url}`);
   }
 }
 for (const route of routes) if (!LOCAL_ROUTES.test(route)) warnings.push(`server address without a server here: ${route}`);

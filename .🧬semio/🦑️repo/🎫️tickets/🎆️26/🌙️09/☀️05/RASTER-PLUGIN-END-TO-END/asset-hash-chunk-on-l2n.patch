@@ -1,0 +1,32 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
+index bf8c56a..1024022 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs
+@@ -3,6 +3,9 @@ use super::*;
+ use semio_s_artifact_raster_raster_model::{RasterImagePayload,RasterImageContentHash,raster_image_child_id,RASTER_IMAGE_CHILD_ID_BYTES,SemioImageSnapshot};
+ use semio_s_artifact_raster_raster_mutations_pixels::{add_layer_asset,remove_layer_asset};
+ 
++/// 🧮️ The most image bytes one publication step hashes.
++const ASSET_HASH_BYTES:usize=262_144;
++
+ #[derive(Default,semio_framework_value::RetireOwned)]
+ struct AssetOwned{pending:Option<(String,RasterAssetChild)>,inverse_payload:Option<RasterImagePayload>,inverse:Vec<RasterMutation>}
+ 
+@@ -21,7 +24,7 @@ impl RasterAssetMutationWork{
+ 
+     fn key(operation:&RasterMutation)->Result<&str,&'static str>{match operation{RasterMutation::AddLayerAsset(value)=>Ok(&value.asset_id),RasterMutation::RemoveLayerAsset(value)=>Ok(&value.asset_id),_=>Err("raster-store.asset-operation")}}
+ 
+-    fn demands(&self,candidate:&RasterSnapshot,operation:&RasterMutation,body:usize)->Result<semio_framework_value::RetirementDemand,&'static str>{let key=Self::key(operation)?;let(copy,capacity)=match self.phase{0=>(key.len(),0),1=>(body.clamp(1,32768),0),2=>if self.inverse{(0,size_of::<RasterMutation>())}else{(0,0)},3=>(key.len()+size_of::<RasterMutation>(),key.len()),5=>if candidate.assets.page_required_for_insert(key){(0,RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes())}else{(0,0)},6|9=>(size_of::<(String,RasterAssetChild)>(),0),10=>{let bytes=key.len()*2+6+RASTER_IMAGE_CHILD_ID_BYTES+b"s.stdio.semio".len()+b"v1".len()+b"image".len();(bytes+size_of::<RasterAssetChild>(),bytes)},_ =>(0,0)};Ok(semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()})}
++    fn demands(&self,candidate:&RasterSnapshot,operation:&RasterMutation,body:usize)->Result<semio_framework_value::RetirementDemand,&'static str>{let key=Self::key(operation)?;let(copy,capacity)=match self.phase{0=>(key.len(),0),1=>(body.clamp(1,ASSET_HASH_BYTES),0),2=>if self.inverse{(0,size_of::<RasterMutation>())}else{(0,0)},3=>(key.len()+size_of::<RasterMutation>(),key.len()),5=>if candidate.assets.page_required_for_insert(key){(0,RasterOwnedMap::<RasterAssetChild>::conservative_page_credit_bytes())}else{(0,0)},6|9=>(size_of::<(String,RasterAssetChild)>(),0),10=>{let bytes=key.len()*2+6+RASTER_IMAGE_CHILD_ID_BYTES+b"s.stdio.semio".len()+b"v1".len()+b"image".len();(bytes+size_of::<RasterAssetChild>(),bytes)},_ =>(0,0)};Ok(semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()})}
+ 
+     fn admit(cx:&mut dyn RasterWork,copy:usize,capacity:usize)->bool{if cx.should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return false;}let demand=semio_framework_value::RetirementDemand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()};if raster_short(cx.retained_grant(),demand){return false;}cx.consume_fuel(1);true}
+     fn receipt(cx:&mut dyn RasterWork,copy:usize,capacity:usize)->Result<(),&'static str>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:copy,retained_capacity_bytes:capacity,..Default::default()}).map_err(|_|"raster-store.asset-receipt")}
+@@ -35,7 +38,7 @@ impl RasterAssetMutationWork{
+                 match operation{RasterMutation::AddLayerAsset(_)if exists=>{self.phase=7;return Ok(true);},RasterMutation::RemoveLayerAsset(_)if !exists=>return Err("raster-store.mutation-asset-missing"),RasterMutation::AddLayerAsset(_)=>self.phase=1,_=>self.phase=2}
+             },
+             1=>{
+-                let RasterMutation::AddLayerAsset(value)=operation else{return Err("raster-store.asset-hash-operation")};let bytes=cx.retained_grant().maximum_copy_bytes.min(32768).min(cx.fuel_remaining()as usize).max(1);if !Self::admit(cx,bytes,0){return Ok(false);}let hash=self.hash.as_mut().ok_or("raster-store.asset-hash")?;let progress=hash.advance(value.asset.image(),bytes)?;cx.consume_fuel(progress.processed_bytes.saturating_sub(1)as u64);Self::receipt(cx,progress.processed_bytes,0)?;if progress.done{self.digest=self.hash.take().unwrap().finish();self.phase=2;}
++                let RasterMutation::AddLayerAsset(value)=operation else{return Err("raster-store.asset-hash-operation")};let bytes=cx.retained_grant().maximum_copy_bytes.min(ASSET_HASH_BYTES).min(cx.fuel_remaining()as usize).max(1);if !Self::admit(cx,bytes,0){return Ok(false);}let hash=self.hash.as_mut().ok_or("raster-store.asset-hash")?;let progress=hash.advance(value.asset.image(),bytes)?;cx.consume_fuel(progress.processed_bytes.saturating_sub(1)as u64);Self::receipt(cx,progress.processed_bytes,0)?;if progress.done{self.digest=self.hash.take().unwrap().finish();self.phase=2;}
+             },
+             2=>{
+                 if !self.inverse{self.phase=4;return Ok(false);}let capacity=size_of::<RasterMutation>();if !Self::admit(cx,0,capacity){return Ok(false);}let data=self.owned.as_mut().unwrap();data.inverse=empty_vec(1);Self::receipt(cx,0,data.inverse.capacity()*size_of::<RasterMutation>())?;self.phase=if matches!(operation,RasterMutation::RemoveLayerAsset(_)){8}else{3};

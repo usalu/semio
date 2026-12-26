@@ -17,6 +17,7 @@ role = "hub"
 deployment-directory = "🔢️stdio-binary"
 component-kind = "plugin"
 depends-on = ["stdio"]
+contributes = ["stdio.epw"]
 
 # 🎮️ ONE row per shipped editor, each pinning its own `app`: `semio-tech play`'s coverage laws reach every editor a
 # descriptor declares and every viewer through its pane's editor⇄viewer switch exactly when every shipped app owns a

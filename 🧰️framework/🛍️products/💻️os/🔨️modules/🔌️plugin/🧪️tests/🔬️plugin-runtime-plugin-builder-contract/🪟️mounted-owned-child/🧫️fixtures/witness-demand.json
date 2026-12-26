@@ -2,11 +2,13 @@
   {
     "demand": false,
     "witnessPages": false,
-    "childCount": 7
+    "childCount": 7,
+    "refused": false
   },
   {
     "demand": true,
-    "witnessPages": true,
-    "childCount": 9
+    "witnessPages": false,
+    "childCount": 9,
+    "refused": true
   }
 ]

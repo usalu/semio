@@ -1,0 +1,1351 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🖼️last-picture/🔣️.json
+@@ -0,0 +1,97 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/schema/world3d/last-picture",
++  "title": "Last Picture",
++  "description": "What the 3D windows of one saved document showed, kept on this device only and drawn while the same saved bytes are opened again. The header is stored as written here; the body is the gzip compression of the UTF-8 JSON of `body`. A record that does not validate, names another page version or another digest is ignored, never migrated.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["format", "page", "key", "documentId", "digest", "takenAtMs", "bytes", "body"],
++  "properties": {
++    "format": { "const": 1 },
++    "page": { "type": "string", "minLength": 1, "description": "The version of the page that wrote the record." },
++    "key": { "type": "string", "minLength": 1, "description": "The browser document key: folder path, line feed, document id." },
++    "documentId": { "type": "string", "minLength": 1 },
++    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the stored document archive the windows showed." },
++    "takenAtMs": { "type": "integer", "minimum": 0 },
++    "bytes": { "type": "integer", "minimum": 1, "maximum": 8388608, "description": "Size of the compressed body." },
++    "body": { "$ref": "#/definitions/body" }
++  },
++  "definitions": {
++    "fraction": { "type": "number", "minimum": 0, "maximum": 1 },
++    "inset": { "type": "number", "minimum": 0 },
++    "triple": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
++    "body": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["area", "windows", "content"],
++      "properties": {
++        "area": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["top", "right", "bottom", "left"],
++          "description": "Where the windows lie: CSS pixels from the edges of the shell.",
++          "properties": {
++            "top": { "$ref": "#/definitions/inset" },
++            "right": { "$ref": "#/definitions/inset" },
++            "bottom": { "$ref": "#/definitions/inset" },
++            "left": { "$ref": "#/definitions/inset" }
++          }
++        },
++        "windows": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/definitions/window" } },
++        "content": { "type": "object", "description": "The mesh data named by the `content` references of the windows' meshes, each once.", "additionalProperties": { "type": "object" } }
++      }
++    },
++    "window": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["id", "surfaceId", "controllerId", "x", "y", "width", "height", "camera", "lanes"],
++      "properties": {
++        "id": { "type": "string", "minLength": 1 },
++        "surfaceId": { "type": "string", "minLength": 1 },
++        "controllerId": { "type": "string" },
++        "x": { "$ref": "#/definitions/fraction" },
++        "y": { "$ref": "#/definitions/fraction" },
++        "width": { "$ref": "#/definitions/fraction" },
++        "height": { "$ref": "#/definitions/fraction" },
++        "camera": {
++          "type": "object",
++          "required": ["position", "target", "zoom", "projection"],
++          "properties": {
++            "position": { "$ref": "#/definitions/triple" },
++            "target": { "$ref": "#/definitions/triple" },
++            "up": { "$ref": "#/definitions/triple" },
++            "zoom": { "type": "number", "exclusiveMinimum": 0 },
++            "fov": { "type": "number" },
++            "projection": { "enum": ["perspective", "orthographic"] }
++          }
++        },
++        "lanes": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["meshesJson", "instancesJson"],
++          "description": "The scene lanes that draw, as the guest published them; nothing picked, hovered or armed.",
++          "properties": {
++            "meshesJson": { "type": "string" },
++            "instancesJson": { "type": "string" },
++            "selectionJson": { "type": "string" },
++            "environmentJson": { "type": "string" },
++            "fitJson": { "type": "string" },
++            "frameJson": { "type": "string" },
++            "lodJson": { "type": "string" },
++            "presentationJson": { "type": "string" },
++            "chunkingJson": { "type": "string" },
++            "pointsJson": { "type": "string" },
++            "referencesJson": { "type": "string" },
++            "targetVolumesJson": { "type": "string" },
++            "vorticesJson": { "type": "string" },
++            "attractionsJson": { "type": "string" },
++            "terrainJson": { "type": "string" },
++            "annotations": { "type": "object" },
++            "scalarField": { "type": "object" },
++            "modellingOptions": { "type": "object" }
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🖼️last-picture.json
+@@ -0,0 +1,63 @@
++{
++  "mesh": { "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0], "indices": [0, 1, 2] },
++  "window": {
++    "id": "cad-play-shape",
++    "surfaceId": "window:cad-play-shape",
++    "controllerId": "cad",
++    "x": 0,
++    "y": 0,
++    "width": 0.5,
++    "height": 0.5,
++    "camera": { "position": [12, -12, 8], "target": [0, 0, 0], "zoom": 1, "projection": "perspective", "fov": 45 },
++    "lanes": { "meshesJson": "[{\"id\":\"a\",\"content\":\"c7a92936a256490c.64\"}]", "instancesJson": "[{\"id\":\"a\",\"meshId\":\"a\"}]", "selectionJson": "{\"ids\":[]}" }
++  },
++  "area": { "top": 29, "right": 0, "bottom": 55, "left": 0 },
++  "header": { "format": 1, "page": "page-1", "key": "/@browser/os\nd1", "documentId": "d1", "digest": "0000000000000000000000000000000000000000000000000000000000000000", "takenAtMs": 1, "bytes": 1 },
++  "headerCases": [
++    { "id": "whole", "change": {}, "valid": true },
++    { "id": "older-format", "change": { "format": 0 }, "valid": false },
++    { "id": "no-page", "change": { "page": "" }, "valid": false },
++    { "id": "short-digest", "change": { "digest": "ab" }, "valid": false },
++    { "id": "negative-time", "change": { "takenAtMs": -1 }, "valid": false },
++    { "id": "extra-field", "change": { "note": "x" }, "valid": false }
++  ],
++  "bodyCases": [
++    { "id": "whole", "path": [], "value": null, "valid": true },
++    { "id": "no-window", "path": ["windows"], "value": [], "valid": false },
++    { "id": "negative-inset", "path": ["area", "top"], "value": -1, "valid": false },
++    { "id": "outside", "path": ["windows", 0, "width"], "value": 1.5, "valid": false },
++    { "id": "no-zoom", "path": ["windows", 0, "camera", "zoom"], "value": 0, "valid": false },
++    { "id": "fisheye", "path": ["windows", 0, "camera", "projection"], "value": "fisheye", "valid": false },
++    { "id": "unknown-lane", "path": ["windows", 0, "lanes", "gumballJson"], "value": "{}", "valid": false },
++    { "id": "lane-not-text", "path": ["windows", 0, "lanes", "fitJson"], "value": 4, "valid": false },
++    { "id": "mesh-not-object", "path": ["content", "x"], "value": 4, "valid": false }
++  ],
++  "fates": [
++    { "id": "not-begun", "state": null, "begun": false, "fate": "keep" },
++    { "id": "opened", "state": null, "begun": true, "fate": "replace" },
++    { "id": "loading", "state": { "kind": "loading", "documentId": "d1", "movedAtMs": 1000 }, "begun": true, "fate": "keep" },
++    { "id": "stalled", "state": { "kind": "loading", "documentId": "d1", "movedAtMs": -60000 }, "begun": true, "fate": "drop" },
++    { "id": "another-document", "state": { "kind": "loading", "documentId": "d2", "movedAtMs": 1000 }, "begun": false, "fate": "drop" },
++    { "id": "failed", "state": { "kind": "failed", "documentId": "d1" }, "begun": true, "fate": "drop" }
++  ],
++  "keys": [
++    { "key": "Tab", "target": "page", "passes": true },
++    { "key": "Enter", "target": "control", "passes": true },
++    { "key": "Enter", "target": "page", "passes": false },
++    { "key": "ArrowLeft", "target": "window", "passes": true },
++    { "key": "ArrowLeft", "target": "page", "passes": false },
++    { "key": "b", "target": "window", "passes": false },
++    { "key": "z", "meta": true, "target": "page", "passes": false },
++    { "key": "Delete", "target": "window", "passes": false },
++    { "key": "a", "target": "field", "passes": true }
++  ],
++  "percent": [
++    { "phase": "reading", "completed": 0, "total": 0, "percent": null },
++    { "phase": "reading", "completed": 120, "total": 515, "percent": 23 },
++    { "phase": "reading", "completed": 515, "total": 515, "percent": null },
++    { "phase": "reading", "completed": 505, "total": 515, "percent": 98 },
++    { "phase": "rebuilding", "completed": 515, "total": 515, "percent": null },
++    { "phase": "drawing", "completed": 515, "total": 515, "percent": null }
++  ],
++  "geometry": { "shell": { "left": 0, "top": 0, "width": 1400, "height": 900 }, "area": { "left": 0, "top": 29, "width": 1400, "height": 816 }, "windows": [{ "left": 700, "top": 437, "width": 700, "height": 408 }], "expected": { "area": { "top": 29, "right": 0, "bottom": 55, "left": 0 }, "windows": [{ "x": 0.5, "y": 0.5, "width": 0.5, "height": 0.5 }] } }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx
+@@ -0,0 +1,222 @@
++/** 🖼️ Laws of the last picture: what is stored obeys its schema, only the exact saved bytes and this page version bring it back, and on screen it stays read only until the real windows stand. */
++// @vitest-environment jsdom
++import Ajv from "ajv";
++import { createHash } from "node:crypto";
++import { gunzipSync } from "node:zlib";
++import { act, cleanup, fireEvent, render } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import schema from "../../🧬️schema/🖼️last-picture/🔣️.json" with { type: "json" };
++import cases from "../../🧫️fixtures/🖼️last-picture.json" with { type: "json" };
++import {
++  encodeLastPictureBodyV1,
++  forgetLastPictureV1,
++  isLastPictureBodyV1,
++  isLastPictureHeaderV1,
++  lastPictureDigestV1,
++  lastPictureGeometryV1,
++  lastPictureLanesV1,
++  lastPicturePointerV1,
++  lastPictureStorageShortV1,
++  pointLastPictureV1,
++  readLastPictureV1,
++  writeLastPictureV1,
++  type LastPictureBodyV1,
++  type LastPictureRecordV1,
++  type LastPictureRecordsV1,
++} from "../../🖼️last-picture/🟦️.ts";
++import { lastPictureFateV1, lastPictureKeyPassesV1, lastPicturePercentV1, lastPictureShownV1, LastPictureViewV1 } from "../../🖼️last-picture/🟦️.tsx";
++import { world3dShownV1 } from "../../🖼️last-picture/🪞️shown/🟦️.ts";
++import { createDocumentOpeningV1 } from "../../../🏛️ShellHost/🛟️browser-recovery/🟦️.ts";
++import { browserFolderV1, type BrowserDocumentRecordsV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++
++vi.mock("../../🟦️.tsx", () => ({ World3dHost: ({ node }: { node: { surfaceId: string } }) => <div data-testid={node.surfaceId} tabIndex={0} /> }));
++
++const key = cases.header.key;
++const body = (): LastPictureBodyV1 => structuredClone({ area: cases.area, windows: [cases.window], content: { "c7a92936a256490c.64": cases.mesh } }) as unknown as LastPictureBodyV1;
++const saved = new TextEncoder().encode("the saved archive");
++
++function memory(): LastPictureRecordsV1 & { readonly held: Map<string, LastPictureRecordV1> } {
++  const held = new Map<string, LastPictureRecordV1>();
++  return {
++    held,
++    read: async (at) => held.get(at),
++    list: async () => [...held.values()],
++    write: async (record, drop) => {
++      for (const gone of drop) held.delete(gone);
++      held.set(record.key, record);
++    },
++    remove: async (at) => void held.delete(at),
++    clear: async () => held.clear(),
++  };
++}
++
++const keep = async (records: LastPictureRecordsV1, at = key, takenAtMs = 1) => writeLastPictureV1(records, { key: at, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs, body: body(), page: "page-1" });
++
++const changed = (value: unknown, path: readonly (string | number)[], next: unknown): unknown => {
++  if (path.length === 0) return value;
++  const copy = structuredClone(value) as Record<string | number, unknown>;
++  copy[path[0]!] = path.length === 1 ? next : changed(copy[path[0]!], path.slice(1), next);
++  return copy;
++};
++
++describe("last picture record", () => {
++  const validate = new Ajv({ allErrors: true }).compile(schema);
++
++  it("judges every header as the schema does", () => {
++    for (const one of cases.headerCases) {
++      const header = { ...cases.header, ...one.change };
++      expect(validate({ ...header, body: body() }), one.id).toBe(one.valid);
++      expect(isLastPictureHeaderV1({ ...header, body: new Uint8Array(1) }), one.id).toBe(one.valid);
++    }
++  });
++
++  it("judges every body as the schema does", () => {
++    for (const one of cases.bodyCases) {
++      const candidate = changed(body(), one.path, one.value);
++      expect(validate({ ...cases.header, body: candidate }), one.id).toBe(one.valid);
++      expect(isLastPictureBodyV1(candidate), one.id).toBe(one.valid);
++    }
++  });
++
++  it("names the saved bytes as node does and packs the body as gzip any reader opens", async () => {
++    expect(await lastPictureDigestV1(saved)).toBe(createHash("sha256").update(saved).digest("hex"));
++    expect(JSON.parse(gunzipSync(await encodeLastPictureBodyV1(body())).toString("utf8"))).toEqual(body());
++  });
++
++  it("comes back only for the same bytes, page version and document", async () => {
++    const records = memory();
++    await keep(records);
++    expect((await readLastPictureV1(records, key, saved, "page-1"))?.body).toEqual(body());
++    expect(await readLastPictureV1(records, key, new TextEncoder().encode("another tab saved"), "page-1")).toBeNull();
++    expect(await readLastPictureV1(records, key, saved, "page-2")).toBeNull();
++    expect(await readLastPictureV1(records, "other", saved, "page-1")).toBeNull();
++    const record = records.held.get(key)!;
++    records.held.set(key, { ...record, body: record.body.slice(0, record.body.length - 4), bytes: record.body.length - 4 });
++    expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
++    await writeLastPictureV1(records, { key, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs: 1, body: { ...body(), content: {} }, page: "page-1" });
++    expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
++  });
++
++  it("keeps the newest three documents", async () => {
++    const records = memory();
++    for (const [index, at] of ["a", "b", "c", "d", "e"].entries()) await keep(records, at, index);
++    expect([...records.held.keys()].sort()).toEqual(["c", "d", "e"]);
++  });
++
++  it("is not kept when the browser's storage runs short", () => {
++    expect(lastPictureStorageShortV1({ usage: 100, quota: 10_000_000_000 })).toBe(false);
++    expect(lastPictureStorageShortV1({ usage: 9_500_000_000, quota: 10_000_000_000 })).toBe(true);
++    expect(lastPictureStorageShortV1({ usage: 0, quota: 32 * 1024 * 1024 })).toBe(true);
++    expect(lastPictureStorageShortV1(undefined)).toBe(false);
++  });
++
++  it("is dropped before a document fails to be saved", async () => {
++    let full = true;
++    const order: string[] = [];
++    const records = {
++      head: async () => undefined,
++      commit: async () => {
++        order.push("commit");
++        if (full) throw new DOMException("full", "QuotaExceededError");
++      },
++    } as unknown as BrowserDocumentRecordsV1;
++    const folder = browserFolderV1({ records, locks: undefined, channel: { post: () => {}, listen: () => () => {} }, now: () => 0, reclaim: async () => void (order.push("reclaim"), (full = false)) });
++    const answer = await folder.request("/x?uri=folder:///@browser/a&documentId=d1", { method: "PUT", body: new ArrayBuffer(1) }, "tab");
++    expect([answer.status, order]).toEqual([200, ["commit", "reclaim", "commit"]]);
++  });
++
++  it("takes the drawing lanes with nothing picked, and nothing while a mesh is missing", () => {
++    const scene = { cameraJson: "{}", meshesJson: cases.window.lanes.meshesJson, instancesJson: '[{"id":"a","selected":true,"hovered":true}]', selectionJson: '{"selectedIds":["a"],"gumballActive":true,"showEdges":false}', vorticesJson: "[1]", meshContent: new Map([["c7a92936a256490c.64", cases.mesh]]) };
++    const taken = lastPictureLanesV1(scene)!;
++    expect(JSON.parse(taken.lanes.instancesJson)).toEqual([{ id: "a", selected: false, hovered: false }]);
++    expect(JSON.parse(taken.lanes.selectionJson!)).toMatchObject({ selectedIds: [], interactive: false, showEdges: false });
++    expect(Object.keys(taken.lanes).sort()).toEqual(["instancesJson", "meshesJson", "selectionJson", "vorticesJson"]);
++    expect([...taken.content.keys()]).toEqual(["c7a92936a256490c.64"]);
++    expect(lastPictureLanesV1({ ...scene, meshContent: new Map() })).toBeNull();
++  });
++
++  it("places windows as fractions of the canvas", () => {
++    expect(lastPictureGeometryV1(cases.geometry.shell, cases.geometry.area, cases.geometry.windows)).toEqual(cases.geometry.expected);
++  });
++
++  it("forgets the pointer of a document the person left", () => {
++    pointLastPictureV1({ key, documentId: "d1" });
++    forgetLastPictureV1("d2");
++    expect(lastPicturePointerV1()).toEqual({ key, documentId: "d1" });
++    forgetLastPictureV1("d1");
++    expect(lastPicturePointerV1()).toBeNull();
++  });
++
++  it("follows the opening, the keys and the real counter", () => {
++    for (const one of cases.fates) expect(lastPictureFateV1(one.state as never, "d1", one.begun, 1_000), one.id).toBe(one.fate);
++    for (const one of cases.keys) expect(lastPictureKeyPassesV1({ key: one.key, metaKey: one.meta === true, ctrlKey: false, altKey: false }, { control: one.target === "control", field: one.target === "field", window: one.target === "window" }), `${one.key} ${one.target}`).toBe(one.passes);
++    for (const one of cases.percent) expect(lastPicturePercentV1({ kind: "loading", documentId: "d1", phase: one.phase, completed: one.completed, total: one.total } as never)).toBe(one.percent);
++  });
++});
++
++describe("last picture on screen", () => {
++  beforeEach(() => {
++    localStorage.clear();
++    sessionStorage.clear();
++    pointLastPictureV1({ key, documentId: "d1" });
++  });
++  afterEach(() => cleanup());
++
++  const show = async (locale: string, bytes = saved) => {
++    const records = memory();
++    await keep(records);
++    const opening = createDocumentOpeningV1(() => Date.now());
++    const view = render(<LastPictureViewV1 folder={{ read: async () => bytes } as never} locale={locale} records={records} opening={opening} page="page-1" />);
++    await act(() => new Promise((done) => setTimeout(done, 50)));
++    return { view, opening, picture: () => view.container.querySelector("[data-semio-last-picture]") };
++  };
++
++  it("draws each window read only, says the real progress in English and German and answers a click", async () => {
++    for (const [locale, opening_, notice] of [["en", "Opening…", "still opening"], ["de", "Wird geöffnet…", "noch geöffnet"]] as const) {
++      const { view, opening, picture } = await show(locale);
++      expect(view.queryByTestId("window:cad-play-shape")).not.toBeNull();
++      expect(lastPictureShownV1.get()).toBe(true);
++      act(() => opening.counted("d1", 120, 515));
++      expect(picture()!.textContent).toContain(`${opening_} 23 %`);
++      act(() => opening.counted("d1", 263_095, 263_115));
++      expect(picture()!.textContent).not.toContain("%");
++      expect(picture()!.textContent).toContain(locale === "en" ? "Rebuilding the model" : "Das Modell wird neu aufgebaut");
++      act(() => opening.counted("d1", 120, 515));
++      expect(picture()!.querySelector("progress")!.getAttribute("value")).toBe("23");
++      const window_ = picture()!.querySelector("[data-semio-last-picture-window]")!;
++      for (const type of ["pointerdown", "pointerup"]) fireEvent(window_, new MouseEvent(type, { bubbles: true, clientX: 5, clientY: 5 }));
++      expect(picture()!.querySelector("[data-semio-last-picture-notice]")!.textContent).toContain(notice);
++      cleanup();
++    }
++  });
++
++  it("stays until every real window has drawn its frames", async () => {
++    const { opening, picture } = await show("en");
++    act(() => opening.loading("d1"));
++    let drawn = false;
++    const hide = world3dShownV1.show(() => ({ windowId: cases.window.id, documentId: "d1", drawn, scene: { instancesJson: cases.window.lanes.instancesJson } }) as never);
++    act(() => opening.opened("d1"));
++    await act(() => new Promise((done) => setTimeout(done, 100)));
++    expect(picture()).not.toBeNull();
++    drawn = true;
++    act(() => world3dShownV1.touch());
++    await act(() => new Promise((done) => setTimeout(done, 100)));
++    expect(picture()).toBeNull();
++    hide();
++  });
++
++  it("shows nothing for other bytes, and goes when the opening fails or the document turns out to differ", async () => {
++    expect((await show("en", new TextEncoder().encode("changed"))).picture()).toBeNull();
++    cleanup();
++    const failed = await show("en");
++    act(() => failed.opening.failed("d1", saved));
++    await act(() => new Promise((done) => setTimeout(done, 20)));
++    expect(failed.picture()).toBeNull();
++    expect(lastPictureShownV1.get()).toBe(false);
++    cleanup();
++    const differs = await show("en");
++    act(() => differs.opening.loading("d1", { original: new TextEncoder().encode("another tab saved") }));
++    await act(() => new Promise((done) => setTimeout(done, 20)));
++    expect(differs.picture()).toBeNull();
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.ts
+@@ -0,0 +1,215 @@
++/** 🖼️ The last picture of a saved document: what its 3D windows showed, kept on this device and drawn while the same saved bytes are opened again.
++ *
++ * 🧬️ The stored record is {@link ../🧬️schema/🖼️last-picture/🔣️.json | the last-picture schema}; anything else is ignored, never migrated. */
++import { type World3dScene } from "@semio-tech/framework";
++import { type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
++
++export const LAST_PICTURE_FORMAT = 1;
++export const LAST_PICTURE_DOCUMENTS = 3;
++export const LAST_PICTURE_MAXIMUM_BYTES = 8 * 1024 * 1024;
++export const LAST_PICTURE_MAXIMUM_TEXT = 48 * 1024 * 1024;
++export const LAST_PICTURE_WINDOWS = 16;
++/** 🏷️ The version of the page: the address of the module that writes and reads, which every release changes. */
++export const LAST_PICTURE_PAGE: string = import.meta.url;
++
++export const LAST_PICTURE_TEXT_LANES = ["meshesJson", "instancesJson", "selectionJson", "environmentJson", "fitJson", "frameJson", "lodJson", "presentationJson", "chunkingJson", "pointsJson", "referencesJson", "targetVolumesJson", "vorticesJson", "attractionsJson", "terrainJson"] as const;
++export const LAST_PICTURE_OBJECT_LANES = ["annotations", "scalarField", "modellingOptions"] as const;
++
++export type LastPictureLanesV1 = Partial<Pick<World3dScene, (typeof LAST_PICTURE_TEXT_LANES)[number] | (typeof LAST_PICTURE_OBJECT_LANES)[number]>> & Pick<World3dScene, "meshesJson" | "instancesJson">;
++export type LastPictureAreaV1 = Readonly<{ top: number; right: number; bottom: number; left: number }>;
++export type LastPictureWindowV1 = Readonly<{ id: string; surfaceId: string; controllerId: string; x: number; y: number; width: number; height: number; camera: WorldParsedCameraState; lanes: LastPictureLanesV1 }>;
++export type LastPictureBodyV1 = Readonly<{ area: LastPictureAreaV1; windows: readonly LastPictureWindowV1[]; content: Readonly<Record<string, unknown>> }>;
++export type LastPictureRecordV1 = Readonly<{ format: number; page: string; key: string; documentId: string; digest: string; takenAtMs: number; bytes: number; body: Uint8Array }>;
++export type LastPictureV1 = Readonly<{ record: LastPictureRecordV1; body: LastPictureBodyV1 }>;
++
++/** 🗄️ Where the records are kept; every operation is one transaction. */
++export type LastPictureRecordsV1 = Readonly<{
++  read(key: string): Promise<LastPictureRecordV1 | undefined>;
++  list(): Promise<readonly Pick<LastPictureRecordV1, "key" | "takenAtMs">[]>;
++  write(record: LastPictureRecordV1, drop: readonly string[]): Promise<void>;
++  remove(key: string): Promise<void>;
++  clear(): Promise<void>;
++}>;
++
++export async function lastPictureDigestV1(bytes: Uint8Array): Promise<string> {
++  return [...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes as BufferSource))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
++}
++
++const through = async (bytes: Uint8Array, stream: CompressionStream | DecompressionStream, maximum: number): Promise<Uint8Array> => {
++  const chunks: Uint8Array[] = [];
++  let length = 0;
++  const source = new ReadableStream<Uint8Array>({ start: (controller) => (controller.enqueue(bytes), controller.close()) });
++  const reader = source.pipeThrough(stream as ReadableWritablePair<Uint8Array, Uint8Array>).getReader();
++  for (let step = await reader.read(); !step.done; step = await reader.read()) {
++    length += step.value.byteLength;
++    if (length > maximum) {
++      await reader.cancel();
++      throw new Error("last-picture.too-large");
++    }
++    chunks.push(step.value);
++  }
++  const whole = new Uint8Array(length);
++  chunks.reduce((at, chunk) => (whole.set(chunk, at), at + chunk.byteLength), 0);
++  return whole;
++};
++
++const texts = new WeakMap<object, string>();
++const textOf = (value: object): string => {
++  let text = texts.get(value);
++  if (text === undefined) texts.set(value, (text = JSON.stringify(value)));
++  return text;
++};
++
++/** 🗜️ The compressed body; the text of each mesh is written out once per page and reused. */
++export async function encodeLastPictureBodyV1(body: LastPictureBodyV1): Promise<Uint8Array> {
++  const content = Object.entries(body.content).map(([reference, mesh]) => `${JSON.stringify(reference)}:${textOf(mesh as object)}`);
++  const text = `{"area":${JSON.stringify(body.area)},"windows":${JSON.stringify(body.windows)},"content":{${content.join(",")}}}`;
++  if (text.length > LAST_PICTURE_MAXIMUM_TEXT) throw new Error("last-picture.too-large");
++  return through(new TextEncoder().encode(text), new CompressionStream("gzip"), LAST_PICTURE_MAXIMUM_BYTES);
++}
++
++const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
++const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
++const exact = (value: unknown, required: readonly string[], optional: readonly string[] = []): value is Record<string, unknown> =>
++  object(value) && required.every((key) => key in value) && Object.keys(value).every((key) => required.includes(key) || optional.includes(key));
++const name = (value: unknown): boolean => typeof value === "string" && value.length > 0;
++const fraction = (value: unknown): boolean => finite(value) && value >= 0 && value <= 1;
++const triple = (value: unknown): boolean => Array.isArray(value) && value.length === 3 && value.every(finite);
++
++const camera = (value: unknown): boolean =>
++  object(value) && triple(value.position) && triple(value.target) && (value.up === undefined || triple(value.up)) && finite(value.zoom) && value.zoom > 0 && (value.fov === undefined || finite(value.fov)) && (value.projection === "perspective" || value.projection === "orthographic");
++
++const lanes = (value: unknown): boolean =>
++  exact(value, ["meshesJson", "instancesJson"], [...LAST_PICTURE_TEXT_LANES, ...LAST_PICTURE_OBJECT_LANES]) &&
++  Object.entries(value).every(([lane, held]) => ((LAST_PICTURE_OBJECT_LANES as readonly string[]).includes(lane) ? object(held) : typeof held === "string"));
++
++const windowRecord = (value: unknown): boolean =>
++  exact(value, ["id", "surfaceId", "controllerId", "x", "y", "width", "height", "camera", "lanes"]) &&
++  name(value.id) && name(value.surfaceId) && typeof value.controllerId === "string" &&
++  [value.x, value.y, value.width, value.height].every(fraction) && camera(value.camera) && lanes(value.lanes);
++
++export function isLastPictureBodyV1(value: unknown): value is LastPictureBodyV1 {
++  if (!exact(value, ["area", "windows", "content"])) return false;
++  const { area, windows, content } = value;
++  return exact(area, ["top", "right", "bottom", "left"]) && Object.values(area).every((inset) => finite(inset) && inset >= 0) &&
++    Array.isArray(windows) && windows.length >= 1 && windows.length <= LAST_PICTURE_WINDOWS && windows.every(windowRecord) &&
++    object(content) && Object.values(content).every(object);
++}
++
++export function isLastPictureHeaderV1(value: unknown): value is LastPictureRecordV1 {
++  return exact(value, ["format", "page", "key", "documentId", "digest", "takenAtMs", "bytes", "body"]) &&
++    value.format === LAST_PICTURE_FORMAT && name(value.page) && name(value.key) && name(value.documentId) &&
++    typeof value.digest === "string" && /^[0-9a-f]{64}$/u.test(value.digest) &&
++    Number.isSafeInteger(value.takenAtMs) && (value.takenAtMs as number) >= 0 &&
++    value.body instanceof Uint8Array && value.bytes === value.body.byteLength && value.body.byteLength >= 1 && value.body.byteLength <= LAST_PICTURE_MAXIMUM_BYTES;
++}
++
++/** 📖️ The picture of `key` written by this page version for exactly the saved bytes, else `null`: any doubt is no picture. */
++export async function readLastPictureV1(records: LastPictureRecordsV1, key: string, saved: Uint8Array, page: string = LAST_PICTURE_PAGE): Promise<LastPictureV1 | null> {
++  try {
++    const record = await records.read(key);
++    if (!isLastPictureHeaderV1(record) || record.page !== page || record.key !== key || record.digest !== (await lastPictureDigestV1(saved))) return null;
++    const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await through(record.body, new DecompressionStream("gzip"), LAST_PICTURE_MAXIMUM_TEXT)));
++    if (!isLastPictureBodyV1(body)) return null;
++    const meshes = body.windows.flatMap((held) => JSON.parse(held.lanes.meshesJson) as readonly { readonly content?: string }[]);
++    return meshes.every((mesh) => mesh.content === undefined || Object.hasOwn(body.content, mesh.content)) ? { record, body } : null;
++  } catch {
++    return null;
++  }
++}
++
++/** ✏️ Keeps one picture and the newest few documents only. */
++export async function writeLastPictureV1(records: LastPictureRecordsV1, taken: Readonly<{ key: string; documentId: string; digest: string; takenAtMs: number; body: LastPictureBodyV1; page?: string }>): Promise<number> {
++  const body = await encodeLastPictureBodyV1(taken.body);
++  const others = (await records.list()).filter((held) => held.key !== taken.key).sort((left, right) => right.takenAtMs - left.takenAtMs);
++  await records.write(
++    { format: LAST_PICTURE_FORMAT, page: taken.page ?? LAST_PICTURE_PAGE, key: taken.key, documentId: taken.documentId, digest: taken.digest, takenAtMs: taken.takenAtMs, bytes: body.byteLength, body },
++    others.slice(LAST_PICTURE_DOCUMENTS - 1).map((held) => held.key),
++  );
++  return body.byteLength;
++}
++
++/** 🫙️ Whether the browser's storage runs short: then no picture is kept at all. */
++export const lastPictureStorageShortV1 = (estimate: Readonly<{ usage?: number; quota?: number }> | undefined): boolean =>
++  estimate?.quota !== undefined && estimate.usage !== undefined && estimate.quota - estimate.usage < Math.max(64 * 1024 * 1024, estimate.quota / 10);
++
++const parsed = <T>(text: string): T | null => {
++  try {
++    return JSON.parse(text) as T;
++  } catch {
++    return null;
++  }
++};
++
++/** 🫥️ The selection lane of a read-only picture: nothing picked, hovered or armed. */
++export function lastPictureSelectionJsonV1(selectionJson: string | undefined): string {
++  const selection = parsed<Record<string, unknown>>(selectionJson ?? "{}") ?? {};
++  return JSON.stringify({ showEdges: selection.showEdges ?? true, shading: selection.shading ?? null, ids: [], selectedIds: [], componentIds: [], targetVolumeIds: [], interactive: false });
++}
++
++/** 🫥️ The instances without any picked or hovered mark. */
++export function lastPictureInstancesJsonV1(instancesJson: string): string {
++  if (!/"(selected|hovered)":true/u.test(instancesJson)) return instancesJson;
++  const instances = parsed<readonly Record<string, unknown>[]>(instancesJson);
++  return instances === null ? instancesJson : JSON.stringify(instances.map((instance) => ({ ...instance, selected: false, hovered: false })));
++}
++
++/** 🧺️ The drawing lanes of one scene and the content they name; `null` while a named mesh is not here. */
++export function lastPictureLanesV1(scene: World3dScene): Readonly<{ lanes: LastPictureLanesV1; content: ReadonlyMap<string, unknown> }> | null {
++  const meshes = parsed<readonly { readonly content?: string }[]>(scene.meshesJson);
++  if (!Array.isArray(meshes)) return null;
++  const content = new Map<string, unknown>();
++  for (const mesh of meshes) {
++    if (mesh.content === undefined) continue;
++    const held = scene.meshContent?.get(mesh.content);
++    if (!object(held)) return null;
++    content.set(mesh.content, held);
++  }
++  const kept: Record<string, unknown> = {};
++  for (const lane of [...LAST_PICTURE_TEXT_LANES, ...LAST_PICTURE_OBJECT_LANES]) if (scene[lane] !== undefined && scene[lane] !== null) kept[lane] = scene[lane];
++  return { lanes: { ...kept, meshesJson: scene.meshesJson, instancesJson: lastPictureInstancesJsonV1(scene.instancesJson), selectionJson: lastPictureSelectionJsonV1(scene.selectionJson) }, content };
++}
++
++export type LastPictureRectV1 = Readonly<{ left: number; top: number; width: number; height: number }>;
++
++/** 📐️ The canvas insets inside the shell and each window as fractions of the canvas, so another window size keeps the layout. */
++export function lastPictureGeometryV1(shell: LastPictureRectV1, area: LastPictureRectV1, windows: readonly LastPictureRectV1[]): Readonly<{ area: LastPictureAreaV1; windows: readonly Readonly<{ x: number; y: number; width: number; height: number }>[] }> | null {
++  if (area.width <= 0 || area.height <= 0) return null;
++  const inset = (value: number) => Math.max(0, value);
++  const part = (value: number) => Math.min(1, Math.max(0, value));
++  return {
++    area: { top: inset(area.top - shell.top), right: inset(shell.left + shell.width - area.left - area.width), bottom: inset(shell.top + shell.height - area.top - area.height), left: inset(area.left - shell.left) },
++    windows: windows.map((held) => ({ x: part((held.left - area.left) / area.width), y: part((held.top - area.top) / area.height), width: part(held.width / area.width), height: part(held.height / area.height) })),
++  };
++}
++
++const POINTER_KEY = "semio.world3d.picture.next";
++export type LastPicturePointerV1 = Readonly<{ key: string; documentId: string }>;
++type PointerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
++
++const pointerStorage = (): PointerStorage | null => {
++  try {
++    return globalThis.localStorage ?? null;
++  } catch {
++    return null;
++  }
++};
++
++/** 📌️ Which document the next start of this page is to open. */
++export function lastPicturePointerV1(storage: PointerStorage | null = pointerStorage()): LastPicturePointerV1 | null {
++  const held = parsed<LastPicturePointerV1>(storage?.getItem(POINTER_KEY) ?? "null");
++  return held && name(held.key) && name(held.documentId) ? held : null;
++}
++
++export function pointLastPictureV1(pointer: LastPicturePointerV1, storage: PointerStorage | null = pointerStorage()): void {
++  try {
++    storage?.setItem(POINTER_KEY, JSON.stringify(pointer));
++  } catch {
++    return;
++  }
++}
++
++/** 🚮️ The person left this document (new, delete, close): the next start shows no picture of it. */
++export function forgetLastPictureV1(documentId: string, storage: PointerStorage | null = pointerStorage()): void {
++  if (lastPicturePointerV1(storage)?.documentId === documentId) storage?.removeItem(POINTER_KEY);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.tsx
+@@ -0,0 +1,399 @@
++/** 🖼️ The last picture on screen: read-only 3D windows drawn from the start of the page until the real ones stand, and the keeper that takes the next picture in idle time after a save. */
++import * as React from "../../⚛️react-port/🟦️.ts";
++import { type ComponentSceneHostProps } from "@semio-tech/framework";
++import { type BrowserFolderV1, browserDocumentKeyV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++import { indexedDbDerivedRecordsV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
++import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
++import { documentOpeningV1, OPENING_STALL_MS, recoveryRepeatsV1, type DocumentOpeningV1 } from "../../🏛️ShellHost/🛟️browser-recovery/🟦️.ts";
++import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
++import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
++import { World3dHost } from "../🟦️.tsx";
++import { World3dCameraSyncContext } from "../🪟️window-view-store/🟦️.tsx";
++import { World3dViewDocumentContext } from "../🪟️window-view-store/💾️persisted/🟦️.ts";
++import { handWorld3dCameraV1, world3dPicturedV1, World3dPictureContext, world3dShownV1 } from "./🪞️shown/🟦️.ts";
++import {
++  forgetLastPictureV1,
++  lastPictureDigestV1,
++  lastPictureGeometryV1,
++  lastPictureLanesV1,
++  lastPicturePointerV1,
++  lastPictureStorageShortV1,
++  pointLastPictureV1,
++  readLastPictureV1,
++  writeLastPictureV1,
++  type LastPictureRecordV1,
++  type LastPictureRecordsV1,
++  type LastPictureV1,
++  type LastPictureWindowV1,
++} from "./🟦️.ts";
++
++export { forgetLastPictureV1 };
++
++export const LAST_PICTURE_QUIET_MS = 3_000;
++export const LAST_PICTURE_PACE_MS = 5_000;
++export const LAST_PICTURE_HANDOVER_MS = 10_000;
++export const LAST_PICTURE_UNOPENED_MS = 45_000;
++const NOTICE_MS = 4_000;
++const CAMERA_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "="]);
++
++export const LAST_PICTURE_TEXT_V1 = {
++  opening: { en: "Opening…", de: "Wird geöffnet…" },
++  view: { en: "This is your last saved view, read only. You can orbit, pan and zoom.", de: "Das ist Ihre zuletzt gespeicherte Ansicht, nur zum Ansehen. Drehen, Verschieben und Zoomen sind möglich." },
++  notYet: { en: "The document is still opening. Objects, tools and commands work in a moment.", de: "Das Dokument wird noch geöffnet. Objekte, Werkzeuge und Befehle gehen gleich." },
++  region: { en: "Last saved view while the document opens", de: "Zuletzt gespeicherte Ansicht, während das Dokument geöffnet wird" },
++  progress: { en: "Reading the document", de: "Dokument wird gelesen" },
++  rebuilding: { en: "Almost every record is read. Rebuilding the model.", de: "Fast alle Datensätze sind gelesen. Das Modell wird neu aufgebaut." },
++  seconds: { en: "{seconds} s", de: "{seconds} s" },
++} as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
++
++let records: LastPictureRecordsV1 | undefined;
++export const sharedLastPictureRecordsV1 = (): LastPictureRecordsV1 => (records ??= indexedDbDerivedRecordsV1<LastPictureRecordV1>(globalThis.indexedDB));
++
++function createFlag() {
++  let value = false;
++  const listeners = new Set<() => void>();
++  return {
++    get: (): boolean => value,
++    subscribe: (listener: () => void): (() => void) => {
++      listeners.add(listener);
++      return () => void listeners.delete(listener);
++    },
++    set: (next: boolean): void => {
++      if (next === value) return;
++      value = next;
++      for (const listener of [...listeners]) listener();
++    },
++  };
++}
++
++/** 🚩️ Whether a last picture covers the canvas, so the opening screen and its band stay out of the way. */
++export const lastPictureShownV1 = createFlag();
++export const useLastPictureShownV1 = (): boolean => React.useSyncExternalStore(lastPictureShownV1.subscribe, lastPictureShownV1.get, lastPictureShownV1.get);
++
++/** 🔢️ The share of the records read, only while the program counts them and the number still says something: the work after the last records is long and uncounted. */
++export function lastPicturePercentV1(opening: DocumentOpeningV1): number | null {
++  if (opening?.kind !== "loading" || opening.phase !== "reading" || opening.total <= 0) return null;
++  const percent = Math.floor((opening.completed / opening.total) * 100);
++  return percent < 99 ? percent : null;
++}
++
++/** 🧱️ Whether the program is past its records and building the model from them. */
++export const lastPictureRebuildingV1 = (opening: DocumentOpeningV1): boolean =>
++  opening?.kind === "loading" && (opening.phase !== "reading" || (opening.total > 0 && lastPicturePercentV1(opening) === null));
++
++/** 🚦️ What the opening of the pictured document means for the picture: keep it, replace it by the real windows, or drop it. */
++export function lastPictureFateV1(opening: DocumentOpeningV1, documentId: string, begun: boolean, nowMs: number): "keep" | "replace" | "drop" {
++  if (opening === null) return begun ? "replace" : "keep";
++  if (opening.documentId !== documentId || opening.kind === "failed") return "drop";
++  return nowMs - opening.movedAtMs >= OPENING_STALL_MS ? "drop" : "keep";
++}
++
++/** ⌨️ Whether a key stays with the page while the picture shows; every other one is answered with the notice. */
++export function lastPictureKeyPassesV1(event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">, target: Readonly<{ control: boolean; field: boolean; window: boolean }>): boolean {
++  if (event.key === "Tab" || event.key === "Shift" || event.key === "Control" || event.key === "Meta" || event.key === "Alt" || target.field) return true;
++  if ((event.key === "Enter" || event.key === " ") && target.control) return true;
++  return target.window && !event.ctrlKey && !event.metaKey && !event.altKey && CAMERA_KEYS.has(event.key);
++}
++
++const PictureWindow = React.memo(function PictureWindow({ held, content, documentId }: { readonly held: LastPictureWindowV1; readonly content: ReadonlyMap<string, unknown>; readonly documentId: string }) {
++  const node = React.useMemo(
++    () => ({ type: "component-scene", surfaceId: held.surfaceId, controllerId: held.controllerId, componentKind: "world-3d", world3d: { ...held.lanes, selectionJson: held.lanes.selectionJson ?? "{}", cameraJson: JSON.stringify(held.camera), meshContent: content } }) as unknown as ComponentSceneHostProps["node"],
++    [held, content],
++  );
++  const ignore = React.useCallback(() => undefined, []);
++  return (
++    <WindowInstanceIdContext.Provider value={held.id}>
++      <World3dViewDocumentContext.Provider value={documentId}>
++        <World3dCameraSyncContext.Provider value={false}>
++          <World3dHost node={node} onAction={ignore} />
++        </World3dCameraSyncContext.Provider>
++      </World3dViewDocumentContext.Provider>
++    </WindowInstanceIdContext.Provider>
++  );
++});
++
++export type LastPictureProps = Readonly<{
++  folder: BrowserFolderV1;
++  locale: string;
++  records?: LastPictureRecordsV1;
++  opening?: typeof documentOpeningV1;
++  page?: string;
++  children?: React.ReactNode;
++}>;
++
++/** 🖼️ Shows the picture of the document the page is about to open, only when it matches the saved bytes exactly. */
++export function LastPictureViewV1({ folder, locale, records: held, opening = documentOpeningV1, page, children }: LastPictureProps): React.ReactElement | null {
++  const [picture, setPicture] = React.useState<LastPictureV1 | null>(null);
++  const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
++  const [notice, setNotice] = React.useState(0);
++  const begun = React.useRef(false);
++  const over = React.useRef(false);
++  const content = React.useMemo(() => new Map(Object.entries(picture?.body.content ?? {})), [picture]);
++  const navigated = React.useRef(new Set<string>());
++  const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
++
++  const end = React.useCallback(() => {
++    over.current = true;
++    lastPictureShownV1.set(false);
++    setPicture(null);
++  }, []);
++
++  React.useEffect(() => {
++    let live = true;
++    const pointer = lastPicturePointerV1();
++    if (pointer === null || recoveryRepeatsV1(globalThis.sessionStorage, Date.now())) return undefined;
++    void (async () => {
++      const saved = await folder.read(pointer.key);
++      const found = saved ? await readLastPictureV1(held ?? sharedLastPictureRecordsV1(), pointer.key, saved, page) : null;
++      if (!live || over.current || found === null || found.record.documentId !== pointer.documentId || lastPictureFateV1(opening.get(), pointer.documentId, begun.current, Date.now()) !== "keep") return;
++      lastPictureShownV1.set(true);
++      setPicture(found);
++    })().catch((error: unknown) => console.warn("[os-shell] no last picture", error));
++    return () => {
++      live = false;
++      lastPictureShownV1.set(false);
++    };
++  }, [folder, held, opening, page]);
++
++  if (state?.kind === "loading" && (picture === null || state.documentId === picture.record.documentId)) begun.current = true;
++
++  React.useEffect(() => {
++    if (picture === null) return undefined;
++    const unsubscribe = pluginActorTraps.subscribe(end);
++    const unopened = setTimeout(() => {
++      if (!begun.current) end();
++    }, LAST_PICTURE_UNOPENED_MS);
++    return () => {
++      unsubscribe();
++      clearTimeout(unopened);
++    };
++  }, [picture, end]);
++
++  const original = state?.kind === "loading" ? state.original : null;
++  React.useEffect(() => {
++    if (picture === null || original === null) return;
++    void lastPictureDigestV1(original).then((digest) => {
++      if (digest !== picture.record.digest) end();
++    }, end);
++  }, [picture, original, end]);
++
++  React.useEffect(() => {
++    if (picture === null) return undefined;
++    const { documentId } = picture.record;
++    const judge = () => {
++      const fate = lastPictureFateV1(opening.get(), documentId, begun.current, Date.now());
++      if (fate === "drop") end();
++      return fate;
++    };
++    const fate = judge();
++    if (fate !== "replace") {
++      const timer = setInterval(judge, 1_000);
++      return () => clearInterval(timer);
++    }
++    let frame = 0;
++    const replace = () => {
++      for (const pictured of world3dPicturedV1.all()) if (navigated.current.has(pictured.windowId)) handWorld3dCameraV1(pictured.windowId, pictured.camera);
++      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(end)));
++    };
++    const stands = () => {
++      const real = world3dShownV1.all().filter((shown) => shown.documentId === documentId && shown.drawn);
++      return picture.body.windows.every((window) => real.some((shown) => shown.windowId === window.id && shown.scene.instancesJson.length > 2 === window.lanes.instancesJson.length > 2));
++    };
++    let done = false;
++    const settle = (late: boolean) => {
++      if (done || (!late && !stands())) return;
++      done = true;
++      replace();
++    };
++    const unsubscribe = world3dShownV1.subscribe(() => settle(false));
++    const late = setTimeout(() => settle(true), LAST_PICTURE_HANDOVER_MS);
++    settle(false);
++    return () => {
++      unsubscribe();
++      clearTimeout(late);
++      cancelAnimationFrame(frame);
++    };
++  }, [picture, state === null, state?.kind, opening, end]);
++
++  React.useEffect(() => {
++    if (picture === null) return undefined;
++    const keys = (event: KeyboardEvent) => {
++      const at = event.target instanceof Element ? event.target : null;
++      const within = at?.closest("[data-semio-last-picture-window]")?.getAttribute("data-semio-last-picture-window");
++      if (lastPictureKeyPassesV1(event, { control: Boolean(at?.closest("button,a,[role=button],[role=menuitem]")), field: Boolean(at?.closest("input,textarea,select,[contenteditable=true]")), window: Boolean(within) })) {
++        if (within && CAMERA_KEYS.has(event.key)) navigated.current.add(within);
++        return;
++      }
++      event.stopImmediatePropagation();
++      setNotice(Date.now());
++    };
++    window.addEventListener("keydown", keys, true);
++    return () => window.removeEventListener("keydown", keys, true);
++  }, [picture]);
++
++  React.useEffect(() => {
++    if (notice === 0) return undefined;
++    const timer = setTimeout(() => setNotice(0), NOTICE_MS);
++    return () => clearTimeout(timer);
++  }, [notice]);
++
++  const [now, setNow] = React.useState(() => Date.now());
++  React.useEffect(() => {
++    if (picture === null) return undefined;
++    const timer = setInterval(() => setNow(Date.now()), 1_000);
++    return () => clearInterval(timer);
++  }, [picture]);
++
++  const press = React.useRef<{ x: number; y: number; moved: boolean } | null>(null);
++  if (picture === null) return null;
++  const percent = lastPicturePercentV1(state);
++  const seconds = state?.kind === "loading" ? Math.max(0, Math.floor((now - state.startedAtMs) / 1_000)) : null;
++  const { area, windows } = picture.body;
++  const tell = () => setNotice(Date.now());
++  return (
++    <section aria-label={text(LAST_PICTURE_TEXT_V1.region)} data-semio-last-picture="" className="absolute z-[45] bg-background text-foreground" style={{ top: area.top, right: area.right, bottom: area.bottom, left: area.left }}>
++      <style>{'#semio-boot[role="status"]{display:none!important}'}</style>
++      <World3dPictureContext.Provider value={true}>
++        {windows.map((shown) => (
++          <div
++            key={shown.id}
++            data-semio-last-picture-window={shown.id}
++            data-level="window"
++            className="ui-surface absolute overflow-hidden outline outline-1 -outline-offset-1 outline-border"
++            style={{ left: `${shown.x * 100}%`, top: `${shown.y * 100}%`, width: `${shown.width * 100}%`, height: `${shown.height * 100}%` }}
++            onPointerDownCapture={(event) => (press.current = { x: event.clientX, y: event.clientY, moved: false })}
++            onPointerMoveCapture={(event) => {
++              if (!press.current || Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) < 5) return;
++              press.current.moved = true;
++              navigated.current.add(shown.id);
++            }}
++            onPointerUpCapture={() => {
++              if (press.current && !press.current.moved) tell();
++              press.current = null;
++            }}
++            onWheelCapture={() => navigated.current.add(shown.id)}
++            onContextMenuCapture={(event) => {
++              event.preventDefault();
++              event.stopPropagation();
++              tell();
++            }}
++            onDragOver={(event) => event.preventDefault()}
++            onDrop={(event) => {
++              event.preventDefault();
++              tell();
++            }}
++          >
++            <PictureWindow held={shown} content={content} documentId={picture.record.documentId} />
++          </div>
++        ))}
++      </World3dPictureContext.Provider>
++      <div className="pointer-events-none absolute inset-x-0 top-single z-50 flex flex-col items-center gap-single px-double">
++        <div className="pointer-events-auto flex w-full max-w-md flex-col items-center gap-single border bg-background px-double py-single text-center text-sm">
++          <p className="font-medium">
++            <span role="status" aria-live="polite">{text(LAST_PICTURE_TEXT_V1.opening)}</span>
++            {percent === null ? null : <span aria-hidden="true">{` ${percent} %`}</span>}
++            {seconds === null ? null : <span aria-hidden="true" data-semio-last-picture-seconds="">{` · ${text(LAST_PICTURE_TEXT_V1.seconds).replace("{seconds}", String(seconds))}`}</span>}
++          </p>
++          {percent === null ? <progress className="w-full" aria-label={text(LAST_PICTURE_TEXT_V1.progress)} /> : <progress className="w-full" aria-label={text(LAST_PICTURE_TEXT_V1.progress)} value={percent} max={100} />}
++          {lastPictureRebuildingV1(state) ? <p aria-live="polite">{text(LAST_PICTURE_TEXT_V1.rebuilding)}</p> : null}
++          <p className="text-muted-foreground">{text(LAST_PICTURE_TEXT_V1.view)}</p>
++          <p role="status" aria-live="polite" data-semio-last-picture-notice="" className={notice === 0 ? "sr-only" : "font-medium"}>{notice === 0 ? "" : text(LAST_PICTURE_TEXT_V1.notYet)}</p>
++          {children}
++        </div>
++      </div>
++    </section>
++  );
++}
++
++export type LastPictureKeeperProps = Readonly<{
++  folder: BrowserFolderV1;
++  path: string;
++  open: Readonly<{ documentId: string; clientInstanceId: string; saved: boolean }>;
++  shell: () => HTMLElement | null;
++  records?: LastPictureRecordsV1;
++}>;
++
++const idle = (task: () => void): void => void (typeof globalThis.requestIdleCallback === "function" ? globalThis.requestIdleCallback(task, { timeout: 2_000 }) : setTimeout(task, 0));
++
++/** 📸️ Takes the picture of the open document after a save, once everything has been quiet for a moment, and only in the tab that writes it. */
++export function LastPictureKeeperV1(props: LastPictureKeeperProps): null {
++  const latest = React.useRef(props);
++  latest.current = props;
++  const { folder, path, open } = props;
++  const { documentId, clientInstanceId, saved } = open;
++  const writer = React.useRef(false);
++
++  React.useEffect(() => {
++    const key = browserDocumentKeyV1(path, documentId);
++    pointLastPictureV1({ key, documentId });
++    writer.current = false;
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    let writtenAt = 0;
++    let written = "";
++    let live = true;
++    let busy = false;
++
++    const take = async (): Promise<void> => {
++      const { open: now, shell, records: held = sharedLastPictureRecordsV1() } = latest.current;
++      if (!live || busy || !writer.current || !now.saved || documentOpeningV1.get() !== null) return;
++      busy = true;
++      try {
++        if (lastPictureStorageShortV1(await globalThis.navigator?.storage?.estimate?.())) return await held.clear();
++        const revision = world3dShownV1.revision();
++        const bytes = await folder.read(key);
++        if (!bytes || !live || revision !== world3dShownV1.revision()) return;
++        const digest = await lastPictureDigestV1(bytes);
++        if (!live || revision !== world3dShownV1.revision() || written === `${digest}/${revision}`) return;
++        const root = shell();
++        const canvas = root?.querySelector("[data-semio-canvas-area]");
++        const windows = world3dShownV1.all().filter((window) => window.documentId === documentId && window.element !== null);
++        if (!root || !canvas || windows.length === 0 || windows.some((window) => !window.drawn)) return;
++        const geometry = lastPictureGeometryV1(root.getBoundingClientRect(), canvas.getBoundingClientRect(), windows.map((window) => window.element!.getBoundingClientRect()));
++        const drawn = windows.map((window) => lastPictureLanesV1(window.scene));
++        if (geometry === null || drawn.some((scene) => scene === null)) return;
++        await writeLastPictureV1(held, {
++          key,
++          documentId,
++          digest,
++          takenAtMs: Date.now(),
++          body: {
++            area: geometry.area,
++            windows: windows.map((window, index) => ({ id: window.windowId, surfaceId: window.surfaceId, controllerId: window.controllerId, ...geometry.windows[index]!, camera: window.camera, lanes: drawn[index]!.lanes })),
++            content: Object.fromEntries(drawn.flatMap((scene) => [...scene!.content])),
++          },
++        });
++        written = `${digest}/${revision}`;
++      } finally {
++        busy = false;
++        writtenAt = Date.now();
++      }
++    };
++    const schedule = (): void => {
++      clearTimeout(timer);
++      timer = setTimeout(() => idle(() => void take().catch((error: unknown) => console.warn("[os-shell] no last picture kept", error))), Math.max(LAST_PICTURE_QUIET_MS, writtenAt + LAST_PICTURE_PACE_MS - Date.now()));
++    };
++    const stopWriter = folder.observe((message) => {
++      if (message.kind !== "writer" || message.key !== key || message.client !== latest.current.open.clientInstanceId) return;
++      writer.current = message.writer;
++      schedule();
++    });
++    const stopShown = world3dShownV1.subscribe(schedule);
++    const stopOpening = documentOpeningV1.subscribe(schedule);
++    window.addEventListener("resize", schedule);
++    schedule();
++    return () => {
++      live = false;
++      clearTimeout(timer);
++      stopWriter();
++      stopShown();
++      stopOpening();
++      window.removeEventListener("resize", schedule);
++    };
++  }, [folder, path, documentId, clientInstanceId]);
++
++  React.useEffect(() => {
++    if (saved) world3dShownV1.touch();
++  }, [saved]);
++
++  return null;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🪞️shown/🟦️.ts
+@@ -0,0 +1,96 @@
++/** 🪞️ What the mounted 3D windows show, for the last picture to take, and the handover of a camera from the picture to the window that replaces it. */
++import { createContext, useContext, useEffect, useRef, type RefObject } from "../../../⚛️react-port/🟦️.ts";
++import { type World3dScene } from "@semio-tech/framework";
++import { useFrame } from "../../🎨️mesh-render/🟦️.tsx";
++import { World3dViewDocumentContext } from "../../🪟️window-view-store/💾️persisted/🟦️.ts";
++import { type WorldParsedCameraState } from "../../🔭️scene-schema/🟦️.ts";
++
++export type ShownWorld3dV1 = Readonly<{ windowId: string; surfaceId: string; controllerId: string; documentId: string | null; scene: World3dScene; camera: WorldParsedCameraState; element: HTMLElement | null; drawn: boolean }>;
++
++export function createShownWorld3dV1() {
++  const windows = new Set<() => ShownWorld3dV1 | null>();
++  const listeners = new Set<() => void>();
++  let revision = 0;
++  const touch = (): void => {
++    revision += 1;
++    for (const listener of [...listeners]) listener();
++  };
++  return {
++    touch,
++    revision: (): number => revision,
++    all: (): readonly ShownWorld3dV1[] => [...windows].flatMap((read) => read() ?? []),
++    show: (read: () => ShownWorld3dV1 | null): (() => void) => {
++      windows.add(read);
++      touch();
++      return () => {
++        windows.delete(read);
++        touch();
++      };
++    },
++    subscribe: (listener: () => void): (() => void) => {
++      listeners.add(listener);
++      return () => void listeners.delete(listener);
++    },
++  };
++}
++
++export const world3dShownV1 = createShownWorld3dV1();
++export const world3dPicturedV1 = createShownWorld3dV1();
++
++/** 🖼️ `true` inside the windows of a last picture, which are never taken as a new one. */
++export const World3dPictureContext = createContext(false);
++
++const adopters = new Map<string, Set<(camera: WorldParsedCameraState) => void>>();
++
++/** 🤝️ Gives the camera the person moved in the picture to the window now drawn in its place. */
++export function handWorld3dCameraV1(windowId: string, camera: WorldParsedCameraState): void {
++  for (const adopt of [...(adopters.get(windowId) ?? [])]) adopt(camera);
++}
++
++export function adoptWorld3dCameraV1(windowId: string, adopt: (camera: WorldParsedCameraState) => void): () => void {
++  let held = adopters.get(windowId);
++  if (!held) adopters.set(windowId, (held = new Set()));
++  held.add(adopt);
++  return () => {
++    held.delete(adopt);
++    if (held.size === 0) adopters.delete(windowId);
++  };
++}
++
++const PAINTED_FRAMES = 3;
++
++/** 🎞️ Sits inside a window's canvas and says once, for each set of instances, that frames of it have been drawn: before that the canvas is still blank. */
++export function World3dPaintedProbe({ of, onPainted }: { readonly of: object; readonly onPainted: (of: object) => void }): null {
++  const counted = useRef<Readonly<{ of: object; frames: number }>>({ of, frames: 0 });
++  useFrame(() => {
++    if (counted.current.of !== of) counted.current = { of, frames: 0 };
++    if (counted.current.frames >= PAINTED_FRAMES) return;
++    counted.current = { of, frames: counted.current.frames + 1 };
++    if (counted.current.frames === PAINTED_FRAMES) onPainted(of);
++  });
++  return null;
++}
++
++export type ShownWorld3dInput = Readonly<{ windowId: string | null; surfaceId: string; controllerId: string; scene: World3dScene | undefined; camera: WorldParsedCameraState; hostRef: RefObject<HTMLElement | null>; drawn: () => boolean; adopt: (camera: WorldParsedCameraState) => void }>;
++
++/** 📣️ Reports one mounted window while it has a scene. */
++export function useShownWorld3dV1(input: ShownWorld3dInput): void {
++  const documentId = useContext(World3dViewDocumentContext);
++  const pictured = useContext(World3dPictureContext);
++  const registry = pictured ? world3dPicturedV1 : world3dShownV1;
++  const latest = useRef({ ...input, documentId });
++  latest.current = { ...input, documentId };
++  const { windowId, scene } = input;
++  useEffect(
++    () =>
++      windowId === null
++        ? undefined
++        : registry.show(() => {
++            const { scene: held, camera, hostRef, surfaceId, controllerId, documentId: of, drawn } = latest.current;
++            return held ? { windowId, surfaceId, controllerId, documentId: of, scene: held, camera, element: hostRef.current, drawn: drawn() } : null;
++          }),
++    [registry, windowId],
++  );
++  useEffect(() => registry.touch(), [registry, scene?.meshesJson, scene?.instancesJson, scene?.meshContent, scene?.environmentJson, scene?.referencesJson, scene?.targetVolumesJson, scene?.pointsJson, scene?.annotations, scene?.modellingOptions]);
++  useEffect(() => (windowId === null || pictured ? undefined : adoptWorld3dCameraV1(windowId, (camera) => latest.current.adopt(camera))), [windowId, pictured]);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -69,6 +69,7 @@
+ import { useWorldPointerAndDrop, type WorldCore7 } from "./👆️pointer-and-drop/🟦️.ts";
+ import { useWorld3dHeldInputV1 } from "./🚦️held-input/🟦️.ts";
+ import { useStableHandlersV1 } from "./🪝️stable-handlers/🟦️.ts";
++import { useShownWorld3dV1, World3dPaintedProbe, world3dShownV1 } from "./🖼️last-picture/🪞️shown/🟦️.ts";
+ import { createNudgeBurstV1, worldNudgeDeltaV1 } from "./⌨️keyboard/🟦️.ts";
+ import { world3dGumballSelectionArgsV1 } from "./🧮️gumball-math/🟦️.ts";
+ import { worldCommandSelectionV1 } from "./🔗️instance-selection/🟦️.ts";
+@@ -196,6 +197,25 @@
+     toolPick.cancel();
+     holdTouchPress();
+   };
++  const paintedRef = useRef<object | null>(null);
++  const notePainted = useCallback((of: object) => {
++    paintedRef.current = of;
++    world3dShownV1.touch();
++  }, []);
++  useShownWorld3dV1({
++    windowId: windowInstanceId,
++    surfaceId: node.surfaceId,
++    controllerId: node.controllerId,
++    scene,
++    camera: cameraState,
++    hostRef,
++    drawn: () => paintedRef.current === instances && meshVisuals.size === meshes.length && (batchStatusStore.get()?.drawn ?? 0) >= (batchStatusStore.get()?.total ?? 0),
++    adopt: (camera) => {
++      core.noteUserMovedCamera();
++      adoptViewportCamera(camera, true);
++      dispatchWorldCameraDebounced(camera);
++    },
++  });
+   const hasScene = Boolean(scene);
+   useEffect(() => hostRef.current ? attachTouchContextMenuV1(hostRef.current, { ...WORLD3D_SUGGESTIONS_LONG_PRESS_V1, claim: (x, y) => claimTouchPressRef.current(x, y), held: () => holdTouchPressRef.current() }) : undefined, [hasScene, hostRef]);
+ 
+@@ -492,6 +512,7 @@
+               />
+             ) : null}
+             <CameraRefBridge cameraRef={cameraRef} />
++            <World3dPaintedProbe of={instances} onPainted={notePainted} />
+             <WorldViewFit hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
+             <RaycasterPickTuning />
+             <WorldVortexHitStamp vortices={previewVortices} hostRef={hostRef} />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -58,6 +58,7 @@
+ import { BrowserRecoveryKeeperV1, CommandRestartOfferV1, browserRecoveryV1, DocumentOpeningGateV1 } from "./🛟️browser-recovery/🟦️.tsx";
+ import { noteRecoveryRestartV1 } from "./🛟️browser-recovery/🟦️.ts";
+ import { useShellHeldControlsV1 } from "./🚦️held-controls/🟦️.ts";
++import { LastPictureKeeperV1, LastPictureViewV1, useLastPictureShownV1 } from "../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
+ 
+ const NO_APP_KEYBINDINGS: readonly never[] = [];
+ 
+@@ -244,6 +245,16 @@
+       noticeLocale={() => uiLocale}
+     />
+   );
++  const pictured = useLastPictureShownV1();
++  const browserFolder = !hostMode && localDataDir !== undefined && isBrowserFolderPathV1(localDataDir);
++  const lastPictureKeeper = browserPath === null || browserOpen === undefined ? null : (
++    <LastPictureKeeperV1
++      folder={sharedBrowserFolderV1()}
++      path={browserPath}
++      open={{ documentId: browserOpen[1].documentId, clientInstanceId: browserOpen[1].clientInstanceId, saved: browserStatus?.persisted === true && browserStatus.pendingMutations === 0 }}
++      shell={() => shellScope.rootRef.current}
++    />
++  );
+   const argumentOptionsValue = React.useMemo(() => {
+     const surface = argumentActor === undefined ? undefined : [...argumentActor.windows][0];
+     return {
+@@ -254,6 +265,12 @@
+   return (
+     <TransientNoticePortContext.Provider value={showTransientNotice}>
+     {browserRecovery}
++    {lastPictureKeeper}
++    {browserFolder ? (
++      <LastPictureViewV1 folder={sharedBrowserFolderV1()} locale={uiLocale}>
++        <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale === "de" ? "de" : "en"} />
++      </LastPictureViewV1>
++    ) : null}
+     <ArgumentOptionsContext.Provider value={argumentOptionsValue}>
+     <BoardSessionFactoryContext.Provider value={boardSessionFactory}>
+     <SetWindowTitleContext.Provider value={setWindowTitle}>
+@@ -453,7 +470,7 @@
+                       />
+                     )}
+                     {focusedTimeTravel === null || focusedApp === null ? null : <TimeTravelBand session={focusedTimeTravel} terminology={uiTerminology} locale={uiLocale} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
+-                    <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale === "de" ? "de" : "en"} />
++                    {pictured ? null : <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale === "de" ? "de" : "en"} />}
+                     {focusedReprojection === null || focusedApp === null ? null : <HistoryReprojectionStatus reprojection={focusedReprojection} locale={uiLocale} sessionOpen={focusedTimeTravel !== null} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
+                     {currentCheckIn === undefined || currentDocumentRuntimeKey === null ? null : (
+                       <SharedBorderRow role="status" aria-live="polite" data-semio-checkin-band={currentCheckIn.status.phase} className="text-sm">
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx
+@@ -1,6 +1,7 @@
+ /** 🛟️ The recovery of a shell without a server: a restart reloads the page, which opens the last saved document from the browser; a document that stops the program on every open is offered as a download, a new document or its last working copy. */
+ import * as React from "../../⚛️react-port/🟦️.ts";
+ import { Button, SharedBorderRow } from "@semio-tech/ui-react";
++import { lastPictureShownV1, useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
+ import { browserDocumentKeyV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
+ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+@@ -173,9 +174,11 @@
+ export function DocumentOpeningGateV1({ folder, path, appId, locale, onForget, children, opening = documentOpeningV1, reload = () => globalThis.location.reload() }: Readonly<{ folder: BrowserFolderV1; path: string | null; appId: string | null; locale: string; onForget: (documentId: string) => void; children: React.ReactNode; opening?: ReturnType<typeof createDocumentOpeningV1>; reload?: () => void }>): React.ReactElement {
+   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
+   const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
++  const pictured = useLastPictureShownV1();
+   React.useEffect(() => {
+     if (state === null) return;
+     const swallow = (event: KeyboardEvent) => {
++      if (lastPictureShownV1.get()) return;
+       if (event.key !== "Tab" && event.key !== "Enter" && event.key !== " ") event.stopImmediatePropagation();
+     };
+     window.addEventListener("keydown", swallow, true);
+@@ -195,9 +198,9 @@
+     reload();
+   };
+   return (
+-    <div className="relative h-full min-h-0 w-full">
++    <div className="relative h-full min-h-0 w-full" data-semio-canvas-area="">
+       {children}
+-      {state === null ? null : (
++      {state === null || (state.kind === "loading" && pictured) ? null : (
+         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-double bg-background p-double text-center text-foreground" role={state.kind === "failed" ? "alert" : "status"} data-semio-document-opening={state.kind} data-semio-browser-recovery="">
+           {state.kind === "loading" ? (
+             <>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 🟠️ The close document phase of useShellUriAndDocuments. */
++import { forgetLastPictureV1 } from "../../../🌐️World3dHost/🖼️last-picture/🟦️.ts";
+ import { admitProgramRetirementV1, type ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
+ import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
+ import { awaitSavedV1, deriveSavedStateV1, guardDocumentCloseV1, type SavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+@@ -119,7 +120,10 @@
+     for (const documentId of superseded) commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId));
+     setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, attachLocalFolder(binding)));
+   }, [scope.storage, core.localDataDir]);
+-  const forgetLocalFolder = useCallback((documentId: string) => setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId))), [scope.storage]);
++  const forgetLocalFolder = useCallback((documentId: string) => {
++    forgetLastPictureV1(documentId);
++    setLocalFolderBindings(commitLocalFoldersConfigMutationV1(scope.storage, detachLocalFolder(documentId)));
++  }, [scope.storage]);
+ 
+   /** 🧷️ Attaches the focused program's document to a folder, a file or a hub. The document is addressed by the program's
+    * own document identity — the id its store stamps on every envelope it publishes — so the actor admits the program's
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts
+@@ -26,7 +26,7 @@
+ export type BrowserDocumentChannelV1 = Readonly<{ post(message: BrowserDocumentMessageV1): void; listen(listener: (message: BrowserDocumentMessageV1) => void): () => void }>;
+ export type BrowserDocumentLocksV1 = Pick<LockManager, "request">;
+ 
+-export type BrowserFolderPortsV1 = Readonly<{ records: BrowserDocumentRecordsV1; locks: BrowserDocumentLocksV1 | undefined; channel: BrowserDocumentChannelV1; now: () => number; forget?: (key: string) => Promise<unknown> }>;
++export type BrowserFolderPortsV1 = Readonly<{ records: BrowserDocumentRecordsV1; locks: BrowserDocumentLocksV1 | undefined; channel: BrowserDocumentChannelV1; now: () => number; forget?: (key: string) => Promise<unknown>; reclaim?: () => Promise<unknown> }>;
+ 
+ export function isBrowserFolderPathV1(path: string): boolean {
+   return path === BROWSER_DATA_DIR || path.startsWith(`${BROWSER_DATA_DIR}/`);
+@@ -54,7 +54,7 @@
+ const errorName = (error: unknown): string => (error as { name?: string } | null)?.name ?? "";
+ const refusal = (error: unknown): Response => new Response(null, { status: errorName(error) === "QuotaExceededError" ? 507 : errorName(error) === "VersionError" ? 409 : 500 });
+ 
+-export function browserFolderV1({ records, locks, channel, now, forget }: BrowserFolderPortsV1) {
++export function browserFolderV1({ records, locks, channel, now, forget, reclaim }: BrowserFolderPortsV1) {
+   const held = new Map<string, () => void>(), claiming = new Map<string, Promise<boolean>>(), clients = new Map<string, Map<string, boolean | undefined>>(), watchers = new Map<string, Set<() => void>>();
+ 
+   const announce = (key: string, client: string, writer: boolean): void => {
+@@ -82,6 +82,14 @@
+     return pending;
+   };
+ 
++  /** 🧹️ On a full storage, what can be made again is dropped first and the write is tried once more. */
++  const commit = (head: BrowserDocumentHeadV1, archive: Uint8Array): Promise<void> =>
++    records.commit(head, archive).catch(async (error: unknown) => {
++      if (errorName(error) !== "QuotaExceededError" || !reclaim) throw error;
++      await reclaim().catch(() => {});
++      await records.commit(head, archive);
++    });
++
+   const claim = async (key: string, client: string): Promise<boolean> => {
+     const writer = await lock(key);
+     announce(key, client, writer);
+@@ -121,7 +129,7 @@
+         if (init?.method === "PUT") {
+           if (!writer) return new Response(null, { status: 423 });
+           const archive = new Uint8Array(init.body as ArrayBuffer).slice();
+-          await records.commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now() }, archive);
++          await commit({ key, path, documentId, format: BROWSER_DOCUMENT_FORMAT, bytes: archive.byteLength, savedAtMs: now() }, archive);
+           channel.post({ kind: "changed", key });
+           return new Response(null, { status: 200 });
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts
+@@ -75,9 +75,46 @@
+   };
+ }
+ 
++export const BROWSER_DERIVED_DATABASE = "semio-pictures";
++const DERIVED = "pictures";
++
++/** ♻️ Records that can be made again from a saved document, in their own database: the first thing to go when storage runs short. */
++export function indexedDbDerivedRecordsV1<T extends Readonly<{ key: string }>>(factory: IDBFactory) {
++  const run = async <R>(mode: IDBTransactionMode, body: (store: IDBObjectStore) => IDBRequest | void): Promise<R> => {
++    const database = await new Promise<IDBDatabase>((resolve, reject) => {
++      const opening = factory.open(BROWSER_DERIVED_DATABASE, 1);
++      opening.onupgradeneeded = () => void opening.result.createObjectStore(DERIVED, { keyPath: "key" });
++      opening.onsuccess = () => resolve(opening.result);
++      opening.onerror = () => reject(opening.error);
++    });
++    try {
++      return await new Promise<R>((resolve, reject) => {
++        const transaction = database.transaction(DERIVED, mode);
++        const pending = body(transaction.objectStore(DERIVED));
++        transaction.oncomplete = () => resolve((pending as IDBRequest | undefined)?.result as R);
++        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
++      });
++    } finally {
++      database.close();
++    }
++  };
++  return {
++    read: (key: string) => run<T | undefined>("readonly", (store) => store.get(key)),
++    list: () => run<T[]>("readonly", (store) => store.getAll()),
++    write: (record: T, drop: readonly string[]) =>
++      run<void>("readwrite", (store) => {
++        for (const key of drop) store.delete(key);
++        store.put(record);
++      }),
++    remove: (key: string) => run<void>("readwrite", (store) => void store.delete(key)),
++    clear: () => run<void>("readwrite", (store) => void store.clear()),
++  };
++}
++
+ let shared: BrowserFolderV1 | undefined;
+ 
+ export function sharedBrowserFolderV1(): BrowserFolderV1 {
+   const blobs = browserBlobStore({ factory: globalThis.indexedDB });
+-  return (shared ??= browserFolderV1({ records: indexedDbDocumentRecordsV1(globalThis.indexedDB), locks: globalThis.navigator?.locks, channel: broadcastDocumentChannelV1(), now: Date.now, forget: (key) => blobs.acknowledge(browserBlobHolderV1(key)) }));
++  const derived = indexedDbDerivedRecordsV1(globalThis.indexedDB);
++  return (shared ??= browserFolderV1({ records: indexedDbDocumentRecordsV1(globalThis.indexedDB), locks: globalThis.navigator?.locks, channel: broadcastDocumentChannelV1(), now: Date.now, forget: (key) => Promise.all([blobs.acknowledge(browserBlobHolderV1(key)), derived.remove(key)]), reclaim: () => derived.clear() }));
+ }

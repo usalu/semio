@@ -16,6 +16,16 @@
       { "view": "right", "position": [15.142135623730951, 2, 3] }
     ]
   },
+  "constructionPlaneViews": {
+    "camera": { "position": [4, 6, 5], "target": [1, 2, 5], "zoom": 2 },
+    "focus": [5, 3, 11],
+    "views": [
+      { "id": "world.xy", "origin": [0, 0, 0], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0], "target": [5, 3, 0], "position": [5, 3, 5] },
+      { "id": "world.xz", "origin": [0, 0, 0], "xAxis": [1, 0, 0], "yAxis": [0, 0, 1], "target": [5, 0, 11], "position": [5, -5, 11] },
+      { "id": "world.yz", "origin": [0, 0, 0], "xAxis": [0, 1, 0], "yAxis": [0, 0, 1], "target": [0, 3, 11], "position": [5, 3, 11] },
+      { "id": "tilted", "origin": [2, -1, 7], "xAxis": [0.6, 0.8, 0], "yAxis": [-0.64, 0.48, 0.6], "target": [3.464, 4.152, 8.44], "position": [5.864, 2.352, 12.44] }
+    ]
+  },
   "sections": [
     { "axis": "x", "offset": 2, "flipped": false, "plane": [-1, 0, 0, 2], "kept": [[1, 0, 0]], "removed": [[3, 0, 0]] },
     { "axis": "y", "offset": -1, "flipped": true, "plane": [0, 1, 0, 1], "kept": [[0, 0, 0]], "removed": [[0, -2, 0]] },

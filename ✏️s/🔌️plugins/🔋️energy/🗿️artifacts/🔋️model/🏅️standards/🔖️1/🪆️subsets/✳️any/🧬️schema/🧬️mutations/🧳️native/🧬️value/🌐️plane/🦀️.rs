@@ -35,3 +35,32 @@ impl<S:OriginalFenestrationPlane> OwnedRowValidation<Vec<[f64;3]>,StateFenestrat
  fn result(&self)->Option<Option<RowOutcome>>{self.result}
  fn begin_close(&mut self){Self::begin_close(self)}
 }
+
+/// 📐️ A bounded comparison of an authored aperture with its candidate host plane.
+pub struct CandidatePlane<'a,S:OriginalFenestrationPlane>{host:&'a [[f64;3]],aperture:&'a [[f64;3]],offset:usize,sum:[f64;3],normal:[f64;3],phase:u8,result:Option<bool>,marker:std::marker::PhantomData<S>}
+impl<'a,S:OriginalFenestrationPlane> CandidatePlane<'a,S>{
+ pub fn new(host:&'a [[f64;3]],aperture:&'a [[f64;3]])->Self{Self{host,aperture,offset:0,sum:[0.0;3],normal:[0.0;3],phase:0,result:None,marker:Default::default()}}
+ pub fn result(&self)->Option<bool>{self.result}
+ pub fn advance(&mut self,maximum:usize)->usize{let mut used=0;while used<maximum&&self.result.is_none(){used+=1;match self.phase{
+  0=>{if self.aperture.is_empty(){self.result=Some(true);}else if self.host.len()<3||self.aperture.len()<3{self.result=Some(false);}else if self.offset==self.host.len(){self.offset=0;self.phase=1;}else{let a=self.host[self.offset];let b=self.host[(self.offset+1)%self.host.len()];if !a.iter().all(|v|v.is_finite()){self.result=Some(false);}else{S::accumulate(&mut self.sum,a,b);self.offset+=1;}}},
+  1=>{self.normal=S::normal(self.sum);if !self.normal.iter().all(|v|v.is_finite())||self.normal.iter().map(|v|v.abs()).sum::<f64>()<1e-12{self.result=Some(false);}else{self.phase=2;}},
+  _=>{if self.offset==self.aperture.len(){self.result=Some(true);}else{let a=self.host[0];let v=self.aperture[self.offset];let n=self.normal;let d=((v[0]-a[0])*n[0]+(v[1]-a[1])*n[1]+(v[2]-a[2])*n[2]).abs();if !d.is_finite()||d>S::TOLERANCE{self.result=Some(false);}else{self.offset+=1;}}}
+ }}used}
+}
+
+/// 🧾️ Borrowed exact rings remain owned and bound by the compound producer.
+#[derive(Clone,Copy)]pub struct GeometryRings<'a>{pub host:&'a [[f64;3]],pub apertures:&'a [(u32,&'a [[f64;3]])]}
+/// 🧩️ Validates a candidate host and all authored aperture rings without copying either endpoint.
+pub struct CompoundPlane<'a,S:OriginalFenestrationPlane>{before:GeometryRings<'a>,after:GeometryRings<'a>,check:Option<CandidatePlane<'a,S>>,index:usize,phase:u8,result:Option<Option<GeometryRings<'a>>>}
+impl<'a,S:OriginalFenestrationPlane> CompoundPlane<'a,S>{
+ pub fn new(old_host:&'a [[f64;3]],new_host:&'a [[f64;3]],old:&'a [(u32,&'a [[f64;3]])],new:&'a [(u32,&'a [[f64;3]])])->Self{Self{before:GeometryRings{host:old_host,apertures:old},after:GeometryRings{host:new_host,apertures:new},check:None,index:0,phase:0,result:None}}
+ pub fn result(&self)->Option<Option<GeometryRings<'a>>>{self.result}
+ pub fn advance(&mut self,maximum:usize)->usize{let mut used=0;while used<maximum&&self.result.is_none(){
+  if let Some(check)=self.check.as_mut(){let n=check.advance(maximum-used);used+=n;if let Some(valid)=check.result(){self.check=None;if !valid{self.result=Some(None);}else if self.phase==1{self.phase=2;}else{self.index+=1;}}continue;}
+  used+=1;match self.phase{
+   0=>{if self.before.apertures.len()!=self.after.apertures.len(){self.result=Some(None);}else{self.check=Some(CandidatePlane::new(self.after.host,self.after.host));self.phase=1;}},
+   2=>{if self.index==self.after.apertures.len(){self.result=Some(Some(self.before));}else{let old=self.before.apertures[self.index];let new=self.after.apertures[self.index];if old.0!=new.0||(self.index>0&&self.after.apertures[self.index-1].0>=new.0){self.result=Some(None);}else{self.check=Some(CandidatePlane::new(self.after.host,new.1));}}},
+   _=>{self.result=Some(None);}
+  }
+ }used}
+}

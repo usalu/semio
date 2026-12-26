@@ -1,0 +1,194 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -50,7 +50,7 @@
+     value_yes: "Yes", "Ja";
+     value_no: "No", "Nein";
+     language_code: "en", "de";
+-    view_category_markers: "View markers", "Ansichtsmarken";
++    view_category_markers: "View markers and north arrow", "Ansichtsmarken und Nordpfeil";
+     view_category_foundations: "Foundations", "Fundamente";
+     view_category_terrain: "Terrain and pads", "Gelände und Bauplattformen";
+     view_category_details: "Details", "Details";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/✒️ink/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/✒️ink/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,6 +14,9 @@
+ use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::north_arrow;
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::north_of;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, Site};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::CategoryOverride;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{GraphicOverride, ViewCategory};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
+ use serde_json::Value;
+ use std::collections::BTreeMap;
+ 
+@@ -137,3 +140,38 @@
+     model.views.get_mut("v-ground").expect("the view").kind = ViewKind::Section;
+     assert!(north_of(&model, "v-ground").is_none());
+ }
++
++#[test]
++fn a_view_that_hides_the_markers_has_no_north_arrow_as_the_oracle_says() {
++    let document: Value = serde_json::from_str(NORTH).expect("the fixture is JSON");
++    for case in document["visibility"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("a name");
++        let mut model = sited(0.0, 0.0);
++        model.views.get_mut("v-ground").expect("the view").template = Some("vt-1".into());
++        for (owner, hidden) in [("v-ground", case["view_hides"].as_bool()), ("vt-1", case["template_hides"].as_bool())] {
++            if let Some(hidden) = hidden {
++                let graphic = GraphicOverride { hidden: Some(hidden), ..Default::default() };
++                model.category_overrides.cold_insert(CategoryOverride::key_of(owner, ViewCategory::Markers), CategoryOverride { owner: owner.into(), category: ViewCategory::Markers, graphic });
++            }
++        }
++        let shown = case["shown"].as_bool().expect("a flag");
++        let layout = layout_of(&model, "sh-1", &BTreeMap::new(), &Default::default());
++        assert_eq!(sheet_marks(&layout, &labels()).north_arrows.len(), usize::from(shown), "{name}");
++        assert_eq!(layout.viewports[0].north_box().is_some(), shown, "{name}");
++    }
++}
++
++#[test]
++fn an_edit_of_the_true_north_or_of_the_hidden_markers_reaches_the_sheet_of_a_session() {
++    let mut session = ModelInferenceSession::new();
++    let mut model = sited(0.0, 0.0);
++    session.sync(&model);
++    assert_eq!(session.inference().sheet_layouts["sh-1"].viewports[0].north, Some(0.0));
++    model.sites.get_mut("site-1").expect("the site").true_north = 1.0;
++    session.sync(&model);
++    assert_eq!(session.inference().sheet_layouts["sh-1"].viewports[0].north, Some(1.0));
++    let graphic = GraphicOverride { hidden: Some(true), ..Default::default() };
++    model.category_overrides.cold_insert(CategoryOverride::key_of("v-ground", ViewCategory::Markers), CategoryOverride { owner: "v-ground".into(), category: ViewCategory::Markers, graphic });
++    session.sync(&model);
++    assert_eq!(session.inference().sheet_layouts["sh-1"].viewports[0].north, None);
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️sheets/🧭️north-arrow/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️sheets/🧭️north-arrow/🐍️.py
+@@ -1,4 +1,4 @@
+-"""🧭️ Oracle of the north arrow fixture: numpy rotation matrices turn the up and right directions of a drawing by the true north of the site less the rotation of the building, and flip them onto the paper (y down).
++"""🧭️ Oracle of the north arrow fixture: numpy rotation matrices turn the up and right directions of a drawing by the true north of the site less the rotation of the building, and flip them onto the paper (y down). An arrow is shown unless the view hides the markers, where a statement of its view template beats its own.
+ 
+ `python 🐍️.py` checks the committed expectations, `python 🐍️.py write` rewrites them. https://numpy.org/doc/stable/reference/routines.linalg.html
+ """
+@@ -30,6 +30,11 @@
+     }
+ 
+ 
++def shown(case):
++    stated = [case[key] for key in ("view_hides", "template_hides") if case[key] is not None]
++    return not (stated and stated[-1])
++
++
+ def main():
+     document = json.loads(PATH.read_text(encoding="utf-8"))
+     if sys.argv[1:] == ["write"]:
+@@ -41,7 +46,9 @@
+         wanted, computed = case["expected"], arrow(case)
+         for key in wanted:
+             assert numpy.allclose(wanted[key], computed[key], atol=1e-6), (case["name"], key, wanted[key], computed[key])
+-    print(f"{len(document['cases'])} north arrow cases agree")
++    for case in document["visibility"]:
++        assert case["shown"] == shown(case), (case["name"], case["shown"])
++    print(f"{len(document['cases'])} north arrow cases and {len(document['visibility'])} visibility cases agree")
+ 
+ 
+ if __name__ == "__main__":
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️sheets/🧭️north-arrow/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️sheets/🧭️north-arrow/🔣️.json
+@@ -250,5 +250,43 @@
+         ]
+       }
+     }
++  ],
++  "visibility": [
++    {
++      "name": "shown-without-a-statement",
++      "view_hides": null,
++      "template_hides": null,
++      "shown": true
++    },
++    {
++      "name": "hidden-by-the-view",
++      "view_hides": true,
++      "template_hides": null,
++      "shown": false
++    },
++    {
++      "name": "hidden-by-the-template",
++      "view_hides": null,
++      "template_hides": true,
++      "shown": false
++    },
++    {
++      "name": "template-shows-over-the-view",
++      "view_hides": true,
++      "template_hides": false,
++      "shown": true
++    },
++    {
++      "name": "template-hides-over-the-view",
++      "view_hides": false,
++      "template_hides": true,
++      "shown": false
++    },
++    {
++      "name": "shown-by-the-view",
++      "view_hides": false,
++      "template_hides": null,
++      "shown": true
++    }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📄️sheet-layout/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! * per viewport the **window** (the crop of the viewport, else the bounds of the drawing and of the underlays it shows with 5 mm of air, at the scale of the viewport) and the **map** from view metres to paper millimetres, so the drawing of the view lands scaled in its window,
+ //! * the **title block** in the bottom right corner of the frame (project, number, title, scale, drawn by, checked by, date, revision) with the text of every cell,
+ //! * the **revision table** above it, one row per revision of the sheet,
+-//! * per plan viewport the **north direction** (the true north of the site of the building, turned back by the rotation of the building) its north arrow points in,
++//! * per plan viewport the **north direction** (the true north of the site of the building, turned back by the rotation of the building) its north arrow points in; a view that hides the markers has no north arrow,
+ //! * the **findings**: a viewport that reaches beyond the frame, windows that overlap, a window that covers the title block or the revision table, a view that draws nothing.
+ //!
+ //! The graph is `View(id)` of every viewport of the sheet → `Sheet(id)`: editing one sheet recomputes that sheet only, editing a view recomputes the sheets that show it. The linework itself is not copied: a consumer maps
+@@ -16,8 +16,8 @@
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::{dep_object, dep_value};
+ use crate::standards::v1::subsets::any::schema::inferences::view_linework::ViewLinework;
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::ScheduleTable;
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{revisions_of, underlay_extent, viewports_of, ModelSnapshot};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CloudHost;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{category_hidden, revisions_of, underlay_extent, viewports_of, ModelSnapshot};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{CloudHost, ViewCategory};
+ use semio_s_artifact_bim_model_detailing::standards::v1::subsets::any::schema::inferences::detailing;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
+ use semio_framework_value::DslValue;
+@@ -293,8 +293,11 @@
+ }
+ 
+ /// 🧭️ The angle of true north in the drawing of the view `view`, in radians counter-clockwise from its up direction (`+y` of the building): the true north of the site less the rotation of the building. None for a view that is not a
+-/// plan or ceiling plan, or whose building or site is missing.
++/// plan or ceiling plan, that hides the markers ([`category_hidden`]), or whose building or site is missing.
+ pub fn north_of(snapshot: &ModelSnapshot, view: &str) -> Option<f64> {
++    if category_hidden(snapshot, view, ViewCategory::Markers) {
++        return None;
++    }
+     let view = snapshot.views.get(view).filter(|view| matches!(view.kind, ViewKind::Plan | ViewKind::CeilingPlan))?;
+     let building = snapshot.buildings.get(&view.building)?;
+     snapshot.sites.get(&building.site).map(|site| site.true_north - building.rotation)
+@@ -368,7 +371,7 @@
+ }
+ 
+ /// 📖️ The snapshot collections the layout of a sheet reads.
+-pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "revision_clouds", "views", "underlays", "underlay_files", "schedules", "buildings", "sites", "project"];
++pub const READS: &[&str] = &["sheets", "viewports", "sheet_revisions", "revision_clouds", "views", "underlays", "underlay_files", "schedules", "buildings", "sites", "project", "category_overrides"];
+ //#endregion 🔖️Dependency
+ 
+ //#region 🔖️Metrics
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/🎯️dirty/🦀️.rs
+@@ -157,7 +157,7 @@
+         ModelNode::Totals(_) => regions.collection("spaces"),
+         ModelNode::DiagnosticIndex => false,
+         ModelNode::Probe(solid_key) => solid(&regions, snapshot, solid_key),
+-        ModelNode::Sheet(id) => regions.traced() || regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("revision_clouds") || regions.collection("views") || regions.collection("schedules") || regions.collection("project"),
++        ModelNode::Sheet(id) => regions.traced() || regions.row("sheets", id) || regions.collection("viewports") || regions.collection("sheet_revisions") || regions.collection("revision_clouds") || regions.collection("views") || regions.collection("schedules") || regions.collection("project") || regions.collection("sites") || regions.collection("buildings") || regions.collection("category_overrides"),
+         _ => true,
+     }
+ }

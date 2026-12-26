@@ -243,6 +243,11 @@ export const UI_DECIMAL_QUAD_COMMIT = "blurDecimalQuad";
 export const UI_RETAINED_TEXT_COMMIT = "blurRetained";
 export const UI_RETAINED_TEXT_BODY_COMMIT = "blurRetainedBody";
 
+/** 🔢️ Opts a number input into transporting the author's decimal text. */
+export const UI_NUMBER_TEXT_COMMIT = "numberText";
+/** 📨️ Keeps the number control's usual numeric wire value unless text is requested. */
+export function uiNumberInputTransport(raw:string,number:number,commit:string|null|undefined):string|number{return commit===UI_NUMBER_TEXT_COMMIT?raw:number;}
+
 export function uiInputCommitsOnBlur(commit: string | null | undefined): boolean {
   return commit === "blur" || commit === UI_DECIMAL_QUAD_COMMIT || commit === UI_RETAINED_TEXT_COMMIT || commit === UI_RETAINED_TEXT_BODY_COMMIT;
 }

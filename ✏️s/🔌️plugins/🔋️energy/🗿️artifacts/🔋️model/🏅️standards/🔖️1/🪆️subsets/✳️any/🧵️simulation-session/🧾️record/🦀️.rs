@@ -32,6 +32,10 @@ pub struct EnergyRunSettings {
 pub struct EnergyRunRecord {
     pub weather: Option<EnergyRunWeather>,
     pub settings: Option<EnergyRunSettings>,
+    /// 🏷️ The queue entry a parametric run states it computes; a normal run states none.
+    pub variant: Option<crate::run_queue::VariantTag>,
+    /// ⏸️ Whether the run was refused because parametric runs were in progress.
+    pub held_back: bool,
 }
 
 /// ⏳️ Which inputs of accepted or final results have changed since the run was started.
@@ -100,6 +104,12 @@ pub fn run_record(progress: &ToolRunProgress) -> EnergyRunRecord {
             if let (Some(zone), Some(system), Some(warmup)) = (number(args.first()), number(args.get(1)), number(args.get(2))) {
                 record.settings = Some(EnergyRunSettings { zone_timestep_minutes: zone as u32, system_timestep_minutes: system as u32, warmup_days: warmup as u32 });
             }
+        } else if reason == EnergySimulationRunReason::Variant {
+            if let (Some(queue), Some(round), Some(entry)) = (number(args.first()), number(args.get(1)), number(args.get(2))) {
+                record.variant = Some(crate::run_queue::VariantTag { queue: queue as u64, round: round as u32, entry: entry as u32 });
+            }
+        } else if reason == EnergySimulationRunReason::ParametricHold {
+            record.held_back = true;
         }
     }
     record

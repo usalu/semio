@@ -2,7 +2,7 @@
 import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
 import { BOOT_PROGRESS_CHANNEL, trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
-import { createPackedCoreLoaderV1 } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+import { createPackedCoreLoaderV1, PACKED_LOAD_SCOPE_PREFIX } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
 import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
 
@@ -132,7 +132,9 @@ ${trackBootDownload.toString()}
 const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
 const coreMemoryGrants = new Map();
 ${createPackedCoreLoaderV1.toString()}
-const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)});
+const shardLocation = self.location?.href;
+const shardAssetRoot = shardLocation && /^https?:/.test(shardLocation) ? new URL("../../", shardLocation).pathname : "/";
+const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)}, self.name?.startsWith(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}) ? self.name.slice(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}.length) : undefined, shardAssetRoot);
 const coreModules = new ShardCoreModules(async (url) => {
   const memoryBytes = coreMemoryGrants.get(url);
   const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));

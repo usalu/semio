@@ -4,6 +4,8 @@ import { useLabel, useShellScopeOptional, screenRectFromPoints, type SelectionMa
 import { type ComponentSceneHostProps } from "@semio-tech/framework";
 // 🐢️ Direct element-to-element imports — `World3dHost`/`🟦️Interpreter` already landed in a prior batch.
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { useKeptViewV1 } from "../../💾️kept-view/🟦️.ts";
+import { isKeptMapCameraV1 } from "../📐️map-parsing/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { EMPTY_MAP_OVERLAY_INDEX, getTiledMapCameraLimits, type MapCamera, type MapHoveredFeature, type MapLayerIds, parseMapHoveredFeature, parseMapLayerIds, parseMapOverlayIndex } from "../📐️map-parsing/🟦️.ts";
 import { EMPTY_MAP_TILE_STATUS, MapRenderer } from "../🖼️map-renderer/🟦️.ts";
@@ -56,11 +58,15 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
   const mapTiledContextMenu = useMapContextMenuSpecs(dispatch);
   const shellContextMenuFallback = useShellContextMenuFallback();
 
+  const applyKeptViewRef = useRef<(camera: MapCamera) => void>(() => undefined);
+  const rememberView = useKeptViewV1(windowInstanceId ?? node.surfaceId, isKeptMapCameraV1, (camera) => applyKeptViewRef.current(camera));
+
   const dispatchCamera = useCallback(
     (camera: MapCamera) => {
+      rememberView(camera, userAdjustedCameraRef.current);
       dispatch("setCamera", { camera });
     },
-    [dispatch],
+    [dispatch, rememberView],
   );
 
   const clampMapZoom = useCallback((zoom: number): number => {
@@ -113,7 +119,7 @@ export function useMapState({ node, onAction, requestContextMenu }: ComponentSce
   mirrorSessionCameraToReactRef.current = mirrorSessionCameraToReact;
   const dispatchCameraRef = useRef(dispatchCamera);
   dispatchCameraRef.current = dispatchCamera;
-  return { canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, editingRef, emptySceneLabel, frameListenersRef, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, movePreview, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHit, queryHitFeature, readContainerSize, rendererRef, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, setTileStatus, shellContextMenuFallback, shellScope, sourceAvailableLabel, tileStatus, userAdjustedCameraRef };
+  return { applyKeptViewRef, canvasRef, clampCamera, clientToLocal, containerRef, contextMenu, contextMenuTitleLabel, dispatch, dispatchCameraRef, editingRef, emptySceneLabel, frameListenersRef, mapTiledContextMenu, marqueeOverlay, mirrorSessionCameraToReact, mirrorSessionCameraToReactRef, movePreview, node, overlayIndex, panningRef, popupFeature, popupRef, queryFeatureHits, queryHit, queryHitFeature, readContainerSize, rendererRef, rememberView, requestContextMenu, scene, selectionMethod, setContextMenu, setMarqueeOverlay, setMovePreview, setTileStatus, shellContextMenuFallback, shellScope, sourceAvailableLabel, tileStatus, userAdjustedCameraRef };
 }
 
 export type MapCore1 = ReturnType<typeof useMapState>;

@@ -1,0 +1,45 @@
+Round 14, copy of live-next 24 December 21:58, g1-m16
+Complete logs: .cache/f/remote-operations/day/crates-r14-puzzle/cargo.log
+
+🧩️puzzle 🖐️5d: 5
+
+
+######## 🧩️puzzle 🖐️5d (5)
+
+error[E0609]: no field `rewrite_execution` on type `&mut snapshot_import::Puzzle5dImportJob`
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🖌️session/📥️snapshot-import/🦀️.rs:810:39
+    |
+810 |         if let Some(execution) = self.rewrite_execution.as_mut() {
+    |                                       ^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `raw_cursor`, `raw_page`, `raw_page_len`, `progress`, `stage` ... and 24 others
+
+error[E0609]: no field `rewrite_execution` on type `&snapshot_import::Puzzle5dImportJob`
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🖌️session/📥️snapshot-import/🦀️.rs:815:39
+    |
+815 |         if let Some(execution) = self.rewrite_execution.as_ref().filter(|execution| !execution.terminal_is_empty()) {
+    |                                       ^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `raw_cursor`, `raw_page`, `raw_page_len`, `progress`, `stage` ... and 24 others
+
+error[E0609]: no field `rewrite_execution` on type `&mut snapshot_import::Puzzle5dImportJob`
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🖌️session/📥️snapshot-import/🦀️.rs:822:39
+    |
+822 |         if let Some(execution) = self.rewrite_execution.as_mut().filter(|execution| !execution.terminal_is_empty()) {
+    |                                       ^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `raw_cursor`, `raw_page`, `raw_page_len`, `progress`, `stage` ... and 24 others
+
+error[E0609]: no field `rewrite_execution` on type `&snapshot_import::Puzzle5dImportJob`
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🖌️session/📥️snapshot-import/🦀️.rs:831:21
+    |
+831 |             && self.rewrite_execution.as_ref().is_none_or(QueryExecution::terminal_is_empty)
+    |                     ^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `raw_cursor`, `raw_page`, `raw_page_len`, `progress`, `stage` ... and 24 others
+
+error[E0433]: cannot find type `QueryExecution` in this scope
+   --> ✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🖌️session/📥️snapshot-import/🦀️.rs:831:59
+    |
+831 |             && self.rewrite_execution.as_ref().is_none_or(QueryExecution::terminal_is_empty)
+    |                                                           ^^^^^^^^^^^^^^ use of undeclared type `QueryExecution`

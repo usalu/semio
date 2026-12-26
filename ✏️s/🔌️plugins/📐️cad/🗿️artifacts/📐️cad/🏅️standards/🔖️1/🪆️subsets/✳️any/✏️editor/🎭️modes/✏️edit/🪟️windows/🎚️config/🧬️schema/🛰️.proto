@@ -25,6 +25,7 @@ message CadWorldCamera {
   double zoom = 3;
   double fov = 4;
   CadWorldProjection projection = 5;
+  repeated double up = 6;
 }
 
 message CadWorldSun {

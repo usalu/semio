@@ -9,12 +9,18 @@ export { isBrowserCoreFactory };
 export const browserCoreName = /\.core\d*\.wasm$/u;
 export const gzipCoreSuffix = ".gz.bin";
 
+/** 🧩️ Identifies component cores served as raw gzip assets by the static distribution. */
+export function isCompressedBrowserCore(path: string): boolean {
+  return path.endsWith(gzipCoreSuffix) && browserCoreName.test(path.slice(0, -gzipCoreSuffix.length));
+}
+
 /** 🗜️ Streams an unchanged component core into an opaque gzip payload for static hosts. */
-export async function compressBrowserCore(input: string, output: string, signal?: AbortSignal): Promise<void> {
+export async function compressBrowserCore(input: string, output: string, signal?: AbortSignal, level?: number): Promise<void> {
   signal?.throwIfAborted();
+  const gzip = createGzip({level});
   const target = await open(output, "wx");
   try {
-    await pipeline(createReadStream(input), createGzip(), target.createWriteStream(), {signal});
+    await pipeline(createReadStream(input), gzip, target.createWriteStream(), {signal});
   } catch (error) {
     await target.close();
     await unlink(output);

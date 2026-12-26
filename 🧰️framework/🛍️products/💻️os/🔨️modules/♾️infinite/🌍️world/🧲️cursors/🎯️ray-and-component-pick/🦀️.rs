@@ -34,6 +34,15 @@ pub struct WorldRayHitRef {
     pub normal: Vec3,
 }
 
+/// 🎯️ The closest admitted mesh hit, retaining its render identity, interaction identity and ray distance.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WorldResolvedMeshHit<'a> {
+    pub object_id: &'a str,
+    pub interaction_id: &'a str,
+    pub granularity_id: &'a str,
+    pub distance: f32,
+}
+
 pub struct WorldRayPickCursor {
     pub revision: u64,
     pub generation: u64,
@@ -89,6 +98,21 @@ impl WorldRayPickCursor {
             complete: false,
             faulted: false,
         })
+    }
+
+    /// 📏️ Resolves the closest mesh candidate only after the retained cursor and mesh admission are current.
+    pub fn resolved_mesh_hit<'a>(&self, session_state: &'a WorldSessionState, interaction_state: &'a WorldInteractionState, scene_state: &'a WorldSceneState, generation: u64) -> Result<Option<WorldResolvedMeshHit<'a>>, WorldInteractionStep> {
+        if self.faulted { return Err(WorldInteractionStep::Fault); }
+        if self.revision != session_state.interaction_revision || self.generation != generation { return Err(WorldInteractionStep::Stale); }
+        if !self.complete { return Err(WorldInteractionStep::Pending); }
+        let Some(hit) = self.best else { return Ok(None) };
+        if !hit.distance.is_finite() || hit.distance < 0.0 { return Err(WorldInteractionStep::Fault); }
+        let draw = scene_state.draws.get(usize::from(hit.draw)).ok_or(WorldInteractionStep::Fault)?;
+        let admitted = interaction_state.interaction_meshes.resolve(hit.mesh).ok_or(WorldInteractionStep::Stale)?;
+        if admitted.id.as_str() != draw.mesh_key || admitted.version != live_world3d_mesh_version(scene_state, &draw.mesh_key) { return Err(WorldInteractionStep::Stale); }
+        if !scene_state.meshes.contains_key(&draw.mesh_key) { return Err(WorldInteractionStep::Fault); }
+        let instance = draw.instances.get(usize::from(hit.instance)).ok_or(WorldInteractionStep::Fault)?;
+        Ok(Some(WorldResolvedMeshHit { object_id: &instance.id, interaction_id: instance_interaction_id(interaction_state, &instance.id), granularity_id: instance_interaction_granularity_id(session_state, interaction_state, &instance.id), distance: hit.distance }))
     }
 
     /// ⏭️ Advances past a draw the ray cannot test — one whose mesh the guest has not published yet.
@@ -291,6 +315,7 @@ impl WorldRayPickCursor {
                 return self.pick_target_plan(session_state, selection_state, generation, slot);
             }
         }
+        let resolved = self.resolved_mesh_hit(session_state, interaction_state, scene_state, generation)?;
         let Some(hit) = self.best else {
             return match self.purpose {
                 WorldRayPickPurpose::Hover => {
@@ -322,8 +347,9 @@ impl WorldRayPickCursor {
         }
         let mesh = *scene_state.meshes.get(&draw.mesh_key).ok_or(WorldInteractionStep::Fault)?;
         let instance = draw.instances.get(usize::from(hit.instance)).ok_or(WorldInteractionStep::Fault)?;
-        let target_id = instance_interaction_id(interaction_state, instance.id.as_str());
-        let target_granularity_id = instance_interaction_granularity_id(session_state, interaction_state, instance.id.as_str());
+        let resolved = resolved.ok_or(WorldInteractionStep::Fault)?;
+        let target_id = resolved.interaction_id;
+        let target_granularity_id = resolved.granularity_id;
         let hover_targets = if self.purpose == WorldRayPickPurpose::Hover {
             let bytes = session_state.controller_id.len() + session_state.surface_id.len() + target_id.len()
                 + resolved_domain_id(session_state).len() + target_granularity_id.len();

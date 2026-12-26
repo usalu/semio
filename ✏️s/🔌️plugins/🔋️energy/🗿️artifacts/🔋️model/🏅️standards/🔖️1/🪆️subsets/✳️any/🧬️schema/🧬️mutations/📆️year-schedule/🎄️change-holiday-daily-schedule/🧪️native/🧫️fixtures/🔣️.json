@@ -6,7 +6,7 @@
     "id": 7,
     "rules": [],
     "default_daily_schedule_id": 2,
-    "holiday_daily_schedule_id": 2,
+    "holiday_daily_schedule_id": null,
     "holiday_dates": []
   },
   "model": {
@@ -61,7 +61,7 @@
         "id": 7,
         "newHolidayDailyScheduleId": 2
       },
-      "outcome": "no-op",
+      "outcome": "changed",
       "after": 2
     },
     {
@@ -69,7 +69,7 @@
         "id": 7,
         "newHolidayDailyScheduleId": null
       },
-      "outcome": "changed",
+      "outcome": "no-op",
       "after": null
     },
     {

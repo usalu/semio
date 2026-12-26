@@ -264,12 +264,15 @@ export function buildEdgeOverlayGeometry(mesh: WorldMeshData, edgeIds: ReadonlyS
 }
 
 export function buildVertexOverlayGeometry(mesh: WorldMeshData, vertexIds: ReadonlySet<number>): BufferGeometry | null {
-  const pick = buildVertexPickData(mesh);
-  if (!pick) return null;
+  const authoredIds = mesh.vertexIds;
+  if (!authoredIds?.length || vertexIds.size === 0) return null;
+  const remaining = new Set(vertexIds);
+  remaining.delete(0xffff_ffff);
   const positions: number[] = [];
-  for (let index = 0; index < pick.vertexIds.length; index += 1) {
-    if (!vertexIds.has(pick.vertexIds[index]!)) continue;
-    positions.push(pick.geometry.attributes.position!.getX(index), pick.geometry.attributes.position!.getY(index), pick.geometry.attributes.position!.getZ(index));
+  for (let index = 0; index < authoredIds.length && remaining.size > 0; index += 1) {
+    if (!remaining.delete(authoredIds[index]!)) continue;
+    const offset = index * 3;
+    positions.push(mesh.positions[offset]!, mesh.positions[offset + 1]!, mesh.positions[offset + 2]!);
   }
   if (!positions.length) return null;
   const geometry = new BufferGeometry();

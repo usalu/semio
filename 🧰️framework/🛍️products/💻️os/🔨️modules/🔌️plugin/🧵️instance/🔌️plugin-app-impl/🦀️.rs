@@ -1017,10 +1017,10 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
                 format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(",")).into_bytes()
             }
             "files" => {
-                let files = store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?;
-                protocol::encode_document_files(&files.pack, &files.spr)
+                let (pack, spr) = store::os_store::text_format::print_document_pair_sealed(self.stores.store.envelope(), None).await.map_err(|error| error.into_fault())?;
+                protocol::encode_document_files(&pack, &spr)
             }
-            "ops" => Vec::from(store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?.ops),
+            "ops" => store::os_store::text_format::print_ops_log(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?.into_bytes(),
             other => return Err(refused(format!("unknown state part {other}"))),
         };
         let Some(offset) = offset else { return Ok(answer) };

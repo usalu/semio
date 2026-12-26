@@ -1,0 +1,220 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+index 3c54b83..1c641d1 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -11,6 +11,9 @@ use std::mem::size_of;
+ type App = EditorApp<RasterPlayApp>;
+ const TOOL: &str = "importPngFile";
+ /// ⏳️ What the running import tells the person.
++/// ⛽️ The work one import step may perform: the turn's item and byte grants and the step's deadline
++/// bound its time, this only keeps one step from being cut to a few hundred samples.
++const IMPORT_WORK_UNITS: u64 = 1 << 24;
+ const IMPORTING: &str = r#"{"en":"Importing. Your other changes are applied after the import. You can cancel at any time; undo cancels the import.","de":"Import läuft. Ihre anderen Änderungen werden danach angewendet. Abbrechen ist jederzeit möglich; Rückgängig bricht den Import ab."}"#;
+ pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
+ const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
+@@ -33,7 +36,7 @@ impl RasterPngFileProofs {
+         artifact_schema: "raster.document",
+         factory: "RasterPngFileJobFactory",
+         factory_type: RasterPngFileJobFactory,
+-        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1).rebasable() }
++        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1).rebasable() }
+     }
+ }
+ 
+@@ -61,7 +64,7 @@ impl ToolJobFactory for RasterPngFileJobFactory {
+         InteractiveJobClassification::Migrated
+     }
+     fn execution_contract(&self) -> ToolExecutionContract {
+-        ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1).rebasable()
++        ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1).rebasable()
+     }
+     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
+ }
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+index 1a212de..c48a802 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -436,9 +436,10 @@ impl PngIngress{
+   if done||demand.capacity_bytes!=0{grant.maximum_items=1;}
+   if demand.capacity_bytes==0{grant.maximum_capacity_bytes=0;}
+   if done{return self.take_foreign(grant,cx)}
++  let cancel=cx.borrowed_original_cancel_token()?;let now=cx.clock_source();let deadline=cx.deadline_us();
+   let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
+   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match(jpeg,still){
+-   (Some(job),_)=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
++   (Some(job),_)=>job.advance_while(effect,&mut||!cancel.is_cancelled_now()&&now().is_some_and(|instant|instant<deadline)).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
+    (None,Some(job))=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(decode_error(error),RetainedCloneProgress::default())),
+    (None,None)=>gif.as_mut().unwrap().advance(effect).map(|(_,receipt)|receipt).map_err(|error|(gif_error(error),RetainedCloneProgress::default())),
+   })? else{return Ok(false)};
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs
+index bcf5e2a..87f63f4 100644
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs
+@@ -1,8 +1,12 @@
+-//! 🏃️ Batched hot actions of the JPEG decoder. A batch performs many actions of one kind in one
+-//! tight loop and charges exactly what the same actions cost one at a time. See [`super`].
++//! 🏃️ The hot actions of the JPEG decoder. One action is a run of at most [`RUN_WORK`] work units,
++//! less when the turn's work runs short, so the actions a turn grants move whole images while the
++//! time between two cancellation checks stays well under a millisecond. See [`super`].
+ 
+ use super::*;
+ 
++/// 📏️ The most work units one action performs.
++const RUN_WORK:u64=32_768;
++
+ /// 🎫️ What the turn may still spend.
+ #[derive(Clone,Copy)]
+ pub(super) struct Left{pub(super) items:usize,pub(super) copy_bytes:usize,pub(super) work:u64}
+@@ -18,39 +22,61 @@ impl Batch{
+ }
+ 
+ impl JpegDecodeJob{
+- /// ⏩️ Runs the hot phase as far as the turn allows; an empty batch leaves the next action to the single step.
+- pub(super) fn batch(&mut self,left:Left)->Batch{
++ /// ⏩️ Runs the hot phase as far as the grant and `continue_work` allow; an empty batch leaves the next action to the single step.
++ pub(super) fn batch(&mut self,left:Left,continue_work:&mut dyn FnMut()->bool)->Batch{
+   let mut batch=Batch::default();
+   match self.phase{
+-   "entropy"=>self.entropy_batch(left,&mut batch),
+-   "transform"=>self.transform_batch(left,&mut batch),
+-   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch),
++   "initialize"=>self.initialize_batch(left,&mut batch,continue_work),
++   "entropy"=>self.entropy_batch(left,&mut batch,continue_work),
++   "transform"=>self.transform_batch(left,&mut batch,continue_work),
++   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch,continue_work),
+    _=>{}
+   }
+   batch
+  }
+- fn entropy_batch(&mut self,left:Left,batch:&mut Batch){
+-  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window(){
+-   self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
+-   batch.items+=1;batch.copy_bytes+=256;batch.work+=performed;
+-   batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
++ fn initialize_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.phase=="initialize"&&batch.affords(left,1,256,256)==1&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while self.phase=="initialize"&&run+256<=room{run+=self.initialize_step();}
++   batch.add(1,256,run);
++  }
++ }
++ fn entropy_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window()&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while run+64<=room&&self.phase=="entropy"&&!self.pending_source_window(){
++    self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
++    run+=performed;
++    batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
++    if batch.failure.is_some(){break}
++   }
++   batch.add(1,256,run);
+    if batch.failure.is_some(){return}
+   }
+  }
+- fn transform_batch(&mut self,left:Left,batch:&mut Batch){
+-  while self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1{
+-   let work=if self.transform_stage==0{1}else{self.points as u64};let count=batch.affords(left,usize::MAX,64,work);
+-   if count==0{return}
+-   let done=self.transform_span(count);batch.add(done,64,work);
++ fn transform_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.transform_ready()&&batch.affords(left,1,64,self.points as u64)==1&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while self.transform_ready(){
++    let cost=if self.transform_stage==0{1}else{self.points as u64};let count=(room-run)/cost;
++    if count==0{break}
++    run+=self.transform_span(usize::try_from(count).unwrap_or(usize::MAX))as u64*cost;
++   }
++   batch.add(1,64,run);
+   }
+  }
+- fn pixel_batch(&mut self,left:Left,batch:&mut Batch){
++ /// 🧮️ Whether a block still waits for its inverse transform.
++ fn transform_ready(&self)->bool{self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1&&self.transform_stage<=2}
++ fn pixel_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
+   let width=self.output_width();
+-  while self.pixels<self.output_pixels(){
+-   let count=batch.affords(left,width-self.pixels%width,4,1);
+-   if count==0{return}
+-   let mut output=std::mem::take(&mut self.image.pixels);self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.image.pixels=output;
+-   self.pixels+=count;batch.add(count,4,1);
++  while self.pixels<self.output_pixels()&&batch.affords(left,1,4,1)==1&&continue_work(){
++   let room=usize::try_from(RUN_WORK.min(left.work-batch.work)).unwrap_or(usize::MAX);let from=self.pixels;
++   let mut output=std::mem::take(&mut self.image.pixels);
++   while self.pixels<self.output_pixels()&&self.pixels-from<room{
++    let count=(width-self.pixels%width).min(room-(self.pixels-from));
++    self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.pixels+=count;
++   }
++   self.image.pixels=output;batch.add(1,4,(self.pixels-from)as u64);
+   }
+  }
+ }
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+index 030283d..319c82d 100644
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+@@ -96,11 +96,14 @@ impl JpegDecodeJob {
+   }
+  }
+  /// ⛽️ Checks the bound before each action and records its actual work on the original receipt.
+- pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
++ pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{self.advance_while(effect,&mut||true)}
++ /// ⏱️ Advances while the grant lasts and `continue_work` holds, asked between actions; a turn always performs one.
++ pub fn advance_while(&mut self,effect:&mut RetainedAllocationEffect<'_>,continue_work:&mut dyn FnMut()->bool)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
++  let mut asked=false;let continue_work=&mut||{let go=!asked||continue_work();asked=true;go};
+   self.last_items=0;self.last_copy=0;self.last_capacity=0;self.check()?;let grant=effect.grant();
+   while self.last_items<grant.maximum_items{
+-   if matches!(self.phase,"complete"|"transferred"){break;}
+-   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
++   if matches!(self.phase,"complete"|"transferred")||self.last_items!=0&&!continue_work(){break;}
++   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left,continue_work);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
+    if grant.maximum_depth<self.next_depth_demand()||copy>grant.maximum_copy_bytes.saturating_sub(self.last_copy)||capacity>grant.maximum_capacity_bytes.saturating_sub(self.last_capacity){break;}
+    if effect.remaining_work_units().unwrap_or(0)<work{break;}
+    if self.pending_source_window(){if let Err(error)=self.source_window_turn(effect){self.failure=Some(error);return Err(error)}return Ok((self.progress(),self.last_turn_progress()))}
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
+index 14f2610..e6957b4 100644
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
+@@ -87,3 +87,43 @@ fn paged_original_jpeg_preserves_donor_and_matches_independent_decoder(){
+ #[test] fn paged_progressive_jpeg_decodes_one_byte_pages_under_64_work(){
+  use semio_framework_value::{PagedList,paged::PagedBytes,retirement::controlled::ControlledRetirement};let fixture=fixture();let row=fixture["cases"].as_array().unwrap().iter().find(|row|row["name"]=="color-progressive").unwrap();let input=request(row);let reference=image::load_from_memory_with_format(&input.data,image::ImageFormat::Jpeg).unwrap().into_rgba8();let mut list=PagedList::<u8,{64*1024*1024}>::with_page_items(1);for &byte in &input.data{list.try_push(byte).unwrap()}let pages=PagedBytes::from_retained_bytes(list);let depth=pages.byte_read_depth(0).unwrap();let mut donor=ControlledRetirement::new(pages).ok().unwrap();let limits=JpegPagedLimits{max_pixels:input.max_pixels,max_bytes:input.max_bytes,max_segments:input.max_segments,max_working_bytes:input.max_working_bytes};let demand=JpegDecodeJob::paged_birth_demand();let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth.max(depth),..Default::default()};let(mut decoder,_)=effect::with_effect(funded,64,&mut None,|e|JpegDecodeJob::admit_paged(&mut donor,limits,e)).unwrap().unwrap();for _ in 0..1000000{if decoder.progress().done{break}let mut funded=grant(&decoder);funded.maximum_depth=decoder.next_depth_demand();assert!(decoder.next_work_unit_demand()<=64);let before=decoder.progress();let(after,receipt)=effect::with_effect(funded,64,&mut None,|e|decoder.advance(e)).unwrap();assert!(receipt.fits(funded));assert_ne!(after,before,"funded JPEG made no progress");}assert!(decoder.progress().done);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<crate::PagedRaster>(),maximum_depth:1,..Default::default()};let(image,_)=effect::with_effect(grant,64,&mut None,|e|decoder.take_paged_result(e)).unwrap().unwrap();assert_eq!(image.samples.len()*4,reference.as_raw().len());let tolerance=row["oracleTolerance"].as_u64().unwrap() as u8;for(actual,expected)in image.samples.iter().flat_map(|p|p.iter()).zip(reference.as_raw()){assert!(actual.abs_diff(*expected)<=tolerance)}drain(decoder);drain(image);
+ }
++
++/// ⚖️ Decoding 1, 6 and 12 megapixels takes a handful of turns under the grant a browser turn lends
++/// (4,096 actions, 256 KiB of copy). The input is a flat grayscale baseline stream built here.
++#[test] fn jpeg_turns_stay_few_under_the_browser_turn_grant(){
++    fn flat(width:u16,height:u16)->Vec<u8>{
++        let segment=|out:&mut Vec<u8>,marker:u8,body:&[u8]|{out.extend([255,marker]);out.extend((body.len()as u16+2).to_be_bytes());out.extend(body);};
++        let mut out=vec![255,216];
++        let mut quant=vec![0];quant.extend([1;64]);segment(&mut out,219,&quant);
++        let mut frame=vec![8];frame.extend(height.to_be_bytes());frame.extend(width.to_be_bytes());frame.extend([1,1,17,0]);segment(&mut out,192,&frame);
++        for class in [0,16]{let mut table=vec![class,1];table.extend([0;15]);table.push(0);segment(&mut out,196,&table);}
++        segment(&mut out,218,&[1,1,0,0,63,0]);
++        let bits=(usize::from(width).div_ceil(8))*(usize::from(height).div_ceil(8))*2;
++        out.extend(std::iter::repeat_n(0,bits/8));
++        if bits%8!=0{out.push(255>>(bits%8));}
++        out.extend([255,217]);out
++    }
++    for(width,height,most)in [(1000u16,1000u16,4u32),(3000,2000,12),(4000,3000,24)]{
++        let mut decoder=job(JpegDecodeInput{data:flat(width,height),max_pixels:1<<26,max_bytes:1<<26,max_segments:64,max_working_bytes:1<<29});
++        let mut turns=0;
++        loop{
++            turns+=1;assert!(turns<=most,"{width}x{height} takes more than {most} turns");
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:decoder.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:1};
++            let result=effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect));
++            if result.unwrap().0.done{break}
++        }
++        drain(decoder);
++    }
++}
++
++/// ⏱️ A turn whose time is over performs one action and yields; the next turn continues.
++#[test] fn jpeg_turn_stops_when_its_time_is_over(){
++    let fixture=fixture();let mut decoder=job(request(&fixture["cases"][0]));
++    for _ in 0..1000000{
++        let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:1};
++        let result=effect::with_effect(funded,1<<20,&mut None,|effect|decoder.advance_while(effect,&mut||false));
++        assert!(decoder.last_turn_progress().copied_items<=1);
++        if result.unwrap().0.done{break}
++    }
++    assert!(decoder.progress().done);drain(decoder);
++}

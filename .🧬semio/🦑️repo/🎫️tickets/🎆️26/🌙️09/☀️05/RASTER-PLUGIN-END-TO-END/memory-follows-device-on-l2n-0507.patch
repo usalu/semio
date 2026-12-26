@@ -1,0 +1,317 @@
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
+@@ -31,18 +31,23 @@
+ pub const GUEST_LINEAR_MEMORY_REFUSAL_PERCENT: usize = 85;
+ 
+ thread_local! {
+-    static GRANTED_BYTES: std::cell::Cell<usize> = const { std::cell::Cell::new(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES) };
++    static GRANTED_BYTES: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+ }
+ 
+ /// 🎚️ Records the linear memory the host granted this guest (the `memoryBytes` quota of `instance-open`); the host has set the module's memory maximum to the same value. A guest that is told nothing runs at [`GUEST_LINEAR_MEMORY_MAXIMUM_BYTES`], the linked maximum. @see 🎚️grant/🧬️schema/🔣️.json
+ pub fn grant_guest_linear_memory(bytes: Option<u64>) {
+     if let Some(bytes) = bytes {
+-        GRANTED_BYTES.set(usize::try_from(bytes).unwrap_or(usize::MAX));
++        GRANTED_BYTES.set(Some(usize::try_from(bytes).unwrap_or(usize::MAX)));
+     }
+ }
+ 
+ /// 🎫️ The linear memory this guest may grow to.
+ pub fn guest_linear_memory_grant_bytes() -> usize {
++    GRANTED_BYTES.get().unwrap_or(GUEST_LINEAR_MEMORY_MAXIMUM_BYTES)
++}
++
++/// 🎫️ The grant the host actually told this guest; `None` until it did, and then a limit that protects a small device applies.
++pub fn guest_linear_memory_known_grant_bytes() -> Option<usize> {
+     GRANTED_BYTES.get()
+ }
+ 
+--- a/🧰️framework/🔨️modules/⏱️trace/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/🦀️.rs
+@@ -73,7 +73,7 @@
+ #[path = "🧮️memory/🦀️.rs"]
+ mod guest_memory;
+ pub use guest_memory::{
+-    grant_guest_linear_memory, guest_host_answer_pages, guest_linear_memory_bytes, guest_linear_memory_grant_bytes, guest_linear_memory_install_peak_ceiling_bytes, guest_linear_memory_over_refusal_ceiling, guest_linear_memory_percent, guest_linear_memory_refusal_ceiling_bytes, peak_heap_bytes, peak_heap_bytes_on_this_thread, reset_heap_peak, reset_heap_peak_on_this_thread,
++    grant_guest_linear_memory, guest_host_answer_pages, guest_linear_memory_bytes, guest_linear_memory_grant_bytes, guest_linear_memory_known_grant_bytes, guest_linear_memory_install_peak_ceiling_bytes, guest_linear_memory_over_refusal_ceiling, guest_linear_memory_percent, guest_linear_memory_refusal_ceiling_bytes, peak_heap_bytes, peak_heap_bytes_on_this_thread, reset_heap_peak, reset_heap_peak_on_this_thread,
+     observe_heap_allocations_on_this_thread, heap_allocation_observation_on_this_thread, HeapAllocationObservation,
+     retained_heap_bytes, retained_heap_bytes_on_this_thread, HeapWitness, DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES, GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES, GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT, GUEST_LINEAR_MEMORY_MAXIMUM_BYTES,
+     GUEST_LINEAR_MEMORY_REFUSAL_PERCENT, GUEST_LINEAR_MEMORY_STACK_BYTES,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs
+@@ -43,6 +43,7 @@
+         match event {
+             Event::InstanceOpen { request, app_id, actor, assets, quotas, purpose, .. } => {
+                 let instance = request.instance_id;
++                semio_framework_trace::grant_guest_linear_memory(quotas.memory_bytes);
+                 if actor.is_empty() || actor.len() > semio_plugin_reactor_lifecycle::life_instance_registry::PLUGIN_RUNTIME_ACTOR_BYTES {
+                     return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("plugin.instance-open-actor"), "instance open actor identity is empty or exceeds its declared byte bound").into());
+                 }
+--- a/🌎️hub/🧩️compositions/🖨️raster/🦀️.rs
++++ b/🌎️hub/🧩️compositions/🖨️raster/🦀️.rs
+@@ -58,6 +58,7 @@
+         .viewer_mutation_roster::<semio_s_artifact_raster_raster_viewer::RasterViewer>()
+         .activation(ActivationEvent::OnArtifactKind { kind: crate::artifacts::raster::artifact_kind().id })
+         .execution(ExecutionMode::Isolated)
++        .quota(semio_plugin::kernel::QuotaSchema { memory_bytes: Some(1 << 30), ..Default::default() })
+         .requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist raster edits to the open document".into(), optional: false })
+         .try_build()
+ }
+--- a/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json
++++ b/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json
+@@ -7762,7 +7762,7 @@
+   "executionProtocol": {
+     "appChannelVersion": 25
+   },
+-  "quotas": {},
++  "quotas": {"memoryBytes": 1073741824},
+   "contributions": {
+     "panels": [
+       {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ semio-framework-pixels-tiff = { workspace = true }
+ semio-framework-pixels-webp = { workspace = true }
+ semio-framework-pixels-resample = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/🔁️resample/📦️packages/🦀️rust" }
++semio-framework-trace = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-framework-value = { workspace = true }
+ semio-os-spr = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -15,8 +15,40 @@
+ /// 📡️ Raw pixel bytes of one image that still travel in one synced operation.
+ pub const SYNCABLE_IMAGE_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES - SYNC_ENVELOPE_RESERVE;
+ 
++/// 📱️ The grant assumed for a guest that was told none: the smallest any device gets.
++pub const UNKNOWN_GRANT_BYTES: usize = 536_870_912;
++/// ⚖️ Guest memory needed for each byte of archive a document may load from.
++pub const GRANT_BYTES_PER_ARCHIVE_BYTE: usize = 8;
++
++/// 🗃️ Largest archive a document may reach on a device that grants `granted` bytes of guest memory.
++pub fn loadable_archive_bytes_for(granted: Option<usize>) -> usize {
++    semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES.min(granted.unwrap_or(UNKNOWN_GRANT_BYTES) / GRANT_BYTES_PER_ARCHIVE_BYTE)
++}
++
++/// 🗃️ [`loadable_archive_bytes_for`] this guest.
++pub fn loadable_archive_bytes() -> usize {
++    loadable_archive_bytes_for(semio_framework_trace::guest_linear_memory_known_grant_bytes())
++}
++
++/// 🗄️ [`IMAGE_BYTES_BUDGET`] as this device allows it: three eighths of its loadable archive.
++pub fn image_bytes_budget() -> usize {
++    loadable_archive_bytes() / 8 * 3
++}
++
++/// 📱️ Whether this device allows less than the format does.
++fn small_device() -> bool {
++    loadable_archive_bytes() < semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES
++}
++
++/// 📱️ The refusal code of a JSON document whose images do not fit this device.
++pub fn import_too_large_code() -> &'static str {
++    if small_device() { "raster.import.image-too-large-small-device" } else { "raster.import.image-too-large" }
++}
++
+ /// 🚫️ The code of every refusal of an image a document cannot take.
+ pub const IMAGE_TOO_LARGE_CODE: &str = "raster.image.too-large";
++/// 📱️ The same refusal where the device allows less, so that its notice states that device's numbers.
++pub const IMAGE_TOO_LARGE_SMALL_DEVICE_CODE: &str = "raster.image.too-large-small-device";
+ 
+ /// 🈵️ The code of the refusal of a new image in a document that could no longer be loaded with it.
+ pub const DOCUMENT_FULL_CODE: &str = "raster.document.full";
+@@ -26,7 +58,7 @@
+ /// 🈵️ Refuses `raw` new pixel bytes when an archive of `extent` bytes would reach the loadable maximum with them.
+ pub fn admit_archive(extent: usize, raw: usize, locale: &str) -> Result<(), Fault> {
+     let growth = raw.saturating_mul(ARCHIVE_TENTHS_PER_RAW_BYTE) / 10;
+-    if raw == 0 || extent.saturating_add(growth) < semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES {
++    if raw == 0 || extent.saturating_add(growth) < loadable_archive_bytes() {
+         return Ok(());
+     }
+     let message = if locale.starts_with("de") { "Dieses Dokument ist voll. Exportieren oder ein neues Dokument beginnen." } else { "This document is full. Export it or start a new one." };
+@@ -63,15 +95,16 @@
+     let stored = stored_bytes(raw);
+     let kept = held.saturating_sub(released);
+     let after = kept.saturating_add(stored);
+-    if after > IMAGE_BYTES_BUDGET && after > held || stored > IMAGE_EDIT_BYTES || u64::from(width) * u64::from(height) > IMPORT_FIT_PIXELS {
+-        let free = IMAGE_BYTES_BUDGET.saturating_sub(kept);
++    let budget = image_bytes_budget();
++    if after > budget && after > held || stored > IMAGE_EDIT_BYTES || u64::from(width) * u64::from(height) > IMPORT_FIT_PIXELS {
++        let free = budget.saturating_sub(kept);
+         let pixels = (free.min(IMAGE_EDIT_BYTES) / 4 * 3 / 4).min(IMPORT_FIT_PIXELS as usize);
+         let message = if german {
+-            format!("Bild mit {width} × {height} Pixeln abgelehnt: Alle Bilder im Dokument zusammen: {IMAGE_BYTES_BUDGET} Bytes, frei {free}. Auf höchstens {pixels} Pixel verkleinern oder ein neues Dokument nehmen.")
++            format!("Bild mit {width} × {height} Pixeln abgelehnt: Alle Bilder im Dokument zusammen: {budget} Bytes, frei {free}. Auf höchstens {pixels} Pixel verkleinern oder ein neues Dokument nehmen.")
+         } else {
+-            format!("Image of {width} × {height} pixels refused: all images in this document together may take {IMAGE_BYTES_BUDGET} bytes, {free} are free. Scale to at most {pixels} pixels or use a new document.")
++            format!("Image of {width} × {height} pixels refused: all images in this document together may take {budget} bytes, {free} are free. Scale to at most {pixels} pixels or use a new document.")
+         };
+-        return Err(Fault::new(FaultOrigin::App, IMAGE_TOO_LARGE_CODE, message));
++        return Err(Fault::new(FaultOrigin::App, if small_device() { IMAGE_TOO_LARGE_SMALL_DEVICE_CODE } else { IMAGE_TOO_LARGE_CODE }, message));
+     }
+     Ok((raw > SYNCABLE_IMAGE_BYTES).then(|| {
+         let pixels = SYNCABLE_IMAGE_BYTES / 4;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -120,7 +120,7 @@
+             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+             if base64_ingress::image_storage::admit_mutations(input.snapshot, &rows, locale).is_err() {
+                 rows.into_iter().for_each(semio_s_artifact_raster_raster_mutations::retire_raster_mutation);
+-                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "raster.import.image-too-large").into());
++                return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, base64_ingress::image_storage::import_too_large_code()).into());
+             }
+             self.import.mutations = Some(rows);
+             self.import.decoded = true;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -104,11 +104,13 @@
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+             ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 50,331,648 bytes, about 9.4 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 50.331.648 Bytes belegen, etwa 9,4 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
++            ("raster.image.too-large-small-device", LocalizedLabel::native("This image does not fit: all images in this document together may take 25,165,824 bytes, about 4.7 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 25.165.824 Bytes belegen, etwa 4,7 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.json", LocalizedLabel::native("This JSON file cannot be opened: it is damaged, or it is not an image document exported as JSON. Export the image as JSON again and choose that file.", "Diese JSON-Datei kann nicht geöffnet werden: Sie ist beschädigt oder kein als JSON exportiertes Bilddokument. Das Bild erneut als JSON exportieren und diese Datei wählen.")),
+             ("raster.import.json-too-many-layers", LocalizedLabel::native("This JSON document brings more than 512 changes, too many to add in one step. Merge or delete layers in the source document, export it again and import that file.", "Dieses JSON-Dokument bringt mehr als 512 Änderungen mit, zu viele für einen Schritt. Im Quelldokument Ebenen vereinen oder löschen, erneut exportieren und diese Datei importieren.")),
+             ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
++            ("raster.import.image-too-large-small-device", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 25,165,824 bytes (24 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 25.165.824 Bytes (24 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
+             ("raster.import.bmp-header", LocalizedLabel::native("This BMP header version is not supported.", "Diese BMP-Kopfversion wird nicht unterstützt.")),
+             ("raster.import.bmp-depth", LocalizedLabel::native("Only BMP with 1, 4, 8, 16, 24 or 32 bits per pixel is supported.", "Nur BMP mit 1, 4, 8, 16, 24 oder 32 Bit je Pixel wird unterstützt.")),
+             ("raster.import.bmp-compression", LocalizedLabel::native("BMP with embedded JPEG or PNG data or Huffman compression is not supported.", "BMP mit eingebetteten JPEG- oder PNG-Daten oder Huffman-Kompression wird nicht unterstützt.")),
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/grants.json
+@@ -0,0 +1 @@
++{"bytesPerArchiveByte": 8, "unknownGrant": 536870912, "formatMaximum": 134217728, "photoRawBytes": 16777216, "cases": [{"granted": null, "archive": 67108864, "budget": 25165824}, {"granted": 536870912, "archive": 67108864, "budget": 25165824}, {"granted": 1073741824, "archive": 134217728, "budget": 50331648}, {"granted": 2147483648, "archive": 134217728, "budget": 50331648}]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/grants.test.ts
+@@ -0,0 +1,20 @@
++/** 📱️ Checks the shared grant vectors and the small device's notices with exact arithmetic and Node's base64. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import law from "./grants.json";
++
++test("📱️ the limits follow the granted memory", () => {
++  for (const row of law.cases) {
++    const archive = Math.min(law.formatMaximum, (row.granted ?? law.unknownGrant) / law.bytesPerArchiveByte);
++    expect([archive, (archive / 8) * 3]).toEqual([row.archive, row.budget]);
++  }
++  const stored = Buffer.alloc(law.photoRawBytes).toString("base64").length, small = law.cases[0]!.budget;
++  expect([stored <= small, 2 * stored <= small]).toEqual([true, false]);
++  const table = readFileSync(resolve(import.meta.dir, "../../../../../🧬️schema/📢️fault-notices/🦀️.rs"), "utf8");
++  for (const code of ["raster.image.too-large-small-device", "raster.import.image-too-large-small-device"]) {
++    const [, en, de] = new RegExp(`\\("${code}", LocalizedLabel::native\\("([^"]*)", "([^"]*)"\\)\\)`, "u").exec(table)!;
++    expect(en).toContain(new Intl.NumberFormat("en-US").format(small));
++    expect(de).toContain(new Intl.NumberFormat("de-DE").format(small));
++  }
++});
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
+@@ -3,6 +3,7 @@
+ 
+ #[test]
+ fn images_admitted_between_two_saves_add_up() {
++    semio_framework_trace::grant_guest_linear_memory(Some(1 << 30));
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("full.json")).unwrap();
+     let row = &fixture["sequence"];
+     let raw = row["raw"].as_u64().unwrap() as usize;
+@@ -31,7 +32,21 @@
+ }
+ 
+ #[test]
++fn the_limits_follow_the_granted_memory() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("grants.json")).unwrap();
++    for row in law["cases"].as_array().unwrap() {
++        let archive = loadable_archive_bytes_for(row["granted"].as_u64().map(|bytes| bytes as usize));
++        assert_eq!((archive, archive / 8 * 3), (row["archive"].as_u64().unwrap() as usize, row["budget"].as_u64().unwrap() as usize), "{row}");
++    }
++    let raw = law["photoRawBytes"].as_u64().unwrap() as usize;
++    assert!(admit_exchange(0, 0, raw, 2048, 2048, "en").is_ok(), "a guest told nothing still takes one photo");
++    let Err(refusal) = admit_exchange(stored_bytes(raw), 0, raw, 2048, 2048, "de") else { panic!("the second photo is refused") };
++    assert_eq!(refusal.code.0, IMAGE_TOO_LARGE_SMALL_DEVICE_CODE);
++}
++
++#[test]
+ fn a_full_document_takes_no_new_image() {
++    semio_framework_trace::grant_guest_linear_memory(Some(1 << 30));
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("full.json")).unwrap();
+     for row in fixture["cases"].as_array().unwrap() {
+         for locale in ["en", "de"] {
+@@ -46,6 +61,7 @@
+ 
+ #[test]
+ fn every_entry_way_follows_the_shared_limits() {
++    semio_framework_trace::grant_guest_linear_memory(Some(1 << 30));
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("fixture.json")).unwrap();
+     let number = |value: &serde_json::Value| value.as_u64().unwrap() as usize;
+     assert_eq!(semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES, number(&fixture["archiveBytes"]));
+@@ -99,6 +115,7 @@
+ }
+ 
+ fn assert_resize_rows(twin: bool) {
++    semio_framework_trace::grant_guest_linear_memory(Some(1 << 30));
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("fixture.json")).unwrap();
+     let side = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
+     let (from, to) = (&fixture["resize"]["from"], &fixture["resize"]["to"]);
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
+@@ -6,6 +6,7 @@
+   "const": {
+     "pageBytes": 65536,
+     "defaultBytes": 1073741824,
+-    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 }
++    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 },
++    "shortSideMaximumPx": { "mobile": 743, "tablet": 1023 }
+   }
+ }
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts
+@@ -8,6 +8,14 @@
+ export interface GuestMemoryDeclarationV1 {
+   readonly wantedBytes?: number | null;
+   readonly minimumBytes?: number | null;
++}
++
++/** 📱️ The device class memory is granted by, from the shorter side of the screen, so a phone held sideways stays a
++ * phone; the screen, never the window, so a narrow desktop window is none. An unknown screen counts as a desktop. */
++export function guestMemoryDeviceClassV1(screenWidth: number, screenHeight: number): GuestMemoryDeviceClassV1 {
++  const side = Math.min(screenWidth, screenHeight), { mobile, tablet } = schema.const.shortSideMaximumPx;
++  if (!Number.isFinite(side)) return "desktop";
++  return side <= mobile ? "mobile" : side <= tablet ? "tablet" : "desktop";
+ }
+ 
+ /** 🧮️ Bytes granted to a guest: what it wants, or the default, capped by the device and cut to whole pages; refused below its minimum. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -1,5 +1,5 @@
+ import { createOpeningLossRegistry } from "./opening-loss.ts";
+-import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
++import { guestMemoryDeviceClassV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { createActorTrapRegistryV1 } from "./actor-trap.ts";
+ /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
+  *
+@@ -296,7 +296,7 @@
+  * consumer of this singleton, exactly what `autoStartMetricsPublisher` exists to prevent. */
+ let sharedActivationRegistry: ActivationRegistry | null = null;
+ export function getActivationRegistry(): ActivationRegistry {
+-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForWidth(globalThis.screen?.width ?? Number.NaN) });
++  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => guestMemoryDeviceClassV1(globalThis.screen?.width ?? Number.NaN, globalThis.screen?.height ?? Number.NaN) });
+   return sharedActivationRegistry;
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🖥️screens.json
+@@ -0,0 +1 @@
++[{"width": 390, "height": 844, "device": "mobile"}, {"width": 844, "height": 390, "device": "mobile"}, {"width": 932, "height": 430, "device": "mobile"}, {"width": 743, "height": 1133, "device": "mobile"}, {"width": 744, "height": 1133, "device": "tablet"}, {"width": 1133, "height": 744, "device": "tablet"}, {"width": 1366, "height": 1024, "device": "desktop"}, {"width": 1920, "height": 1080, "device": "desktop"}, {"width": null, "height": null, "device": "desktop"}]
+--- /dev/null
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/screens.test.ts
+@@ -0,0 +1,8 @@
++/** 📱️ Which screens count as a phone, held either way. */
++import { expect, test } from "bun:test";
++import { guestMemoryDeviceClassV1 } from "../🟦️.ts";
++import screens from "../🧫️fixtures/🖥️screens.json";
++
++test("📱️ a phone held sideways stays a phone", () => {
++  for (const { width, height, device } of screens) expect([width, height, guestMemoryDeviceClassV1(width ?? Number.NaN, height ?? Number.NaN)]).toEqual([width, height, device]);
++});

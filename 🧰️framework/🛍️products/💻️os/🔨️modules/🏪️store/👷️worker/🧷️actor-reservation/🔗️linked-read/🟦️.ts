@@ -3,8 +3,7 @@ import type { ReservationHub } from "../🧩️hub/🟦️.ts";
 import { artifactState } from "../../🧾️document-state/🟦️.ts";
 import { browserActorBytes, browserActorRecord } from "../../🧩️actor-wire-helpers/🟦️.ts";
 import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
-import { parseArtifactLink } from "../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🟦️.ts";
-import { decodeJsonSyntax, type JsonSyntaxNode } from "../../../../../../../🔨️modules/🎒️pack/🔤️json/📥️decode/🟦️.ts";
+import { readLinkedArtifactJson } from "../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/📥️decode/🟦️.ts";
 import { hubSessionFetch } from "../../🔐️hub-session/🟦️.ts";
 import type { SnapshotPackControl } from "../📖️snapshot-read/🟦️.ts";
 import policy from "../📖️snapshot-read/🔣️.json" with {type:'json'};
@@ -15,21 +14,6 @@ import { encodePackValue } from "../../../../../🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
  interface ReservationCollaborators { links: ReservationLinkedReads }
-}
-
-/** 🔢️ Retains native u64 link metadata and refuses duplicate JSON members. */
-export async function readLinkedArtifactJson(bytes: Uint8Array, signal: AbortSignal) {
- const syntax = await decodeJsonSyntax(new TextDecoder("utf-8",{fatal:true}).decode(bytes),"Reject",{maximumBytes:16384,maximumNodes:64,maximumDepth:8,chunk:4096,cancelled:()=>signal.aborted,progress:()=>{},yield:()=>new Promise(resolve=>globalThis.setTimeout(resolve,0))});
- function value(node: JsonSyntaxNode): unknown {
-  switch(node.kind){
-   case "null": return null;
-   case "boolean": case "string": return node.value;
-   case "number": if(!/^-?(0|[1-9][0-9]*)$/.test(node.text))throw Error("link-read.integer-required");return BigInt(node.text);
-   case "array": return node.items.map(value);
-   case "object": return Object.fromEntries(node.members.map(member=>[member.name,value(member.value)]));
-  }
- }
- return parseArtifactLink(value(syntax));
 }
 
 /** 🔏️ Verifies an exact content pin before handing its original bytes to the native receiver. */

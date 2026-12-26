@@ -556,6 +556,10 @@ export function resolveWindowEngagement(kind: Pick<AppDefinition["windowKinds"][
   return byWindowId[windowId] ?? declaredEngagement ?? (isViewportSurface(surfaceKind) ? defaultViewportEngagement() : undefined);
 }
 
+function dispatchEngagementInOrder(run: () => void): void {
+  void runAfterGestureLanesV1(async () => run());
+}
+
 export function windowEngagementToSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): EngagementSpec | undefined {
   if (!engagement) return undefined;
   const keyed = engagement.possibleEngagements?.some((possible) => Boolean(possible.shortcut));
@@ -567,8 +571,13 @@ export function windowEngagementToSpec(engagement: WindowEngagement | undefined,
     disabled: option.disabled,
     onPress: option.action
       ? () => {
-          onAction(option.action!);
-          if (keyed) queueMicrotask(revealActiveSearchInput);
+          const press = () => {
+            const dispatched = onAction(option.action!);
+            if (keyed) queueMicrotask(revealActiveSearchInput);
+            return dispatched;
+          };
+          if (engagement.sessionActive) dispatchEngagementInOrder(press);
+          else press();
         }
       : undefined,
   }));
@@ -580,10 +589,26 @@ export function windowEngagementToSpec(engagement: WindowEngagement | undefined,
   return { sessionActive: engagement.sessionActive, options, control, controls, status };
 }
 
-/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete possibles. */
-export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): SearchSpec | undefined {
+/** 📚️ One command of the palette as the window search offers it: its name in the reader's language and its keys. */
+export interface WindowSearchCommand {
+  readonly id: string;
+  readonly label: string;
+  readonly keys?: string;
+  readonly words?: readonly string[];
+  readonly onSelect: () => void;
+}
+
+/** 📚️ The palette's command rows among its search items: the commands of the manifest and the window actions. */
+export function windowSearchCommandsV1(items: readonly { readonly id: string; readonly label: string; readonly words?: readonly string[]; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[]): WindowSearchCommand[] {
+  return items.filter((item) => item.id.startsWith("command.") || item.id.startsWith("window-action.")).map((item) => ({ id: item.id, label: item.label, keys: item.menu?.shortcut, words: item.words, onSelect: item.onSelect }));
+}
+
+/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete
+ * possibles. While no tool runs, the palette's commands follow the tools; while one runs, typed text belongs to the tool. */
+export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = []): SearchSpec | undefined {
   if (!engagement) return undefined;
-  const inOrder = (action: ActionDescriptor): void => void runAfterGestureLanesV1(() => Promise.resolve(onAction(action)));
+  const inOrder = (action: ActionDescriptor): void => dispatchEngagementInOrder(() => onAction(action));
+  const select = engagement.sessionActive ? inOrder : onAction;
   const input = engagement.input
     ? {
         id: engagement.input.id,
@@ -601,11 +626,15 @@ export function windowEngagementToSearchSpec(engagement: WindowEngagement | unde
     label: row.label,
     detail: row.detail,
     shortcut: row.shortcut,
-    onSelect: row.action ? () => onAction(row.action!) : undefined,
+    onSelect: row.action ? () => select(row.action!) : undefined,
   }));
   const hasContent = Boolean(input) || (possibles?.length ?? 0) > 0;
   if (!hasContent) return undefined;
-  return { sessionActive: engagement.sessionActive, input, possibles };
+  if (engagement.sessionActive || !input || commands.length === 0) return { sessionActive: engagement.sessionActive, input, possibles };
+  const named = (label: string) => label.replace(/…$/u, "").toLocaleLowerCase();
+  const tools = new Set(possibles?.map((row) => named(row.label)));
+  const rows = commands.filter((command) => !tools.has(named(command.label))).map((command) => ({ ...command, command: true }));
+  return { sessionActive: engagement.sessionActive, input, possibles: [...(possibles ?? []), ...rows] };
 }
 
 function panelTabIcon(tabId: string, group: string): React.FC<{ size?: number }> {
@@ -1003,3 +1032,43 @@ export function spawnedWindowChromeForKind(
   };
 }
 //#endregion ShellHelpers
+
+/** 🌐️ Every name a declared label has, over its terminologies and languages: what a command can be searched by. */
+export function declaredLabelWordsV1(label: unknown): readonly string[] {
+  if (typeof label === "string") return [label];
+  if (typeof label !== "object" || label === null) return [];
+  return [...new Set(Object.values(label).flatMap(declaredLabelWordsV1))];
+}
+
+/** 🪟️ The tools of the other windows as search rows that name their window, so that a tool typed in the wrong window is never
+ * unknown: taking one runs it where it lives. `own` are the tools this window offers itself. */
+export function otherWindowToolCommandsV1(own: WindowEngagement | undefined, others: readonly { readonly windowId: string; readonly title: string; readonly engagement: WindowEngagement | undefined; readonly run: (action: ActionDescriptor) => void }[], names: ReadonlyMap<string, readonly string[]> = new Map()): WindowSearchCommand[] {
+  const held = new Set(own?.possibleEngagements?.map((row) => row.label) ?? []);
+  return others.flatMap(({ windowId, title, engagement, run }) => (engagement?.possibleEngagements ?? []).flatMap((row) => {
+    if (held.has(row.label) || !row.action) return [];
+    held.add(row.label);
+    return [{ id: `tool.${windowId}.${row.id}`, label: `${row.label} (${title})`, words: names.get(row.label.toLocaleLowerCase()) ?? [row.label], onSelect: () => run(row.action!) }];
+  }));
+}
+
+/** 🗣️ The names every declared command and tool has in every language, found by the one the program shows: a search row may
+ * arrive already in the interface language, and the manifest still says what else it is called. */
+export function toolNamesV1(definitions: readonly { readonly id: string; readonly label?: unknown; readonly args?: readonly { readonly id: string; readonly schema?: unknown }[] }[]): ReadonlyMap<string, readonly string[]> {
+  const names = new Map<string, readonly string[]>();
+  const know = (label: unknown): void => {
+    const words = declaredLabelWordsV1(label);
+    for (const word of words) names.set(word.toLocaleLowerCase(), words);
+  };
+  for (const definition of definitions) {
+    know(definition.label);
+    if (definition.id !== "startTool") continue;
+    const schema = definition.args?.find((arg) => arg.id === "tool")?.schema as { readonly options?: readonly { readonly label: unknown }[] } | undefined;
+    for (const option of schema?.options ?? []) know(option.label);
+  }
+  return names;
+}
+
+/** 🧩️ A window's search with every row also found by its names in the other languages. */
+export function withToolNamesV1(search: SearchSpec | undefined, names: ReadonlyMap<string, readonly string[]>): SearchSpec | undefined {
+  return search && { ...search, possibles: search.possibles?.map((row) => ({ ...row, words: [...new Set([...(row.words ?? []), ...(names.get(row.label.replace(/…$/u, "").toLocaleLowerCase()) ?? [])])] })) };
+}

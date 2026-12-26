@@ -1,5 +1,6 @@
 {
   "idCollision": { "zones": [1, 2], "surfaces": [3], "nextEntityId": 4, "createdZoneId": 4 },
+  "holidayReference": { "field": "holiday_daily_schedule_id", "kind": "dailySchedule", "empty": "" },
   "refusals": [
     { "family": "zones", "target": "1", "names": ["South Wall"] },
     { "family": "constructions", "target": "30", "names": ["South Wall"] },

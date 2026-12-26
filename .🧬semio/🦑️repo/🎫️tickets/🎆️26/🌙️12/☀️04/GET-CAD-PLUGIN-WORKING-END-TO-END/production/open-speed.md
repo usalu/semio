@@ -123,3 +123,181 @@ Patch 10 (applied to the live tree; dry run clean on `~/.sbc/s`; not compiled): 
 Percent (`10-load-percent-host.patch`, against `~/.sbc/w`, not applied): paced by elapsed time against 22 µs per saved byte, so it passes 90 % at the expected end instead of reaching 99 % after a tenth. Not type-checked.
 
 [assumed] Estimate after patch 10: 415 objects about 22 to 25 s (29 s now), 100 objects about 5 to 7 s. The targets (2 s, 5 s) are not reached: what remains is spread over the per-record turn machinery, with no function above 4 %.
+
+## 26 Dec: what could run after the document is visible (by reading `~/.sbc/s`; nothing measured)
+
+**Per object.** 24 to 27 s at 500 objects is about 50 ms per object, end to end. A split per phase of the current build does not exist: the shares above are from site-v9, before patches 06 and 10. It needs one traced open of a guest with names at 150 and 500.
+
+**Order of loading.** DecodeParent, DecodeHead, HydrateParent, then per member (begin, fill, admit), SealMembers, AwaitReplacement: one atomic swap. Nothing is renderable before the swap. Installing members one by one is not an option: a half-loaded document could be edited and saved.
+
+**Objects cannot arrive one by one.** CAD has at most four pane-model members plus drawings and breps. All boxes of a session are in the Shape model member, so they arrive together. Its saved history head holds the whole current snapshot (`verified_member_head`).
+
+**Largest part that could run after visible.** Everything but reading the bytes and decoding the parent and member head snapshots: history decode, hydration, store initializer, replacement. By the old shares that is most of the time (ladder walking, quoting and grant accounting about 40 %, store replacement lane about 30 %, archive load about 8 %).
+
+**Two ways to show it early (none built; estimates are guesses).**
+
+| Way | What | Visible after | Risk |
+|---|---|---|---|
+| A, page only | keep the last shown scene beside the stored document (same transaction, keyed by its digest); show it read only while the guest loads, input off, progress shown | < 1 s | stale view if digest is not checked; no data risk while read only; a second copy of the scene in browser storage (about 2.2 KB per object) |
+| B, guest | publish a read-only scene from the head snapshots before hydration | 2 to 4 s | a second render path over a store that is not installed; guest design and laws |
+
+Neither makes the document editable sooner. For the 10 s target the load itself has to get about 2.5 times faster, which needs the traced split first.
+
+## 26 Dec 23:53: opening timed on v18c (:8803), page side (`speed-tools/open-phases.mjs`)
+
+Saved sessions in `~/.sbc/saved-sessions` (cloned, HTTP cache removed, origin mapped to :8803), headless Chrome, **load 12 to 20** (other builds; the 165-box case took 15.0 s at load 20 and 10.9 s at load 13, so compare only with the load beside it). There is no saved session of 500; 415 is the largest.
+
+| Objects (edits) | load | boot | reading | rebuilding | drawing | all objects |
+|---|---|---|---|---|---|---|
+| 165 (150) | 13 | 2.6 | 7.0 | 0.2 | 0.9 | **10.9 s** |
+| 165 (150) | 20 | 4.2 | 9.5 | 0.1 | 0.9 | 15.0 s |
+| 265 (250) | 12 | 2.6 | 10.0 | 0.2 | 1.2 | **14.3 s** |
+| 415 (400) | 17 | 2.7 | 16.7 | 0.3 | 2.0 | **22.0 s** |
+| 415 (400) | 14 | 3.0 | 17.0 | 0.3 | 1.9 | **22.5 s** |
+
+- **Boot** (before the opening display): about 2 s in two turns, `instance-open` 1.1 s and `activate` 0.9 s, whatever the size.
+- **Reading** is guest CPU: 97 % of it is inside turns, the host waits for nothing. About 40 ms per saved edit. The program's counter is linear in the history (14,500 units per edit, about 5.6 per stored byte), so the cost follows the **history**, not the number of objects. Old sessions here are one edit per box.
+- **Turns are not short while loading:** `continue` and `patch-ack` turns of 0.9 to 2.1 s. A click or "cancel" during opening waits that long.
+- **Drawing:** one `surface-visible` turn of up to 1.5 s at 415.
+
+### To get 2.5 times faster (500 objects: about 26 s today, goal under 10 s). Estimates, not measured.
+
+Boot and drawing are about 4.5 s of it, so reading has to fall from about 21 s to 5 s.
+
+| # | Step | Expected at 415 (of 22 s) | Confidence and what decides it |
+|---|---|---|---|
+| 1 | Load lane in coarse units: one quote and one grant per history record (or page) instead of per item; no panel rendering during a load | 22 → 16 s | by the site-v9 shares (walk, quoting, accounting about 40 %); a named profile of v19 must confirm they still hold |
+| 2 | Open from the head snapshots and hydrate the history **after** the document is visible, in idle slices (the 47b driver); until then no edit, no save, no undo | 22 → 8 to 9 s | the only step that stops opening from growing with the history; largest design work |
+| 3 | Boot: `instance-open` and `activate` (2 s constant) | −0.5 to −1 s | needs the named profile |
+| 4 | Drawing: all scene pages in one render (patch 40, in v19) | −0.3 to −0.5 s | measured with v19 |
+
+Recommendation: 1 alone does not reach the goal. 2 does; 1 then shortens the time until editing is possible.
+
+## Design core: open from the head snapshots, hydrate afterwards (no code; "read" = seen in the source, "open" = not verified)
+
+1. **Proof that a head fits.** The head is a record inside the same history file, under its commit chain; it states fold version, edits and transitions covered, content revision and snapshot (read). Show it only if every frame checksum and chain holds (a walk without decoding), no transition follows it and the fold version is ours; after hydration the recomputed content revision must equal the head's, else drop the view and load fully. Any doubt: today's load.
+2. **Editing before hydration: not in the first version.** View, orbit, select; the editor says it is preparing, with progress; edit and undo wait. Nothing is written, so close, guest stop and a second tab lose nothing; native export = the stored bytes. Later step: edits appended with 46d's tail writer (needs dictionary and last commit, not the edit payloads); undo waits for hydration (worst case about today's reading time).
+3. **v15 to v18.** Heads are written by `snapshot_pack` (read); which released version first did is open. Parent or any one member without a current head: today's full load for the whole document, never a mix.
+4. **How much hydration.** Viewing: none. Editing and undo in version one: all of it, in idle slices of 10 ms. Keeping old records undecoded until an undo reaches them is possible (the file stores backwards operations) but needs a lazy edit ledger: separate, later.
+5. **Turns of up to 2.1 s: the unit is not identified.** Candidates (read): the parent's `DecodeHead` step and `verified_member_head`, each one unsliced step that grows with the file; they do not explain 0.9 s turns at 150. A named profile of the v19 guest decides; then that step gets a resumable cursor and a 50 ms law over the load of the 415-edit session.
+6. **Laws.** Against today's load, on 500-edit corpora with undone and redone tails, groups and layers: state, revision, history rows, undo and redo equal at every step; process ended in each phase, then reopen equals; bad checksum, later transition, old fold version, one member without head: full load.
+
+## 26 Dec: what is done per saved edit while loading (by reading `~/.sbc/s`; the v19 named profile has to confirm it)
+
+Covered by the head means: the edit is not replayed, it is still all of the rest.
+
+| Step | Per edit | Cost class | Size per edit (est.) |
+|---|---|---|---|
+| **Revision digest** (`CommitApplied`/`CommitRedo` → `NativeEditDigest` → `ArtifactCanonicalRecordDigest`) | the edit's canonical JSON (forwards, inverse, metadata) is encoded twice (length, then SHA-256) with a **1-byte output buffer: one encoder call per unit, one unit per job step through the ladder** | over the history, per **byte** | **about 14,500 units: the program's own counter** |
+| History record decode | retained decode of the record | over the history, per item | unknown; the counter's first phase |
+| Causal seeding (`SeedHistory`) | edit id and each mutation id into the DAG | per edit and mutation, logarithmic | a few units |
+| Edit index (`ValidateEdit`) | id into an ordered index, duplicate check | logarithmic | 1 to 2 units |
+| `CountApplied`, `FindApplied` | lookups | constant / logarithmic | 2 units |
+| Effective digest | one unit per operation without supersessions; **one byte per unit** with them | over superseded operations | small in CAD sessions |
+| Commit metadata | revision accumulator row | constant | a few units |
+| Replay | only edits after the head (at most 4) | constant | - |
+| Member head (`verified_member_head`) | once per member: whole history read byte by byte, one unsliced step | per member, over its bytes | candidate for the long turns |
+
+Nothing found that is copied or folded again over the **whole** history per edit; the cost is linear (7.0 / 10.0 / 16.7 s of reading at 150 / 250 / 400 edits) and the constant is the digest.
+
+**Patch `next-guest/54-record-digest-units.patch`** (not compiled): 64-byte encoder calls (text and byte arrays are copied at once) and up to 64 calls per one-item unit; same bytes hashed. Expected, not measured: units per edit from 14,500 to a few hundred; reading 16.7 → 6 to 9 s at 415 (all objects 22 → **11 to 14 s**), 165: 10.9 → 6 to 8 s, 500: about 26 → 13 to 17 s. The same digest runs for every new edit, so commit and undo may gain a little (not estimated). Numbers and punctuation still cost one call per byte: the next step if the profile shows the encoder.
+
+**Profile:** `speed-tools/open-profile.mjs <saved profile> <host:port>` (self, inclusive, callers, and each turn of 500 ms or more on its own). Its summary is tried on an old trace; the recording is not run yet.
+
+## Why twice, and why at every load (not for v19)
+
+**Twice.** The digest is SHA-256 over a frame that states the canonical length **before** the bytes (`domain | prefix | length | canonical JSON`). The first pass only counts, the second hashes. Both give the same bytes, so one can go only by changing what is hashed (length after the bytes, or bytes kept in a buffer the size of the edit). The digest is the content revision's input and stands in saved heads and in cross-replica checks, so changing the frame changes every revision: a buffer for edits up to a bound (no format change) is the cheap way; it halves the encoder work only.
+
+**What it protects, beyond the archive's checksums.** The history file has a checksum per frame and a commit chain: they prove the bytes are the ones written. The digest is not a check at all on load; it **computes** the revision: the accumulator of applied edits whose value names the document's content (`content_revision`), against which drafts, publications, replicas and the head compare, and which every later edit, undo and redo updates from. It is over the canonical form, so two files with other record encodings give one revision. So the checksum does not replace it, but it does not have to be computed at load for edits the head covers: the head already states the revision, and the per-edit rows are needed only when an undo or a comparison reaches them. Two ways: (a) store each edit's digest with the edit (format addition, old files compute as today); (b) compute rows lazily in idle slices after the document is shown (no format change; the 47b driver), with the head's revision standing until then. (b) is the proposal.
+
+## The same pattern elsewhere (by reading; one byte or item per job step)
+
+| Where | Path | What is per step | Verdict |
+|---|---|---|---|
+| `canonical-edit/borrowed-digest` | load **and publication** (`advance_history_digest` of every new edit) | 1 byte | patch 54 |
+| `ledger/digest` `NativeEffectiveDigest` | load, publication | 1 byte per superseded operation | only documents with superseded edits; same fix applies |
+| `composition/open/history` and `history/dictionary` | load, members | 1 byte copied and fed to the frame check, two context checks each, **in a loop** inside a step | per byte of every member history: next candidate after 54; copy and verify runs of bytes |
+| `pack` document encoder `advance` (`byte=[0;1]`) | publication, media export | 1 compressed byte | candidate if the profile shows the compressor |
+| `canonical-edit/source-identity` | not used on these paths | 1 byte | leave |
+| `canonical-edit/borrowed`, `durable-group/planning`, publication metadata | publication | up to 64 bytes | fine |
+
+**Publication turn growing with the number of objects:** none of the above grows with objects (they are per edit). 54 lowers its constant part. The growing part is still unnamed; the v19 profile of one commit at 150 and 500 decides.
+
+## Named profile of the v19 opening (26 Dec, `speed-tools/open-profile.mjs` + `open-profile-areas.py`), guest worker
+
+Exclusive areas (each sample counted once):
+
+| Area | 165 objects, ms | 415 objects, ms |
+|---|---|---|
+| store initializer (replay authority) | 1395 | 3614 |
+| retire / close of loaded data | 1560 | 3576 |
+| other (ledger, job and actor machinery outside the areas) | 1946 | 3248 |
+| member open: rest (genesis, snapshot, hydrate) | 815 | 1220 |
+| member open: history read, verify, dictionary | 1207 | 1590 |
+| render and publish | 903 | 1717 |
+| store replacement: rest | 610 | 1564 |
+| boot: CAD interaction specs parsed from JSON | 749 | 1271 |
+| wasm compile | 374 | 862 |
+| parent archive load | 247 | 797 |
+| **busy** | **9809** | **19475** |
+
+By leaf at 415: job ledger, grant and budget accounting 3625 ms (19 %), clock reads 812 ms (4 %), edit digest 4 ms.
+
+Turns of 500 ms or more at 415: 16, 17.1 s together; longest `continue` 2.0 s (member history read), `instance-open` 1.7 s and `activate` 1.4 s (spec parsing), eight 0.9 s turns (initializer replay with retirement), `surface-visible` 1.3 s.
+
+Ten largest functions by inclusive time, 165 objects (9809 ms busy; turn wrappers and near-identical callers left out):
+
+| ms | % | function |
+|---|---|---|
+| 5351 | 54.6 | `ugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup_cell::semio_hub_cad::plugin::CadApps::semio_hub_cad_component` |
+| 4783 | 48.8 | `cycle::life_cleanup_pumps::RuntimeLiveCleanupJob::semio_hub_cad::plugin::CadApps::step_on_original_caller::semio_hub_cad_component` |
+| 4584 | 46.7 | `semio_plugin_reactor_lifecycle::life_cleanup_pumps::RuntimeLiveCleanupJob::semio_hub_cad::plugin::CadApps::semio_hub_cad_component` |
+| 4113 | 41.9 | `_plugin_time_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::maintenance_unit_step::semio_hub_cad_editor_app` |
+| 3645 | 37.2 | `_time_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::drive_store_replacement_jobs::semio_hub_cad_editor_app` |
+| 3224 | 32.9 | `e_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::drive_store_replacement_original::semio_hub_cad_editor_app` |
+| 1793 | 18.3 | `mio_framework_job_context_step::component::original_job_decoder::StepContext::original_receiving_outcome_body::semio_framework_job` |
+| 1566 | 16.0 | `ginalDecodeState::run_scoped_on_caller::semio_framework_job_context_ledger::origin::OriginalReturnSourceInput::semio_framework_job` |
+| 1369 | 14.0 | `s_artifact_cad_cad_mutations::CadMutation::semio_s_artifact_stdio_semio::SemioMembers::drive_initializer::semio_hub_cad_editor_app` |
+| 1111 | 11.3 | `rtifact_cad_cad_model::snapshot::component::CadSnapshot::semio_s_artifact_cad_cad_mutations::CadMutation::semio_hub_cad_editor_app` |
+
+Ten largest functions by inclusive time, 415 objects (19475 ms busy; turn wrappers and near-identical callers left out):
+
+| ms | % | function |
+|---|---|---|
+| 11420 | 58.6 | `ugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup_cell::semio_hub_cad::plugin::CadApps::semio_hub_cad_component` |
+| 10020 | 51.5 | `cycle::life_cleanup_pumps::RuntimeLiveCleanupJob::semio_hub_cad::plugin::CadApps::step_on_original_caller::semio_hub_cad_component` |
+| 9537 | 49.0 | `semio_plugin_reactor_lifecycle::life_cleanup_pumps::RuntimeLiveCleanupJob::semio_hub_cad::plugin::CadApps::semio_hub_cad_component` |
+| 8421 | 43.2 | `_plugin_time_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::maintenance_unit_step::semio_hub_cad_editor_app` |
+| 7137 | 36.6 | `_time_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::drive_store_replacement_jobs::semio_hub_cad_editor_app` |
+| 6004 | 30.8 | `e_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::drive_store_replacement_original::semio_hub_cad_editor_app` |
+| 3562 | 18.3 | `s_artifact_cad_cad_mutations::CadMutation::semio_s_artifact_stdio_semio::SemioMembers::drive_initializer::semio_hub_cad_editor_app` |
+| 3000 | 15.4 | `mio_framework_job_context_step::component::original_job_decoder::StepContext::original_receiving_outcome_body::semio_framework_job` |
+| 2566 | 13.2 | `` |
+| 2160 | 11.1 | `_time_travel_turns::supersede_authoring_and_extension::TimeTravelExtension::drive_store_replacement_unit::semio_hub_cad_editor_app` |
+
+## Do v20's five steps reach 10 s at 500? (estimate, before building)
+
+No, not quite: about 11 s on optimistic assumptions. At 500 about 23 s today (scaled from 19.6 s at 415; a 500 document that opens has not been measured on v19).
+
+| Step | Expected saving at 500 |
+|---|---|
+| 1 boot: specs not parsed from JSON at start | 1.5 s |
+| 2 retirement after the document is visible | 4.0 s (moved, not removed) |
+| 3 member history read in blocks | 1.7 s |
+| 4 initializer starts at the head | 3.5 to 4.0 s |
+| 5 ledger and clock accounting per block, in what remains | about 1 s (overlaps 2 to 4) |
+| **Sum** | **about 12 s → about 11 s open** |
+
+What is left then: render and publish (2 s), member open and store replacement outside the history read (3.5 s), parent load (1 s), "other" (about 2 s), compile (1 s). For 10 s one of render or member open must be cut as well; decide after steps 1 to 4 are measured.
+
+## HANDOVER: the document that no longer opens (26 Dec 04:30)
+
+**Finding (named v19 profile of `~/.sbc/saved-sessions/edits500-fails`, 22 s window of the spin; `speed-tools/open-profile.mjs` + `open-spin.py`).** 95 % of the time is one parent hydration, 77 % inside `drive_hydration_retirement`; the owner being closed is **`ControlledRetirement<HistoryFold>`** (`retire!(fold)` in `step_retire_history`; its `close_step` 16.5 %, plus Arc box close and `ControlledCore::next_demand`). One item per step. Not the lookups, not pin refs, not replay ids/order.
+
+**Not known.** Whether the fold retirement is endless or only very slow in the guest. The failing turn released 1,046,093 bytes, about the 1 MiB release budget, so each turn ends on the release limit: if it is finite, `58` (64 MiB) helps; if the same release comes round again, it does not. No capacity or record size was read from guest memory.
+
+**Next step (`59`).** Native law, no types needed: decode the parent `.spr` (`next-guest/57-cad-500-parent.spr`), `history.fold()`, box `ControlledRetirement::new(fold)` and drive it with `drive_hydration_retirement` under the turn grant (harness as in `57a`); count units and released bytes, fail if the released total exceeds a small multiple of the fold's size, print `next_*_demand` where it stands still. Then compare with a 400 parent. `HistoryFold` (`🔗️causal/🔀️transition`) holds `applied`, `redo`, `refused`, `changes`, `checkpoints`, `alternatives`, `supersessions`.
+
+**Patches, all against `~/.sbc/s`, state:** `57` (retirement moves the load cursor; with harness fix and law) — first compile failed in the old harness, fixed, not rerun. `57a` (laws: decoded-history retirement passes 400/500; step-count law passes to 1,200; hydration-to-store and two-author laws not yet reported). `58` (release budget 64 MiB; candidate, not compiled). Fixtures `57-*.spr`, `57-drawn-500.bin` beside them (binary, copy by hand). `47b`, `54` (green), page `47b` as in `speed.md`. Queue: a3ba57b90dc531cea.
+
+**Also open:** the in-session hang after undo/redo (stall message "LocalInteractionQuery … continuation N/16"; not always permanent; my candidate, unconfirmed: the command-log prune is O(records × edits) and restarts on every change). v15 is live and hangs too.

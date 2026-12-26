@@ -1,0 +1,9 @@
+[
+  { "name": "alone", "verb": "undo", "nextUndo": "edit-own-2", "nextRedo": null, "addedByAnother": [], "refused": null },
+  { "name": "after-reopen", "verb": "undo", "nextUndo": "edit-stored-1", "nextRedo": null, "addedByAnother": [], "refused": null },
+  { "name": "other-writers-edit-on-top", "verb": "undo", "nextUndo": "edit-other-1", "nextRedo": null, "addedByAnother": ["edit-other-1"], "refused": "edit-other-1" },
+  { "name": "own-edit-on-top-of-anothers", "verb": "undo", "nextUndo": "edit-own-3", "nextRedo": null, "addedByAnother": ["edit-other-1"], "refused": null },
+  { "name": "redo-own-after-anothers-edit", "verb": "redo", "nextUndo": "edit-other-1", "nextRedo": "edit-own-2", "addedByAnother": ["edit-other-1"], "refused": null },
+  { "name": "redo-of-anothers-edit", "verb": "redo", "nextUndo": "edit-own-2", "nextRedo": "edit-other-1", "addedByAnother": ["edit-other-1"], "refused": "edit-other-1" },
+  { "name": "other-verbs-are-not-guarded", "verb": "revertToCommand", "nextUndo": "edit-other-1", "nextRedo": null, "addedByAnother": ["edit-other-1"], "refused": null }
+]

@@ -186,6 +186,8 @@ pub fn render(inspected: &Inspected<'_>, locale: Locale) -> UiAssemblyResult<Bui
         rule_element(&mut rows, inspected.rule, var, inspected.warnings, locale)?;
     } else if let [id] = inspected.graph_selection {
         graph_element(&mut rows, inspected.graph, id, locale)?;
+    } else if let Some(several) = [inspected.rule_selection.len(), inspected.graph_selection.len()].into_iter().find(|count| *count > 1) {
+        rows.text(&Message::SeveralSelected.fill(locale, &[&several.to_string()]))?;
     } else if let Some(found) = inspected.selected_match {
         for (var, id) in found.nodes.iter().chain(&found.edges) {
             rows.text(&format!("{}: {var} = {id}", Message::Match.text(locale)))?;
@@ -196,7 +198,7 @@ pub fn render(inspected: &Inspected<'_>, locale: Locale) -> UiAssemblyResult<Bui
     }
     condition_rows(&mut rows, inspected.rule, inspected.warnings, locale)?;
     let items = semio_plugin::ui_node_list(rows.nodes.into_iter().map(Ok))?;
-    let mut tree = PanelTreeBuilder::new("trinity-inspector")?.section("trinity-inspector.selection", Some(crate::editor::rewriting::ui::ui_label(Message::Role.text(locale))?), true, items)?;
+    let mut tree = PanelTreeBuilder::new("trinity-inspector")?.section("trinity-inspector.selection", Some(crate::editor::rewriting::ui::ui_label(Message::Selection.text(locale))?), true, items)?;
     for (index, (label, nodes)) in rows.ports.into_iter().enumerate() {
         let items = semio_plugin::ui_node_list(nodes.into_iter().map(Ok))?;
         tree = tree.section(&format!("trinity-inspector.port.{index}"), Some(crate::editor::rewriting::ui::ui_label(label)?), true, items)?;

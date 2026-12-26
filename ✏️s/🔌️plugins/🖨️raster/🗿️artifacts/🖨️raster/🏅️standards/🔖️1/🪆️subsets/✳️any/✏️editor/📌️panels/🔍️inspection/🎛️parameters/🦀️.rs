@@ -107,7 +107,8 @@ impl Editor<'_> {
         if !self.live {
             input = input.commit(text("blur")?);
         }
-        let mut input = input.try_id(format!("{}.{path}.input", self.prefix)).map_err(|_| capacity())?.try_label(label).map_err(|_| capacity())?;
+        let control_path = path.strip_suffix(".percent").unwrap_or(path);
+        let mut input = input.try_id(format!("{}.{control_path}.input", self.prefix)).map_err(|_| capacity())?.try_label(label).map_err(|_| capacity())?;
         if mixed {
             input = input.placeholder(ui_label(self.labels.mixed.as_str())?);
         }
@@ -188,7 +189,11 @@ impl Editor<'_> {
                     let maximum = if *name == "inputBlack" { self.number("inputWhite") as i64 - 1 } else { maximum };
                     rows.push(row(&id, label.as_str(), vec![self.field(name, label.as_str(), self.number(name), minimum as f64, maximum as f64, 1.0)?])?);
                 }
-                ParameterControl::Decimal { minimum, maximum } => rows.push(row(&id, label.as_str(), vec![self.field(name, label.as_str(), self.number(name), minimum, maximum, 0.01)?])?),
+                ParameterControl::Percent => {
+                    let label = format!("{} (%)", label.as_str());
+                    let percent = (self.number(name) * 10_000.0).round() / 100.0;
+                    rows.push(row(&id, &label, vec![self.field(&format!("{name}.percent"), &label, percent, -100.0, 100.0, 1.0)?])?);
+                }
                 ParameterControl::Choice(choices) => rows.push(row(&id, label.as_str(), vec![self.choice(name, label.as_str(), choices)?])?),
                 ParameterControl::Flag => rows.push(row(&id, label.as_str(), vec![self.flag(name, label.as_str())?])?),
                 ParameterControl::Balance => {

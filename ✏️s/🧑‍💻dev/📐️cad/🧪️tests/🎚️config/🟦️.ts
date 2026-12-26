@@ -40,6 +40,7 @@ const DOMAIN_FILES = [
 ];
 
 const INTEGRATION_TEST_FILES = [
+  `${ARTIFACT_EDITOR_ENGINE}/📺️renderer/🧪️tests/🧊️mesh-previews/🟦️.ts`,
   `${ARTIFACT_EDITOR_ENGINE}/🏃️runtime/🧪️tests/🧪️semio-tech-cad-js-runtime/🟦️.ts`,
   "✏️s/🧑‍💻dev/📐️cad/🧪️tests/🔮️spatial-kernel/🧱️brepjs/🧪️tests/🧪️semio-tech-cad-js-brepjs/🟦️.ts",
   "✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🗺️spatial/🧪️tests/🧪️semio-tech-cad-js-core-model-commit-mesh/🟦️.ts",

@@ -166,7 +166,7 @@ pub fn install_test_snapshot_retirement(app: &mut VcsArtifactApp<TestApp, TestMe
         let child_handle = artifact_handle_of("child-1").await;
         assert_ne!(parent_handle, child_handle);
         let mutation_documents: std::collections::HashSet<ArtifactHandle> = result.mutations.iter().map(|mutation| mutation.document).collect();
-        assert!(mutation_documents.contains(&parent_handle), "the parent's own edit must carry the parent's handle");
+        assert!(mutation_documents.contains(&parent_handle), "the parent's own edit must carry the parent's handle {parent_handle:?}: {mutation_documents:?}");
         assert!(mutation_documents.contains(&child_handle), "the child's edit must carry the CHILD's handle, not the parent's");
 
         assert_eq!(result.inverse_group.member_edits.len(), 2);

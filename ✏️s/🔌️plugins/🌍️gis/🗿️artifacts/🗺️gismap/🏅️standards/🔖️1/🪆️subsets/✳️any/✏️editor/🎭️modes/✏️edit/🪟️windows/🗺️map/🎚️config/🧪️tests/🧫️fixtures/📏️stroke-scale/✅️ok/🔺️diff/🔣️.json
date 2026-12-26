@@ -9,7 +9,8 @@
       "layerStrokeScale": {
         "parcels": 2.5
       },
-      "layerOrder": null
+      "layerOrder": null,
+      "freePlacement": null
     }
   ]
 }

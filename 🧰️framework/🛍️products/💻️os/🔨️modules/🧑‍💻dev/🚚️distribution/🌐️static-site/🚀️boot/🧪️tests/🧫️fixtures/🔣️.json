@@ -1,0 +1,12 @@
+{
+  "part": [0],
+  "persistence": ["pending", "refused"],
+  "concurrent": { "parts": [[0], [1], [2], [3], [4]], "peak": 2, "repeatAnnouncements": 0 },
+  "cases": [
+    { "name": "cache listing refused", "refused": "keys" },
+    { "name": "cache pruning refused", "refused": "delete" },
+    { "name": "cache lookup refused for a versioned part", "refused": "match", "release": "0123456789ab" },
+    { "name": "tab lock inquiry refused", "refused": "query" },
+    { "name": "tab lock acquisition refused", "refused": "request" }
+  ]
+}

@@ -42,7 +42,7 @@ use semio_s_artifact_cad_cad_commands::{engagement::engagement_abort, engagement
 use semio_s_artifact_cad_cad_commands::{io::import_cad_file, io::load_raw_request, io::save_current, io::save_in_play, io::save_selected};
 use semio_s_artifact_cad_cad_commands::model_definition::set_active_example;
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
+use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
 use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
 use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
 use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};

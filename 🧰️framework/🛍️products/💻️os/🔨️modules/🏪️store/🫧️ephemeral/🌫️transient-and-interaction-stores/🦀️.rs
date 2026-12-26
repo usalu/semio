@@ -92,7 +92,7 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
     {
         if let Some(owner) = self.active_returned_read.as_ref() { return artifact_retirement_box_demands(owner, body); }
         match self.reads.as_ref() {
-            Some(reads) if reads.has_returned() => reads.returned_admission_demands::<P>(|_| semio_framework_value::RetirementDemand { capacity_bytes: semio_framework_value::factory::ArcRootRetirement::<P>::constructor_capacity_bytes(), depth: 1, ..Default::default() }).map_err(SnapshotReadLeaseRefusal::into_value_error),
+            Some(reads) if reads.has_returned() => reads.returned_admission_demands::<P>(|_| semio_framework_value::RetirementDemand { depth: 1, ..semio_framework_value::factory::ArcRootRetirement::<P>::admission_demand() }).map_err(SnapshotReadLeaseRefusal::into_value_error),
             _ => Ok(Default::default()),
         }
     }
@@ -409,7 +409,7 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
     where P: Send + Sync + 'static {
         if let Some(owner) = self.active_returned_read.as_ref() { return artifact_retirement_box_demands(owner, body); }
         if self.reads.is_none() { return Ok(Default::default()); }
-        if self.reads.as_ref().expect("live transient read registry remains").has_returned() { return self.reads.as_ref().expect("live transient read registry remains").returned_admission_demands::<P>(|_| semio_framework_value::RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 1, ..Default::default() }).map_err(SnapshotReadLeaseRefusal::into_value_error); }
+        if self.reads.as_ref().expect("live transient read registry remains").has_returned() { return self.reads.as_ref().expect("live transient read registry remains").returned_admission_demands::<P>(|_| semio_framework_value::RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }).map_err(SnapshotReadLeaseRefusal::into_value_error); }
         Ok(Default::default())
     }
 
@@ -464,7 +464,7 @@ impl<P: Send + Sync + 'static> TransientStoreRetirement<P> {
         use semio_framework_value::RetirementDemand;
         let nested = |mut demand: RetirementDemand| -> Result<RetirementDemand, ValueError> { demand.depth = demand.depth.checked_add(1).ok_or_else(|| ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "transient retirement depth overflow"))?; Ok(demand) };
         if let Some(active) = self.active_returned.as_ref() { return nested(artifact_retirement_box_demands(active, body)?); }
-        if let Some(reads) = self.reads.as_ref().filter(|reads| reads.has_returned()) { return nested(reads.returned_admission_demands::<P>(|_| RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 1, ..Default::default() }).map_err(SnapshotReadLeaseRefusal::into_value_error)?); }
+        if let Some(reads) = self.reads.as_ref().filter(|reads| reads.has_returned()) { return nested(reads.returned_admission_demands::<P>(|_| RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }).map_err(SnapshotReadLeaseRefusal::into_value_error)?); }
         if let Some(active) = self.active_root.as_ref() { return nested(artifact_retirement_box_demands(active, body)?); }
         if self.root.is_some() { return Ok(RetirementDemand { depth: 2, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }); }
         if self.reads.is_some() { return snapshot_registry_alias_demands(&self.reads); }

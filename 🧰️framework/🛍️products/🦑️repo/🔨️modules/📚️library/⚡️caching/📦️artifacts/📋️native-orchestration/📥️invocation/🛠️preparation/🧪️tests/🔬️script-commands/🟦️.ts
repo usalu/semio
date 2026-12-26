@@ -2,7 +2,7 @@ import {HostWardenCancelledErrorV1,readHostWardenCancelV1,retryAfterHostWardenCa
 import { withCompilerWorkspaceSharedWriteV1 } from "../../../../../../💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts";
 import { randomBytes } from "node:crypto";
 import { cargoPreparationStorageFromEnvironmentV1 } from "../../../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/📦️storage/🟦️.ts";
-import { cargoPreparationControlV1, withRepositoryCargoPreparationV1 } from "../../🟦️.ts";
+import { cargoPreparationControlV1, cargoSynchronizationWriteOperationV1, withRepositoryCargoPreparationV1 } from "../../🟦️.ts";
 import { withPreparedCargoDependencyPairV1 } from "../../../../../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
 import { runOwnedCommand, OwnedCommandFailure, type OwnedCommandOptions } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { acquireQueuedResourceLease } from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -77,7 +77,7 @@ export class BoundedSynchronizeScript extends Script {
         protected override readonly environment = environment;
         protected override phase() { return phase; }
         protected override toolInputs(): readonly string[] { return [store.toolchain.cargo]; }
-        protected override execute(command: string, args: string[], cwd: string, label: string, budget: number, options: OwnedCommandOptions): Promise<void> { return withCompilerWorkspaceSharedWriteV1(store.storage, cargoPreparationStorageFromEnvironmentV1(environment).leaseDirectory, storeControl, () => super.execute(command, args, cwd, label, budget, options)); }
+        protected override execute(command: string, args: string[], cwd: string, label: string, budget: number, options: OwnedCommandOptions): Promise<void> { return withCompilerWorkspaceSharedWriteV1(store.storage, cargoPreparationStorageFromEnvironmentV1(environment).leaseDirectory, storeControl, () => super.execute(command, args, cwd, label, budget, options), cargoSynchronizationWriteOperationV1(phase.authority.network.offline)); }
       }
       await new BoundedSynchronize(root, readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot, this.invocation).run(args);
     });

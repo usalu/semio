@@ -669,5 +669,46 @@
     "expected": {
       "kind": "continue"
     }
+  },
+  {
+    "name": "escape bound to a gesture action cancels through it and disarms",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": false,
+      "utility": "draw-zone",
+      "editable": false,
+      "entry": false,
+      "bound": "gesture-cancel",
+      "declaresEscape": false,
+      "declaresBack": false,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "cancel-then-disarm",
+      "actionId": "gesture-cancel"
+    }
+  },
+  {
+    "name": "escape bound to a gesture action keeps ordinary handling without a tool",
+    "state": {
+      "key": "Escape",
+      "modified": false,
+      "running": false,
+      "utility": "select",
+      "editable": false,
+      "entry": false,
+      "bound": "gesture-cancel",
+      "declaresEscape": false,
+      "declaresBack": false,
+      "surface": true,
+      "cycle": false,
+      "previous": false
+    },
+    "expected": {
+      "kind": "continue"
+    }
   }
 ]

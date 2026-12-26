@@ -124,7 +124,7 @@ pub mod app {
     #[doc(hidden)]
     pub use semio_plugin_testing_acceptance::node_drag_history;
     pub use semio_plugin_decl_emission::{OriginalHostConfigurationDeclaration,OriginalHostConfigurationProjection,OriginalContributionProjection};
-    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{admit_editor_clipboard,paste_refusal,viewer_copy_emit}};
+    pub use semio_plugin_decl_surface::{OriginalArtifactEditorBirth,OriginalArtifactViewerBirth,clipboard_work::{admit_editor_clipboard,editor_clipboard_emit,paste_refusal,viewer_copy_emit}};
     pub use semio_plugin_decl_views::{NoConfigGenesisOwner,NoDraftGenesisOwner};
     pub use crate::{MountedOwnerPhaseV1, MountedOwnerTurnV1};
     pub use super::child_emit_preparation::{ChildEmitPreparation,ChildEmitPreparationStep,OwnedChildEmit};

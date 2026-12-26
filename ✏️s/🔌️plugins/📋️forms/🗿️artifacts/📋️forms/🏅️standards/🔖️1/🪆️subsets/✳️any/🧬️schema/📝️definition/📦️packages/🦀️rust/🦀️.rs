@@ -17,6 +17,8 @@ pub mod standards {
             pub mod any {
                 #[path = "."]
                 pub mod schema {
+                    #[path = "../../../🌱️value/🦀️.rs"]
+                    pub(crate) mod value;
                     #[path = "../../🦀️.rs"]
                     pub mod definition;
                     #[path = "../../../📨️response/🦀️.rs"]

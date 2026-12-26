@@ -1,6 +1,6 @@
 /** ⌨️ Holds keys and button clicks while a command that can change what they mean is unsettled, in one order with the viewport's pointer input. Cancelling never waits for longer than the command itself. */
 import { useEffect } from "../../⚛️react-port/🟦️.ts";
-import { shellInputBarrierV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
+import { shellInputBarrierV1, type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 import { useHeldInputFlushV1 } from "../../🚦️input-order/⚛️use/🟦️.ts";
 import type { RaiseTransientNotice } from "../🍞️transient-notice/📣️port/🟦️.ts";
 
@@ -17,6 +17,12 @@ export function heldKeyV1(event: KeyboardEvent, target: EventTarget | null): boo
   if (editable) return event.key === "Enter" || event.key === "Escape";
   return event.key.length === 1 || HELD_KEYS.has(event.key);
 }
+
+const ARROW_KEYS: ReadonlySet<string> = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+const NAVIGATED_SELECTOR = '[role="application"],[role="tree"],[role="treegrid"],[role="grid"],[role="listbox"],[role="menu"],[role="menubar"],[role="tablist"]';
+
+/** 🧭️ Whether this key moves inside a widget that handles arrows itself. It may not overtake a held Enter, which acts on where the arrows are then. */
+const navigatesV1 = (event: KeyboardEvent, target: Element): boolean => ARROW_KEYS.has(event.key) && target.closest("input,textarea,select,[contenteditable=\"true\"]") === null && target.closest(NAVIGATED_SELECTOR) !== null;
 
 /** ⌨️ Whether this key only writes into a text field. */
 const writesV1 = (event: KeyboardEvent): boolean => !event.ctrlKey && !event.metaKey && !event.altKey && (event.key.length === 1 || event.key === "Backspace");
@@ -38,7 +44,7 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
 
   useEffect(() => {
     const ours = (target: EventTarget | null): target is Element => target instanceof Element && (rootRef.current?.contains(target) === true || target === document.body || rootRef.current?.closest("[data-shell-id]")?.contains(target) === true);
-    const hold = (event: Event, press: boolean, deliver: () => boolean) => {
+    const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1) => {
       if (!queue.held.offer({ press, turns: true, deliver }, false)) return;
       event.stopImmediatePropagation();
       event.preventDefault();
@@ -48,14 +54,15 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       if (!ours(target)) return;
       const writes = writesV1(event);
       const typedBehind = writes && textFieldV1(target) !== null && queue.held.size() > 0;
-      if (!typedBehind && !heldKeyV1(event, target)) return;
+      const movedBehind = queue.held.size() > 0 && navigatesV1(event, target);
+      if (!typedBehind && !movedBehind && !heldKeyV1(event, target)) return;
       const init = Object.fromEntries(KEY_FIELDS.map((field) => [field, event[field]]));
       const key = event.key;
       hold(event, true, () => {
         const field = writes ? (textFieldV1(document.activeElement) ?? textFieldV1(target)) : null;
         if (field?.isConnected) writeIntoV1(field, key);
         else (target.isConnected ? target : document.body).dispatchEvent(new KeyboardEvent("keydown", init));
-        return true;
+        return "used";
       });
     };
     const click = (event: MouseEvent) => {
@@ -65,9 +72,10 @@ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement 
       if (!control) return;
       const init = Object.fromEntries(CLICK_FIELDS.map((field) => [field, event[field]]));
       hold(event, true, () => {
-        if (!control.isConnected || (control as HTMLButtonElement).disabled) return false;
+        if (!control.isConnected) return "gone";
+        if ((control as HTMLButtonElement).disabled) return "off";
         control.dispatchEvent(new MouseEvent("click", init));
-        return true;
+        return "used";
       });
     };
     window.addEventListener("keydown", key, true);

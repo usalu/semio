@@ -6,7 +6,7 @@ pub mod driver;
 #[path = "🧾️journal/🦀️.rs"]
 pub mod journal;
 
-use crate::report::{comparison_table, number, say, Comparable, Table, COMPARED};
+use crate::report::{compared_dimension, comparison_table, number, say, Comparable, Measure, Table, COMPARED};
 use crate::session::run_queue::{QueueEnd, RunFailure, RunQueue, RunStatus};
 use semio_ui_locale::Locale;
 
@@ -83,8 +83,8 @@ impl Sort {
 }
 
 /// 🏷️ The names of the compared figures, as the comparison table words them.
-pub fn figure_names(locale: Locale) -> Vec<String> {
-    comparison_table(Comparable { values: [0.0; COMPARED] }, &[], locale).rows.into_iter().map(|mut row| row.swap_remove(0)).collect()
+pub fn figure_names(measure: Measure) -> Vec<String> {
+    comparison_table(Comparable { values: [0.0; COMPARED] }, &[], measure).rows.into_iter().map(|mut row| row.swap_remove(0)).collect()
 }
 
 /// 🥇️ The finished entries in ranking order; a figure that is not available ranks last either way, ties keep queue
@@ -114,27 +114,29 @@ pub fn ranking(queue: &RunQueue<Comparable>, sort: Sort) -> Vec<(usize, Comparab
 }
 
 /// 📊️ Every finished run with every figure, the sorted one first after the name.
-pub fn ranked_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort, locale: Locale) -> Table {
-    let names = figure_names(locale);
+pub fn ranked_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort, measure: Measure) -> Table {
+    let locale = measure.locale;
+    let names = figure_names(measure);
     let order: Vec<usize> = std::iter::once(sort.figure).chain((0..COMPARED).filter(|figure| *figure != sort.figure)).collect();
     Table {
         title: say(locale, "Parametric results", "Parameterergebnisse").to_string(),
         columns: std::iter::once(say(locale, "Run", "Lauf").to_string()).chain(order.iter().map(|figure| names[*figure].clone())).collect(),
         rows: ranking(queue, sort)
             .into_iter()
-            .map(|(index, figures)| std::iter::once(earlier(queue, index, labels.get(index).cloned().unwrap_or_default(), locale)).chain(order.iter().map(|figure| number(figures.values[*figure], 1, locale))).collect())
+            .map(|(index, figures)| std::iter::once(earlier(queue, index, labels.get(index).cloned().unwrap_or_default(), locale)).chain(order.iter().map(|figure| measure.number(compared_dimension(*figure), figures.values[*figure], 1))).collect())
             .collect(),
     }
 }
 
 /// 🆚️ The existing run comparison of the baseline with the `limit` best ranked variants.
-pub fn best_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort, limit: usize, locale: Locale) -> Option<Table> {
+pub fn best_table(queue: &RunQueue<Comparable>, labels: &[String], sort: Sort, limit: usize, measure: Measure) -> Option<Table> {
+    let locale = measure.locale;
     let Some(RunStatus::Done(baseline)) = queue.runs().first() else { return None };
     let best: Vec<(String, Comparable)> = ranking(queue, sort).into_iter().filter(|(index, _)| *index > 0 && !queue.stale(*index)).take(limit).map(|(index, figures)| (labels.get(index).cloned().unwrap_or_default(), figures)).collect();
     if best.is_empty() {
         return None;
     }
-    let mut table = comparison_table(*baseline, &best, locale);
+    let mut table = comparison_table(*baseline, &best, measure);
     table.columns[1] = labels.first().cloned().unwrap_or_default();
     for (at, (name, _)) in best.iter().enumerate() {
         table.columns[3 + 2 * at] = format!("{} {name}", say(locale, "Baseline minus", "Ausgang minus"));

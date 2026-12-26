@@ -6,6 +6,8 @@ use crate::editor::rewriting::apply::graph_leaves;
 use crate::editor::rewriting::expression_editor::{Draft, ExpressionTarget};
 use crate::editor::rewriting::rule_gestures;
 use crate::editor::rewriting::messages::Message;
+use crate::editor::rewriting::preview::owner::RewritingInstanceOwner;
+use crate::editor::rewriting::preview::run::refresh_request;
 use crate::editor::rewriting::preview::PreviewStore;
 use crate::editor::rewriting::TrinityRewritingCommand as Command;
 use crate::standards::v1::subsets::any::content::{read, working_child_emit};
@@ -21,8 +23,8 @@ use semio_ui_locale::Locale;
 /// 🏁️ Whether the shown result may be applied: it must be current, and an unfinished one confirmed.
 pub fn may_apply(preview: &PreviewStore, confirmed: bool) -> Result<(), Message> {
     let Some(shown) = preview.shown().filter(|_| !preview.outdated()) else { return Err(Message::ApplyNotReady) };
-    if shown.steps.is_empty() {
-        return Err(Message::ApplyNotReady);
+    if preview.displayed_steps().is_empty() {
+        return Err(if matches!(shown.outcome, Some(Outcome::Converged | Outcome::Completed)) { Message::ApplyChangesNothing } else { Message::ApplyNotReady });
     }
     match shown.outcome {
         Some(Outcome::Converged | Outcome::Completed) => Ok(()),
@@ -30,6 +32,11 @@ pub fn may_apply(preview: &PreviewStore, confirmed: bool) -> Result<(), Message>
         Some(_) => Err(Message::ApplyNeedsConfirmation),
         None => Err(Message::ApplyNotReady),
     }
+}
+
+/// 🖱️ Whether the apply button answers a click: with a result to apply, and while one is on its way, which the apply then waits for.
+pub fn apply_answers(preview: &PreviewStore) -> bool {
+    preview.owes_work() || may_apply(preview, false).is_ok()
 }
 
 /// 🧭️ One preview verb on the instance's preview state.
@@ -108,20 +115,33 @@ pub fn fitting_steps(graph: &SemioGraphSnapshot, steps: &[std::sync::Arc<Step>])
     (fits, graph_leaves(graph, &steps[..fits]))
 }
 
+/// ⏱️ Whether the shown result may be applied to the document as it is now. It may have moved on since the last poll, so the
+/// preview is compared with it here once more and sent on its way when it is behind.
+pub fn ready(owner: &mut RewritingInstanceOwner, state: &RewritingSnapshot, graph: &SemioGraphSnapshot, confirmed: bool) -> Result<(), Message> {
+    if refresh_request(owner, state, graph) {
+        owner.wake();
+    }
+    may_apply(&owner.preview, confirmed)
+}
+
 /// ✅️ The shown result's effects as one edit of the working graph; the selected match only when one is selected, which the
 /// preview already ran as the one match. A result too long for one edit is applied up to the last step that fits.
-pub fn apply(preview: &PreviewStore, state: &RewritingSnapshot, children: &ChildContentView, view: Option<&ViewModel>, confirmed: bool) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
-    may_apply(preview, confirmed).map_err(refused)?;
+pub fn apply(owner: &mut RewritingInstanceOwner, state: &RewritingSnapshot, children: &ChildContentView, view: Option<&ViewModel>, confirmed: bool) -> Result<Emit<RewriteRuleMutation, NoConfigMutation>, Fault> {
     let graph = read(state, children)?;
-    let shown = preview.shown().expect("an applicable preview has a result");
-    let (count, leaves) = fitting_steps(&graph, &shown.steps);
+    ready(owner, state, &graph, confirmed).map_err(refused)?;
+    let preview = &owner.preview;
+    let steps = preview.displayed_steps();
+    let (count, leaves) = fitting_steps(&graph, steps);
     if count == 0 {
         return Err(refused(Message::ApplyTooLarge));
     }
+    if leaves.is_empty() {
+        return Err(refused(Message::ApplyChangesNothing));
+    }
     let mut emit = working_child_emit(state, leaves);
-    if count < shown.steps.len() {
+    if count < steps.len() {
         let locales = view.map_or_else(|| vec![Locale::En, Locale::De], |view| vec![view.locale]);
-        let told = [count.to_string(), shown.steps.len().to_string()];
+        let told = [count.to_string(), steps.len().to_string()];
         emit.effects.push(Effect::Notify { message: locales.into_iter().map(|locale| Message::AppliedPart.fill(locale, &[&told[0], &told[1]])).collect::<Vec<_>>().join(" ") });
     }
     Ok(emit)

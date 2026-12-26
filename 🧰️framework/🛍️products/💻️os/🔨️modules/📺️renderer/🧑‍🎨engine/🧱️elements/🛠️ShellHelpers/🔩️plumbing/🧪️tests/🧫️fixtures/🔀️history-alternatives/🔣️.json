@@ -30,9 +30,11 @@
       }
     },
     {
-      "name": "delta",
+      "name": "unchanged",
       "patch": {
-        "cursor": 2
+        "cursor": 2,
+        "activeAlternativeId": "main",
+        "currentCheckpointId": "cp-1"
       },
       "replace": false,
       "oracle": [],
@@ -45,7 +47,8 @@
       "name": "switched",
       "patch": {
         "cursor": 3,
-        "activeAlternativeId": "alt-b"
+        "activeAlternativeId": "alt-b",
+        "currentCheckpointId": "cp-1"
       },
       "replace": false,
       "oracle": [
@@ -61,17 +64,31 @@
       }
     },
     {
-      "name": "snapshot",
+      "name": "back on the main line",
       "patch": {
-        "cursor": 4
+        "cursor": 4,
+        "currentCheckpointId": "cp-1"
       },
-      "replace": true,
+      "replace": false,
       "oracle": [
         {
           "op": "replace",
           "path": "/activeAlternativeId",
           "value": null
-        },
+        }
+      ],
+      "expected": {
+        "activeAlternativeId": null,
+        "currentCheckpointId": "cp-1"
+      }
+    },
+    {
+      "name": "snapshot",
+      "patch": {
+        "cursor": 5
+      },
+      "replace": true,
+      "oracle": [
         {
           "op": "replace",
           "path": "/currentCheckpointId",

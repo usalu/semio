@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "ports": {
+    "svg": {
+      "properties": {
+        "fileDrop": {
+          "enum": [
+            ".svg",
+            "image/svg+xml"
+          ]
+        },
+        "fileDropBytes": {
+          "maximum": 64
+        },
+        "fileDropText": {
+          "type": "boolean"
+        }
+      }
+    },
+    "png": {
+      "properties": {
+        "fileDrop": {
+          "enum": [
+            ".png",
+            "image/png"
+          ]
+        },
+        "fileDropBytes": {
+          "maximum": 16
+        }
+      }
+    },
+    "none": {
+      "properties": {}
+    },
+    "picker": {
+      "properties": {
+        "fileImport": {
+          "enum": [
+            "importDocument"
+          ]
+        },
+        "fileImportAccept": {
+          "enum": [
+            ".svg"
+          ]
+        },
+        "fileImportBytes": {
+          "maximum": 64
+        },
+        "fileImportText": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "svg text becomes the payload",
+      "port": "svg",
+      "input": {
+        "file": {
+          "name": "a.svg",
+          "content": "<svg/>"
+        }
+      },
+      "resolved": {
+        "payload": "<svg/>",
+        "name": "a.svg"
+      }
+    },
+    {
+      "id": "png base64 becomes a data url",
+      "port": "png",
+      "input": {
+        "file": {
+          "name": "a.png",
+          "mediaType": "image/png",
+          "content": "iVBORw0KGgp4eA=="
+        },
+        "layer": "l"
+      },
+      "resolved": {
+        "layer": "l",
+        "payload": "data:image/png;base64,iVBORw0KGgp4eA==",
+        "name": "a.png"
+      }
+    },
+    {
+      "id": "no file and no payload names the argument",
+      "port": "svg",
+      "input": {},
+      "refused": "PRECONDITION_FAILED"
+    },
+    {
+      "id": "a payload passes as the shell sends it",
+      "port": "svg",
+      "input": {
+        "payload": "<svg/>",
+        "name": "b.svg"
+      },
+      "resolved": {
+        "payload": "<svg/>",
+        "name": "b.svg"
+      }
+    },
+    {
+      "id": "another format is refused",
+      "port": "svg",
+      "input": {
+        "file": {
+          "name": "a.png",
+          "content": "x"
+        }
+      },
+      "refused": "INPUT_INVALID"
+    },
+    {
+      "id": "over the limit is refused",
+      "port": "png",
+      "input": {
+        "file": {
+          "name": "a.png",
+          "content": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+        }
+      },
+      "refused": "INPUT_INVALID"
+    },
+    {
+      "id": "binary content must be base64",
+      "port": "png",
+      "input": {
+        "file": {
+          "name": "a.png",
+          "content": "not base64!"
+        }
+      },
+      "refused": "INPUT_INVALID"
+    },
+    {
+      "id": "an action without a port keeps its input",
+      "port": "none",
+      "input": {
+        "file": 1
+      },
+      "resolved": {
+        "file": 1
+      }
+    },
+    {
+      "id": "a picker's file is checked by its own declaration",
+      "port": "picker",
+      "input": {
+        "file": {
+          "name": "a.svg",
+          "content": "<svg/>"
+        }
+      },
+      "resolved": {
+        "payload": "<svg/>",
+        "name": "a.svg"
+      }
+    },
+    {
+      "id": "a picker without a file names the argument",
+      "port": "picker",
+      "input": {},
+      "refused": "PRECONDITION_FAILED"
+    }
+  ],
+  "pickers": [
+    {
+      "id": "a picker names its import command",
+      "port": "picker",
+      "capability": "draw.app@1/*#editor.cmd.importSvg",
+      "imports": "draw.app@1/*#editor.cmd.importDocument"
+    },
+    {
+      "id": "an import command is no picker",
+      "port": "svg",
+      "capability": "a.cmd.importFile",
+      "imports": null
+    }
+  ]
+}

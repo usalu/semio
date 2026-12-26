@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-02",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261225T1200",
+ "origin": "g1-m17",
+ "atMs": 1798216609312,
+ "digest": "ec3d007ea244ad19",
+ "firstError": {
+  "target": "lib:semio_plugin_tests_02",
+  "message": "cannot construct `semio_plugin_decl_views::child_view::ChildContentRoot` with struct literal syntax due to private fields",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🍐️tests-02/../../🪝️mounts/👥️wp3-owners/🧪️test-hosts/🪆️child/../../../../🧪️tests/🔬️app-child-member-registry/🦀️.rs",
+  "line": 212
+ }
+}

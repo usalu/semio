@@ -173,6 +173,9 @@ impl ArtifactEditor for LowpolyPlayApp {
         examples.push(semio_s_artifact_lowpoly_lowpoly_examples::source());
         examples
     }
+    fn empty_example_birth() -> Option<fn() -> Result<LowpolySnapshot, semio_plugin::Fault>> {
+        Some(|| Ok(LowpolySnapshot::default()))
+    }
     type Snapshot = LowpolySnapshot;
     type Mutation = LowpolyMutation;
     type Config = LowpolyConfig;

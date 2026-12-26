@@ -1,0 +1,5 @@
+{
+  "artifact": "{\"schema\":\"forms.form\",\"id\":\"site-survey\",\"version\":\"1\",\"title\":\"Site Survey\",\"structure\":{\"childId\":\"forms-value\",\"target\":{\"artifactId\":\"forms-value\",\"dialect\":{\"artifactKind\":\"s.stdio.semio\",\"standard\":\"v1\",\"subset\":\"value\"}}},\"results\":{\"childId\":\"forms-table\",\"target\":{\"artifactId\":\"forms-table\",\"dialect\":{\"artifactKind\":\"s.stdio.semio\",\"standard\":\"v1\",\"subset\":\"table\"}}},\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"q\",\"label\":\"Q\",\"kind\":\"number\",\"default\":9007199254740993,\"score\":{\"points\":1,\"correct\":9007199254740992}}]}]},\"responses\":[{\"id\":\"r\",\"submittedAt\":0,\"definitionVersion\":\"1\",\"answers\":[{\"questionId\":\"q\",\"label\":\"Q\",\"kind\":\"number\",\"value\":9007199254740993}]}]}",
+  "answer": "9007199254740993",
+  "score": 0
+}

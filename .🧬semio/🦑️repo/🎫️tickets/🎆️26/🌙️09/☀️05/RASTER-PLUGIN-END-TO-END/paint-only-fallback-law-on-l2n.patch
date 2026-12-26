@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx
+@@ -19,7 +19,7 @@
+ const point = { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 };
+ 
+ /** 🖌️ Mounts the shipped overlay for one tool and answers its keyboard surface and the strokes it dispatches. */
+-function surface(utility: string, override: string | null, size: { width: number; height: number } = fixture.document) {
++function surface(utility: string, override: string | null, size: { width: number; height: number } = fixture.document, selected: string[] = [fixture.document.layerId]) {
+   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+   const { layerId } = fixture.document, { width, height } = size;
+@@ -28,7 +28,7 @@
+   container.getBoundingClientRect = () => ({ left: 0, top: 0, width, height }) as DOMRect;
+   const overlay = (active: string) => (
+     <UiKeybindingsProvider bindings={composeControlKeybindings(new Map(), override ? { [fixture.control]: override } : {})}>
+-      <PixelEditingOverlay documentJson={JSON.stringify({ layers: [{ kind: "pixel", id: layerId, width, height }] })} assetsJson="{}" assetExtentsJson="{}" selectionJson={JSON.stringify([layerId])} activeUtility={active} brushSize={4} brushOpacity={1} brushColor="#000000" paintTarget="pixels" maskValue={255} camera={{ current: { x: 0, y: 0, zoom: 1 } }} container={{ current: container }} dispatch={(action, args) => { if (action === "paintStroke" || action === "retouchStroke") strokes.push({ action, args: args! }); }} onWheel={() => {}} onCameraChange={() => {}} />
++      <PixelEditingOverlay documentJson={JSON.stringify({ layers: [{ kind: "pixel", id: layerId, width, height }] })} assetsJson="{}" assetExtentsJson="{}" selectionJson={JSON.stringify(selected)} activeUtility={active} brushSize={4} brushOpacity={1} brushColor="#000000" paintTarget="pixels" maskValue={255} camera={{ current: { x: 0, y: 0, zoom: 1 } }} container={{ current: container }} dispatch={(action, args) => { if (action === "paintStroke" || action === "retouchStroke") strokes.push({ action, args: args! }); }} onWheel={() => {}} onCameraChange={() => {}} />
+     </UiKeybindingsProvider>
+   );
+   const view = render(overlay(utility));
+@@ -162,3 +162,19 @@
+     expect(strokes[4]!.args.ps).toBeUndefined();
+   });
+ });
++
++describe("🎯️ painting with nothing selected", () => {
++  it("selects the topmost paintable layer and paints on it", async () => {
++    const { click, strokes } = surface("paintBrush", null, fixture.document, []);
++    await click({ down: [4, 4], drag: [[12, 4]] });
++    expect(strokes.map((stroke) => stroke.action)).toEqual(["interactionSelect", "paintStroke"]);
++    expect(JSON.stringify(strokes[0]!.args)).toContain(fixture.document.layerId);
++    expect(strokes[1]!.args.layerId).toBe(fixture.document.layerId);
++  });
++
++  it("leaves Delete without a target, so no layer nobody chose is cleared", async () => {
++    const { press, strokes } = surface("paintBrush", null, fixture.document, []);
++    await press({ key: "Delete" });
++    expect(strokes).toEqual([]);
++  });
++});

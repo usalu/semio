@@ -33,10 +33,10 @@ export function findSceneLaneResources<S extends object>(record: UiNodeRecord, s
 /** 🪪️ Names a segment by its text: `<digest>.<bytes>`, whichever position it holds in its lane. */
 const segmentContent = (key: string): string => key.split(".").slice(-2).join(".");
 
-/** 📥️ Reassembles contiguous segment pages and exposes text after the full lane digest agrees. A segment whose text `held` already has is not asked for, and a finished reading leaves `held` with exactly the segments of its lane, so an edit costs the segments it changed. */
+/** 📥️ Reassembles the segments of one lane and exposes its text after the full lane digest agrees. Every segment whose text `held` lacks is asked for at once and may arrive in any order; a finished reading leaves `held` with exactly the segments of its lane, so an edit costs the segments it changed. */
 export class SceneLaneResourceReader {
-  private readonly fragments: string[] = [];
-  private reader: WindowResourceReader | undefined;
+  private readonly fragments: (string | undefined)[] = [];
+  private readonly readers = new Map<number, WindowResourceReader>();
   private completeText: string | undefined;
 
   private readonly lane: SceneResourceLane;
@@ -44,40 +44,44 @@ export class SceneLaneResourceReader {
   constructor(lane: SceneResourceLane, held: Map<string, string> = new Map()) {
     this.lane = lane;
     this.held = held;
-    this.advance();
+    lane.segments.forEach(({ page }, index) => {
+      const known = held.get(segmentContent(page.resource.key));
+      this.fragments.push(known);
+      if (known === undefined) this.readers.set(index, new WindowResourceReader(page.resource));
+    });
+    this.finish();
   }
 
   get text(): string | undefined { return this.completeText; }
-  get completedBytes(): number { return this.reader?.completedBytes ?? 0; }
-  get request(): WindowResourcePage | undefined {
-    const index = this.reader?.next;
-    return index === undefined ? undefined : { resource: this.reader!.resource, index };
+  /** 📏️ Bytes of the lane that are here, whole segments and the pages of the others. */
+  get completedBytes(): number {
+    return this.lane.segments.reduce((total, { page }, index) => total + (this.readers.get(index)?.completedBytes ?? (this.completeText !== undefined || this.fragments[index] !== undefined ? page.resource.bytes : 0)), 0);
   }
+  /** 🙋️ The next page of every segment still missing, in lane order. */
+  get requests(): readonly WindowResourcePage[] {
+    return [...this.readers].sort(([left], [right]) => left - right).map(([, reader]) => ({ resource: reader.resource, index: reader.next! }));
+  }
+  get request(): WindowResourcePage | undefined { return this.requests[0]; }
 
   accept(page: WindowResourcePage, text: string): boolean {
-    const reader = this.reader;
-    if (!reader?.accept(page, text)) return false;
-    if (reader.next !== undefined) return true;
-    this.fragments.push(reader.take()!);
-    this.advance();
-    return true;
+    for (const [index, reader] of this.readers) {
+      if (reader.resource.key !== page.resource.key) continue;
+      if (!reader.accept(page, text)) return false;
+      if (reader.next === undefined) {
+        this.fragments[index] = reader.take()!;
+        this.readers.delete(index);
+        this.finish();
+      }
+      return true;
+    }
+    return false;
   }
 
-  private advance(): void {
-    for (;;) {
-      const segment = this.lane.segments[this.fragments.length];
-      if (!segment) break;
-      const known = this.held.get(segmentContent(segment.page.resource.key));
-      if (known === undefined) {
-        this.reader = new WindowResourceReader(segment.page.resource);
-        return;
-      }
-      this.fragments.push(known);
-    }
-    this.reader = undefined;
-    if (windowResourceTextDigest(this.fragments) === this.lane.ref.hash) this.completeText = this.fragments.join("");
+  private finish(): void {
+    if (this.readers.size > 0) return;
+    const fragments = this.fragments as string[];
+    if (windowResourceTextDigest(fragments) === this.lane.ref.hash) this.completeText = fragments.join("");
     this.held.clear();
-    if (this.completeText !== undefined) this.lane.segments.forEach(({ page }, index) => this.held.set(segmentContent(page.resource.key), this.fragments[index]!));
-    this.fragments.length = 0;
+    if (this.completeText !== undefined) this.lane.segments.forEach(({ page }, index) => this.held.set(segmentContent(page.resource.key), fragments[index]!));
   }
 }

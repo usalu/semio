@@ -1,0 +1,117 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/actor-timers.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/actor-timers.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/actor-timers.ts	2026-12-25 23:40:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/actor-timers.ts	2026-12-25 23:40:43
+@@ -2,6 +2,42 @@
+ import { createActorTimers, createOpeningTimerQueue } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/⏱️timers/🟦️.ts";
+ import type { WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
+ type Receiver = (value: { id: bigint; afterMs: number; repeat: boolean }) => void;
++
++/** 🛌️ The first id of the guest's idle preparation timers, one per instance (`🔌️plugin/🛌️idle-warm`, `IDLE_WARM_TIMER_BASE`). */
++export const IDLE_WARM_TIMER_BASE = 18446744069414584320n;
++
++export type PageSeenV1 = Readonly<{ hidden: () => boolean; onShown: (run: () => void) => () => void }>;
++const DOCUMENT_SEEN_V1: PageSeenV1 = {
++  hidden: () => typeof document !== "undefined" && document.visibilityState === "hidden",
++  onShown: (run) => {
++    const shown = () => void (document.visibilityState === "visible" && run());
++    document.addEventListener("visibilitychange", shown);
++    return () => document.removeEventListener("visibilitychange", shown);
++  },
++};
++
++/** 🙈️ Passes timers on, except that idle preparation waits while nobody sees the tab: it costs battery for nothing then. At most one is held; it is armed when the tab is shown. */
++export function createIdleTimerGateV1(arm: Receiver, seen: PageSeenV1 = DOCUMENT_SEEN_V1): Readonly<{ take: Receiver; dispose: () => void }> {
++  let held: Parameters<Receiver>[0] | null = null;
++  let stop: (() => void) | null = null;
++  const release = (): void => {
++    stop?.();
++    stop = null;
++    held = null;
++  };
++  return {
++    take: (value) => {
++      if (value.id < IDLE_WARM_TIMER_BASE || !seen.hidden()) return arm(value);
++      held = value;
++      stop ??= seen.onShown(() => {
++        const due = held;
++        release();
++        if (due) arm(due);
++      });
++    },
++    dispose: release,
++  };
++}
+ const receivers = new Map<string, Receiver>();
+ export function registerActorTimerReceiver(actorId: string, receiver: Receiver): () => void {
+   if (receivers.has(actorId)) throw new Error("actor-timer.owner-exists");
+@@ -24,13 +60,14 @@
+   const queue = createOpeningTimerQueue();
+   let mounted = false;
+   const timers = createActorTimers(scheduler, live, id => mounted ? deliver(id) : queue.deliver(id), onError);
+-  const unregister = registerActorTimerReceiver(actorId, timers.arm);
++  const gate = createIdleTimerGateV1(timers.arm);
++  const unregister = registerActorTimerReceiver(actorId, gate.take);
+   const mount = async (): Promise<void> => {
+     for (let entry = queue.take(); entry; entry = queue.take()) {
+       try { await deliver(entry.id); entry.complete(); } catch (error) { entry.fail(error); throw error; }
+     }
+     mounted = true;
+   };
+-  const dispose = (): void => { unregister(); timers.dispose(); queue.close(new Error("actor-timer.retired")); };
++  const dispose = (): void => { unregister(); gate.dispose(); timers.dispose(); queue.close(new Error("actor-timer.retired")); };
+   return { queue, pending: timers.pending, mount, dispose };
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/idle-timer.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/idle-timer.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/idle-timer.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/idle-timer.test.ts	2026-12-25 23:40:43
+@@ -0,0 +1,41 @@
++/** 🛌️ Idle preparation timers wait while the tab is hidden, at most one, and every other timer passes. The timer id is the guest's (`🛌️idle-warm` fixture). */
++import { describe, expect, it } from "vitest";
++import fixture from "../../../../../🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json";
++import { createIdleTimerGateV1, IDLE_WARM_TIMER_BASE } from "./actor-timers.ts";
++
++const page = () => {
++  let hidden = false;
++  const listeners = new Set<() => void>();
++  return { listeners, hide: () => void (hidden = true), show: () => { hidden = false; for (const run of [...listeners]) run(); }, seen: { hidden: () => hidden, onShown: (run: () => void) => (listeners.add(run), () => void listeners.delete(run)) } };
++};
++const timer = (id: bigint) => ({ id, afterMs: 16, repeat: false });
++
++describe("idle preparation timer", () => {
++  it("has the guest's first id", () => expect(IDLE_WARM_TIMER_BASE).toBe(BigInt(fixture.timerBase)));
++
++  it("is armed at once in a visible tab and held in a hidden one until it is shown", () => {
++    const tab = page(), armed: bigint[] = [];
++    const gate = createIdleTimerGateV1((value) => armed.push(value.id), tab.seen);
++    gate.take(timer(IDLE_WARM_TIMER_BASE));
++    expect(armed).toEqual([IDLE_WARM_TIMER_BASE]);
++    tab.hide();
++    gate.take(timer(7n));
++    gate.take(timer(IDLE_WARM_TIMER_BASE));
++    gate.take(timer(IDLE_WARM_TIMER_BASE));
++    expect(armed).toEqual([IDLE_WARM_TIMER_BASE, 7n]);
++    expect(tab.listeners.size).toBe(1);
++    tab.show();
++    expect(armed).toEqual([IDLE_WARM_TIMER_BASE, 7n, IDLE_WARM_TIMER_BASE]);
++    expect(tab.listeners.size).toBe(0);
++  });
++
++  it("forgets what it holds when its actor retires", () => {
++    const tab = page(), armed: bigint[] = [];
++    const gate = createIdleTimerGateV1((value) => armed.push(value.id), tab.seen);
++    tab.hide();
++    gate.take(timer(IDLE_WARM_TIMER_BASE));
++    gate.dispose();
++    tab.show();
++    expect(armed).toEqual([]);
++  });
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛌️idle-warm/🧫️fixtures/🔣️.json	2026-12-25 23:40:43
+@@ -0,0 +1,5 @@
++{
++  "timerBase": "18446744069414584320",
++  "afterMs": 16,
++  "sliceUs": 10000
++}

@@ -15,7 +15,6 @@
 
 extern crate semio_s_artifact_energy_model_editor_config as editor_config;
 extern crate semio_s_artifact_energy_model_session as session;
-#[cfg(test)]
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_plugin_energy_engine_economics as economics;
 extern crate semio_s_plugin_energy_engine_kernel as kernel;
@@ -27,8 +26,12 @@ use crate::editor_config::ResultField;
 use std::collections::HashMap;
 #[path="🔎️indexed/🦀️.rs"]
 pub mod indexed;
+#[path="🗓️monthly/🦀️.rs"]
+pub mod monthly;
 #[path="📑️report/🦀️.rs"]
 pub mod report;
+#[path="🆚️parametric/🦀️.rs"]
+pub mod parametric;
 
 //#region 🎨️Ramp
 /// 🎨️ The 8 stops a surface is coloured by, blue (least) → red (most). Same eight hexes as fem's

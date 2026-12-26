@@ -3,6 +3,7 @@ use super::{ResultField,SURFACE_ENERGY_BANDS,hex_to_rgb01};
 use crate::results::ledger::{LedgerSource,LEDGER_MAGIC};
 use semio_framework_tool_run::payload_stream::ToolRunPayloadView;
 use semio_ui_locale::Locale;
+use crate::editor_config::display_units::{Dimension, UnitSystem};
 
 /// 🧱️ The renderer borrows complete original bytes through one bounded read interface.
 pub trait EnergyResultSource{
@@ -15,6 +16,9 @@ impl EnergyResultSource for ToolRunPayloadView<'_>{
  fn byte_len(&self)->usize{self.total_bytes()}
  fn read_fixed<const N:usize>(&self,offset:usize)->Option<[u8;N]>{ToolRunPayloadView::read_fixed(self,offset)}
 }
+impl<S:EnergyResultSource> EnergyResultSource for &S{fn complete(&self)->bool{(**self).complete()}fn byte_len(&self)->usize{(**self).byte_len()}fn read_fixed<const N:usize>(&self,offset:usize)->Option<[u8;N]>{(**self).read_fixed(offset)}}
+/// 🏷️ The name of a result field.
+pub fn field_label(field:ResultField,locale:Locale)->&'static str{match locale{Locale::En=>["Conduction loss","Conduction gain","Solar transmitted","Solar absorbed"],Locale::De=>["Wärmeleitungsverlust","Wärmeleitungsgewinn","Solare Transmission","Solare Absorption"]}[column(field)]}
 /// 📊️ Fixed header metadata is captured once; each painted face probes two prepared id partitions.
 pub struct IndexedEnergyResults<S:EnergyResultSource>{source:S,counts:[usize;2],bounds:[[f64;2];4]}
 fn column(field:ResultField)->usize{match field{ResultField::ConductionLoss=>0,ResultField::ConductionGain=>1,ResultField::SolarTransmitted=>2,ResultField::SolarAbsorbed=>3}}
@@ -25,10 +29,17 @@ impl<S:EnergyResultSource> IndexedEnergyResults<S>{
  pub fn bounds(&self,field:ResultField)->[f64;2]{self.bounds[column(field)]}
  /// 🧾️ Every published surface as `(id, [conduction loss, conduction gain, solar transmitted, solar absorbed])` in kWh.
  pub fn rows(&self)->impl Iterator<Item=(u32,[f32;4])>+'_{(0..self.counts[0]+self.counts[1]).filter_map(move|row|{let bytes=self.source.read_fixed::<20>(76+row*24)?;let id=u32::from_le_bytes(bytes[..4].try_into().ok()?);let value=|field:usize|bytes[4+field*4..8+field*4].try_into().map(f32::from_le_bytes).ok();Some((id,[value(0)?,value(1)?,value(2)?,value(3)?]))})}
- pub fn color(&self,id:u32,field:ResultField)->Option<[f64;3]>{
-  let mut start=0;for count in self.counts{let mut low=0;let mut high=count;while low<high{let middle=low+(high-low)/2;let candidate=u32::from_le_bytes(self.source.read_fixed::<4>(76+(start+middle)*24)?);if candidate<id{low=middle+1;}else{high=middle;}}if low<count&&u32::from_le_bytes(self.source.read_fixed::<4>(76+(start+low)*24)?)==id{let band=self.source.read_fixed::<4>(76+(start+low)*24+20)?[column(field)]as usize;return SURFACE_ENERGY_BANDS.get(band).map(|hex|hex_to_rgb01(hex));}start+=count;}None
+ pub fn source(&self)->&S{&self.source}
+ pub fn len(&self)->usize{self.counts[0]+self.counts[1]}
+ pub fn row_of(&self,id:u32)->Option<usize>{
+  let mut start=0;for count in self.counts{let mut low=0;let mut high=count;while low<high{let middle=low+(high-low)/2;let candidate=u32::from_le_bytes(self.source.read_fixed::<4>(76+(start+middle)*24)?);if candidate<id{low=middle+1;}else{high=middle;}}if low<count&&u32::from_le_bytes(self.source.read_fixed::<4>(76+(start+low)*24)?)==id{return Some(start+low);}start+=count;}None
  }
- pub fn caption(&self,field:ResultField,locale:Locale)->String{let labels=match locale{Locale::En=>["Conduction loss","Conduction gain","Solar transmitted","Solar absorbed"],Locale::De=>["Wärmeleitungsverlust","Wärmeleitungsgewinn","Solare Transmission","Solare Absorption"]};let[low,high]=self.bounds(field);let format=|value:f64|{let text=format!("{value:.1}");match locale{Locale::En=>text,Locale::De=>text.replace('.',",")}};format!("{} · {} – {} kWh",labels[column(field)],format(low),format(high))}
+ pub fn color(&self,id:u32,field:ResultField)->Option<[f64;3]>{
+  let band=self.source.read_fixed::<4>(76+self.row_of(id)?*24+20)?[column(field)]as usize;SURFACE_ENERGY_BANDS.get(band).map(|hex|hex_to_rgb01(hex))
+ }
+ pub fn caption(&self,field:ResultField,locale:Locale)->String{self.caption_in(field,UnitSystem::Si,locale)}
+ /// 🏷️ The legend line in the chosen unit system.
+ pub fn caption_in(&self,field:ResultField,system:UnitSystem,locale:Locale)->String{let[low,high]=self.bounds(field).map(|value|system.convert(Dimension::Energy,value));let format=|value:f64|{let text=format!("{value:.1}");match locale{Locale::En=>text,Locale::De=>text.replace('.',",")}};format!("{} · {} – {} {}",field_label(field,locale),format(low),format(high),system.symbol(Dimension::Energy))}
  pub fn scale_label(locale:Locale)->&'static str{match locale{Locale::En=>"Result scale, low to high",Locale::De=>"Ergebnisskala, niedrig bis hoch"}}
 }
 

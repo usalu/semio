@@ -6,6 +6,7 @@
 //!
 //! @see <https://www.topografix.com/GPX/1/1/>
 use crate::standards::v1::subsets::any::io::exchange::{attribute, children, feature, imported, local, named, number, parsed_xml, text_of};
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::RenamedIds;
 use crate::GisMapSnapshot;
 use semio_framework_diagnostic::TextError;
 use semio_s_artifact_stdio_json::standards::v_rfc8259::subsets::geojson::schema::{GeoJsonGeometry, GeoJsonPosition};
@@ -32,6 +33,11 @@ fn path<'a>(node: &'a XmlNode, point: &'a str) -> Result<Vec<GeoJsonPosition>, T
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, TextError> {
+    read_bytes(bytes).map(|(snapshot, _)| snapshot)
+}
+
+/// 📥️ [`deserialize_bytes`] with the ids it had to change.
+pub fn read_bytes(bytes: &[u8]) -> Result<(GisMapSnapshot, RenamedIds), TextError> {
     let root = parsed_xml(LABEL, bytes, "gpx")?;
     let mut features = Vec::new();
     for node in children(&root) {

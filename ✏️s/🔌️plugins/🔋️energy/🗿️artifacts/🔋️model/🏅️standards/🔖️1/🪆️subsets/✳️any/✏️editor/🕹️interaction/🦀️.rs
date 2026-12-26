@@ -33,6 +33,9 @@ use semio_plugin::SelectionSpec;
 #[path = "🗂️catalogue/🦀️.rs"]
 pub mod catalogue;
 
+#[path = "🧺️multi-selection/🦀️.rs"]
+pub mod multi_selection;
+
 //#region 🔖️Constants
 pub const ENERGY_MODEL_INTERACTION_DOMAIN: &str = "energyModel";
 pub const ENERGY_GRANULARITY_ZONE: &str = "zone";

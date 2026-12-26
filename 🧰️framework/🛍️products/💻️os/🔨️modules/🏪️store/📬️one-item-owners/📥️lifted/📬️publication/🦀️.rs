@@ -367,6 +367,7 @@ impl<P, Mutation> ArtifactStoreBatchStage<P, Mutation> {
 /// `replay_mutations`, `pump`, or `flush_outbound`.
 pub struct ArtifactStoreBatchPublication<P, Mutation> {
     pub original_registry: std::mem::ManuallyDrop<Option<semio_framework_value_snapshot_read::SnapshotReadRegistryHandle>>,
+    /// ♻️ Holds a returned read during preparation or the registry alias during terminal close.
     pub registry_retirement: Option<Box<dyn ErasedSnapshotRetirement>>,
     pub caller_generation: Option<semio_framework_job::Generation>,
     pub original_origins: std::mem::ManuallyDrop<Option<std::collections::VecDeque<protocol::MutationOrigin>>>,

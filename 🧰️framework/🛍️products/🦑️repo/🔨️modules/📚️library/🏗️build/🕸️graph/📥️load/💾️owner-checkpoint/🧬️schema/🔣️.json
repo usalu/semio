@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "semio://repo/build/graph/owner-checkpoint/v1",
+  "$id": "semio://repo/build/graph/owner-checkpoint/v2",
   "title": "Selected Owner Checkpoint",
-  "description": "An optional batch has one UTF-8 JSON header followed by a newline and the concatenated UTF-8 owner records in header order. A record key hashes the owning scope, admission format and exact owner question. Each record also has a content digest. The batch sequence maps to a fixed ring slot.",
+  "description": "A version 2 batch has one UTF-8 JSON header and concatenated independently gzipped UTF-8 owner records in header order. Each record declares compressed and plain byte lengths and SHA-256 digests. The batch sequence maps to a fixed ring slot.",
   "$defs": {
     "Limits": {
       "const": {
@@ -38,7 +38,7 @@
       ],
       "properties": {
         "version": {
-          "const": 1
+          "const": 2
         },
         "scope": {
           "$ref": "#/$defs/Digest"
@@ -66,7 +66,9 @@
             "required": [
               "key",
               "bytes",
-              "hash"
+              "hash",
+              "plainBytes",
+              "plainHash"
             ],
             "properties": {
               "key": {
@@ -78,6 +80,14 @@
                 "maximum": 134217728
               },
               "hash": {
+                "$ref": "#/$defs/Digest"
+              },
+              "plainBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 134217728
+              },
+              "plainHash": {
                 "$ref": "#/$defs/Digest"
               }
             }

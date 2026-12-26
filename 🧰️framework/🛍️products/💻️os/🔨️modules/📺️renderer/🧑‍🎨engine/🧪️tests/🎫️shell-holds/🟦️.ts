@@ -62,7 +62,7 @@ describe("🎫️ the shell says what it holds", () => {
     expect(hoverOnly.selectedIds, "an unhovered graph publishes an EMPTY lane, never a missing one").toEqual([]);
   });
 
-  it("the shell history projection keeps the active alternative across delta patches and replaces it on a snapshot", async () => {
+  it("the shell history projection shows the alternative and the checkpoint of every patch, and the main line when a patch names no alternative", async () => {
     const { shellHistoryProjectionAfterPatchV1, EMPTY_SHELL_HISTORY_PROJECTION_V1 } = await import("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts");
     const fixture = (await import("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🧪️tests/🧫️fixtures/🔀️history-alternatives/🔣️.json")).default;
     let projection = EMPTY_SHELL_HISTORY_PROJECTION_V1;

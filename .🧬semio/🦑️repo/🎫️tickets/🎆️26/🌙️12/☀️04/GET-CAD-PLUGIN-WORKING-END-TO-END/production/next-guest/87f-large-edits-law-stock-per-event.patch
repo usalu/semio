@@ -1,0 +1,28 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs	2026-12-26 10:15:13
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs	2026-12-26 10:28:21
+@@ -27,6 +27,7 @@
+ }
+ 
+ async fn run(app: &mut CadFixtureApp, command: CadCommand) {
++    semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the host births one stock per event");
+     dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the edit runs");
+     settle(app).await;
+ }
+@@ -54,10 +55,15 @@
+         let cfg = ConfigView { snapshot: &config, window: None };
+         let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+         let mut ctx = CadDispatchCtx::new(selecting(&selected), Some(view), CadWorldWindowTransient::default());
+-        let emit = command_from_action(action, Some(&args)).dispatch(&doc, &cfg, &mut ctx).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
++        let mut emit = command_from_action(action, Some(&args)).dispatch(&doc, &cfg, &mut ctx).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
+         assert_eq!(emit.child_preparations.len(), 1, "{action} is one step of the shared model");
+         if moves {
+             assert!(emit.effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::Notify { message } if message.starts_with("3 locked"))), "{action} says the locked objects stayed");
++        }
++        for _ in 0..1 << 16 {
++            if semio_plugin::artifact_app_laws::run_fixture_effect(UNBOUNDED_STEP_GRANT, |effect| emit.close_child_original(effect)).expect("funded fixture effect").expect("an unpublished child edit retires under its original effect").is_none() {
++                break;
++            }
+         }
+     }
+     close(&mut app);

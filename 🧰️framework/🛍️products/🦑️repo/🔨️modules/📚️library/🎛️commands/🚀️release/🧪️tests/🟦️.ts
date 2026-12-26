@@ -47,3 +47,15 @@ test("component iteration parses the language-agnostic snapshot routing cases",(
   expect(reference as unknown).toEqual(expected);
  }
 });
+
+test("component profile routing agrees with Commander",()=>{
+ for(const row of law.profileRouting.cases){
+  const command=new Command().exitOverride().configureOutput({writeErr:()=>{}});
+  command.command("describe").argument("<plugin>").addOption(new Option("--profile <mode>").choices(["prototype","release"])).option("--facet <facet>");
+  command.command("iterate").argument("<plugin>");
+  command.command("profile-independence").option("--sample <count>");
+  command.parse(row.args,{from:"user"});
+  const selected=command.commands.find(child=>child.name()===row.args[0]);
+  expect(selected?.opts().profile??null).toBe(row.configuration);
+ }
+});

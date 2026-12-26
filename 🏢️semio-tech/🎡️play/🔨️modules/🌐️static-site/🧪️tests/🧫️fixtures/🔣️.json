@@ -5,6 +5,38 @@
     "🔌️plugin-modules/🧵️shard/x.wasm": "asm"
   },
   "title": "<title>semio · Building energy · Gebäudeenergie</title>",
+  "startupSelection": {
+    "patterns": ["🧶️bundles.*/startup.js"],
+    "eager": "🧶️bundles/startup.js",
+    "deferred": "🧶️bundles/optional.js",
+    "contents": "export const example = true;\n"
+  },
+  "weatherStartup": {
+    "energy": "🔌️plugin-modules.1234567890abcdef/🔋️energy/energy.core.wasm.gz.bin",
+    "weather": "🔌️plugin-modules.1234567890abcdef/🔢️binary/stdio_binary.core.wasm.gz.bin",
+    "weatherDescriptor": "🔌️plugin-modules.1234567890abcdef/🔢️binary/🔣️.json"
+  },
+  "offlineReload": {
+    "zone": { "x": "20", "y": "0", "width": "3", "depth": "3", "height": "3", "name": "Offline room" },
+    "offlineZone": { "x": "25", "y": "0", "width": "3", "depth": "3", "height": "3", "name": "Room added without connection" },
+    "engineSuffix": ".core.wasm.gz.bin"
+  },
+  "concurrentAsset": { "file": "shared-asset.txt", "body": "This release asset is shared across tabs.", "requests": 1 },
+  "startupRecovery": {
+    "locale": "de-DE",
+    "entry": "/editor.js",
+    "module": "document.body.setAttribute('data-semio-os-ready', '');",
+    "failureText": "Der Editor konnte nicht gestartet werden.",
+    "preload": { "path": "/engine.bin", "size": 4, "wire": 4 },
+    "shortPreload": { "path": "/short-engine.bin", "size": 4, "wire": 4, "firstSize": 3 },
+    "slowPreload": { "path": "/slow-engine.bin", "size": 4, "wire": 4, "firstSize": 2 },
+    "connectionText": "Die Verbindung ist abgebrochen.",
+    "unsupportedText": "WebAssembly JavaScript Promise Integration (JSPI)",
+    "retryButton": "Erneut versuchen",
+    "cancelButton": "Download abbrechen",
+    "resumeButton": "Download fortsetzen",
+    "cancelledText": "Der Download wurde abgebrochen."
+  },
   "requests": [
     {
       "path": "",
@@ -30,6 +62,16 @@
   "foreign": {
     "file": "extra.js",
     "text": "fetch(\"https://modules.assets.semio-tech.com/x\")"
+  },
+  "missingReleaseTree": "/🧶️bundles.0123456789abcdef/",
+  "releaseDigest": {
+    "file": "component.bin",
+    "largeFile": { "path": "🔌️plugin-modules/required-data.bin", "text": "1234567890", "repeat": 10000 },
+    "smallBrowserModule": "app.js",
+    "original": "abc",
+    "altered": "abd",
+    "digest": "ba7816bf8f01cfea",
+    "malformed": "ba7816bf8f01cfex"
   },
   "channel": {
     "constant": "export const APP_CHANNEL_VERSION = 26;\n",
@@ -64,32 +106,37 @@
     ]
   },
   "descriptor": {
+    "primary": "energy",
+    "activeTree": "/🔌️plugin-modules.1234567890abcdef/",
+    "previousTree": "/🔌️plugin-modules.abcdef1234567890/",
+    "previousChannelVersion": 25,
     "required": [
       "draw-zone",
       "export-model"
     ],
+    "weather": {"manifest": {"pluginId": "stdio-binary"}, "executionProtocol": {"appChannelVersion": 26}, "packageId": "semio:stdio-binary"},
     "cases": [
       {
         "name": "the component's own",
-        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
-        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
         "refused": false
       },
       {
         "name": "another descriptor than the component's",
-        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
-        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}\n",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}\n",
         "refused": true
       },
       {
         "name": "an action is missing",
-        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
-        "site": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
+        "site": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"export-model\"}]}",
         "refused": true
       },
       {
         "name": "no descriptor in the site",
-        "component": "{\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
+        "component": "{\"manifest\":{\"pluginId\":\"energy\"},\"executionProtocol\":{\"appChannelVersion\":26},\"actions\":[{\"id\":\"draw-zone\"},{\"id\":\"export-model\"}]}",
         "site": null,
         "refused": true
       }

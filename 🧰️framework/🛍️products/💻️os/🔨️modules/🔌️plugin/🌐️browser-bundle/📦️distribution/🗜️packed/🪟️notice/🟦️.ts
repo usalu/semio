@@ -8,6 +8,14 @@ import type { PackedLoadEvent } from "../📥️loader/🟦️.ts";
 type Language = keyof typeof texts;
 type TextKey = keyof (typeof texts)["en"];
 const watched = new WeakMap<Document, () => void>();
+const scopes = new WeakMap<Document, string>();
+
+/** 🪪️ One scope for every shard and notice belonging to this page. */
+export function packedLoadScopeV1(page: Document): string {
+  const scope = scopes.get(page) ?? globalThis.crypto.randomUUID();
+  scopes.set(page, scope);
+  return scope;
+}
 const unfinished = ["loading", "unpacking", "preparing"] as const;
 
 /** 🌍️ The page's language, else the browser's first supported one, else every supported language: none is assumed. */
@@ -19,11 +27,11 @@ function languages(page: Document): readonly Language[] {
   return ["en", "de"];
 }
 
-/** 👀️ Shows the notice while this origin's workers load packed cores; answers the function that stops watching. */
-export function watchPackedLoadsV1(page: Document, reload: () => void = () => page.defaultView?.location.reload()): () => void {
+/** 👀️ Shows the notice while this page's workers load packed cores; answers the function that stops watching. */
+export function watchPackedLoadsV1(page: Document, reload: () => void = () => page.defaultView?.location.reload(), scope = packedLoadScopeV1(page)): () => void {
   const active = watched.get(page);
   if (active) return active;
-  const channel = new BroadcastChannel(schema.$defs.PackedSitePolicyV1.const.channel);
+  const channel = new BroadcastChannel(schema.$defs.PackedSitePolicyV1.const.channel + ":" + scope);
   const files = new Map<string, PackedLoadEvent>();
   let notice: { root: HTMLElement; title: HTMLElement; status: HTMLElement; bar: HTMLProgressElement; detail: HTMLElement; button: HTMLButtonElement } | undefined;
 

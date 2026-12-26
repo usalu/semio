@@ -2,12 +2,12 @@
 
 import colors from "../../../../../../🔨️modules/🖱️ui/🎨️styling/🔣️.json" with { type: "json" };
 import { semioHostBootHeadTags } from "../../../../../../🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚀️boot-html/🟦️.ts";
-import { RUNTIME_BASE_META } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
+import { RUNTIME_ASSET_ROUTES_META, RUNTIME_BASE_META } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
 import texts from "../🔣️.json" with { type: "json" };
 import { browserSupportV1, UNSUPPORTED_BROWSER_TEXTS_V1, unsupportedBrowserScriptV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
 import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
 
-export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
+export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; releaseAssets?: boolean; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
 export type SiteLocaleV1 = keyof SiteTextsV1;
 
 const LOCALES = texts.locales.map((locale) => locale.id) as SiteLocaleV1[];
@@ -138,9 +138,19 @@ ${cards}
 `;
 }
 
+function relocateShellAssets(shell: string, base: string): string {
+  return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<link\b[^>]*>/giu, (tag) => {
+    const end = tag.indexOf(">"), opening = tag.slice(0, end);
+    return opening.replace(/\b(src|href)=(["'])(.*?)\2/giu, (match, attribute: string, quote: string, value: string) => {
+      if (!/^(?:\/(?!\/)|\.\/)/u.test(value)) return match;
+      return attribute + "=" + quote + base + value.replace(/^(?:\.\/|\/)/u, "") + quote;
+    }) + tag.slice(end);
+  });
+}
+
 /** 🚪️ One editor's page: the built shell page with its own title, description, icon and the declaration the entry reads.
  * The only editor of a site carries the site's title and offers no way to a start page. */
-export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, variant: string, options: Readonly<{ firstOpeningBytes?: number }> = {}): string {
+export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, variant: string, options: Readonly<{ firstOpeningBytes?: number; assetBase?: string; assetRoutes?: readonly string[] }> = {}): string {
   const editor = site.editors.find((entry) => entry.variant === variant);
   if (!editor) throw new Error(`Unknown site editor: ${variant}`);
   if (!/<title>[^<]*<\/title>/u.test(shellHtml) || !shellHtml.includes("</head>")) throw new Error("Built shell page lacks a title or a head");
@@ -148,13 +158,15 @@ export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, va
   if (!mount.test(shellHtml)) throw new Error("Built shell page lacks an empty mount point");
   const embedded: EmbeddedSiteV1 = { version: 1, current: variant, title: site.title, home: texts.home, switcher: texts.editors, recovery: { title: texts.stoppedTitle, message: texts.stopped, reload: texts.reload, back: texts.back }, editors: site.editors.map(({ variant, name, purpose, example }) => ({ variant, name, purpose, ...(example === undefined ? {} : { example }) })) };
   const single = site.editors.length === 1, title = single ? site.title : editorTitle(editor.name, site.title), size = sized(texts.firstVisit, options.firstOpeningBytes ?? 0);
-  const loading = `<div id="root"><style>[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main></div>`;
+  const loading = `<div id="root"><style>html:not([data-semio-styled]) body{visibility:visible}[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] img{display:block;width:min(22rem,65vw,42vh);height:auto}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><img src="/${sitePicturePath(variant)}" alt="" width="128" height="96" decoding="async"><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p><noscript><style>[data-site-loading] [role=status]{display:none}</style><p>${spans(texts.noScript)}</p></noscript>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main></div>`;
   const script = `<script type="application/json" id="semio-site-page">${data({ title, description: editor.purpose })}</script>\n<script>${SITE_EDITOR_SCRIPT}</script>`;
-  return shellHtml
+  const base = options.assetBase ?? "/";
+  const routes = options.assetRoutes ? `\n<meta name="${RUNTIME_ASSET_ROUTES_META}" content="${escape(data(options.assetRoutes))}">` : "";
+  return (options.assetBase ? relocateShellAssets(shellHtml, base) : shellHtml)
     .replace(mount, () => `${loading}\n${script}`)
     .replace(/(<html\b[^>]*?)\s+lang="[^"]*"/u, "$1")
     .replace(/[ \t]*<link\b[^>]*\brel="(?:alternate )?icon"[^>]*>\n?/gu, "")
     .replace(/<meta\b[^>]*\bname="description"[^>]*>\n?/gu, "")
-    .replace(/<title>[^<]*<\/title>/u, () => `${head(title, editor.purpose, sitePicturePath(variant))}\n<meta name="${RUNTIME_BASE_META}" content="/">`)
+    .replace(/<title>[^<]*<\/title>/u, () => `${head(title, editor.purpose, sitePicturePath(variant))}\n<meta name="${RUNTIME_BASE_META}" content="${escape(base)}">${routes}`)
     .replace("</head>", () => `<script type="application/json" id="${SITE_ELEMENT_ID}">${data(embedded)}</script>\n<script>${unsupportedBrowserScriptV1()}</script>\n</head>`);
 }

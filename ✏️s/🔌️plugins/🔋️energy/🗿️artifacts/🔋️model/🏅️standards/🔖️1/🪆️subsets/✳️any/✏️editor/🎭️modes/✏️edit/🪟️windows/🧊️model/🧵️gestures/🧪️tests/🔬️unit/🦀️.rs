@@ -265,9 +265,22 @@ fn typed_corners_draw_the_same_zone_as_clicks() {
     let empty = Building::default();
     let mut state = State::default();
     for (x, y, relative) in [(0.0, 0.0, false), (5.0, 0.0, true), (0.0, 4.0, true), (0.0, 4.0, false)] {
-        state = session::typed_point(&state, x, y, relative).state;
+        state = session::typed_point(&state, &building, x, y, relative).state;
     }
     state.height = 3.0;
     let building = session::commit(&state, &empty, Locale::En).commit.expect("enter commits");
     assert!(close(building.zones[0].volume, 60.0));
+}
+
+/// 👻️ A pointer event that still carries the finished gesture's state meets the building with the new zone and must not reopen the outline.
+#[test]
+fn a_late_pointer_event_does_not_reopen_a_finished_outline() {
+    let empty = Building::default();
+    let corners = [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [4.0, 3.0, 0.0]];
+    let events: Vec<(Phase, [f64; 3])> = corners.iter().flat_map(|at| [(Phase::Down, *at), (Phase::Up, *at)]).collect();
+    let (open, none) = drive(&State::default(), &empty, Tool::DrawZone, &[], &events);
+    assert!(none.is_none() && open.points.len() == 9);
+    let drawn = session::commit(&open, &empty, Locale::En).commit.expect("three corners draw a zone");
+    let (late, again) = drive(&open, &drawn, Tool::DrawZone, &[], &[(Phase::Move, [9.0, 9.0, 0.0])]);
+    assert!(again.is_none() && late.points.is_empty() && !late.held);
 }

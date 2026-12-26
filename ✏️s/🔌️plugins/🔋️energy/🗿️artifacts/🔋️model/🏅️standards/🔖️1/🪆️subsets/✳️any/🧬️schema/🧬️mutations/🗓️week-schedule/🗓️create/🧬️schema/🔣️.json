@@ -74,7 +74,7 @@
           "de": "Sieben Tagesprofile per ID, Sonntag bis Samstag. Platz 0 ist Sonntag, Platz 6 ist Samstag."
         },
         "ref": {
-          "kind": "schedule",
+          "kind": "dailySchedule",
           "domain": "energyModel",
           "granularity": "schedule"
         },

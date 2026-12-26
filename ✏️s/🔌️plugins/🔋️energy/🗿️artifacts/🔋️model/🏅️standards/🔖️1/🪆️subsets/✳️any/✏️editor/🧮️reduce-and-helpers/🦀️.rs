@@ -3,6 +3,10 @@
 use super::*;
 use crate::editor_interaction::catalogue;
 
+#[path = "🧮️multi-edit/🦀️.rs"]
+pub(super) mod multi_edit;
+pub(super) use multi_edit::reduce_selected;
+
 /// 📤️ An emission of host effects only: a download, a file dialog, a document load or a notice.
 fn effects_emit(effects: Vec<semio_plugin::kernel::Effect>) -> Emit<EnergyModelMutation, EnergyModelConfigMutation> {
     Emit { effects, ui_scope: UiDirtyScope::None, ..Default::default() }
@@ -89,6 +93,9 @@ fn delete_steps(view: &crate::snapshot::state::EnergyModelView<'_>, target: &str
 /// identical semantics on the interactive path and on the retained path by construction. Each command is read against the live
 /// snapshot and answers the concrete semantic mutations that carry it, one per field it changes; nothing is copied or differenced.
 pub(super) fn reduce(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, view_state: Option<&semio_plugin::ViewModel>) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault> {
+    if let Some(emit) = view_emit(command, doc, view_state) {
+        return emit;
+    }
     let latch = crate::snapshot::state::ProjectionFault::default();
     let view = doc.snapshot.model.read();
     let rows = view.rows(&latch);
@@ -199,8 +206,13 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
         }
         EnergyModelEditorCommand::SelectWeatherFile { value } => {
             let link = semio_s_artifact_energy_model_import::epw::weather_link(value).map_err(|error| refusal("energy.weather.link", error.en, error.de))?;
-            vec![crate::model_weather_mutations::bind_weather_file(link)]
+            let mut emit = simulation::epw_binding::reading_emit(&link, view_state)?;
+            emit.artifact_mutations = vec![crate::model_weather_mutations::bind_weather_file(link)];
+            return Ok(emit);
         }
+        EnergyModelEditorCommand::ReadWeatherStation => return doc.snapshot.weather_link.get().as_ref().map_or_else(|| Ok(Emit::default()), |link| simulation::epw_binding::reading_emit(link, view_state)),
+        EnergyModelEditorCommand::StoreWeatherStation { windows, station } => return Ok(Emit { ephemeral_writes: simulation::epw_binding::station_writes(windows, station), ..Default::default() }),
+        EnergyModelEditorCommand::OpenWeatherFile => return Ok(doc.snapshot.weather_link.get().as_ref().map_or_else(Emit::default, simulation::epw_binding::open_emit)),
         EnergyModelEditorCommand::ExportModel { format } => return Ok(effects_emit(crate::file_transfer::export_model(doc.snapshot, &model.name, format, locale)?)),
         EnergyModelEditorCommand::ExportSurfaceResults { format } => {
             let results = doc.original_tool_run().filter(|run| run.tool_id == crate::editor_edit::tools::simulation::TOOL_ID).and_then(|run| run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
@@ -276,6 +288,24 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
             }
             return Ok(Emit { config_mutations: vec![EnergyModelConfigMutation::ChangeSimulationSettings(settings)], ..Default::default() });
         }
+        EnergyModelEditorCommand::SetUnitSystem { system } => {
+            if crate::editor_config::display_units::UnitSystem::from_id(system).is_none() {
+                return Err(refusal("app.command.invalid-payload", format!("'{system}' is not a unit system"), format!("„{system}“ ist kein Einheitensystem")));
+            }
+            return Ok(Emit {
+                config_mutations: vec![EnergyModelConfigMutation::ChangeUnitSystem(ChangeUnitSystem { system: system.clone() })],
+                ui_scope: UiDirtyScope::Partial {
+                    window_bodies: vec![results_window::BODY_KEY.to_string(), simulation::BODY_KEY.to_string(), zones::BODY_KEY.to_string(), model_window::BODY_KEY.to_string()],
+                    panel_bodies: vec![artifact_panel::BODY_KEY.to_string(), inspection_panel::BODY_KEY.to_string()],
+                    utilities: false,
+                    tools: false,
+                    engagements: false,
+                    measures: false,
+                    labels: false,
+                },
+                ..Default::default()
+            });
+        }
         EnergyModelEditorCommand::SetResultField { field } => {
             let Some(selected) = crate::editor_config::ResultField::from_id(field) else {
                 return Err(refusal("app.command.invalid-payload", format!("'{field}' is not a published per-surface result field"), format!("„{field}“ ist kein veröffentlichtes Flächenergebnis")));
@@ -294,15 +324,41 @@ fn reduce_rows(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, Energy
                 ..Default::default()
             });
         }
-        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], view_state, &Default::default()).map(|(emit, _)| emit),
+        EnergyModelEditorCommand::ApplyLibraryBundle { .. } => return Ok(Emit::default()),
+        arranging @ (EnergyModelEditorCommand::CopyZones { .. } | EnergyModelEditorCommand::ArrayZones { .. } | EnergyModelEditorCommand::MirrorZones { .. } | EnergyModelEditorCommand::RotateZones { .. } | EnergyModelEditorCommand::StackStoreys { .. }) => return arrange_reduce::arrange_emit(arranging, doc, &[], view_state),
+        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::SetResultPeriod { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], &[], view_state, &Default::default()).map(|(emit, _)| emit),
         EnergyModelEditorCommand::SetResultsView { .. } | EnergyModelEditorCommand::KeepResultsRun | EnergyModelEditorCommand::DiscardResultsRuns | EnergyModelEditorCommand::ExportResults { .. } => {
             return Err(refusal("energy.results.window-required", "this action requires a results window", "diese Aktion braucht ein Ergebnisfenster"));
         }
-        EnergyModelEditorCommand::SetCamera { .. } => {
+        EnergyModelEditorCommand::SetCamera { .. } | EnergyModelEditorCommand::HideZones | EnergyModelEditorCommand::IsolateZones | EnergyModelEditorCommand::ShowAllZones | EnergyModelEditorCommand::ViewPlan | EnergyModelEditorCommand::View3d => {
             return Err(refusal("energy.model.3d.window-required", "a camera change requires a concrete 3d model window", "eine Kameraänderung braucht ein bestimmtes 3D-Modellfenster"));
         }
     };
     Ok(Emit { artifact_mutations: steps, ..Default::default() })
+}
+
+/// 🧭️ A view command shows the plan or the 3d view in the addressed 3d window; `None` for every other command.
+fn view_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, view_state: Option<&semio_plugin::ViewModel>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation>, Fault>> {
+    let plan = match command {
+        EnergyModelEditorCommand::ViewPlan => true,
+        EnergyModelEditorCommand::View3d => false,
+        _ => return None,
+    };
+    Some(model_window::view::mutations(plan, &doc.snapshot.model.read(), view_state).map(|window_config_mutations| Emit {
+        window_config_mutations,
+        ui_scope: UiDirtyScope::Partial { window_bodies: vec![model_window::BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: true, measures: false, labels: false },
+        ..Default::default()
+    }))
+}
+
+/// 👁️ The visibility verbs: one window-config publication, never a document edit. `None` for every other command.
+pub(super) fn visibility_emit(command: &EnergyModelEditorCommand, snapshot: &EnergyModelSnapshot, selection: &[String], view_state: Option<&semio_plugin::ViewModel>, stored: Option<&model_window::config::EnergyModelWindowConfig>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
+    let verb = model_window::visibility::Verb::of(command.action_id())?;
+    Some(model_window::visibility::publication(verb, &snapshot.model.read(), selection, view_state, stored).map(|mutation| Emit {
+        ui_scope: UiDirtyScope::Partial { window_bodies: mutation.iter().map(|_| model_window::BODY_KEY.to_string()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
+        window_config_mutations: mutation.into_iter().collect(),
+        ..Default::default()
+    }).map_err(|fault| localized(fault, view_state.map(|view| view.locale))))
 }
 
 /// 🎥️ The window-addressed half of the command set: `setCamera` writes the addressed
@@ -325,7 +381,7 @@ pub(super) fn camera_emit(command: &EnergyModelEditorCommand, view_state: Option
         if !pose.is_valid() {
             return Err(refusal("app.command.invalid-payload", "the camera pose is not finite, or its zoom is not positive", "die Kameralage ist nicht endlich oder ihr Zoom nicht positiv"));
         }
-        let mutation = model_window::config::EnergyModelWindowConfigMutation::SetCamera(model_window::config::SetCamera { camera: pose });
+        let mutation = model_window::config::EnergyModelWindowConfigMutation::SetCamera(model_window::config::SetCamera { camera: Some(pose) });
         Ok(Emit {
             window_config_mutations: vec![model_window::config::addressed(view, mutation)?],
             ui_scope: UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false },
@@ -336,7 +392,7 @@ pub(super) fn camera_emit(command: &EnergyModelEditorCommand, view_state: Option
 
 /// 📈️ The verbs of the results window: view changes and kept runs publish window config, an export is one
 /// download effect. `None` for every other command.
-pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: Option<&semio_plugin::ViewModel>, stored: Option<&results_window::config::EnergyResultsWindowConfig>) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
+pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio_plugin::OriginalToolRunView<'_>>, view_state: Option<&semio_plugin::ViewModel>, stored: Option<&results_window::config::EnergyResultsWindowConfig>, system: crate::editor_config::display_units::UnitSystem) -> Option<Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault>> {
     let view = results_window::stored(stored);
     let publish = |next: results_window::config::ResultsViewState| -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault> { Ok(Emit { window_config_mutations: vec![results_window::view_mutation(view_state, next)?], ui_scope: UiDirtyScope::Partial { window_bodies: vec![results_window::BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }, ..Default::default() }) };
     let published = || -> Result<_, Fault> {
@@ -350,7 +406,7 @@ pub(super) fn results_emit(command: &EnergyModelEditorCommand, run: Option<semio
         EnergyModelEditorCommand::DiscardResultsRuns => publish(results_window::config::ResultsViewState { kept: String::new(), kept_count: 0, ..view.clone() }),
         EnergyModelEditorCommand::ExportResults { format } => published().and_then(|(figures, source)| {
             let locale = view_state.ok_or_else(|| refusal("energy.results.window-required", "an export requires a results window", "ein Export braucht ein Ergebnisfenster"))?.locale;
-            let (filename, mime_type, data) = results_window::export(&figures, &source, &view, format, locale)?;
+            let (filename, mime_type, data) = results_window::export(&figures, &source, &view, format, crate::editor_results::report::Measure { system, locale })?;
             Ok(Emit::effect(semio_plugin::kernel::Effect::DownloadMediaExport { filename, mime_type, data, encoding: None }))
         }),
         _ => return None,

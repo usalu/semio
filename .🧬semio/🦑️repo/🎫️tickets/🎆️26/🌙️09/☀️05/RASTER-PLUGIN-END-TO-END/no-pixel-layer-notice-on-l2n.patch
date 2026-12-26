@@ -1,0 +1,117 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+index 011d787..dc5393d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -18,6 +18,7 @@ import {LiveStroke} from "./🖌️live-stroke/🟦️.ts";
+ import {previewStack,type PreviewStack} from "./🖌️live-stroke/🪟️layers/🟦️.ts";
+ import {RegionPreview,regionImageKeys} from "./🖌️live-stroke/🗺️regions/🟦️.ts";
+ import {PendingLayers,type PendingPaint} from "./📌️pending-layers/🟦️.ts";
++import {Paint2dNoPixelLayer,noPixelLayerNoticeV1} from "./🪧️no-layer/🟦️.tsx";
+ import {pressOf,Resends} from "./📮️resend/🟦️.ts";
+ import {TransientNoticePortContext} from "../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+ import {LiveRetouch,type Retouch} from "../../../../../../../../🔨️modules/🔲️pixels/🎛️adjust/🟦️.ts";
+@@ -424,6 +425,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
+   },[container]);
+   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
+   const active=layers.find(layer=>layer.id===selected[0]);
++  const noLayer=noPixelLayerNoticeV1({target,loaded:documentJson!=="",layers:layers.length,active:active!==undefined,tool,pressed:hint!==""&&hint===text?.noLayer});
+   const gestureRevision=pixelGestureRevision(active);
+   const strokeKey=()=>active?JSON.stringify([active.id,tool,target,active.width,active.height]):"";
+   const selectionKey=JSON.stringify([pixelSelectionJson,active?.id,active?.width,active?.height,target]);
+@@ -1054,7 +1056,8 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
+       <progress aria-label={text.busy} className="pointer-events-none absolute bottom-0 left-0 z-40" max={1} value={progress??restoreProgress??0} />
+     )}
+     {message && <p role="status" className="sr-only">{message}</p>}
+-    {hint && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
++    {noLayer && <Paint2dNoPixelLayer notice={noLayer} onAdd={()=>{setHint("");void dispatch("addLayer",{kind:"pixel"});}}/>}
++    {hint && hint!==text?.noLayer && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{hint}</p>}
+     {error && <p role="alert" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs text-destructive">{text.error}: {error}</p>}
+     </>}
+   </>;
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🪧️no-layer/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🪧️no-layer/🟦️.tsx
+new file mode 100644
+index 0000000..4caa243
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🪧️no-layer/🟦️.tsx
+@@ -0,0 +1,35 @@
++/** 🪧️ What a paint surface says when no pixel layer can take the tool, and the way out of it.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | the pixel tools}.
++ */
++import { SharedBorderRow, SharedBorderRowCell, useTranslation } from "@semio-tech/ui-react";
++import { isStrokeTool, type Tool } from "../🖌️tools/🟦️.ts";
++
++export const PAINT2D_NO_LAYER_LABELS = {
++  en: { empty: "This image has no pixel layer yet", unselected: "Select a pixel layer to edit", add: "Add pixel layer" },
++  de: { empty: "Dieses Bild hat noch keine Pixelebene", unselected: "Eine Pixelebene zum Bearbeiten auswählen", add: "Pixelebene hinzufügen" },
++} as const;
++
++export type NoPixelLayerNoticeV1 = "empty" | "unselected" | null;
++
++/** 🚦️ An image without a pixel layer always says so; a painting tool without a selected layer says so before the first press; any other tool only after a press asked for a layer. Masks are not concerned. */
++export function noPixelLayerNoticeV1(state: { readonly target: string; readonly loaded: boolean; readonly layers: number; readonly active: boolean; readonly tool: string; readonly pressed: boolean }): NoPixelLayerNoticeV1 {
++  if (state.target !== "pixels" || !state.loaded || state.active) return null;
++  if (state.layers === 0) return "empty";
++  const paints = isStrokeTool(state.tool as Tool) || state.tool === "bucket" || state.tool === "gradient" || state.tool === "magicEraser";
++  return paints || state.pressed ? "unselected" : null;
++}
++
++/** 📣️ The notice over the top of the surface, clear of the tool rails, with the button that adds a pixel layer. */
++export function Paint2dNoPixelLayer({ notice, onAdd }: { readonly notice: Exclude<NoPixelLayerNoticeV1, null>; readonly onAdd: () => void }) {
++  const { i18n } = useTranslation();
++  const language = i18n.resolvedLanguage?.split("-")[0] as keyof typeof PAINT2D_NO_LAYER_LABELS | undefined;
++  const text = language ? PAINT2D_NO_LAYER_LABELS[language] : undefined;
++  if (!text) return null;
++  return (
++    <SharedBorderRow overlay="chip" className="absolute left-1/2 top-2 z-50 -translate-x-1/2 p-2 text-sm" data-paint2d-no-layer={notice}>
++      <SharedBorderRowCell><span role="status">{text[notice]}</span></SharedBorderRowCell>
++      <SharedBorderRowCell><button type="button" onClick={onAdd}>{text.add}</button></SharedBorderRowCell>
++    </SharedBorderRow>
++  );
++}
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧫️fixtures/🪧️no-layer/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧫️fixtures/🪧️no-layer/🔣️.json
+new file mode 100644
+index 0000000..4eb61c0
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧫️fixtures/🪧️no-layer/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "cases": [
++    { "name": "an empty image says so with any tool", "target": "pixels", "loaded": true, "layers": 0, "active": false, "tool": "layers", "pressed": false, "notice": "empty" },
++    { "name": "a brush without a selection says so before the first press", "target": "pixels", "loaded": true, "layers": 2, "active": false, "tool": "brush", "pressed": false, "notice": "unselected" },
++    { "name": "a bucket without a selection says so", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "bucket", "pressed": false, "notice": "unselected" },
++    { "name": "selecting nothing is silent until a press asks for a layer", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "layers", "pressed": false, "notice": null },
++    { "name": "a press without a layer says so", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "layers", "pressed": true, "notice": "unselected" },
++    { "name": "a selected layer needs no notice", "target": "pixels", "loaded": true, "layers": 1, "active": true, "tool": "brush", "pressed": true, "notice": null },
++    { "name": "a document still loading says nothing", "target": "pixels", "loaded": false, "layers": 0, "active": false, "tool": "brush", "pressed": false, "notice": null },
++    { "name": "the mask view says nothing", "target": "mask", "loaded": true, "layers": 0, "active": false, "tool": "brush", "pressed": false, "notice": null }
++  ]
++}
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🪧️no-layer/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🪧️no-layer/🟦️.ts
+new file mode 100644
+index 0000000..fd8d7d0
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🪧️no-layer/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🪧️ The notice of a paint surface without a pixel layer, over `🧫️fixtures/🪧️no-layer`, checked against its schema of allowed notices by Ajv. */
++import { readFileSync } from "node:fs";
++import { dirname, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import Ajv2020 from "ajv/dist/2020.js";
++import { describe, expect, it } from "vitest";
++import { noPixelLayerNoticeV1, PAINT2D_NO_LAYER_LABELS } from "../../✍️editing/🪧️no-layer/🟦️.tsx";
++
++const fixture = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../🧫️fixtures/🪧️no-layer/🔣️.json"), "utf8"));
++
++describe("🪧️ no pixel layer", () => {
++  for (const row of fixture.cases) {
++    it(row.name, () => {
++      expect(noPixelLayerNoticeV1(row)).toBe(row.notice);
++      expect(new Ajv2020().validate({ enum: ["empty", "unselected", null] }, row.notice)).toBe(true);
++    });
++  }
++
++  it("speaks every language completely", () => {
++    for (const labels of Object.values(PAINT2D_NO_LAYER_LABELS)) expect(Object.keys(labels).sort()).toEqual(["add", "empty", "unselected"]);
++  });
++});

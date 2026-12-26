@@ -7,6 +7,7 @@
     {"project": "@semio-tech/framework-os-dev", "target": "activate-layout-wgpu-prototype", "owners": 1200, "measured": 1142},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-layout-react-prototype", "owners": 1200, "observedAtRefusal": 1010},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-shooting-react-prototype", "owners": 1200, "observedAtRefusal": 1019},
+    {"project": "@semio-tech/framework-os-dev", "target": "build-shooting-react-release", "owners": 1700, "observedAtRefusal": 1593},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-cad-react-prototype", "owners": 1450, "observedAtRefusal": 1110},
     {"project": "@semio-tech/framework-os-dev", "target": "dev-cad-react-prototype", "owners": 1450, "observedAtRefusal": 1109},
     {"project": "@semio-tech/framework-os-dev", "target": "activate-draw-react-prototype", "owners": 1450},

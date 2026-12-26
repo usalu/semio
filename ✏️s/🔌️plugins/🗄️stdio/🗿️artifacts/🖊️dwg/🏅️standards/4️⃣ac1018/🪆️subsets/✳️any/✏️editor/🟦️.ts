@@ -6,4 +6,6 @@ export const DWG_AC1018_EDITOR_DIALECT = { artifactKind: "s.stdio.dwg", standard
 
 export const DWG_AC1018_EDIT_MODE_ID = "edit" as const;
 
-export * from "./🎭️modes/✏️edit/🪟️windows/🪟️main/🟦️";
+/** 🪟️ The main window is the one of AC1024 under this dialect, as in the Rust twin.
+ * @see ./🦀️.rs */
+export { DWG_AC1024_EDIT_WINDOW_KIND_ID as DWG_AC1018_EDIT_WINDOW_KIND_ID, DWG_AC1024_EDIT_BODY_KEY as DWG_AC1018_EDIT_BODY_KEY } from "../../../../🔟ac1024/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🟦️";

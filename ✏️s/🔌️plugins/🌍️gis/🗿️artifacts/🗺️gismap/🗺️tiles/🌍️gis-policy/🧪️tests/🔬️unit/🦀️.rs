@@ -534,7 +534,7 @@ fn styled_overlays_and_the_editing_member_follow_the_neutral_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️overlay-style/🔣️.json")).expect("fixture");
     let document = crate::standards::v1::subsets::any::io::text::snapshot::gis_map_document_from_descriptor_json(&fixture["document"].to_string());
     let tool = fixture["tool"].as_str().expect("tool");
-    let descriptor: serde_json::Value = serde_json::from_str(&gis_map_editing_descriptor_json(&document, tool, &[])).expect("third-party JSON");
+    let descriptor: serde_json::Value = serde_json::from_str(&gis_map_editing_descriptor_json(&document, tool, &[], true)).expect("third-party JSON");
     assert_eq!(descriptor["overlays"], fixture["overlays"]);
     assert_eq!(descriptor["editing"], serde_json::json!({ "tool": tool, "snap": true }));
     assert!(descriptor["policy"].is_object());

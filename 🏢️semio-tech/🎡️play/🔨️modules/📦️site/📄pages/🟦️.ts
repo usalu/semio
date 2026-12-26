@@ -11,6 +11,9 @@ import runtimeSchema from "../../🧩️runtime/🧬️schema/🔣️.json" with
 import { MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } from "@semio-tech/plugin-registry/deployment";
 import { publishedPageUrl } from "@semio-tech/assets/published-page";
 import { SEMIO_ASSET_DIRECTORY } from "../../../../../🧰️framework/🔨️modules/🖼️assets/🔍️resolver/🌐️delivery/🟦️.ts";
+import { playPageHost } from "./🌐️host/🟦️.ts";
+
+export { PLAY_ASSET_PAGE_SUFFIX, playPageHost } from "./🌐️host/🟦️.ts";
 
 /** 📦 One CDN deployment of play. Each page stays under {@link PLAY_PAGE_BUDGET_BYTES}. */
 export const PLAY_PAGE_BUDGET_BYTES = 1_000_000_000;
@@ -33,14 +36,6 @@ export type PlayPublishedPage = {
   readonly directories: readonly string[];
   readonly bytes: number;
 };
-
-/** 🌐️ Asset-only pages are served under `assets.semio-tech.com`. The app page keeps its own host. */
-export const PLAY_ASSET_PAGE_SUFFIX = "assets.semio-tech.com";
-
-/** 🌐️ `play.semio-tech.com` for the app, `modules.assets.semio-tech.com` for an asset page. */
-export function playPageHost(name: string, apex: string): string {
-  return name === "play" ? apex : `${name}.${PLAY_ASSET_PAGE_SUFFIX}`;
-}
 
 /** 🧭️ Route prefix to absolute origin for every satellite directory. */
 export function playPageOrigins(apex: string): Record<string, string> {

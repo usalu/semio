@@ -1,0 +1,1565 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -357,7 +357,7 @@
+     ]
+ }
+ 
+-/// 🖇️ The underlay controls of a plan or section window: import, and the file, visibility, lock and draw order of the selected or topmost underlay.
++/// 🖇️ The underlay controls of a plan or section window: import, the file, visibility, lock and draw order of the selected or topmost underlay, and the import of a drawing as model elements.
+ fn underlay_measures(labels: &BimLabels) -> WindowMeasure {
+     let toggle = |action: &str, icon: &str, label: &str| WindowMeasure::Toggle { id: format!("bim.measure.underlay.{action}"), icon_id: icon.into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action(action, None) };
+     WindowMeasure::measure_group("bim.measure.underlay", labels.measure_underlay.as_str(), vec![
+@@ -367,6 +367,7 @@
+         toggle("toggleUnderlayLocked", "map", labels.cmd_toggle_underlay_locked.as_str()),
+         toggle("raiseUnderlay", "arrow-up", labels.cmd_raise_underlay.as_str()),
+         toggle("lowerUnderlay", "arrow-down", labels.cmd_lower_underlay.as_str()),
++        toggle("importDxfModel", "import", labels.cmd_import_dxf.as_str()),
+     ])
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️plan/🦀️.rs
+@@ -229,14 +229,25 @@
+ }
+ 
+ /// 📌️ The mark of every pinned element the window shows on the storey: a pin (head and stem) at the upper right of its extent, addressed as the element so selection and hover paint it.
+-fn pin_marks(snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig, storey: &str) -> Vec<PlanPolyline> {
++fn pin_marks(snapshot: &ModelSnapshot, config: &config::BimPlanWindowConfig, shown: &PlanLinework) -> Vec<PlanPolyline> {
+     const HEAD: f64 = 0.1;
+     let (levels, visible) = (levels_of(snapshot), lets_show(snapshot, config));
++    let drawn = |id: &str| {
++        let vertices = shown.polylines.iter().filter(|line| line.element == id).flat_map(|line| &line.vertices);
++        vertices.fold(None, |found: Option<(f64, f64)>, vertex| Some(found.map_or((vertex.x, vertex.y), |(x, y)| (x.max(vertex.x), y.max(vertex.y)))))
++    };
++    let corner = |id: &str| {
++        if snapshot.terrains.contains_key(id) || snapshot.building_pads.contains_key(id) || snapshot.revision_clouds.contains_key(id) {
++            return drawn(id);
++        }
++        element_storey(snapshot, id).filter(|own| *own == shown.storey)?;
++        element_extent(snapshot, &levels, id).map(|[_, _, x, y]| (x, y))
++    };
+     snapshot
+         .pins
+         .keys()
+-        .filter(|id| visible(id) && element_storey(snapshot, id).is_some_and(|own| own == storey))
+-        .filter_map(|id| element_extent(snapshot, &levels, id).map(|[_, _, x, y]| (id, x + HEAD, y + HEAD)))
++        .filter(|id| visible(id))
++        .filter_map(|id| corner(id).map(|(x, y)| (id, x + HEAD, y + HEAD)))
+         .flat_map(|(id, x, y)| {
+             let vertex = |x: f64, y: f64, bulge: f64| PlanVertex { x, y, bulge };
+             let mark = |part: &str, closed: bool, vertices: Vec<PlanVertex>| PlanPolyline { id: format!("pin:{part}:{id}"), element: id.clone(), kind: PlanKind::LeaderMark, style: PlanStyle::Annotation, closed, vertices };
+@@ -254,7 +265,8 @@
+         lines.regions.retain(|region| region.element.is_empty() || visible(&region.element));
+         lines.polylines.retain(|line| line.element.is_empty() || visible(&line.element));
+         lines.texts.retain(|text| text.element.is_empty() || visible(&text.element));
+-        lines.polylines.extend(pin_marks(snapshot, config, &lines.storey));
++        let pins = pin_marks(snapshot, config, &lines);
++        lines.polylines.extend(pins);
+         lines
+     })
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📋️clipboard-actions/🦀️.rs
+@@ -93,7 +93,8 @@
+     fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+         let clipping = clipboard::held().ok_or_else(|| clipboard::refusal(EMPTY))?;
+         let storey = working_storey(doc.snapshot, ctx).ok_or_else(|| clipboard::refusal(STOREY_MISSING))?;
+-        placed(clipboard::place(doc.snapshot, &clipping, [0.0, 0.0], &[Some(storey)], &prefix(doc)))
++        let view = (ctx.window_kind == plan::WINDOW_KIND_ID).then(|| plan::active_view(doc.snapshot, &ctx.plan)).flatten();
++        placed(clipboard::place(doc.snapshot, &clipping.onto(view.as_deref()), [0.0, 0.0], &[Some(storey)], &prefix(doc)))
+     }
+ }
+ 
+@@ -190,7 +191,11 @@
+     fn run(&self, doc: &ArtifactView<'_, ModelSnapshot>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+         let listed = ctx.named(&self.ids)?;
+         let ids = if listed.is_empty() { visible(doc.snapshot, ctx, &ctx.selected) } else { listed };
+-        let clipping = Clipping::of(doc.snapshot, &ids).map_err(clipboard::refusal)?;
++        let mut clipping = Clipping::of(doc.snapshot, &ids).map_err(clipboard::refusal)?;
++        clipping.ids.retain(|id| !doc.snapshot.terrains.contains_key(id) && !doc.snapshot.revision_clouds.contains_key(id));
++        if clipping.ids.is_empty() {
++            return Err(clipboard::refusal(clipboard::EMPTY));
++        }
+         let targets: Vec<Option<String>> = targets_of(doc.snapshot, &clipping, &self.storeys, &self.range).into_iter().map(Some).collect();
+         if targets.is_empty() {
+             return Err(clipboard::refusal(STOREY_MISSING));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🦀️.rs
+@@ -6,12 +6,13 @@
+ //! The last clipping is the session clipboard (process memory, never persisted); the platform clipboard carries the same clipping as JSON text.
+ 
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{flatten, translate, P};
+-use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::copies::{rebased, sources, Part, Rebase};
++use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::copies::{rebased, sources, survey_frame, Part, Rebase};
++use semio_s_artifact_bim_model_georeference::standards::v1::subsets::any::schema::inferences::georeference::local_of;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, storey_of};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, Vertex};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, RevisionCloud};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, CloudHost, Point2, Point3, Vertex};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, world};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{accepts_on, Pick, Step, Tool, ToolContext, ToolEvent};
+@@ -47,7 +48,7 @@
+ /// 📏️ Half the side of the preview square of a point element, in metres.
+ const MARK_HALF: f64 = 0.15;
+ /// 🗂️ The collections of the model a clipping is written out with, keyed by element id.
+-const CARRIED: &[&str] = &["walls", "curtain_walls", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "components", "mep_elements", "spaces", "grids", "openings", "curtain_panel_overrides", "wall_sweeps", "component_overrides", "properties", "classifications"];
++const CARRIED: &[&str] = &["walls", "curtain_walls", "columns", "beams", "slabs", "ceilings", "roofs", "stairs", "railings", "ramps", "components", "mep_elements", "spaces", "grids", "terrains", "building_pads", "revision_clouds", "openings", "curtain_panel_overrides", "wall_sweeps", "component_overrides", "properties", "classifications"];
+ 
+ /// 📎️ Elements on the clipboard: their ids and the model that holds their records.
+ #[derive(Clone, Debug)]
+@@ -128,14 +129,25 @@
+         Ok(Self { ids: placeable(snapshot, ids)?, records: Arc::new(snapshot.clone()) })
+     }
+ 
++    /// ☁️ This clipping with the revision clouds of other views put on `view`, the plan pasted into, so that the paste shows there; clouds of a sheet stay on their sheet.
++    pub fn onto(&self, view: Option<&str>) -> Self {
++        let Some(view) = view else { return self.clone() };
++        let mut records = (*self.records).clone();
++        for id in &self.ids {
++            let Some(row) = records.revision_clouds.get(id).filter(|row| row.on.view().is_some_and(|own| own != view)).cloned() else { continue };
++            records.revision_clouds.cold_insert(id.clone(), RevisionCloud { on: CloudHost::View { view: view.to_string() }, ..row });
++        }
++        Self { records: Arc::new(records), ids: self.ids.clone() }
++    }
++
+     /// 🪜️ The storey the clipping is measured from: the lowest one any of its elements stands on.
+     pub fn storey(&self) -> Option<String> {
+         self.ids.iter().filter_map(|id| storey_of(&self.records, id)).min_by_key(|id| self.records.storeys.get(id).map(|row| row.level))
+     }
+ 
+-    /// ⚓️ The point of the clipping that follows the pointer: the first vertex of its first outline.
+-    pub fn anchor(&self) -> P {
+-        self.ids.iter().find_map(|id| outlines(&self.records, id).first().and_then(|(points, _)| points.first().copied())).unwrap_or([0.0, 0.0])
++    /// ⚓️ The point of the clipping that follows the pointer: the first vertex of its first outline, in the plan of `storey` of `doc`.
++    pub fn anchor(&self, doc: &ModelSnapshot, storey: Option<&str>) -> P {
++        self.ids.iter().find_map(|id| planned(doc, &self.records, id, storey).first().and_then(|(points, _)| points.first().copied())).unwrap_or([0.0, 0.0])
+     }
+ 
+     /// 📤️ The clipping as JSON text: its ids and the records it needs.
+@@ -189,17 +201,17 @@
+ }
+ 
+ /// 📥️ A paste from the platform clipboard: the elements where they were copied from (on the lowest storey when the model lacks theirs), moved to the placement's position when it names one.
+-pub fn paste(doc: &ArtifactView<'_, ModelSnapshot>, fragment: &ClipboardFragment, placement: &PastePlacement) -> Result<Emit<ModelMutation, BimConfigMutation>, ClipboardError> {
++pub fn paste(doc: &ArtifactView<'_, ModelSnapshot>, fragment: &ClipboardFragment, placement: &PastePlacement, view: Option<&str>) -> Result<Emit<ModelMutation, BimConfigMutation>, ClipboardError> {
+     if fragment.schema != SCHEMA {
+         return Err(ClipboardError::IncompatibleMediaType(fragment.media_type.clone()));
+     }
+     let clipping = Clipping::parse(&fragment.dsl_text).map_err(ClipboardError::ParseFailed)?;
+-    let anchor = clipping.anchor();
++    let target = clipping.storey().filter(|storey| !doc.snapshot.storeys.contains_key(storey)).and_then(|_| doc.snapshot.storeys.iter().min_by_key(|(_, row)| row.level).map(|(id, _)| id.clone()));
++    let anchor = clipping.anchor(doc.snapshot, target.as_deref());
+     let vector = placement.position.map_or([0.0, 0.0], |at| [at[0] - anchor[0], at[1] - anchor[1]]);
+-    let target = clipping.storey().filter(|storey| !doc.snapshot.storeys.contains_key(storey)).and_then(|_| doc.snapshot.storeys.iter().min_by_key(|(_, row)| row.level).map(|(id, _)| id.clone()));
+     let seed = doc.operation_optional().map_or("", |operation| operation.authoring_seed.as_str());
+     let prefix = IdMint::seeded(seed).mint("paste", |id| id_taken(doc.snapshot, id));
+-    let placed = place(doc.snapshot, &clipping, vector, &[target], &prefix).map_err(|refused| ClipboardError::Refused(self::refused(refused)))?;
++    let placed = place(doc.snapshot, &clipping.onto(view), vector, &[target], &prefix).map_err(|refused| ClipboardError::Refused(self::refused(refused)))?;
+     keep(clipping);
+     Ok(placed.emit())
+ }
+@@ -274,10 +286,27 @@
+         square(row.position)
+     } else if let Some(row) = records.stairs.get(id) {
+         square(row.start)
++    } else if let Some(row) = records.building_pads.get(id) {
++        path(&row.boundary, true)
++    } else if let Some(row) = records.revision_clouds.get(id) {
++        (row.boundary.iter().map(|p| [p.x, p.y]).collect(), true)
++    } else if let Some(row) = records.terrains.get(id) {
++        if row.boundary.is_empty() { (row.points.iter().map(|p| [p.x, p.y]).collect(), false) } else { (row.boundary.iter().map(|p| [p.x, p.y]).collect(), true) }
+     } else {
+         return Vec::new();
+     };
+     vec![one]
++}
++
++/// 🗺️ The [`outlines`] of one element in the plan of `storey` of `doc`: a terrain and a building pad are authored in site coordinates and drawn in those of the building.
++pub fn planned(doc: &ModelSnapshot, records: &ModelSnapshot, id: &str, storey: Option<&str>) -> Vec<(Vec<P>, bool)> {
++    let paths = outlines(records, id);
++    let Some((origin, rotation)) = survey_frame(doc, records, id, storey) else { return paths };
++    let local = |[x, y]: P| {
++        let point = local_of(origin, rotation, 0.0, Point3 { x, y, z: 0.0 });
++        [point.x, point.y]
++    };
++    paths.into_iter().map(|(points, closed)| (points.into_iter().map(local).collect(), closed)).collect()
+ }
+ //#endregion 🔖️Outlines
+ 
+@@ -343,9 +372,10 @@
+     fn put(&self, ctx: &mut ToolContext<'_>, at: P) -> Step {
+         let Some(clipping) = held() else { return Step::refuse(EMPTY) };
+         let Some(storey) = ctx.storey().map(str::to_string) else { return Step::refuse(STOREY_MISSING) };
+-        let anchor = clipping.anchor();
++        let anchor = clipping.anchor(ctx.snapshot, Some(&storey));
+         let prefix = ctx.mint("paste");
+-        match place(ctx.snapshot, &clipping, [at[0] - anchor[0], at[1] - anchor[1]], &[Some(storey)], &prefix) {
++        let shown = clipping.onto(ctx.viewed.as_ref().and_then(|host| host.view()));
++        match place(ctx.snapshot, &shown, [at[0] - anchor[0], at[1] - anchor[1]], &[Some(storey)], &prefix) {
+             Ok(placed) => Step { pick: Some(Pick { targets: placed.targets, merge: "replace" }), ..Step::mutate(placed.mutations) },
+             Err(refused) => Step { params: refused.params, ..Step::refuse(refused.code) },
+         }
+@@ -372,11 +402,11 @@
+         }
+     }
+ 
+-    fn preview(&self, _ctx: &ToolContext<'_>) -> Preview {
++    fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
+         let (Some(at), Some(clipping)) = (self.at, held()) else { return Preview::default() };
+-        let anchor = clipping.anchor();
++        let anchor = clipping.anchor(ctx.snapshot, ctx.storey());
+         let vector = [at[0] - anchor[0], at[1] - anchor[1]];
+-        let mut marks: Vec<Mark> = clipping.ids.iter().flat_map(|id| outlines(&clipping.records, id)).map(|(points, closed)| Mark::path(&points.iter().map(|p| translate(*p, vector)).collect::<Vec<_>>(), closed, Style::Ghost)).collect();
++        let mut marks: Vec<Mark> = clipping.ids.iter().flat_map(|id| planned(ctx.snapshot, &clipping.records, id, ctx.storey())).map(|(points, closed)| Mark::path(&points.iter().map(|p| translate(*p, vector)).collect::<Vec<_>>(), closed, Style::Ghost)).collect();
+         marks.push(Mark::dot(at, Style::Handle));
+         Preview::of(marks)
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,8 +8,8 @@
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{apply_model_mutation, ModelMutation};
+ use semio_os_kernel::OpBinary as _;
+ use semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan as deletion;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, HostSide, RailingHost};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Railing, Stair};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, HostSide, Point2, Point3, RailingHost};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Building, ModelSnapshot, Railing, Stair, Terrain};
+ 
+ const CASES: &str = include_str!("../../🧫️fixtures/🔣️.json");
+ const STAIR: &str = include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧗️create-stair/✅️adds-a-straight-flight/🦠️mutation/🔣️.json");
+@@ -185,6 +185,60 @@
+ 
+ fn canonical(model: &ModelSnapshot) -> serde_json::Value {
+     serde_json::from_str(&semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(model))).expect("a snapshot is JSON")
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_copied_terrain_is_pasted_where_shapely_translates_it() {
++    let sites: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧙️modify/🔣️.json")).expect("the fixture is JSON");
++    let case = &sites["sites"][0];
++    let number = |value: &serde_json::Value| value.as_f64().expect("a number");
++    let surveyed = |value: &serde_json::Value| value.as_array().expect("points").iter().map(|at| Point3 { x: number(&at[0]), y: number(&at[1]), z: number(&at[2]) }).collect::<Vec<_>>();
++    let ring = |value: &serde_json::Value| value.as_array().expect("a ring").iter().map(|at| Point2 { x: number(&at[0]), y: number(&at[1]) }).collect::<Vec<_>>();
++    let mut before = room();
++    let site = before.sites.keys().next().expect("a site").clone();
++    let material = before.materials.keys().next().expect("a material").clone();
++    before.terrains.cold_insert("ground".into(), Terrain { site, name: "Ground".into(), points: surveyed(&case["terrain"]["points"]), boundary: ring(&case["terrain"]["boundary"]), material, contour_interval: 1.0 });
++    let clipping = Clipping::of(&before, &["ground".to_string()]).expect("something to copy");
++    let parsed = Clipping::parse(&clipping.text()).expect("the clipboard text reads back");
++    let placed = place(&before, &parsed, pair(&case["vector"]), &[Some("st-ground".into())], "paste").expect("the terrain fits");
++    let after = replayed(&before, &placed.mutations);
++    let (_, pasted) = after.terrains.iter().find(|(id, _)| id.as_str() != "ground").expect("a second terrain");
++    assert_eq!(pasted.points, surveyed(&case["image"]["points"]));
++    assert_eq!(pasted.boundary, ring(&case["image"]["boundary"]));
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_terrain_pasted_in_a_shifted_and_turned_building_lands_under_the_pointer() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧙️modify/🔣️.json")).expect("the fixture is JSON");
++    let (case, terrain) = (&fixture["sited"], &fixture["sites"][0]["terrain"]);
++    let number = |value: &serde_json::Value| value.as_f64().expect("a number");
++    let near = |found: f64, expected: &serde_json::Value| assert!((found - number(expected)).abs() < 1e-9, "{found} is not {expected}");
++    let mut before = room();
++    let id = before.storeys["st-ground"].building.clone();
++    let building = before.buildings[&id].clone();
++    let (site, material) = (building.site.clone(), before.materials.keys().next().expect("a material").clone());
++    let origin = Point2 { x: number(&case["origin"][0]), y: number(&case["origin"][1]) };
++    before.buildings.cold_insert(id, Building { origin, rotation: number(&case["rotation"]), ..building });
++    let points = terrain["points"].as_array().expect("points").iter().map(|at| Point3 { x: number(&at[0]), y: number(&at[1]), z: number(&at[2]) }).collect();
++    let boundary = terrain["boundary"].as_array().expect("boundary").iter().map(|at| Point2 { x: number(&at[0]), y: number(&at[1]) }).collect();
++    before.terrains.cold_insert("ground".into(), Terrain { site, name: "Ground".into(), points, boundary, material, contour_interval: 1.0 });
++    let clipping = Clipping::of(&before, &["ground".to_string()]).expect("something to copy");
++    let anchor = clipping.anchor(&before, Some("st-ground"));
++    near(anchor[0], &case["image"]["anchor"][0]);
++    near(anchor[1], &case["image"]["anchor"][1]);
++    let placed = place(&before, &clipping, pair(&case["vector"]), &[Some("st-ground".into())], "paste").expect("the terrain fits");
++    let after = replayed(&before, &placed.mutations);
++    let (_, pasted) = after.terrains.iter().find(|(id, _)| id.as_str() != "ground").expect("a second terrain");
++    assert_eq!((pasted.points.len(), pasted.boundary.len()), (5, 4));
++    for (found, expected) in pasted.points.iter().zip(case["image"]["points"].as_array().expect("points")) {
++        near(found.x, &expected[0]);
++        near(found.y, &expected[1]);
++        near(found.z, &expected[2]);
++    }
++    for (found, expected) in pasted.boundary.iter().zip(case["image"]["boundary"].as_array().expect("boundary")) {
++        near(found.x, &expected[0]);
++        near(found.y, &expected[1]);
++    }
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -243,3 +297,15 @@
+         assert!(bytes(&protocol::ColdMutation::<ModelSnapshot>::inverse(&delete, &model).expect("an inverse")) > case["keptAbove"].as_u64().expect("kept"), "{case}");
+     }
+ }
++
++#[test]
++fn a_cloud_pasted_into_another_plan_is_put_on_its_view() {
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::CloudHost;
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::RevisionCloud;
++    let mut records = ModelSnapshot::default();
++    let cloud = |view: &str| RevisionCloud { on: CloudHost::View { view: view.into() }, revision: "rev".into(), boundary: Vec::new(), arc: 0.0, name: String::new() };
++    records.revision_clouds.cold_insert("cloud".into(), cloud("v-ground"));
++    let clipping = Clipping { records: std::sync::Arc::new(records), ids: vec!["cloud".into()] };
++    assert_eq!(clipping.onto(Some("v-first")).records.revision_clouds.get("cloud"), Some(&cloud("v-first")));
++    assert_eq!(clipping.onto(None).records.revision_clouds.get("cloud"), Some(&cloud("v-ground")));
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -181,7 +181,7 @@
+ ];
+ 
+ /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
+-pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions"), ("alt+x", "togglePin"), ("mod+shift+h", "hideInView"), ("shift+0", "halftoneInView"), ("alt+i", "importUnderlay"), ("mod+alt+n", "newFromTemplate"), ("mod+alt+l", "loadTypes"), ("mod+alt+i", "importDxfModel")];
++pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions"), ("alt+x", "togglePin"), ("mod+shift+h", "hideInView"), ("shift+0", "halftoneInView"), ("alt+i", "importUnderlay"), ("mod+alt+n", "newFromTemplate"), ("mod+alt+l", "loadTypes"), ("mod+alt+x", "importDxfModel")];
+ 
+ /// ⌨️ Every keybinding of the editor in registration order: the commands, the utilities and the keys of a gesture in progress. No key is bound twice.
+ pub fn all_keybindings() -> Vec<(&'static str, &'static str)> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -75,8 +75,24 @@
+     Ok(ctx.selected)
+ }
+ 
++/// 🗺️ The view the plan window of `cfg` shows; none for any other window.
++fn plan_view(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>) -> Option<String> {
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::plan;
++    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), None, cfg.window, None);
++    ctx.window_kind = cfg.window.map(|window| window.window_kind_id).unwrap_or_default().to_string();
++    (ctx.window_kind == plan::WINDOW_KIND_ID).then(|| plan::active_view(snapshot, &ctx.plan)).flatten()
++}
++
++/// 🚚️ Whether move, rotate, copy and mirror have something to act on: not when the selection holds only revision clouds that the plan of the window does not show.
++fn movable(snapshot: &ModelSnapshot, cfg: &ConfigView<'_, BimConfig>, ids: &[String]) -> bool {
++    let mut ctx = BimDispatchCtx::new(Vec::new(), Vec::new(), None, cfg.window, None);
++    ctx.window_kind = cfg.window.map(|window| window.window_kind_id).unwrap_or_default().to_string();
++    let shown = semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::shown_host(snapshot, &ctx).and_then(|host| host.view().map(str::to_string));
++    ids.iter().any(|id| snapshot.revision_clouds.get(id).is_none_or(|cloud| cloud.on.view().is_some() && cloud.on.view() == shown.as_deref()))
++}
++
+ /// 📜️ The context menu of the window `request` names: what acts on the selection, and in a sheet window what its pointer picks. Panels offer nothing of their own.
+-pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registry: &AppActionRegistry, selected: bool) -> Vec<ContextMenuItemSpec> {
++pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registry: &AppActionRegistry, selected: bool, movable: bool) -> Vec<ContextMenuItemSpec> {
+     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+     let window = request.window_instance_id.as_ref().or(view_state.window_id.as_ref());
+     let kind = window.and_then(|id| view_state.window_instances.iter().find(|held| &held.id == id)).map(|held| held.window_kind_id.as_str());
+@@ -89,7 +105,7 @@
+         }
+         Some(kind @ (plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID | world::WINDOW_KIND_ID)) => {
+             let drawn = kind != section::WINDOW_KIND_ID;
+-            let menu = menu.when(selected && drawn, |menu| ["armMove", "armRotate", "armCopy", "armMirror"].into_iter().fold(menu, Menu::action));
++            let menu = menu.when(selected && movable && drawn, |menu| ["armMove", "armRotate", "armCopy", "armMirror"].into_iter().fold(menu, Menu::action));
+             let menu = menu.when(selected, |menu| ["duplicateSelection", "groupSelection", "ungroupSelection"].into_iter().fold(menu, Menu::command).action("selectSimilar").action("isolateElements").action("hideElements").command("togglePin"));
+             let menu = menu.when(selected && kind != world::WINDOW_KIND_ID, |menu| menu.action("hideInView").action("halftoneInView"));
+             let menu = menu.action("showAllElements").when(drawn, |menu| menu.action("armPaste")).command("pasteInPlace").when(drawn, |menu| menu.command("tagUntagged"));
+@@ -648,8 +664,8 @@
+         semio_s_artifact_bim_model_gestures::editor::bim::commands::delete_selection::plan(doc.snapshot, &semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::placeable(doc.snapshot, &acted).unwrap_or_default()).mutations
+     }
+ 
+-    fn paste_emit(doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<ModelMutation, BimConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+-        semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::paste(doc, fragment, placement)
++    fn paste_emit(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<ModelMutation, BimConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
++        semio_s_artifact_bim_model_move_storey::editor::bim::clipboard::paste(doc, fragment, placement, plan_view(doc.snapshot, cfg).as_deref())
+     }
+ 
+     fn command_id(command: &BimCommand) -> &'static str {
+@@ -714,14 +730,14 @@
+ 
+     fn context_menu_with_request_context(
+         request: &ContextMenuRequest,
+-        _doc: &ArtifactView<'_, ModelSnapshot>,
+-        _cfg: &ConfigView<'_, BimConfig>,
++        doc: &ArtifactView<'_, ModelSnapshot>,
++        cfg: &ConfigView<'_, BimConfig>,
+         view_state: &ViewModel,
+         interaction: &InteractionView<'_>,
+         registry: &AppActionRegistry,
+     ) -> Vec<ContextMenuItemSpec> {
+-        let selected = !selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN).is_empty();
+-        window_menu(request, view_state, registry, selected)
++        let ids = selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN);
++        window_menu(request, view_state, registry, !ids.is_empty(), movable(doc.snapshot, cfg, &ids))
+     }
+ 
+     fn window_engagements(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+@@ -367,7 +367,7 @@
+     ("alt+i", "importUnderlay"),
+     ("mod+alt+n", "newFromTemplate"),
+     ("mod+alt+l", "loadTypes"),
+-    ("mod+alt+i", "importDxfModel"),
++    ("mod+alt+x", "importDxfModel"),
+     ("escape", "canvasEscape"),
+     ("enter", "canvasCommitDraft"),
+     ("alt+r", "gestureTurn"),
+@@ -468,6 +468,8 @@
+         || (command && !has("alt") && matches!(*key, "w" | "t" | "n" | "q" | "r" | "l" | "tab"))
+         || ((has("mod") || has("meta")) && modifiers.len() == 1 && matches!(*key, "h" | "m"))
+         || (has("alt") && matches!(*key, "f4" | "arrowleft" | "arrowright"))
++        || (command && (has("alt") || has("shift")) && matches!(*key, "i" | "j" | "c"))
++        || (command && has("alt") && *key == "u")
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -490,7 +492,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn the_reserved_chords_are_recognised() {
+-    for chord in ["mod+w", "ctrl+t", "meta+n", "mod+q", "mod+r", "mod+shift+r", "mod+l", "ctrl+tab", "ctrl+shift+tab", "f5", "shift+f11", "f12", "mod+h", "meta+m", "alt+f4", "alt+arrowleft", "alt+arrowright"] {
++    for chord in ["mod+w", "ctrl+t", "meta+n", "mod+q", "mod+r", "mod+shift+r", "mod+l", "ctrl+tab", "ctrl+shift+tab", "f5", "shift+f11", "f12", "mod+h", "meta+m", "alt+f4", "alt+arrowleft", "alt+arrowright", "mod+alt+i", "mod+alt+j", "mod+alt+c", "mod+alt+u", "mod+shift+i", "mod+shift+c"] {
+         assert!(reserved(chord), "{chord}");
+     }
+     for chord in ["w", "shift+r", "alt+h", "mod+shift+h", "mod+alt+r", "alt+arrowup", "tab"] {
+@@ -1197,7 +1199,9 @@
+     for (kind, drawn) in [(plan::WINDOW_KIND_ID, true), (world::WINDOW_KIND_ID, true), (section::WINDOW_KIND_ID, false)] {
+         for selected in [false, true] {
+             for locale in [Locale::En, Locale::De] {
+-                let rows = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected);
++                let rows = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected, true);
++                let stuck = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected, false);
++                assert!(stuck.iter().all(|row| !armed.contains(&row.id.as_str())), "a selection the transforms cannot act on offers none of them");
+                 let expected: std::collections::BTreeSet<&str> = common.into_iter().chain(drawn.then_some("armPaste")).chain(drawn.then_some("tagUntagged")).chain(chosen.into_iter().filter(|_| selected)).chain(armed.into_iter().filter(|_| selected && drawn)).chain(["hideInView", "halftoneInView"].into_iter().filter(|_| selected && kind != world::WINDOW_KIND_ID)).collect();
+                 assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<std::collections::BTreeSet<_>>(), expected, "{kind} selected={selected}");
+                 assert!(rows.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && row.action.as_deref() == Some(row.id.as_str())));
+@@ -1205,7 +1209,7 @@
+             }
+         }
+     }
+-    let rows = window_menu(&request("one"), &view(Locale::En, &[("one", sheet::WINDOW_KIND_ID)], Some("one")), &registry, true);
++    let rows = window_menu(&request("one"), &view(Locale::En, &[("one", sheet::WINDOW_KIND_ID)], Some("one")), &registry, true, true);
+     assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["bim.sheet.pick-only", "deleteSelection"]);
+ }
+ //#endregion 🖱️ContextMenu
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/✂️reshape/🦀️.rs
+@@ -53,6 +53,12 @@
+ //#region 🔖️Picking
+ fn element_at(ctx: &ToolContext<'_>, pointer: &Pointer) -> Option<String> {
+     ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS)
++}
++
++/// 📐️ The placement an alignment reads and moves; none for a terrain or a revision cloud, which the align tool does not offer.
++fn alignable(ctx: &ToolContext<'_>, id: &str) -> Option<semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::Placement> {
++    let offered = !ctx.snapshot.terrains.contains_key(id) && !ctx.snapshot.revision_clouds.contains_key(id);
++    semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).filter(|_| offered)
+ }
+ 
+ fn ring_holds(ring: &[P], p: P) -> bool {
+@@ -189,7 +195,7 @@
+     }
+ 
+     fn align(&mut self, ctx: &ToolContext<'_>, pointer: &Pointer) -> Step {
+-        let ids: Vec<String> = ctx.selected.iter().filter(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).is_some()).cloned().collect();
++        let ids: Vec<String> = ctx.selected.iter().filter(|id| alignable(ctx, id).is_some()).cloned().collect();
+         let Some(hit) = element_at(ctx, pointer) else { return Step::default() };
+         if ids.is_empty() {
+             return target_of(ctx, &hit).map_or_else(Step::default, |target| Step::select(vec![target], "replace"));
+@@ -197,7 +203,7 @@
+         if ids.contains(&hit) {
+             return Step::default();
+         }
+-        let Some(extent) = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, &hit).and_then(|placement| bounds(&placement)) else { return Step::default() };
++        let Some(extent) = alignable(ctx, &hit).and_then(|placement| bounds(&placement)) else { return Step::default() };
+         let (axis, edge, target) = reference_line(extent, pointer.at);
+         Step::write(ctx, ModelMutation::AlignElements(semio_s_artifact_bim_model_mut_any_181::standards::v1::subsets::any::schema::mutations::align_elements::AlignElements { ids, axis, edge, target }))
+     }
+@@ -297,12 +303,12 @@
+ }
+ 
+ fn align_marks(ctx: &ToolContext<'_>, pointer: &Pointer) -> Vec<Mark> {
+-    let ids: Vec<String> = ctx.selected.iter().filter(|id| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).is_some()).cloned().collect();
++    let ids: Vec<String> = ctx.selected.iter().filter(|id| alignable(ctx, id).is_some()).cloned().collect();
+     let Some(hit) = element_at(ctx, pointer).filter(|hit| !ids.contains(hit)) else { return Vec::new() };
+     if ids.is_empty() {
+         return highlighted(ctx, &hit);
+     }
+-    let Some(extent) = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, &hit).and_then(|placement| bounds(&placement)) else { return Vec::new() };
++    let Some(extent) = alignable(ctx, &hit).and_then(|placement| bounds(&placement)) else { return Vec::new() };
+     let (axis, edge, line) = reference_line(extent, pointer.at);
+     let mut marks = vec![if axis == AlignAxis::X {
+         Mark::path(&[[line, extent[1] - LINE_REACH], [line, extent[3] + LINE_REACH]], false, Style::Guide)
+@@ -310,7 +316,7 @@
+         Mark::path(&[[extent[0] - LINE_REACH, line], [extent[2] + LINE_REACH, line]], false, Style::Guide)
+     }];
+     for id in &ids {
+-        let Some(own) = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).and_then(|placement| bounds(&placement)) else { continue };
++        let Some(own) = alignable(ctx, id).and_then(|placement| bounds(&placement)) else { continue };
+         let gap = align_gap(own, axis, edge, line);
+         let vector = if axis == AlignAxis::X { [gap, 0.0] } else { [0.0, gap] };
+         marks.extend(ghost(ctx, std::slice::from_ref(id), &|p| [p[0] + vector[0], p[1] + vector[1]]));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/👯️duplicate/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/👯️duplicate/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 👯️ The duplicate tools: copy, mirror and the linear and radial array. All of them act on the selected placed elements (or, when nothing is selected, the element under the first
+-//! press, which they select) and write one mutation that creates records with ids minted from the authoring seed, so the result is one history row and the copies end up selected.
++//! press, which they select) and write one mutation (one per set of coordinates, when terrains are taken along with a shifted or turned building) that creates records with ids minted from the authoring seed, so the result is one history row and the copies end up selected.
+ //!
+ //! * Copy: press the base point and drag, or click the base point and click the target; one `copy-elements` writes the vector. Every further click places another copy from the same base
+ //!   until Escape.
+@@ -13,9 +13,9 @@
+ 
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, dist, point2, quantised, rotate_about, same, translate, COINCIDENT, P};
+-use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pick, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pick, Pointer, Step, Tool, ToolContext, ToolEvent};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+-use semio_s_artifact_bim_model_coordination::editor::bim::gestures::transform::{ghost, outline};
++use semio_s_artifact_bim_model_coordination::editor::bim::gestures::transform::{framed, ghost, outline, picked, written};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+ use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::{ArrayPattern, MAX_COPIES};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+@@ -89,17 +89,6 @@
+ //#endregion 🔖️Geometry
+ 
+ //#region 🔖️Picking
+-fn pick_ids(ctx: &ToolContext<'_>, pointer: &Pointer) -> (Vec<String>, Option<(String, String)>) {
+-    let placed = |id: &String| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).is_some();
+-    let selected: Vec<String> = ctx.selected.iter().filter(|id| placed(id)).cloned().collect();
+-    if !selected.is_empty() {
+-        return (selected, None);
+-    }
+-    let hit = ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS).filter(placed);
+-    let target = hit.as_ref().and_then(|id| kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), id.clone())));
+-    (hit.into_iter().collect(), target)
+-}
+-
+ /// 🎯️ The `(kind, id)` of every element the copies `1..=copies` of a mutation with `prefix` create, in creation order: the minted ids carry the kind of their source.
+ pub(crate) fn minted_targets(ctx: &ToolContext<'_>, ids: &[String], prefix: &str, copies: u32) -> Vec<(String, String)> {
+     let Ok(sources) = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::sources(ctx.snapshot, ids) else { return Vec::new() };
+@@ -130,8 +119,8 @@
+         matches!(self.kind, Kind::Array | Kind::Radial) && self.second.is_some()
+     }
+ 
+-    fn finish(&mut self, ctx: &ToolContext<'_>, mutation: ModelMutation, targets: Vec<(String, String)>) -> Step {
+-        let step = Step::write(ctx, mutation);
++    fn finish(&mut self, ctx: &ToolContext<'_>, mutations: Vec<ModelMutation>, targets: Vec<(String, String)>) -> Step {
++        let step = written(ctx, mutations);
+         if self.kind == Kind::Copy && step.refused.is_none() {
+             self.held = false;
+         } else {
+@@ -149,10 +138,13 @@
+             self.reset();
+             return Step::default();
+         }
+-        let prefix = ctx.mint("copy");
+-        let targets = minted_targets(ctx, &self.ids, &prefix, 1);
+-        let mutation = ModelMutation::CopyElements(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements::CopyElements { ids: self.ids.clone(), vector: point2(vector), prefix });
+-        self.finish(ctx, mutation, targets)
++        let (mut mutations, mut targets) = (Vec::new(), Vec::new());
++        for group in framed(ctx, &self.ids) {
++            let prefix = ctx.mint("copy");
++            targets.extend(minted_targets(ctx, &group.ids, &prefix, 1));
++            mutations.push(ModelMutation::CopyElements(semio_s_artifact_bim_model_mut_any_179::standards::v1::subsets::any::schema::mutations::copy_elements::CopyElements { vector: group.vector(vector), ids: group.ids, prefix }));
++        }
++        self.finish(ctx, mutations, targets)
+     }
+ 
+     fn mirror(&mut self, ctx: &mut ToolContext<'_>, start: P, end: P, copies: bool) -> Step {
+@@ -160,17 +152,27 @@
+             self.reset();
+             return Step::default();
+         }
+-        let prefix = copies.then(|| ctx.mint("mirror"));
+-        let targets = prefix.as_ref().map_or_else(Vec::new, |prefix| minted_targets(ctx, &self.ids, prefix, 1));
+-        let mutation = ModelMutation::MirrorElements(semio_s_artifact_bim_model_mut_any_189::standards::v1::subsets::any::schema::mutations::mirror_elements::MirrorElements { ids: self.ids.clone(), line_start: point2(start), line_end: point2(end), prefix });
+-        self.finish(ctx, mutation, targets)
++        let (mut mutations, mut targets) = (Vec::new(), Vec::new());
++        for group in framed(ctx, &self.ids) {
++            let prefix = copies.then(|| ctx.mint("mirror"));
++            targets.extend(prefix.as_ref().map_or_else(Vec::new, |prefix| minted_targets(ctx, &group.ids, prefix, 1)));
++            mutations.push(ModelMutation::MirrorElements(semio_s_artifact_bim_model_mut_any_189::standards::v1::subsets::any::schema::mutations::mirror_elements::MirrorElements { line_start: group.point(start), line_end: group.point(end), ids: group.ids, prefix }));
++        }
++        self.finish(ctx, mutations, targets)
+     }
+ 
+     fn array(&mut self, ctx: &mut ToolContext<'_>, pattern: ArrayPattern) -> Step {
+-        let prefix = ctx.mint("array");
+-        let targets = minted_targets(ctx, &self.ids, &prefix, pattern.count());
+-        let mutation = ModelMutation::ArrayElements(semio_s_artifact_bim_model_mut_any_180::standards::v1::subsets::any::schema::mutations::array_elements::ArrayElements { ids: self.ids.clone(), prefix, pattern });
+-        self.finish(ctx, mutation, targets)
++        let (mut mutations, mut targets) = (Vec::new(), Vec::new());
++        for group in framed(ctx, &self.ids) {
++            let prefix = ctx.mint("array");
++            targets.extend(minted_targets(ctx, &group.ids, &prefix, pattern.count()));
++            let pattern = match pattern {
++                ArrayPattern::Linear { count, spacing } => ArrayPattern::Linear { count, spacing: group.vector([spacing.x, spacing.y]) },
++                ArrayPattern::Radial { count, center, step } => ArrayPattern::Radial { count, center: group.point([center.x, center.y]), step },
++            };
++            mutations.push(ModelMutation::ArrayElements(semio_s_artifact_bim_model_mut_any_180::standards::v1::subsets::any::schema::mutations::array_elements::ArrayElements { ids: group.ids, prefix, pattern }));
++        }
++        self.finish(ctx, mutations, targets)
+     }
+ 
+     fn down(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
+@@ -178,7 +180,7 @@
+         self.current = at;
+         let mut select = None;
+         if self.ids.is_empty() {
+-            let (ids, target) = pick_ids(ctx, pointer);
++            let (ids, target) = picked(ctx, pointer);
+             self.ids = ids;
+             select = target;
+         }
+@@ -319,7 +321,7 @@
+     fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
+         match (self.first, self.pointer) {
+             (Some(first), _) => Preview::of(self.marks(ctx, first)),
+-            (None, Some(pointer)) if self.ids.is_empty() => Preview::of(outline(ctx, &pick_ids(ctx, &pointer).0)),
++            (None, Some(pointer)) if self.ids.is_empty() => Preview::of(outline(ctx, &picked(ctx, &pointer).0)),
+             (None, _) => Preview::of(outline(ctx, &self.ids)),
+         }
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🚚️transform/🦀️.rs
+@@ -7,7 +7,8 @@
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::Modifiers;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{angle, axis_bulge, axis_ends, dist, flatten, point2, quantised, rotate_about, same, translate, P};
+ use semio_s_artifact_bim_model_mut_any_133::standards::v1::subsets::any::schema::mutations::move_elements::diff::{blocked, followers, reshape_blocked, stretched, Blocked};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Axis;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, Axis, Point2, Point3};
++use semio_s_artifact_bim_model_georeference::standards::v1::subsets::any::schema::inferences::georeference::{local_of, site_of};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, STRETCH_COLLAPSES, STRETCH_OPENINGS};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
+@@ -28,6 +29,110 @@
+     Move,
+     Rotate,
+ }
++
++//#region 🔖️Targets
++/// 🎯️ Whether the transform tools of this window act on `id`: a placed element; a revision cloud only where the plan shows its view, for its numbers are those of that drawing or of the paper of a sheet.
++pub fn transformable(ctx: &ToolContext<'_>, id: &str) -> bool {
++    match ctx.snapshot.revision_clouds.get(id) {
++        Some(cloud) => matches!(&ctx.viewed, Some(AnnotationHost::View { view }) if cloud.on.view() == Some(view.as_str())),
++        None => semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).is_some(),
++    }
++}
++
++fn gap_to(at: P, a: Point2, b: Point2) -> f64 {
++    let (dx, dy) = (b.x - a.x, b.y - a.y);
++    let squared = dx * dx + dy * dy;
++    let along = if squared > 0.0 { (((at[0] - a.x) * dx + (at[1] - a.y) * dy) / squared).clamp(0.0, 1.0) } else { 0.0 };
++    (at[0] - a.x - along * dx).hypot(at[1] - a.y - along * dy)
++}
++
++/// ☁️ The revision cloud of the shown view whose outline passes `at` within `reach` plus the bulge of its arcs; the plan of a storey does not hold clouds, so they are picked from their authored corners.
++fn cloud_at(ctx: &ToolContext<'_>, at: P, reach: f64) -> Option<String> {
++    let Some(AnnotationHost::View { view }) = &ctx.viewed else { return None };
++    let scale = f64::from(ctx.snapshot.views.get(view)?.scale);
++    ctx.snapshot
++        .revision_clouds
++        .iter()
++        .filter(|(_, cloud)| cloud.on.view() == Some(view.as_str()))
++        .find(|(_, cloud)| {
++            let count = cloud.boundary.len();
++            (0..count).any(|index| gap_to(at, cloud.boundary[index], cloud.boundary[(index + 1) % count]) <= reach + cloud.arc * scale / 2000.0)
++        })
++        .map(|(id, _)| id.clone())
++}
++
++/// 🫳️ The ids a transform or duplicate tool acts on: those of the selection it can act on, else the element under the pointer, which it selects.
++pub fn picked(ctx: &ToolContext<'_>, pointer: &Pointer) -> (Vec<String>, Option<(String, String)>) {
++    let selected: Vec<String> = ctx.selected.iter().filter(|id| transformable(ctx, id)).cloned().collect();
++    if !selected.is_empty() {
++        return (selected, None);
++    }
++    let reach = pointer.tolerance * PICK_PIXELS;
++    let hit = cloud_at(ctx, pointer.at, reach).or_else(|| ctx.pick_element(pointer.at, reach)).filter(|id| transformable(ctx, id));
++    let target = hit.as_ref().and_then(|id| kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), id.clone())));
++    (hit.into_iter().collect(), target)
++}
++
++/// 🏗️ The origin and rotation of the building whose storey the window draws.
++fn frame_of(ctx: &ToolContext<'_>) -> Option<(Point2, f64)> {
++    let building = ctx.snapshot.buildings.get(&ctx.snapshot.storeys.get(ctx.storey()?)?.building)?;
++    Some((building.origin, building.rotation))
++}
++
++/// 🧭️ The elements authored in one set of coordinates: those of the plan, or those of the site, where terrains and their building pads are surveyed.
++pub struct Framed {
++    pub ids: Vec<String>,
++    site: Option<(Point2, f64)>,
++}
++
++impl Framed {
++    /// 📍️ The plan point `at` in the coordinates of these elements.
++    pub fn point(&self, at: P) -> Point2 {
++        match self.site {
++            Some((origin, rotation)) => {
++                let site = site_of(origin, rotation, 0.0, Point3 { x: at[0], y: at[1], z: 0.0 });
++                Point2 { x: site.x, y: site.y }
++            }
++            None => point2(at),
++        }
++    }
++
++    /// ↗️ The plan vector `by` in the coordinates of these elements.
++    pub fn vector(&self, by: P) -> Point2 {
++        let (from, to) = (self.point([0.0, 0.0]), self.point(by));
++        if self.site.is_some() { Point2 { x: to.x - from.x, y: to.y - from.y } } else { to }
++    }
++}
++
++/// 🧭️ `ids` split by the coordinates they are authored in; one group unless the building stands shifted or turned on its site and the ids mix both.
++pub fn framed(ctx: &ToolContext<'_>, ids: &[String]) -> Vec<Framed> {
++    let frame = frame_of(ctx).filter(|(origin, rotation)| origin.x != 0.0 || origin.y != 0.0 || *rotation != 0.0);
++    let surveyed = |id: &String| ctx.snapshot.terrains.contains_key(id) || ctx.snapshot.building_pads.contains_key(id);
++    let (site, plan): (Vec<String>, Vec<String>) = ids.iter().cloned().partition(|id| frame.is_some() && surveyed(id));
++    [Framed { ids: plan, site: None }, Framed { ids: site, site: frame }].into_iter().filter(|group| !group.ids.is_empty()).collect()
++}
++
++/// ✍️ The step that writes `mutations` as one history row, refused as a whole when the model refuses one of them.
++pub fn written(ctx: &ToolContext<'_>, mutations: Vec<ModelMutation>) -> Step {
++    mutations.iter().map(|mutation| Step::write(ctx, mutation.clone())).find(|step| step.refused.is_some()).unwrap_or_else(|| Step::mutate(mutations))
++}
++
++/// 📐️ The corners, in plan coordinates, of what the storey plan does not draw by element: a revision cloud, and the boundary or else the surveyed extent of a terrain.
++fn authored_outline(ctx: &ToolContext<'_>, id: &str) -> Option<Vec<P>> {
++    if let Some(cloud) = ctx.snapshot.revision_clouds.get(id) {
++        return Some(cloud.boundary.iter().map(|point| [point.x, point.y]).collect());
++    }
++    let terrain = ctx.snapshot.terrains.get(id)?;
++    let corners: Vec<Point2> = if terrain.boundary.is_empty() {
++        let [x0, y0, x1, y1] = terrain.points.iter().fold([f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY], |at, p| [at[0].min(p.x), at[1].min(p.y), at[2].max(p.x), at[3].max(p.y)]);
++        vec![Point2 { x: x0, y: y0 }, Point2 { x: x1, y: y0 }, Point2 { x: x1, y: y1 }, Point2 { x: x0, y: y1 }]
++    } else {
++        terrain.boundary.clone()
++    };
++    let (origin, rotation) = frame_of(ctx)?;
++    Some(corners.iter().map(|point| local_of(origin, rotation, 0.0, Point3 { x: point.x, y: point.y, z: 0.0 })).map(|local| [local.x, local.y]).collect())
++}
++//#endregion 🔖️Targets
+ 
+ /// 🚚️ The state of one transform: the ids it moves, the base (or pivot) point, the reference direction of a rotation, the pointer and whether the press is still down.
+ pub struct Transform {
+@@ -49,18 +154,6 @@
+         *self = Self::new(self.kind);
+     }
+ 
+-    /// 🎯️ The ids that move: the placed elements of the selection, else the element under `at`.
+-    fn pick_ids(&self, ctx: &ToolContext<'_>, pointer: &Pointer) -> (Vec<String>, Option<(String, String)>) {
+-        let placed = |id: &String| semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement(ctx.snapshot, id).is_some();
+-        let selected: Vec<String> = ctx.selected.iter().filter(|id| placed(id)).cloned().collect();
+-        if !selected.is_empty() {
+-            return (selected, None);
+-        }
+-        let hit = ctx.pick_element(pointer.at, pointer.tolerance * PICK_PIXELS).filter(placed);
+-        let target = hit.as_ref().and_then(|id| kind_holding(ctx.snapshot, id).map(|row| (row.kind.to_string(), id.clone())));
+-        (hit.into_iter().collect(), target)
+-    }
+-
+     fn target(&self, ctx: &ToolContext<'_>, pointer: &Pointer) -> P {
+         match (self.kind, self.base) {
+             (Kind::Move, base) => ctx.snapped(pointer, base, &self.ids, &[]).point,
+@@ -93,7 +186,8 @@
+             self.reset();
+             return Step::default();
+         }
+-        let step = Step::write(ctx, ModelMutation::RotateElements(semio_s_artifact_bim_model_mut_any_134::standards::v1::subsets::any::schema::mutations::rotate_elements::RotateElements { ids: self.ids.clone(), pivot: point2(pivot), angle: turn }));
++        let mutations = framed(ctx, &self.ids).into_iter().map(|group| ModelMutation::RotateElements(semio_s_artifact_bim_model_mut_any_134::standards::v1::subsets::any::schema::mutations::rotate_elements::RotateElements { pivot: group.point(pivot), ids: group.ids, angle: turn })).collect();
++        let step = written(ctx, mutations);
+         self.reset();
+         step
+     }
+@@ -103,7 +197,7 @@
+         self.current = at;
+         let mut select = None;
+         if self.ids.is_empty() {
+-            let (ids, target) = self.pick_ids(ctx, pointer);
++            let (ids, target) = picked(ctx, pointer);
+             self.ids = ids;
+             select = target;
+         }
+@@ -159,10 +253,15 @@
+     if vector[0].hypot(vector[1]) < 1e-9 {
+         return Step::default();
+     }
+-    if let Some(code) = move_refusal(ctx, ids, vector) {
++    let ids: Vec<String> = ids.iter().filter(|id| !ctx.snapshot.revision_clouds.contains_key(id.as_str()) || transformable(ctx, id)).cloned().collect();
++    if ids.is_empty() {
++        return Step::default();
++    }
++    if let Some(code) = move_refusal(ctx, &ids, vector) {
+         return Step::refuse(code);
+     }
+-    Step::write(ctx, ModelMutation::MoveElements(semio_s_artifact_bim_model_mut_any_133::standards::v1::subsets::any::schema::mutations::move_elements::MoveElements { ids: ids.to_vec(), vector: point2(vector) }))
++    let mutations = framed(ctx, &ids).into_iter().map(|group| ModelMutation::MoveElements(semio_s_artifact_bim_model_mut_any_133::standards::v1::subsets::any::schema::mutations::move_elements::MoveElements { vector: group.vector(vector), ids: group.ids })).collect();
++    written(ctx, mutations)
+ }
+ 
+ /// 👻️ The new axes of the walls a move by `vector` stretches, drawn as ghosts on a plan; a move that will be refused is drawn as a warning with the notice it will raise, at `at`.
+@@ -219,11 +318,18 @@
+         }
+         points
+     };
+-    let hosted: Vec<&String> = ctx.snapshot.openings.iter().filter(|(id, opening)| ids.contains(&opening.host) && !ids.contains(id)).map(|(id, _)| id).collect();
++    let openings = ctx.snapshot.openings.iter().filter(|(id, opening)| ids.contains(&opening.host) && !ids.contains(id)).map(|(id, _)| id);
++    let pads = ctx.snapshot.building_pads.iter().filter(|(id, pad)| ids.contains(&pad.terrain) && !ids.contains(id)).map(|(id, _)| id);
++    let hosted: Vec<&String> = openings.chain(pads).collect();
+     let shown = |element: &String| ids.contains(element) || hosted.contains(&element);
+     let regions = linework.regions.iter().filter(|region| shown(&region.element)).map(|region| Mark::path(&path(&region.outer, true), true, style));
+     let lines = linework.polylines.iter().filter(|line| shown(&line.element)).map(|line| Mark::path(&path(&line.vertices, line.closed), line.closed, style));
+-    regions.chain(lines).collect()
++    let authored = ids.iter().filter_map(|id| authored_outline(ctx, id)).map(|corners| {
++        let mut points: Vec<P> = corners.iter().copied().map(map).collect();
++        points.extend(corners.first().copied().map(map));
++        Mark::path(&points, true, style)
++    });
++    regions.chain(lines).chain(authored).collect()
+ }
+ 
+ impl Tool for Transform {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧙️modify-bim-1/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧙️modify-bim-1/🐍️.py
+@@ -452,6 +452,33 @@
+ 
+ 
+ # region 🔖️Fixture
++def sites(cases):
++    """⛰️ The image of a whole terrain (survey points keep their height and are stored by plan position) and of a revision cloud: every corner is sent through shapely, and a reflected ring runs the other way from the same first corner."""
++
++    def ring(case, corners):
++        images = [image(case["kind"], case, corner) for corner in corners]
++        return images[:1] + images[:0:-1] if case["kind"] == "mirror" else images
++
++    def surveyed(case, points):
++        moved = [[*image(case["kind"], case, point[:2]), point[2]] for point in points]
++        return sorted(moved, key=lambda point: (round(point[0], 9), round(point[1], 9)))
++
++    return [{**case, "image": {"points": surveyed(case, case["terrain"]["points"]), "boundary": ring(case, case["terrain"]["boundary"]), "cloud": ring(case, case["cloud"])}} for case in cases]
++
++
++def sited(case, terrain):
++    """🏗️ A terrain pasted by a plan vector in a building shifted and turned on its site: the survey moves by the vector turned with the building, and the plan shows its first boundary corner in the frame of the building."""
++    turned = affinity.rotate(Point(case["vector"]), case["rotation"], origin=(0, 0), use_radians=True)
++
++    def moved(point):
++        image_of = affinity.translate(Point(point), turned.x, turned.y)
++        return [image_of.x, image_of.y]
++
++    anchor = affinity.rotate(affinity.translate(Point(terrain["boundary"][0]), -case["origin"][0], -case["origin"][1]), -case["rotation"], origin=(0, 0), use_radians=True)
++    points = [[*moved(point[:2]), point[2]] for point in terrain["points"]]
++    return {**case, "image": {"anchor": [anchor.x, anchor.y], "points": points, "boundary": [moved(corner) for corner in terrain["boundary"]]}}
++
++
+ def expectations(committed):
+     return {
+         "description": committed["description"],
+@@ -463,6 +490,8 @@
+         "splits": splits(committed["splits"]),
+         "arrays": arrays(committed["arrays"]),
+         "joins": joins(committed["joins"]),
++        "sited": sited(committed["sited"], committed["sites"][0]["terrain"]),
++        "sites": sites(committed["sites"]),
+     }
+ 
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧙️modify/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧙️modify/🔣️.json
+@@ -2020,5 +2020,60 @@
+         ]
+       }
+     }
++  ],
++  "sited": {
++    "origin": [10, 5],
++    "rotation": 1.5707963267948966,
++    "vector": [3, -2],
++    "image": {
++      "anchor": [-5.0, 10.0],
++      "points": [[2.0, 3.0, 1], [2.0, 11.0, 2], [6.0, 6.0, 2.25], [12.0, 3.0, 1.5], [12.0, 11.0, 3]],
++      "boundary": [[2.0, 3.0], [12.0, 3.0], [12.0, 11.0], [2.0, 11.0]]
++    }
++  },
++  "sites": [
++    {
++      "kind": "translate",
++      "vector": [3, -2],
++      "terrain": {
++        "points": [[0, 0, 1], [0, 8, 2], [4, 3, 2.25], [10, 0, 1.5], [10, 8, 3]],
++        "boundary": [[0, 0], [10, 0], [10, 8], [0, 8]]
++      },
++      "cloud": [[1, 1], [3, 1], [3, 2], [1, 2]],
++      "image": {
++        "points": [[3.0, -2.0, 1], [3.0, 6.0, 2], [7.0, 1.0, 2.25], [13.0, -2.0, 1.5], [13.0, 6.0, 3]],
++        "boundary": [[3.0, -2.0], [13.0, -2.0], [13.0, 6.0], [3.0, 6.0]],
++        "cloud": [[4.0, -1.0], [6.0, -1.0], [6.0, 0.0], [4.0, 0.0]]
++      }
++    },
++    {
++      "kind": "rotate",
++      "pivot": [4, 3],
++      "angle": 1.5707963267948966,
++      "terrain": {
++        "points": [[0, 0, 1], [0, 8, 2], [4, 3, 2.25], [10, 0, 1.5], [10, 8, 3]],
++        "boundary": [[0, 0], [10, 0], [10, 8], [0, 8]]
++      },
++      "cloud": [[1, 1], [3, 1], [3, 2], [1, 2]],
++      "image": {
++        "points": [[-1.0, -1.0, 2], [-1.0, 9.0, 3], [4.0, 3.0, 2.25], [7.0, -1.0, 1], [7.0, 9.0, 1.5]],
++        "boundary": [[7.0, -1.0], [7.0, 9.0], [-1.0, 9.0], [-1.0, -1.0]],
++        "cloud": [[6.0, 0.0], [6.0, 2.0], [5.0, 2.0], [5.0, 0.0]]
++      }
++    },
++    {
++      "kind": "mirror",
++      "line": [[2, 0], [2, 1]],
++      "terrain": {
++        "points": [[0, 0, 1], [0, 8, 2], [4, 3, 2.25], [10, 0, 1.5], [10, 8, 3]],
++        "boundary": [[0, 0], [10, 0], [10, 8], [0, 8]]
++      },
++      "cloud": [[1, 1], [3, 1], [3, 2], [1, 2]],
++      "image": {
++        "points": [[-6.0, 0.0, 1.5], [-6.0, 8.0, 3], [0.0, 3.0, 2.25], [4.0, 0.0, 1], [4.0, 8.0, 2]],
++        "boundary": [[4.0, 0.0], [4.0, 8.0], [-6.0, 8.0], [-6.0, 0.0]],
++        "cloud": [[3.0, 1.0], [3.0, 2.0], [1.0, 2.0], [1.0, 1.0]]
++      }
++    }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌤️delete-revision-cloud/↩️inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌤️delete-revision-cloud/↩️inverse/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ 
+ pub fn inverse<Op: RemovalInverse>(payload: &DeleteRevisionCloud, base: &ModelSnapshot) -> Vec<Op> {
+-    if !base.revision_clouds.contains_key(&payload.id) {
++    if !base.revision_clouds.contains_key(&payload.id) || base.pins.contains_key(&payload.id) {
+         return Vec::new();
+     }
+     restoring(base, std::slice::from_ref(&payload.id))
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌤️delete-revision-cloud/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌤️delete-revision-cloud/🔺️diff/🦀️.rs
+@@ -4,11 +4,15 @@
+ use protocol::{MutationOutcome, OutcomeCode};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::cascade::outcome;
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::pin_guard::pinned_refusal;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ 
+ pub fn diff(payload: &DeleteRevisionCloud, base: &ModelSnapshot) -> MutationOutcome<ModelDiff> {
+     if !base.revision_clouds.contains_key(&payload.id) {
+         return MutationOutcome::refuse(OutcomeCode::TargetMissing, format!("Revision cloud \"{}\" does not exist.", payload.id), [payload.id.clone()]);
+     }
++    if base.pins.contains_key(&payload.id) {
++        return pinned_refusal(payload.id.clone());
++    }
+     outcome(base, std::slice::from_ref(&payload.id), "Revision cloud", Some(&payload.id))
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌩️set-revision-cloud/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌩️set-revision-cloud/🔺️diff/🦀️.rs
+@@ -4,6 +4,7 @@
+ use protocol::{MutationOutcome, OutcomeCode};
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::{Entry, Patch};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
++use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::pin_guard::guarded;
+ use semio_s_artifact_bim_model_drawing_rules::standards::v1::subsets::any::schema::mutations::drawing_rules::cloud_fault;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ 
+@@ -18,5 +19,5 @@
+     if let Some(fault) = cloud_fault(base, &change.write(record)) {
+         return MutationOutcome::refuse(fault.code, fault.message, [fault.field.to_string()]);
+     }
+-    MutationOutcome::new(ModelDiff::revision_clouds(payload.id.clone(), Entry::Patched(change)))
++    guarded(base, ModelDiff::revision_clouds(payload.id.clone(), Entry::Patched(change)), MutationOutcome::new)
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎡️rotate-elements/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎡️rotate-elements/🔺️diff/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! Openings follow their host by inference. Refused: an empty selection, a non-finite pivot or angle, unknown ids and elements
+ //! without a placement; a zero angle is `mutation.no-op`.
+ 
+-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{Change, Refusal};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{with_pads, Change, Refusal};
+ use crate::standards::v1::subsets::any::schema::mutations::rotate_elements::RotateElements;
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -17,7 +17,7 @@
+     if !angle.is_finite() {
+         return Err(Refusal::new(OutcomeCode::Invariant, "A rotation angle must be finite.", ["angle"]));
+     }
+-    let change = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::changes(base, &payload.ids, |placement| placement.rotated(pivot, angle))?;
++    let change = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::changes(base, &with_pads(base, &payload.ids), |placement| placement.rotated(pivot, angle))?;
+     if angle == 0.0 {
+         return Err(Refusal::new(OutcomeCode::NoOp, "A zero angle turns nothing.", ["angle"]));
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📋️align-elements/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📋️align-elements/🔺️diff/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! their host and are never patched. Refused: an empty selection, unknown ids, elements without a placement and a target that is not
+ //! finite; elements already on the target are left out and a selection with none to move is `mutation.no-op`.
+ 
+-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{Change, Refusal};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{changes_by, placement, with_pads, Change, Refusal};
+ use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::map::{align_gap, bounds};
+ use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::AlignAxis;
+ use crate::standards::v1::subsets::any::schema::mutations::align_elements::AlignElements;
+@@ -17,10 +17,11 @@
+     if !payload.target.is_finite() {
+         return Err(Refusal::new(OutcomeCode::Invariant, "An alignment target must be a finite coordinate.", ["target"]));
+     }
+-    semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::changes_by(base, &payload.ids, |_, placement| {
+-        let Some(extent) = bounds(placement) else { return placement.clone() };
++    changes_by(base, &with_pads(base, &payload.ids), |id, own| {
++        let carrier = base.building_pads.get(id).map(|pad| &pad.terrain).filter(|terrain| payload.ids.contains(terrain)).and_then(|terrain| placement(base, terrain));
++        let Some(extent) = bounds(carrier.as_ref().unwrap_or(own)) else { return own.clone() };
+         let gap = align_gap(extent, payload.axis, payload.edge, payload.target);
+-        placement.translated(if payload.axis == AlignAxis::X { Point2 { x: gap, y: 0.0 } } else { Point2 { x: 0.0, y: gap } })
++        own.translated(if payload.axis == AlignAxis::X { Point2 { x: gap, y: 0.0 } } else { Point2 { x: 0.0, y: gap } })
+     })
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-elements/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-elements/🔺️diff/🦀️.rs
+@@ -17,7 +17,7 @@
+             false $(|| base.$collection.contains_key(id))+
+         };
+     }
+-    any!(sites, buildings, storeys, grids, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, openings, wall_sweeps, stairs, railings, ramps, components, mep_elements, spaces, foundations, terrains, building_pads, scope_boxes)
++    any!(sites, buildings, storeys, grids, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, openings, wall_sweeps, stairs, railings, ramps, components, mep_elements, spaces, foundations, terrains, building_pads, scope_boxes, revision_clouds)
+ }
+ 
+ pub fn diff(payload: &PinElements, base: &ModelSnapshot) -> MutationOutcome<ModelDiff> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-guard/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📌️pin-guard/🦀️.rs
+@@ -7,7 +7,7 @@
+ 
+ /// 🧭️ The patch fields that move or reshape an element; every other field of a pinned element stays editable.
+ pub const PINNED_FIELDS: &[&str] = &[
+-    "storey", "axis", "position", "rotation", "tilt", "path", "boundary", "holes", "footprint", "shape", "start", "end", "direction", "origin", "offset", "base_offset", "top", "top_offset", "end_top_offset", "slope", "support", "flip_hand", "flip_facing", "mirrored", "host",
++    "storey", "axis", "position", "rotation", "tilt", "path", "boundary", "holes", "footprint", "shape", "start", "end", "direction", "origin", "offset", "base_offset", "top", "top_offset", "end_top_offset", "slope", "support", "flip_hand", "flip_facing", "mirrored", "host", "points",
+ ];
+ 
+ fn hit<T: Clone + PartialEq, P: Patch<T>>(base: &ModelSnapshot, delta: &Option<KeyedDelta<T, P>>) -> Option<String> {
+@@ -31,7 +31,7 @@
+             None$(.or_else(|| hit(base, &diff.$collection)))+
+         };
+     }
+-    first!(sites, buildings, storeys, grids, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, openings, wall_sweeps, stairs, railings, ramps, components, mep_elements, spaces, foundations, terrains, building_pads, scope_boxes)
++    first!(sites, buildings, storeys, grids, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, openings, wall_sweeps, stairs, railings, ramps, components, mep_elements, spaces, foundations, terrains, building_pads, scope_boxes, revision_clouds)
+ }
+ 
+ /// 🚫️ The refusal of a diff that touches the pinned element `id`.
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚚️move-elements/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚚️move-elements/🔺️diff/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! Refused: an empty selection, a non-finite vector, unknown ids and elements without a placement, a joined wall that would lose its
+ //! length, run the other way, be cut off before one of its openings or is pinned; a zero vector is `mutation.no-op`.
+ 
+-use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, Change, Placement, Refusal};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::{placement, with_pads, Change, Placement, Refusal};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::placement::occupants;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::joins::{join, Band, JOIN_TOLERANCE};
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::{band_of, JoinEnd};
+@@ -204,7 +204,7 @@
+     if !(vector.x.is_finite() && vector.y.is_finite()) {
+         return Err(Refusal::new(OutcomeCode::Invariant, "A translation must be a finite vector.", ["vector"]));
+     }
+-    let mut change = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::changes(base, &payload.ids, |placement| placement.translated(vector))?;
++    let mut change = semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::changes(base, &with_pads(base, &payload.ids), |placement| placement.translated(vector))?;
+     if vector.x == 0.0 && vector.y == 0.0 {
+         return Err(Refusal::new(OutcomeCode::NoOp, "A zero vector moves nothing.", ["vector"]));
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs
+@@ -36,6 +36,7 @@
+     if ids.is_empty() {
+         return Err(Refusal::new(OutcomeCode::Invariant, "No element is selected.", ["ids"]));
+     }
++    let ids = elements::with_pads(base, ids);
+     let wanted: BTreeSet<&String> = ids.iter().collect();
+     let (mut elements, mut loose) = (Vec::new(), Vec::new());
+     for id in wanted {
+@@ -106,6 +107,8 @@
+         Image::Foundation(row) => created(&mut diff.foundations, id, row),
+         Image::BuildingPad(row) => created(&mut diff.building_pads, id, row),
+         Image::ScopeBox(row) => created(&mut diff.scope_boxes, id, row),
++        Image::Terrain(row) => created(&mut diff.terrains, id, row),
++        Image::RevisionCloud(row) => created(&mut diff.revision_clouds, id, row),
+     }
+ }
+ 
+@@ -146,6 +149,7 @@
+     let mut numbers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+     let mut labels: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+     let mut boxes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
++    let mut grounds: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+     for (index, map) in maps.iter().enumerate() {
+         let copy = index as u32 + 1;
+         let mut hosts: BTreeMap<String, String> = BTreeMap::new();
+@@ -164,6 +168,11 @@
+                     grid.label = free_name(&grid.label, used);
+                     used.insert(grid.label.clone());
+                 }
++                Image::Terrain(terrain) => {
++                    let used = grounds.entry(terrain.site.clone()).or_insert_with(|| base.terrains.values().filter(|row| row.site == terrain.site).map(|row| row.name.clone()).collect());
++                    terrain.name = free_name(&terrain.name, used);
++                    used.insert(terrain.name.clone());
++                }
+                 Image::ScopeBox(scope) => {
+                     let used = boxes.entry(scope.building.clone()).or_insert_with(|| base.scope_boxes.values().filter(|row| row.building == scope.building).map(|row| row.name.clone()).collect());
+                     scope.name = free_name(&scope.name, used);
+@@ -187,6 +196,11 @@
+                     _ => {}
+                 }
+             }
++            if let Some(ground) = base.building_pads.get(id).and_then(|row| hosts.get(&row.terrain)) {
++                if let Some(Entry::Created(copied)) = diff.building_pads.as_mut().and_then(|delta| delta.0.get_mut(minted)) {
++                    copied.terrain = ground.clone();
++                }
++            }
+             if let Some(wall) = base.components.get(id).and_then(|row| row.host.as_ref()).and_then(|host| hosts.get(host)) {
+                 if let Some(Entry::Created(copied)) = diff.components.as_mut().and_then(|delta| delta.0.get_mut(minted)) {
+                     copied.host = Some(wall.clone());
+@@ -334,6 +348,17 @@
+             }
+         }
+     )+};
++}
++
++/// 🏗️ The origin and rotation of the building whose plan draws the surveyed element `id` of `records` (a terrain or a building pad, authored in site coordinates): that of `storey`, else the first building of `model` on the site of its terrain.
++pub fn survey_frame(model: &ModelSnapshot, records: &ModelSnapshot, id: &str, storey: Option<&str>) -> Option<(Point2, f64)> {
++    let terrain = match records.building_pads.get(id) {
++        Some(pad) => pad.terrain.as_str(),
++        None => records.terrains.contains_key(id).then_some(id)?,
++    };
++    let site = records.terrains.get(terrain).or_else(|| model.terrains.get(terrain)).map(|row| &row.site);
++    let drawn = storey.and_then(|storey| model.storeys.get(storey)).and_then(|storey| model.buildings.get(&storey.building));
++    drawn.or_else(|| model.buildings.values().find(|building| Some(&building.site) == site)).map(|building| (building.origin, building.rotation))
+ }
+ 
+ /// 🏘️ One copy of the elements per target (`None` keeps every element on its storey), translated by `vector`, with the ids of target `n` minted from `prefix-n`. The records
+@@ -392,8 +417,18 @@
+                 row.label = unused_or_next(&original, &after.grids.values().filter(|grid| grid.building == row.building).map(|grid| grid.label.clone()).collect());
+             });
+         }
++        for (source, id) in &copies {
++            let Some((_, rotation)) = survey_frame(base, records, source, target.as_deref()) else { continue };
++            let (sin, cos) = rotation.sin_cos();
++            let turned = Map::Translate(Point2 { x: vector.x * cos - vector.y * sin - vector.x, y: vector.x * sin + vector.y * cos - vector.y });
++            if turned.degenerate() {
++                continue;
++            }
++            edit!(copy, terrains, id, row => { row = map::terrain(&row, &turned); });
++            edit!(copy, building_pads, id, row => { row.boundary = map::loop_image(&row.boundary, &turned); });
++        }
+         let mut diff = built.diff;
+-        refreshed!(diff, copy, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids);
++        refreshed!(diff, copy, walls, curtain_walls, columns, beams, slabs, ceilings, roofs, stairs, railings, ramps, components, mep_elements, spaces, grids, terrains, building_pads);
+         after = protocol::apply_diff_cold(&diff, &after).map_err(|_| unfit())?;
+         result.carried += built.carried;
+         result.parts.push(Part { diff, roots: built.roots });
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🗺️map/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🗺️map/🦀️.rs
+@@ -4,7 +4,8 @@
+ //! flight swaps and a door keeps its swing. Points and directions are snapped to a picometre so that quarter turns and reflections about an
+ //! axis-parallel line stay exact.
+ 
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::{BuildingPad, Foundation, ScopeBox};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::{BuildingPad, Foundation, RevisionCloud, ScopeBox, Terrain};
++use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::surveyed;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::FoundationSupport;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::Refusal;
+ use crate::standards::v1::subsets::any::schema::mutations::modify::{AlignAxis, AlignEdge};
+@@ -220,6 +221,32 @@
+     let (sin, cos) = row.rotation.sin_cos();
+     let far = Point2 { x: row.origin.x + row.width * cos, y: row.origin.y + row.width * sin };
+     ScopeBox { origin: map.point(far), rotation: snap(map.turn(row.rotation) + std::f64::consts::PI), ..row.clone() }
++}
++/// 🔁️ The image of a closed polygon without bulges: a reflection runs it the other way from the same first corner.
++fn ring_image(corners: &[Point2], map: &Map) -> Vec<Point2> {
++    let count = corners.len();
++    if !map.mirrors() {
++        return corners.iter().map(|corner| map.point(*corner)).collect();
++    }
++    (0..count).map(|index| map.point(corners[(count - index) % count])).collect()
++}
++
++/// ⛰️ The image of a whole terrain: every survey point moves in the plan and keeps its height, the boundary with them. Its building pads are elements of their own that travel with it.
++pub fn terrain(row: &Terrain, map: &Map) -> Terrain {
++    let points = row
++        .points
++        .iter()
++        .map(|point| {
++            let moved = map.point(Point2 { x: point.x, y: point.y });
++            Point3 { x: moved.x, y: moved.y, z: point.z }
++        })
++        .collect();
++    Terrain { points: surveyed(points), boundary: ring_image(&row.boundary, map), ..row.clone() }
++}
++
++/// ☁️ The image of a revision cloud in the coordinates of its host, the drawing of its view or the paper of its sheet.
++pub fn revision_cloud(row: &RevisionCloud, map: &Map) -> RevisionCloud {
++    RevisionCloud { boundary: ring_image(&row.boundary, map), ..row.clone() }
+ }
+ //#endregion 🔖️Records
+ 
+@@ -244,6 +271,8 @@
+     Foundation(Foundation),
+     BuildingPad(BuildingPad),
+     ScopeBox(ScopeBox),
++    Terrain(Terrain),
++    RevisionCloud(RevisionCloud),
+ }
+ 
+ fn refused(id: &str, message: &str) -> Refusal {
+@@ -313,6 +342,12 @@
+     }
+     if let Some(row) = base.scope_boxes.get(id) {
+         return Ok(Image::ScopeBox(scope_box(row, map)));
++    }
++    if let Some(row) = base.terrains.get(id) {
++        return Ok(Image::Terrain(terrain(row, map)));
++    }
++    if let Some(row) = base.revision_clouds.get(id) {
++        return Ok(Image::RevisionCloud(revision_cloud(row, map)));
+     }
+     if let Some(row) = base.grids.get(id) {
+         return Ok(Image::Grid(GridLine { start: map.point(row.start), end: map.point(row.end), ..row.clone() }));
+@@ -345,6 +380,8 @@
+             Image::Foundation(row) => Placement::Foundation { support: row.support.clone() },
+             Image::BuildingPad(row) => Placement::BuildingPad { boundary: row.boundary.clone() },
+             Image::ScopeBox(row) => Placement::ScopeBox { origin: row.origin, rotation: row.rotation },
++            Image::Terrain(row) => Placement::Terrain { points: row.points.clone(), boundary: row.boundary.clone() },
++            Image::RevisionCloud(row) => Placement::RevisionCloud { boundary: row.boundary.clone() },
+         }
+     }
+ }
+@@ -395,6 +432,8 @@
+         P::Foundation { support: FoundationSupport::Point { position, .. } } => spanned([*position]),
+         P::BuildingPad { boundary } => loop_bounds(boundary),
+         P::ScopeBox { origin, .. } => spanned([*origin]),
++        P::Terrain { points, boundary } => spanned(points.iter().map(|point| Point2 { x: point.x, y: point.y }).chain(boundary.iter().copied())),
++        P::RevisionCloud { boundary } => spanned(boundary.iter().copied()),
+         P::Opening { .. } | P::Foundation { support: FoundationSupport::Wall { .. } | FoundationSupport::Column { .. } } => None,
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🦀️.rs
+@@ -12,7 +12,7 @@
+ #[path = "🗺️map/🦀️.rs"]
+ pub mod map;
+ 
+-pub use copies::{duplicate, in_place, mint, sources, Built, Placed, Sources, MAX_CREATED};
++pub use copies::{duplicate, in_place, mint, sources, survey_frame, Built, Placed, Sources, MAX_CREATED};
+ pub use map::{Image, Map};
+ 
+ //#region 🔖️Vocabulary
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🧪️tests/🔬️unit/🦀️.rs
+@@ -240,3 +240,37 @@
+     assert_eq!(mirrored.profile.expect("a profile").outline.iter().filter(|point| point.x == 0.0).map(|point| point.y).fold(0.0, f64::max), 3.0);
+     assert_eq!(map::wall(&wall, &Map::Translate(Point2 { x: 1.0, y: 2.0 })).profile, wall.profile);
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn a_whole_terrain_and_a_revision_cloud_go_where_shapely_sends_them() {
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{CloudHost, Point3};
++    use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{RevisionCloud, Terrain};
++    let ring = |value: &Value| value.as_array().expect("a ring").iter().map(point).collect::<Vec<_>>();
++    let surveyed = |value: &Value| value.as_array().expect("points").iter().map(|at| Point3 { x: number(&at[0]), y: number(&at[1]), z: number(&at[2]) }).collect::<Vec<_>>();
++    for case in cases()["sites"].as_array().expect("sites") {
++        let kind = case["kind"].as_str().expect("a kind");
++        let map = map_of(kind, case);
++        let terrain = Terrain { site: "s".into(), name: "Ground".into(), points: surveyed(&case["terrain"]["points"]), boundary: ring(&case["terrain"]["boundary"]), material: "soil".into(), contour_interval: 1.0 };
++        let cloud = RevisionCloud { on: CloudHost::View { view: "v".into() }, revision: "r".into(), boundary: ring(&case["cloud"]), arc: 10.0, name: String::new() };
++        let (moved, turned) = (map::terrain(&terrain, &map), map::revision_cloud(&cloud, &map));
++        let expected = &case["image"];
++        assert_eq!((moved.points.len(), moved.boundary.len(), turned.boundary.len()), (5, 4, 4), "{kind}");
++        for (found, at) in moved.points.iter().zip(expected["points"].as_array().expect("points")) {
++            assert_point(Point2 { x: found.x, y: found.y }, at, 1e-9, kind);
++            assert_eq!(found.z, number(&at[2]), "{kind}: a survey point keeps its height");
++        }
++        for (found, at) in moved.boundary.iter().zip(expected["boundary"].as_array().expect("boundary")) {
++            assert_point(*found, at, 1e-9, kind);
++        }
++        for (found, at) in turned.boundary.iter().zip(expected["cloud"].as_array().expect("cloud")) {
++            assert_point(*found, at, 1e-9, kind);
++        }
++    }
++    let mut model = joined_model(&cases()["joins"][0]);
++    model.revision_clouds.cold_insert("c".to_string(), RevisionCloud { on: CloudHost::View { view: "v".into() }, revision: "r".into(), boundary: ring(&cases()["sites"][0]["cloud"]), arc: 10.0, name: String::new() });
++    model.pins.cold_insert("c".to_string(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::Pin { reason: Default::default() });
++    let map = Map::Mirror { start: Point2 { x: 100.0, y: 0.0 }, end: Point2 { x: 100.0, y: 1.0 } };
++    let ids = ["c".to_string()];
++    let Err(refusal) = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::in_place(&model, &ids, &map) else { panic!("a pinned cloud is not mirrored") };
++    assert_eq!(refusal.path, ids);
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️elements/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧵️elements/🦀️.rs
+@@ -10,7 +10,7 @@
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::building_elements::stairs_railings_ramps::{RailingPatch, RampPatch, StairPatch};
+ use semio_s_artifact_bim_model_storey_levels::standards::v1::subsets::any::schema::diff::patches::hand_written::{GroupPatch, UnderlayPatch};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::diff::ModelDiff;
+-use semio_s_artifact_bim_model_drawing_patches::standards::v1::subsets::any::schema::diff::patches::drawing::ScopeBoxPatch;
++use semio_s_artifact_bim_model_drawing_patches::standards::v1::subsets::any::schema::diff::patches::drawing::{RevisionCloudPatch, ScopeBoxPatch};
+ use semio_s_artifact_bim_model_site_patches::standards::v1::subsets::any::schema::diff::patches::site::{BuildingPadPatch, FoundationPatch, TerrainPatch};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, FoundationSupport, Point2, Point3, RoofShape, Slope, SpaceBoundary, StairFlight, Vertex};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -97,6 +97,25 @@
+         origin: Point2,
+         rotation: f64,
+     },
++    Terrain {
++        points: Vec<Point3>,
++        boundary: Vec<Point2>,
++    },
++    RevisionCloud {
++        boundary: Vec<Point2>,
++    },
++}
++
++/// 🧭️ Terrain points in their one stored order, by plan position (the order `create-terrain` and `edit-terrain-points` write), so that a placed terrain and its exact inverse compare equal on every replica.
++pub fn surveyed(mut points: Vec<Point3>) -> Vec<Point3> {
++    points.sort_by(|a, b| (a.x + 0.0).total_cmp(&(b.x + 0.0)).then((a.y + 0.0).total_cmp(&(b.y + 0.0))));
++    points
++}
++
++/// ⛰️ `ids` with the building pads of the terrains among them: a pad is cut into its terrain and goes wherever the whole terrain goes.
++pub fn with_pads(base: &ModelSnapshot, ids: &[String]) -> Vec<String> {
++    let pads = base.building_pads.iter().filter(|(pad, row)| ids.contains(&row.terrain) && !ids.contains(pad)).map(|(pad, _)| pad.clone());
++    ids.iter().cloned().chain(pads).collect()
+ }
+ 
+ fn snap(value: f64) -> f64 {
+@@ -182,6 +201,19 @@
+             },
+             Placement::BuildingPad { boundary } => Placement::BuildingPad { boundary: loop_map(boundary, &point) },
+             Placement::ScopeBox { origin, rotation } => Placement::ScopeBox { origin: point(*origin), rotation: turned(*rotation, turn) },
++            Placement::Terrain { points, boundary } => Placement::Terrain {
++                points: surveyed(
++                    points
++                        .iter()
++                        .map(|vertex| {
++                            let moved = point(Point2 { x: vertex.x, y: vertex.y });
++                            Point3 { x: moved.x, y: moved.y, z: vertex.z }
++                        })
++                        .collect(),
++                ),
++                boundary: boundary.iter().map(|vertex| point(*vertex)).collect(),
++            },
++            Placement::RevisionCloud { boundary } => Placement::RevisionCloud { boundary: boundary.iter().map(|vertex| point(*vertex)).collect() },
+             Placement::Component { position, rotation, mirrored, hosted } => Placement::Component { position: point(*position), rotation: if *hosted { *rotation } else { turned(*rotation, turn) }, mirrored: *mirrored, hosted: *hosted },
+             Placement::Mep { path } => Placement::Mep {
+                 path: path
+@@ -251,6 +283,8 @@
+             },
+             Placement::BuildingPad { boundary } => loop_numbers(boundary),
+             Placement::ScopeBox { origin, rotation } => vec![origin.x, origin.y, *rotation],
++            Placement::Terrain { points, boundary } => points.iter().flat_map(|vertex| [vertex.x, vertex.y, vertex.z]).chain(boundary.iter().flat_map(|point| [point.x, point.y])).collect(),
++            Placement::RevisionCloud { boundary } => boundary.iter().flat_map(|point| [point.x, point.y]).collect(),
+         }
+     }
+ 
+@@ -317,6 +351,12 @@
+     }
+     if let Some(scope) = base.scope_boxes.get(id) {
+         return Some(Placement::ScopeBox { origin: scope.origin, rotation: scope.rotation });
++    }
++    if let Some(terrain) = base.terrains.get(id) {
++        return Some(Placement::Terrain { points: terrain.points.clone(), boundary: terrain.boundary.clone() });
++    }
++    if let Some(cloud) = base.revision_clouds.get(id) {
++        return Some(Placement::RevisionCloud { boundary: cloud.boundary.clone() });
+     }
+     base.grids.get(id).map(|grid| Placement::Grid { start: grid.start, end: grid.end })
+ }
+@@ -417,6 +457,14 @@
+             Placement::ScopeBox { origin, rotation } => {
+                 let (was_origin, was_rotation) = if let Some(Placement::ScopeBox { origin, rotation }) = prior { (Some(origin), Some(rotation)) } else { (None, None) };
+                 diff.scope_boxes = patched(diff.scope_boxes.take(), id, ScopeBoxPatch { origin: moved(origin, was_origin), rotation: moved(rotation, was_rotation), ..Default::default() });
++            }
++            Placement::Terrain { points, boundary } => {
++                let (was_points, was_boundary) = if let Some(Placement::Terrain { points, boundary }) = prior { (Some(points), Some(boundary)) } else { (None, None) };
++                diff.terrains = patched(diff.terrains.take(), id, TerrainPatch { points: moved(points, was_points), boundary: moved(boundary, was_boundary), ..Default::default() });
++            }
++            Placement::RevisionCloud { boundary } => {
++                let was = if let Some(Placement::RevisionCloud { boundary }) = prior { Some(boundary) } else { None };
++                diff.revision_clouds = patched(diff.revision_clouds.take(), id, RevisionCloudPatch { boundary: moved(boundary, was), ..Default::default() });
+             }
+         }
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪧️place-elements/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪧️place-elements/🧬️schema/🔣️.json
+@@ -319,6 +319,85 @@
+               }
+             }
+           }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "Terrain"
++          ],
++          "properties": {
++            "Terrain": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "points",
++                "boundary"
++              ],
++              "properties": {
++                "points": {
++                  "type": "array",
++                  "items": {
++                    "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point3"
++                  }
++                },
++                "boundary": {
++                  "type": "array",
++                  "items": {
++                    "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2"
++                  }
++                }
++              }
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "BuildingPad"
++          ],
++          "properties": {
++            "BuildingPad": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "boundary"
++              ],
++              "properties": {
++                "boundary": {
++                  "type": "array",
++                  "items": {
++                    "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Vertex"
++                  }
++                }
++              }
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "RevisionCloud"
++          ],
++          "properties": {
++            "RevisionCloud": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "boundary"
++              ],
++              "properties": {
++                "boundary": {
++                  "type": "array",
++                  "items": {
++                    "$ref": "https://json.schemas.assets.semio-tech.com/s/bim/model/artifact.json#/$defs/Point2"
++                  }
++                }
++              }
++            }
++          }
+         }
+       ]
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts
+@@ -132,6 +132,7 @@
+   },
+   conflict: {
+     panel: { label: { normal: "Konflikte", beginner: "Konflikte" } },
++    empty: { label: { normal: "Keine Konflikte", beginner: "Keine Konflikte: Es gibt nichts zu entscheiden." } },
+     accept: { label: { normal: "Übernehmen", beginner: "Übernehmen" } },
+     discard: { label: { normal: "Verwerfen", beginner: "Verwerfen" } },
+     quarantined: { label: { normal: "Zurückgehalten", beginner: "Eingehende Änderungen werden zurückgehalten, bis du entscheidest." } },
+@@ -387,6 +388,7 @@
+   },
+   conflict: {
+     panel: { label: { normal: "Conflicts", beginner: "Conflicts" } },
++    empty: { label: { normal: "No conflicts", beginner: "No conflicts: there is nothing to decide." } },
+     accept: { label: { normal: "Accept", beginner: "Accept" } },
+     discard: { label: { normal: "Discard", beginner: "Discard" } },
+     quarantined: { label: { normal: "Held back", beginner: "Incoming changes are held back until you decide." } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -912,6 +912,7 @@
+      * panel's own chrome strings; per-conflict `MutationMessage`s reuse `ui.mutation.*` above. */
+     readonly conflict: {
+       readonly panel: UiLabelValue;
++      readonly empty: UiLabelValue;
+       readonly accept: UiLabelValue;
+       readonly discard: UiLabelValue;
+       readonly quarantined: UiLabelValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
+@@ -49,6 +49,8 @@
+         ("blockList.steps", true) => Some("Schritte"),
+         ("blockList.addStep", false) => Some("Add Step"),
+         ("blockList.addStep", true) => Some("Schritt hinzufügen"),
++        ("conflict.empty", false) => Some("No conflicts"),
++        ("conflict.empty", true) => Some("Keine Konflikte"),
+         ("conflict.accept", false) => Some("Accept"),
+         ("conflict.accept", true) => Some("Übernehmen"),
+         ("conflict.discard", false) => Some("Discard"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -189,7 +189,7 @@
+                     label: Some(Label::data(shell_chrome_string("conflict.panel", is_de))),
+                     default_open: Some(true),
+                     presence: UiPresence::default(),
+-                    items: vec![UiTreeItemNode::base("framework.settings.conflicts.empty.row", Label::data(shell_chrome_string("settings.unavailable", is_de)))],
++                    items: vec![UiTreeItemNode::base("framework.settings.conflicts.empty.row", Label::data(shell_chrome_string("conflict.empty", is_de)))],
+                     window: None,
+                 }],
+             );
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🖥️wgpu-display-conflicts-marketplace/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🖥️wgpu-display-conflicts-marketplace/🦀️.rs
+@@ -10,6 +10,7 @@
+ 
+ use semio_renderer_wgpu_fixtures::shell::host_test_shell;
+ use super::*;
++use semio_renderer_wgpu_shell_vocab::shell_chrome_string;
+ 
+ /// 🎟️ Unbounded retained grant: the pre-migration step budget carried no retained limit.
+ const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+@@ -298,14 +299,17 @@
+ }
+ 
+ /// ⚖️ **The Conflicts projection.** With no open conflict the leaf still paints React's own
+-/// unavailable row; with one it paints the real row plus React's `.accept`/`.discard` pair — the gap
++/// empty row, which says there is nothing; with one it paints the real row plus React's `.accept`/`.discard` pair — the gap
+ /// the leaf carried since W2c ("never paints a conflict either").
+ #[test]
+ fn the_conflicts_leaf_paints_the_live_roster_and_reacts_resolution_pair() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+     let mut shell = display_shell();
+     let keys = published_keys(&shell, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, &shell.prefs.build_settings_conflicts_ui());
+-    assert!(keys.iter().any(|key| key.ends_with("framework.settings.conflicts.empty.row")), "⚖️ an empty roster is React's own unavailable row");
++    assert!(keys.iter().any(|key| key.ends_with("framework.settings.conflicts.empty.row")), "⚖️ an empty roster is React's own empty row");
++    for (is_de, says) in [(false, "No conflicts"), (true, "Keine Konflikte")] {
++        assert_eq!(shell_chrome_string("conflict.empty", is_de), says, "⚖️ the empty roster says there is nothing, not that something is unavailable");
++    }
+ 
+     shell.prefs.open_conflicts = vec![ShellConflictRow { id: "conflict-1".into(), quarantined: true, code: "mergeQuarantined".into(), message: "two actors edited the same joint".into(), preview_after: r#"{\n  "incoming": true\n}"#.into() }];
+     shell.prefs.selected_conflict_id = Some("conflict-1".into());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/📱️settings-defaults-and-conflicts/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/📱️settings-defaults-and-conflicts/🟦️.tsx
+@@ -162,7 +162,7 @@
+ 
+ export function buildConflictsTree(host: ConflictsHostApi): TreePanelConfig {
+   if (host.conflicts.length === 0) {
+-    return { sections: [{ id: "framework.settings.conflicts.empty", items: [{ id: "framework.settings.conflicts.empty.row", label: shellLabel("ui.settings.unavailable") }] }] };
++    return { sections: [{ id: "framework.settings.conflicts.empty", items: [{ id: "framework.settings.conflicts.empty.row", label: shellLabel("ui.conflict.empty") }] }] };
+   }
+   return {
+     sections: [

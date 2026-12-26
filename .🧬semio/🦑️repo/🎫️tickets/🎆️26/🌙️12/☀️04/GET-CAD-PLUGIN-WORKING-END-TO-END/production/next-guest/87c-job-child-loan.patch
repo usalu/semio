@@ -1,0 +1,59 @@
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 08:53:42
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	2026-12-26 08:53:42
+@@ -215,7 +215,7 @@
+         if !admitted{eprintln!("[os-guest] job receipt refused at {}: posted {progress:?}; {}",std::panic::Location::caller(),self.retained_axes_text())}
+         *self.retained_progress=self.retained_progress.checked_add(progress).map_err(|error|error.with_retained_progress(progress))?;
+         let source=self.record_original_source_retained(progress);
+-        if !admitted{return Err(ValueError::invariant("job child receipt exceeds original remaining retained grant").with_retained_progress(progress));}
++        if !admitted{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"job child receipt exceeds original remaining retained grant").with_retained_progress(progress));}
+         source
+     }
+     #[doc(hidden)]
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/retained-charge.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/retained-charge.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/retained-charge.rs	2026-12-26 08:53:42
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/retained-charge.rs	2026-12-26 08:53:42
+@@ -182,7 +182,7 @@
+         let initial = RetainedCloneProgress { copied_bytes: budget.retained.maximum_copy_bytes + 1, ..Default::default() };
+         assert!(cx.consume_retained(initial).is_err());
+         let zero_copy = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+-        assert_eq!(charge(&mut cx, zero_copy, false), Err(ValueError::invariant("job child receipt exceeds original remaining retained grant").with_retained_progress(zero_copy)));
++        assert_eq!(charge(&mut cx, zero_copy, false), Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "job child receipt exceeds original remaining retained grant").with_retained_progress(zero_copy)));
+         assert_eq!(cx.retained_progress(), initial.checked_add(zero_copy).unwrap());
+         assert_eq!(cx.fuel_remaining(), 1);
+         drop(cx);
+@@ -196,6 +196,22 @@
+         assert_eq!(cx.retained_progress(), reserved);
+         assert_eq!(cx.fuel_remaining(), 1);
+     }
++}
++
++/// 🫧️ LAW: a receipt above the grant is a limit refusal, which the owning operation carries alone with a notice; a violated
++/// invariant would fail the whole turn and trap the actor.
++#[test]
++fn a_receipt_above_the_grant_is_a_limit_refusal_of_its_operation() {
++    use semio_framework_value::ValueRefusalKind;
++    let mut retained = RetainedCloneProgress::default();
++    let mut sequence = 0;
++    let budget = StepBudget::new(1, 10, quantum());
++    let mut cx = StepContext::new(OperationId(929), Generation(1), budget, root_cancel_token(), clock, &mut sequence, &mut retained);
++    let above = RetainedCloneProgress { released_bytes: budget.retained.maximum_release_bytes + 1, ..Default::default() };
++    let refusal = cx.consume_retained(above).unwrap_err();
++    assert_eq!(refusal.kind, ValueRefusalKind::OwnershipLimit);
++    assert_eq!(refusal.retained_progress(), above);
++    assert_eq!(cx.retained_progress(), above);
+ }
+ 
+ #[test]
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⚠️failure/🎟️work/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⚠️failure/🎟️work/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⚠️failure/🎟️work/🧪️tests/🦀️.rs	2026-12-26 08:53:42
++++ b/🧰️framework/🔨️modules/🧵️job/⚠️failure/🎟️work/🧪️tests/🦀️.rs	2026-12-26 08:53:42
+@@ -9,7 +9,7 @@
+ fn reference(row:&Value,ordinal:u64,progress:P)->Value{
+  let mut result=serde_json::Map::new();
+  if row["domain"].as_bool().unwrap(){result.insert("primary".into(),independent_body(ordinal,row["message"].as_str().unwrap()));}
+- if row["receiptRefusal"].as_bool().unwrap(){result.insert("receiptRefusal".into(),wire_value("invariantViolated","job child receipt exceeds original remaining retained grant",progress));}
++ if row["receiptRefusal"].as_bool().unwrap(){result.insert("receiptRefusal".into(),wire_value("ownershipLimit","job child receipt exceeds original remaining retained grant",progress));}
+  if row["contextRefusal"].as_bool().unwrap()||row["beforeRefusal"].as_bool().unwrap(){result.insert("contextRefusal".into(),json!({"primary":{"kind":"value","original":wire_value("invariantViolated","owned original reply requires its genuine source receiver",P::default())},"effects":wire_progress(P::default())}));}
+  result.insert("effects".into(),wire_progress(progress));Value::Object(result)
+ }

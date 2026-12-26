@@ -34,7 +34,8 @@ export function toPixel({ projection, view }, box, point) {
   const [x, y, , w] = apply(multiply(projection, view), point);
   return w > 0 ? [box.x + ((x / w + 1) / 2) * box.width, box.y + ((1 - y / w) / 2) * box.height] : null;
 }
-/** 📸️ Remembers, per canvas, the camera of the last draw whose perspective has the canvas's own proportion (not a shadow or gizmo camera). */
+/** 📸️ Remembers, per canvas, the camera of the last draw whose projection has the canvas's own proportion (not a shadow or gizmo camera): a perspective one, or a parallel one that is turned, so that a flat overlay, which looks
+ * straight along z, is not taken for the scene. */
 export function readCameras() {
   const names = new WeakMap(), held = new WeakMap();
   for (const proto of [WebGL2RenderingContext.prototype]) {
@@ -51,7 +52,7 @@ export function readCameras() {
       const paint = proto[draw];
       proto[draw] = function (...args) {
         const own = program && held.get(program), p = own?.projectionMatrix, canvas = this.canvas;
-        if (p && own.viewMatrix && p[11] === -1 && canvas?.height && Math.abs(p[5] / p[0] / (canvas.width / canvas.height) - 1) < 0.02) canvas.semioCamera = { projection: p, view: own.viewMatrix };
+        if (p && own.viewMatrix && (p[11] === -1 || (p[11] === 0 && [0, 5, 10].some((i) => Math.abs(own.viewMatrix[i] - 1) > 1e-6))) && canvas?.height && Math.abs(p[5] / p[0] / (canvas.width / canvas.height) - 1) < 0.02) canvas.semioCamera = { projection: p, view: own.viewMatrix };
         return paint.apply(this, args);
       };
     }

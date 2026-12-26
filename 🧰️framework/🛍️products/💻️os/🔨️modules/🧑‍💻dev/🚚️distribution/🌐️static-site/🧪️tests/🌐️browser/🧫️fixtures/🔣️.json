@@ -7,8 +7,9 @@
   "padding": 4096,
   "answer": 42,
   "texts": [
-    { "languages": ["de-CH", "en"], "key": "retry", "text": "Erneut versuchen" },
-    { "languages": ["en-GB"], "key": "retry", "text": "Try again" },
-    { "languages": ["fr"], "key": "retry", "text": "Try again / Erneut versuchen" }
-  ]
+    {"languages": ["de-CH", "en"], "key": "retry", "text": "Erneut versuchen"},
+    {"languages": ["en-GB"], "key": "retry", "text": "Try again"},
+    {"languages": ["fr"], "key": "retry", "text": "Try again / Erneut versuchen"}
+  ],
+  "readFailure": "Injected read failure"
 }

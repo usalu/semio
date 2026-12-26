@@ -1,0 +1,9 @@
+# CAD Node guest runner audit
+
+The staged `/Users/ueli/.sbc/i/v192r/modules/📐️cad` contains the generated `🌉️bridge.js` with `createActorApi` at line 1066, the Jco adapter, and all three core Wasm files. Inspection of the CAD source, ticket scripts, and shared browser guest tests found no existing Node entry point that takes this candidate and performs a CAD DSL edit.
+
+The repository's local JSPI gate opens real BIM editor and viewer actors. Its Node entry requires a retained 2048 MiB reservation, verified component and bridge digests, and a `🧾️receipt.json` absent from the staged CAD module directory. It fixes the BIM application IDs in the fixture. The worker drives instance open, a single `ReadConfig`, and retirement. It rejects renderer patches. Substituting a CAD module-directory argument into that runner cannot exercise a CAD command. [Node gate](/Users/ueli/Documents/semio/🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/👷️node/🟦️.mjs:7) · [Worker command and assertions](/Users/ueli/Documents/semio/🌎️hub/🧩️compositions/🏙️bim/🧪️tests/🌐️guest/👷️worker/🟦️.ts:31)
+
+The shared browser bundle component, succession, and lifetime tests construct their own fixture modules. The shared actor-import JSPI test builds a dedicated Rust fixture, generates its Jco bindings, and runs its fixed actor-import workload. None of these tests provides an override for an existing CAD bridge plus application commands. [Component fixture](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧩️components/🟦️.ts:21) · [Actor-import fixture build](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧪️tests/🌊️actor-import/🟦️.ts:38)
+
+This was a static path and source audit. The candidate actor was not instantiated. No guest or browser acceptance run was performed.

@@ -1,0 +1,2 @@
+raster-site: in /private/tmp/l3 (not compiled) the static site lists/renames/deletes documents in `semio-static-store` via `🏪️store/👷️worker/📁️folder/🗃️catalogue`; routes unchanged (verified against `site/routes.js`), bun store tests 59/59; names live in `semio-static-catalogue`.
+Open: check in the built site; no save time there (rows read "Document <id>"); a tab that still has a deleted document open can save it again (the routes have no writer lock).

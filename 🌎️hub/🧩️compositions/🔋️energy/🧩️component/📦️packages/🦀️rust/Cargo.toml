@@ -16,6 +16,7 @@ package = "semio:energy"
 role = "hub"
 deployment-directory = "🔋️energy"
 component-kind = "plugin"
+consumes = ["stdio.epw"]
 
 [[package.metadata.semio.playground]]
 variant = "energy"

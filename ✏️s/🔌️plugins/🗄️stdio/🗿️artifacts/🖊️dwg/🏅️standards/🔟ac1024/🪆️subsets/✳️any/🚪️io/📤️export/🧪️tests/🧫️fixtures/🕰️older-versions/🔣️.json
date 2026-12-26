@@ -1,0 +1,115 @@
+{
+  "versions": [
+    "AC1015",
+    "AC1018",
+    "AC1021"
+  ],
+  "loadedClasses": [
+    "BLOCK_CONTROL",
+    "BLOCK_HEADER",
+    "LAYER_CONTROL",
+    "LAYER",
+    "STYLE_CONTROL",
+    "STYLE",
+    "LTYPE_CONTROL",
+    "LTYPE",
+    "APPID_CONTROL",
+    "APPID",
+    "DIMSTYLE_CONTROL",
+    "DIMSTYLE",
+    "VPORT_CONTROL",
+    "VPORT",
+    "DICTIONARY",
+    "BLOCK",
+    "ENDBLK"
+  ],
+  "entities": [
+    "LINE",
+    "CIRCLE",
+    "MTEXT",
+    "SOLID",
+    "RAY",
+    "XLINE"
+  ],
+  "codePages": [
+    {
+      "codePage": 30,
+      "bytes": [
+        75,
+        252,
+        99,
+        104,
+        101,
+        32,
+        150,
+        32,
+        53,
+        32,
+        109,
+        178
+      ],
+      "text": "Küche – 5 m²"
+    },
+    {
+      "codePage": 28,
+      "bytes": [
+        163,
+        97,
+        122,
+        105,
+        101,
+        110,
+        107,
+        97,
+        32,
+        159,
+        114,
+        243,
+        100,
+        179,
+        111
+      ],
+      "text": "Łazienka źródło"
+    },
+    {
+      "codePage": 29,
+      "bytes": [
+        221,
+        242,
+        224,
+        230,
+        32,
+        50
+      ],
+      "text": "Этаж 2"
+    },
+    {
+      "codePage": 32,
+      "bytes": [
+        188,
+        248,
+        231,
+        32,
+        194
+      ],
+      "text": "Όψη Β"
+    },
+    {
+      "codePage": 33,
+      "bytes": [
+        75,
+        97,
+        112,
+        253,
+        32,
+        254,
+        101,
+        109,
+        97,
+        115,
+        253
+      ],
+      "text": "Kapı şeması"
+    }
+  ]
+}

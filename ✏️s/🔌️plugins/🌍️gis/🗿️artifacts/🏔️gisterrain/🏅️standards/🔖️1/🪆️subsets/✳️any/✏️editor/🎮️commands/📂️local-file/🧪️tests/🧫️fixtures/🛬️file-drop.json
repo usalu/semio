@@ -5,7 +5,7 @@
       "accept": [
         ".asc"
       ],
-      "maximumBytes": 262144,
+      "maximumBytes": 16777216,
       "readAs": "text"
     },
     {

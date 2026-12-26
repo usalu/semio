@@ -1,0 +1,5 @@
+{
+  "panel": "artifact",
+  "menuButton": "[id^=\"ui.menuBar.\"]",
+  "popupRole": "menu"
+}

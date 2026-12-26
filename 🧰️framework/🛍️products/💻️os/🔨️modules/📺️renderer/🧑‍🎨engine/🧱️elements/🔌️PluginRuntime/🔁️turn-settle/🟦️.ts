@@ -268,6 +268,23 @@ export const PLUGIN_UI_INTAKE_YIELD_STRIDE = 1_024;
 export function uiIntakeOwesYieldV1(step: number): boolean {
   return step % PLUGIN_UI_INTAKE_YIELD_STRIDE === 0;
 }
+
+/** ⏱️ Longest wall time one intake drive keeps the main thread before it yields, half a 60 Hz frame. */
+export const PLUGIN_UI_INTAKE_SLICE_MS = 8;
+
+/** ⏳️ One intake drive's yield budget: owed at every {@link PLUGIN_UI_INTAKE_YIELD_STRIDE} steps, or as soon as slow steps spent {@link PLUGIN_UI_INTAKE_SLICE_MS}. The slice restarts at the first step after a yield. */
+export function createUiIntakeSliceV1(now: () => number = () => performance.now()): Readonly<{ owes(step: number): boolean }> {
+  let startedMs: number | null = now();
+  return {
+    owes(step) {
+      const at = now();
+      startedMs ??= at;
+      if (!uiIntakeOwesYieldV1(step) && at - startedMs < PLUGIN_UI_INTAKE_SLICE_MS) return false;
+      startedMs = null;
+      return true;
+    },
+  };
+}
 /** 🩺️ Why one settle ended, how many crossings it spent and how much it carried — pure accounting, read
  * by `refresh.turn`'s span detail so "the refresh returned before its own surface was ready" is a
  * measurement instead of an inference. `owed` is the one that names the defect: a settle that returned
@@ -407,24 +424,26 @@ function pluginTurnStalledError(actorId: string, results: readonly WireTurnResul
  * the actor has nothing left to hand this turn. Accepted patches are acknowledged between turns to
  * release bounded publication capacity. See {@link PLUGIN_UI_QUIESCENT_CONTINUATIONS} for the two
  * outcomes of a publication-free streak. */
-export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>): Promise<WireTurnResult> {
+export async function settlePluginTurn(actorId: string, initial: WireTurnResult, lane: Lane, requiredSurfaceIds?: ReadonlySet<string>, acceptPatches?: (result: WireTurnResult) => readonly ShardEventEnvelope[] | PluginPatchAcceptance | Promise<readonly ShardEventEnvelope[] | PluginPatchAcceptance>, drainOperations = false, activation?: ShardActorActivationLease, call?: TypedOperationCall, requestedSurfaceIds?: ReadonlySet<string>, report?: (outcome: SettleOutcomeV1) => void, cancellation?: Readonly<{signal:AbortSignal;events:readonly ShardEventEnvelope[]}>, handoffEffects?: (effects: WireTurnResult["effects"]) => WireTurnResult["effects"]): Promise<WireTurnResult> {
   const results: WireTurnResult[] = [initial];
   let cancellationSent=false;
   const cancelled=()=>cancellation?.signal.aborted===true;
   const cancellationPending=()=>cancelled()&&!cancellationSent;
   let deferredEvents = 0;
+  const handOff = (turn: WireTurnResult): WireTurnResult => handoffEffects ? { ...turn, effects: handoffEffects(turn.effects) } : turn;
   const acknowledge = async (result: WireTurnResult): Promise<readonly ShardEventEnvelope[]> => {
     deferredEvents = result.deferredEvents ?? 0;
     activation?.assertActive();
     retainTurnPresence(result);
     await call?.accept(result.effects);
+    results[results.lastIndexOf(result)] = handOff(result);
     const accepted = await acceptPatches?.(result) ?? [];
     if (!isPluginPatchAcceptance(accepted)) return [...accepted, ...typedOperationAcknowledgements(result)];
     for (const turn of accepted.turns) {
       if (turn.deferredEvents !== undefined) deferredEvents = turn.deferredEvents;
       await call?.accept(turn.effects);
+      results.push(handOff(turn));
     }
-    results.push(...accepted.turns);
     return [...accepted.acknowledgements, ...typedOperationAcknowledgements(result), ...accepted.turns.flatMap(typedOperationAcknowledgements)];
   };
   /** ✂️ The latest actor turn reports the events left for the next crossing. An omitted count means zero. */

@@ -1,0 +1,23 @@
+{
+  "schema": "semio.tech.play-pages-held-cohort/v1",
+  "cases": [
+    {
+      "name": "any cohort when none is expected",
+      "cohort": "{\"version\":1,\"mode\":\"release\",\"pages\":[{\"family\":\"play\",\"manifestSha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]}\n",
+      "expected": null,
+      "sha256": "ed690e73092d0afd6122e17265b636975161753d0b26f66d7224abe853510232"
+    },
+    {
+      "name": "the published cohort",
+      "cohort": "{\"version\":1,\"mode\":\"release\",\"pages\":[{\"family\":\"play\",\"manifestSha256\":\"1111111111111111111111111111111111111111111111111111111111111111\"}]}\n",
+      "expected": "ed690e73092d0afd6122e17265b636975161753d0b26f66d7224abe853510232",
+      "sha256": "ed690e73092d0afd6122e17265b636975161753d0b26f66d7224abe853510232"
+    },
+    {
+      "name": "a cohort published afterwards",
+      "cohort": "{\"version\":1,\"mode\":\"release\",\"pages\":[{\"family\":\"play\",\"manifestSha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}]}\n",
+      "expected": "ed690e73092d0afd6122e17265b636975161753d0b26f66d7224abe853510232",
+      "sha256": null
+    }
+  ]
+}

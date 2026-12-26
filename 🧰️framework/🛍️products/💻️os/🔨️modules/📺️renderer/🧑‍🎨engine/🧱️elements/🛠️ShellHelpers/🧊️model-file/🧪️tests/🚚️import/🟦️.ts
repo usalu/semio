@@ -75,15 +75,15 @@ async function imported(name: string, bytes: Uint8Array<ArrayBuffer>, options: R
   vi.clearAllMocks();
   const action = options.action ?? "importAsset", abort = options.signal ?? new AbortController();
   mocks.selection.mockResolvedValue([new File([bytes], name)]);
-  const notify = vi.fn(), progress: number[] = [];
+  const notify = vi.fn(), release = vi.fn(), progress: number[] = [];
   const handle = { pluginId: "p", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
   const commands = [{ id: action, args: [{ id: "fileReferenceAbove", schema: { max: ABOVE } }, { id: MODEL_FILE_GLB_ARG }] }];
   const session = { pluginId: "p", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], commands }, viewState: { windowId: "w" } };
   const effectOwner = { inputSeq: 3, plugin: handle, session };
-  const core = { openDocumentSessionsRef: { current: new Map() }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress: (value: number) => progress.push(value), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
+  const core = { openDocumentSessionsRef: { current: new Map() }, sessionWorkRef: { current: { begin: () => release } }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: abort.signal, progress: (value: number) => progress.push(value), finish: vi.fn() }), notifyDocumentTransfer: notify } } };
   await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: ".glb", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: options.maximum ?? MAXIMUM } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner } as never);
   const chunks = mocks.dispatch.mock.calls.map(([, args]) => args as { name: string; payload: string });
-  return { notify, progress, name: chunks[0]?.name, payload: chunks.length === 0 ? undefined : chunks.map((chunk) => chunk.payload).join("") };
+  return { notify, release, chunks: chunks.length, progress, name: chunks[0]?.name, payload: chunks.length === 0 ? undefined : chunks.map((chunk) => chunk.payload).join("") };
 }
 
 function converted(name: string, bytes: Uint8Array<ArrayBuffer>): Buffer {
@@ -106,6 +106,7 @@ for (const format of Object.keys(SIZES)) {
     expect(result.name).toBe(`part.${format}`);
     expect(result.payload).toBe(`data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}`);
     expect(result.notify).not.toHaveBeenCalled();
+    expect(result.release).toHaveBeenCalledTimes(result.chunks);
   });
 
   test(`a ${format} file just above the kept size reaches the command as a GLB`, async () => {

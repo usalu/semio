@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { createDriver } from "../bim-editor-driver.ts";
-import { placed, readHouse } from "./ifc-walls.mjs";
+import { placed, readHouse, unplaced } from "./ifc-walls.mjs";
 import { readCameras, toPixel } from "./wall3d.mjs";
 
 const [address, out, languages = "en,de"] = process.argv.slice(2);
@@ -292,7 +292,7 @@ const SCENARIOS = {
       if (!found) throw new Error("the camera of the 3D window was not read");
       return found;
     };
-    const screen = async (x, y, up = 0) => { const held = await camera(); return toPixel(held, held.box, [...placed(stand.building, [x, y]), stand.floor + up]); };
+    const screen = async (x, y, up = 0) => { const held = await camera(); const pixel = toPixel(held, held.box, [...placed(stand.building, [x, y]), stand.floor + up]); if (!pixel) throw new Error(`the 3D camera has ${x}, ${y} behind it`); return pixel; };
     await step("placement-3d-calibrated", "three columns typed in the plan appear in the 3D view where the camera puts their middle (±8 px)", async () => {
       const house = await exportedHouse("placed.ifc"), storey = Object.values(house.storeys).sort((a, b) => a.elevation - b.elevation).find((one) => one.elevation > -1e-6), building = house.buildings[storey.building];
       stand = { building, floor: house.siteElevation + building.elevation + storey.elevation };
@@ -305,6 +305,26 @@ const SCENARIOS = {
     /** ↩️ Takes back what a step stored, only if it stored something: a stray element far off would reframe the view and fail the next step for the wrong reason. */
     const takeBack = async (kind, count) => { if ((await t.count(kind)) > count) { await driver.show("plan"); await driver.undo(1); await settle(3000); } };
     const press = async (x, y) => { const at = await screen(x, y); await page.mouse.move(...at, { steps: 4 }); await settle(500); await page.mouse.click(...at); await settle(1500); };
+    /* The camera looks along `-row 2` of its view matrix; the outer face of the wall turned most towards it has nothing in front. */
+    const faced = async () => {
+      const view = (await camera()).view, forward = [-view[2], -view[6]], turn = stand.building.rotation;
+      const world = ([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
+      return [{ middle: [4, 0], out: [0, -1] }, { middle: [4, 6], out: [0, 1] }, { middle: [8, 3], out: [1, 0] }, { middle: [0, 3], out: [-1, 0] }].map((wall) => ({ ...wall, towards: -(world(wall.out)[0] * forward[0] + world(wall.out)[1] * forward[1]) })).sort((a, b) => b.towards - a.towards)[0];
+    };
+    for (const [projection, german] of [["Perspective", "Perspektive"], ["Orthographic", "Orthografisch"]]) for (const [key, kind, up] of [["d", "door", 1.0], ["n", "window", 1.5]]) {
+      const id = `placement-face-${kind}-${projection.toLowerCase()}`;
+      if (component === "1223f") { console.log(`${t.language} NOT JUDGED ${id}: a click on a wall face places nothing in ${component}`); continue; }
+      await step(id, `one ${kind} where the wall face was clicked (±0.15 m along the wall)`, async () => {
+        need(); await project(t.say(projection, german)); await driver.focus("world"); await driver.arm(key, "world");
+        const wall = await faced(), at = await screen(wall.middle[0] + 0.15 * wall.out[0], wall.middle[1] + 0.15 * wall.out[1], up);
+        await page.mouse.move(...at, { steps: 4 }); await settle(500); await page.mouse.click(...at); await settle(1800); await driver.idle(); await settle(3000);
+        const made = [...elementsOf(await t.download(`face-${kind}-${projection}.glb`, () => driver.action("world", "exportModel", { format: "glb" }))).values()].filter((row) => row.kind === kind).map((row) => unplaced(stand.building, row.centre.slice(0, 2)));
+        if (made.length) { await driver.focus("world"); await driver.undo(made.length); await settle(3000); }
+        const along = wall.out[0] ? 1 : 0;
+        return [made.length === 1 && Math.abs(made[0][along] - wall.middle[along]) <= 0.15, `wall at ${wall.middle}, clicked at ${at.map(Math.round)}, made at ${JSON.stringify(made.map((point) => point.map((value) => Math.round(value * 100) / 100)))}`];
+      });
+    }
+    await project(t.say("Orthographic", "Orthografisch"));
     await step("placement-3d-draw-wall", "two clicks in 3D at plan 2, 1.5 and 8, 1.5 store that wall (±0.15 m, read from the IFC export)", async () => {
       need(); const before = await exportedHouse("wall-before.ifc");
       await driver.focus("world"); await driver.arm("w", "world"); await press(2, 1.5); await press(8, 1.5); await driver.idle(); await settle(3000);

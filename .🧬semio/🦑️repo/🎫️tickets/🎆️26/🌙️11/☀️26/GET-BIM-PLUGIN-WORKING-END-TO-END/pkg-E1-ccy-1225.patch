@@ -1,0 +1,1484 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📄️natural-file/🦀️.rs
+@@ -111,7 +111,8 @@
+     }
+ 
+     fn finish(&mut self) -> Result<Option<ModelSnapshot>, MediaError> {
+-        Ok(self.0.finish_step().map_err(refused)?.map(|(mut model, notes)| {
++        Ok(self.0.finish_step().map_err(refused)?.map(|imported| {
++            let (mut model, notes) = imported.into_parts();
+             report(&mut model, &notes);
+             plan_views(&mut model);
+             model
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🦀️.rs
+@@ -218,6 +218,7 @@
+     ("bounds-no-space", "{0}: it has no body and bounds no space, the findings of the model say why", "{0}: ohne Körper, begrenzt keinen Raum; die Befunde des Modells nennen den Grund"),
+     ("underlays-left-out", "underlays are not part of an IFC file: {0} left out", "Unterlagen gehören nicht in eine IFC-Datei: {0} ausgelassen"),
+     ("quantity-mismatch", "quantity {0} of {1}: the file says {2}, the model gives {3}", "Menge {0} von {1}: die Datei nennt {2}, das Modell ergibt {3}"),
++    ("ifc-ids-renamed", "{0} imported item(s) had a missing or duplicate identifier: they got new ids so that none overwrites another", "{0} importierte(s) Objekt(e) ohne oder mit doppelter Kennung: sie erhielten neue Kennungen, damit keines ein anderes überschreibt"),
+     ("more-notes", "{0} further notes are not listed", "{0} weitere Hinweise sind nicht aufgeführt"),
+     ("ifc-angle-unit-assumed", "the plane angle unit of the file is missing or invalid: angles were read as radians", "Die Winkeleinheit der Datei fehlt oder ist ungültig: Winkel wurden als Radiant gelesen"),
+     ("ifc-area-unit-assumed", "the area unit of the file is missing or invalid: areas were read as square metres", "Die Flächeneinheit der Datei fehlt oder ist ungültig: Flächen wurden als Quadratmeter gelesen"),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🗒️notes/🧫️fixtures/🔣️.json
+@@ -480,6 +480,10 @@
+    "en": "quantity {0} of {1}: the file says {2}, the model gives {3}",
+    "de": "Menge {0} von {1}: die Datei nennt {2}, das Modell ergibt {3}"
+   },
++  "ifc-ids-renamed": {
++   "en": "{0} imported item(s) had a missing or duplicate identifier: they got new ids so that none overwrites another",
++   "de": "{0} importierte(s) Objekt(e) ohne oder mit doppelter Kennung: sie erhielten neue Kennungen, damit keines ein anderes überschreibt"
++  },
+   "more-notes": {
+    "en": "{0} further notes are not listed",
+    "de": "{0} weitere Hinweise sind nicht aufgeführt"
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/⬜️horizontal/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/⬜️horizontal/🦀️.rs
+@@ -7,7 +7,7 @@
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, phase_of};
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Layer, LayerFunction, Point2, RoofShape, Vertex};
+@@ -62,7 +62,7 @@
+             i.skip("IFCROOF", &name, "no-roof-record");
+             continue;
+         };
+-        let id = Doc::identity(args, "IFCROOF").unwrap_or_else(|| format!("r-{}", instance.id));
++        let id = i.identity(instance.id);
+         i.model.roofs.cold_insert(id.clone(), roof);
+         i.claim_parts(instance.id, &id);
+         i.ids.insert(instance.id, id);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌀️mep/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌀️mep/🦀️.rs
+@@ -7,7 +7,7 @@
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+ use crate::standards::v1::subsets::any::io::import::ifc::components::assignments;
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use crate::standards::v1::subsets::any::io::import::ifc::pace;
+@@ -63,7 +63,7 @@
+                 i.skip(class, &name, "not-in-storey");
+                 continue;
+             };
+-            let id = Doc::identity(args, class).unwrap_or_else(|| format!("mep-{}", instance.id));
++            let id = i.identity(instance.id);
+             let authored = label(&authoring_of(&i.doc, instance.id), RECORD_ROW).and_then(|record| from_json_str::<MepElement>(&record, JsonMemberPolicy::Reject).ok());
+             let element = match authored {
+                 Some(mut element) => {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🦀️.rs
+@@ -3,10 +3,9 @@
+ //!
+ //! @see https://www.iso.org/standard/63141.html — ISO 10303-21, the clear text encoding this splits into statements.
+ 
+-use super::map;
++use super::{map, Imported};
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Geometry;
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_stdio_contract::part21::{parse_part21, Part21Document, Part21Header, Part21Instance};
+ use std::borrow::Cow;
+ use std::future::Future;
+@@ -47,7 +46,7 @@
+ }
+ 
+ /// 🗺️ The mapping of a fully read file, owning the document it reads.
+-type Mapping = Pin<Box<dyn Future<Output = Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String>> + Send>>;
++type Mapping = Pin<Box<dyn Future<Output = Result<Imported, String>> + Send>>;
+ 
+ /// 🌊️ The state of one import between two chunks.
+ #[derive(Default)]
+@@ -190,9 +189,9 @@
+         Ok(())
+     }
+ 
+-    /// 🪜️ One bounded step of the mapping, after the last chunk: the model of the whole file plus one note per entity class or item that was not imported once it is there.
++    /// 🪜️ One bounded step of the mapping, after the last chunk: the [`Imported`] whole file once it is there.
+     /// Dropping the cursor between two steps cancels the import.
+-    pub fn finish_step(&mut self) -> Result<Option<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>)>, String> {
++    pub fn finish_step(&mut self) -> Result<Option<Imported>, String> {
+         if self.mapping.is_none() {
+             if self.header.is_some() && self.section != Section::Done {
+                 return Err("ifc: the file is cut off before END-ISO-10303-21".to_string());
+@@ -213,7 +212,7 @@
+     }
+ 
+     /// 🏁️ [`Self::finish_step`] until the model is there.
+-    pub fn finish(mut self) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
++    pub fn finish(mut self) -> Result<Imported, String> {
+         loop {
+             if let Some(mapped) = self.finish_step()? {
+                 return Ok(mapped);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🌊️stream/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,18 +1,20 @@
+ //! 🔬️ The incremental reader gives the model of the one-piece import, wherever the chunks are cut.
+ 
+ use super::*;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use crate::standards::v1::subsets::any::io::import::ifc::{import_ifc2x3, import_ifc4};
+ 
+ fn fixture() -> serde_json::Value {
+     serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("the fixture is JSON")
+ }
+ 
+-fn streamed<'a>(chunks: impl Iterator<Item = &'a [u8]>) -> (ModelSnapshot, Vec<String>) {
++fn streamed<'a>(chunks: impl Iterator<Item = &'a [u8]>) -> (ModelSnapshot, Vec<Note>) {
+     let mut cursor = IfcCursor::default();
+     for chunk in chunks {
+         cursor.push(chunk).expect("the chunk is taken");
+     }
+-    cursor.finish().expect("the file imports")
++    cursor.finish().expect("the file imports").into_parts()
+ }
+ 
+ #[test]
+@@ -53,7 +55,7 @@
+     let mut steps = 1;
+     let stepped = loop {
+         if let Some(mapped) = cursor.finish_step().expect("the step runs") {
+-            break mapped;
++            break mapped.into_parts();
+         }
+         steps += 1;
+     };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏗️elements/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏗️elements/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🏗️ Slabs, columns, beams, spaces and grids of an IFC file: the swept `Body` gives the outline or profile and the extent, the placement the position, rotation and level.
+ 
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{opt_text, text, Doc, Loop, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{opt_text, text, Loop, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, phase_of};
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+@@ -52,7 +52,7 @@
+     let label_text = text(args, 2);
+     let recorded = label(&authoring_of(&i.doc, ifc), "Slab").and_then(|record| from_json_str::<Slab>(&record, JsonMemberPolicy::Reject).ok());
+     if let (Some(slab), Some(storey)) = (recorded, i.storey_of(ifc)) {
+-        let id = Doc::identity(args, "IFCSLAB").unwrap_or_else(|| format!("sl-{ifc}"));
++        let id = i.identity(ifc);
+         i.model.slabs.cold_insert(id.clone(), Slab { storey, ..slab });
+         i.ids.insert(ifc, id);
+         return;
+@@ -61,7 +61,7 @@
+         i.skip("IFCSLAB", &label_text, "storey-or-body-missing");
+         return;
+     };
+-    let id = Doc::identity(args, "IFCSLAB").unwrap_or_else(|| format!("sl-{ifc}"));
++    let id = i.identity(ifc);
+     let to_building = i.in_building(&args[5], &storey);
+     let map = |point: [f64; 2]| {
+         let world = to_building.point(body.position.point([point[0], point[1], 0.0]));
+@@ -87,7 +87,7 @@
+     let label_text = text(args, 2);
+     let recorded = label(&authoring_of(&i.doc, ifc), "Column").and_then(|record| from_json_str::<Column>(&record, JsonMemberPolicy::Reject).ok());
+     if let (Some(column), Some(storey)) = (recorded, i.storey_of(ifc)) {
+-        let id = Doc::identity(args, "IFCCOLUMN").unwrap_or_else(|| format!("c-{ifc}"));
++        let id = i.identity(ifc);
+         i.model.columns.cold_insert(id.clone(), Column { storey, ..column });
+         i.ids.insert(ifc, id);
+         return;
+@@ -97,7 +97,7 @@
+         return;
+     };
+     let Some(profile) = profile_of(&body.section) else { return };
+-    let id = Doc::identity(args, "IFCCOLUMN").unwrap_or_else(|| format!("c-{ifc}"));
++    let id = i.identity(ifc);
+     let to_building = i.in_building(&args[5], &storey);
+     let material = i.doc.index.materials.get(&ifc).and_then(|material| i.material_ids.get(material)).cloned().unwrap_or_default();
+     let column_type = match i.doc.index.types.get(&ifc).and_then(|kind| i.type_ids.get(kind)).filter(|kind| i.model.column_types.contains_key(*kind)).cloned() {
+@@ -128,7 +128,7 @@
+     let label_text = text(args, 2);
+     let recorded = label(&authoring_of(&i.doc, ifc), "Beam").and_then(|record| from_json_str::<Beam>(&record, JsonMemberPolicy::Reject).ok());
+     if let (Some(beam), Some(storey)) = (recorded, i.storey_of(ifc)) {
+-        let id = Doc::identity(args, "IFCBEAM").unwrap_or_else(|| format!("b-{ifc}"));
++        let id = i.identity(ifc);
+         i.model.beams.cold_insert(id.clone(), Beam { storey, ..beam });
+         i.ids.insert(ifc, id);
+         return;
+@@ -138,7 +138,7 @@
+         return;
+     };
+     let Some(profile) = profile_of(&body.section) else { return };
+-    let id = Doc::identity(args, "IFCBEAM").unwrap_or_else(|| format!("b-{ifc}"));
++    let id = i.identity(ifc);
+     let to_building = i.in_building(&args[5], &storey);
+     let material = i.doc.index.materials.get(&ifc).and_then(|material| i.material_ids.get(material)).cloned().unwrap_or_default();
+     let beam_type = match i.doc.index.types.get(&ifc).and_then(|kind| i.type_ids.get(kind)).filter(|kind| i.model.beam_types.contains_key(*kind)).cloned() {
+@@ -174,7 +174,7 @@
+         i.skip("IFCSPACE", &label_text, "not-aggregated");
+         return;
+     };
+-    let id = Doc::identity(args, "IFCSPACE").unwrap_or_else(|| format!("sp-{ifc}"));
++    let id = i.identity(ifc);
+     let recorded = label(&authoring_of(&i.doc, ifc), "Boundary").and_then(|record| from_json_str::<SpaceBoundary>(&record, JsonMemberPolicy::Reject).ok());
+     let boundary = match recorded {
+         Some(boundary) => boundary,
+@@ -215,6 +215,7 @@
+         }
+     }
+     let ids = opt_text(args, 4).map(|list| list.split(',').map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
++    let global_id = text(args, 0);
+     for (index, axis) in axes.into_iter().enumerate().filter(|(index, _)| ids.is_empty() || *index < ids.len()) {
+         let Some(row) = i.doc.args(axis, "IFCGRIDAXIS") else { continue };
+         let Some(edge) = i.doc.edge(&row[1]) else { continue };
+@@ -222,7 +223,15 @@
+             let world = to_building.point([point[0], point[1], 0.0]);
+             Point2 { x: world[0], y: world[1] }
+         };
+-        let id = ids.get(index).cloned().unwrap_or_else(|| format!("g-{ifc}-{}", index + 1));
++        let kept = ids.get(index).filter(|id| !i.model.grids.contains_key(id.as_str()) && !i.identities.taken(id)).cloned();
++        let id = kept.unwrap_or_else(|| {
++            i.renamed_others += 1;
++            let stem = format!("{}-{}", crate::standards::v1::subsets::any::io::import::ifc::identity::Identities::stem(&i.doc, ifc), index + 1);
++            Import::unused(&stem, |candidate| i.model.grids.contains_key(candidate) || i.identities.taken(candidate))
++        });
++        if !global_id.is_empty() {
++            i.global_ids.insert(id.clone(), global_id.clone());
++        }
+         i.model.grids.cold_insert(id, GridLine { building: building.clone(), label: text(row, 0), start: map(edge.start), end: map(edge.end) });
+     }
+     i.ids.insert(ifc, format!("{building}:grid"));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏛️spatial/🦀️.rs
+@@ -98,8 +98,8 @@
+ }
+ 
+ fn sites(i: &mut Import<'_>, true_north: f64) {
+-    for (index, (instance, args)) in i.doc.rows("IFCSITE").into_iter().enumerate() {
+-        let id = Doc::identity(args, "IFCSITE").unwrap_or_else(|| format!("site-{}", index + 1));
++    for (instance, args) in i.doc.rows("IFCSITE") {
++        let id = i.identity(instance.id);
+         let boundary = i.doc.footprint(args).map(|ring| ring.into_iter().map(|(point, _)| Point2 { x: point[0], y: point[1] }).collect()).unwrap_or_default();
+         i.model.sites.cold_insert(id.clone(), Site { name: text(args, 2), latitude: degrees(&reals(args, 9)), longitude: degrees(&reals(args, 10)), elevation: real(args, 11).unwrap_or(0.0), true_north, boundary, georeference: None });
+         i.site_world.insert(id.clone(), i.doc.world(&args[5]));
+@@ -113,8 +113,8 @@
+ 
+ fn buildings(i: &mut Import<'_>) {
+     let first_site = i.model.sites.keys().next().cloned().unwrap_or_default();
+-    for (index, (instance, args)) in i.doc.rows("IFCBUILDING").into_iter().enumerate() {
+-        let id = Doc::identity(args, "IFCBUILDING").unwrap_or_else(|| format!("bldg-{}", index + 1));
++    for (instance, args) in i.doc.rows("IFCBUILDING") {
++        let id = i.identity(instance.id);
+         let site = i.doc.index.whole.get(&instance.id).and_then(|whole| i.ids.get(whole)).cloned().unwrap_or_else(|| first_site.clone());
+         let world = i.doc.world(&args[5]);
+         let relative = world.relative_to(i.site_world.get(&site).unwrap_or(&semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid::IDENTITY));
+@@ -143,8 +143,8 @@
+ fn storeys(i: &mut Import<'_>) {
+     let first_building = i.model.buildings.keys().next().cloned().unwrap_or_default();
+     let mut found: BTreeMap<String, Vec<Found>> = BTreeMap::new();
+-    for (index, (instance, args)) in i.doc.rows("IFCBUILDINGSTOREY").into_iter().enumerate() {
+-        let id = Doc::identity(args, "IFCBUILDINGSTOREY").unwrap_or_else(|| format!("st-{}", index + 1));
++    for (instance, args) in i.doc.rows("IFCBUILDINGSTOREY") {
++        let id = i.identity(instance.id);
+         let building = i.doc.index.whole.get(&instance.id).and_then(|whole| i.ids.get(whole)).cloned().unwrap_or_else(|| first_building.clone());
+         let level = authoring_of(&i.doc, instance.id).get("Level").and_then(number_of).map(|level| level.round() as i32);
+         let elevation = real(args, 9).unwrap_or(0.0);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏞️site/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🏞️site/🦀️.rs
+@@ -5,7 +5,7 @@
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, set_of};
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::text;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{BuildingPad, Terrain};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ProjectUnits;
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+@@ -32,19 +32,19 @@
+ }
+ 
+ fn ground(i: &mut Import<'_>) {
+-    let rows: Vec<_> = ["IFCGEOGRAPHICELEMENT", "IFCBUILDINGELEMENTPROXY"].into_iter().flat_map(|class| i.doc.rows(class).into_iter().map(move |row| (class, row))).collect();
++    let rows: Vec<_> = ["IFCGEOGRAPHICELEMENT", "IFCBUILDINGELEMENTPROXY"].into_iter().flat_map(|class| i.doc.rows(class)).collect();
+     let mut pads = Vec::new();
+-    for (class, (instance, args)) in rows {
++    for (instance, _) in rows {
+         let authoring = authoring_of(&i.doc, instance.id);
+         if let Some(mut terrain) = label(&authoring, "Terrain").and_then(|record| from_json_str::<Terrain>(&record, JsonMemberPolicy::Reject).ok()) {
+             if let Some(site) = i.doc.index.contained.get(&instance.id).and_then(|structure| i.ids.get(structure)) {
+                 terrain.site = site.clone();
+             }
+-            let id = Doc::identity(args, class).unwrap_or_else(|| format!("terrain-{}", instance.id));
++            let id = i.identity(instance.id);
+             i.model.terrains.cold_insert(id.clone(), terrain);
+             i.ids.insert(instance.id, id);
+         } else if let Some(pad) = label(&authoring, "BuildingPad").and_then(|record| from_json_str::<BuildingPad>(&record, JsonMemberPolicy::Reject).ok()) {
+-            pads.push((instance.id, Doc::identity(args, class).unwrap_or_else(|| format!("pad-{}", instance.id)), pad));
++            pads.push((instance.id, i.identity(instance.id), pad));
+         }
+     }
+     for (instance, id, pad) in pads {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/👪️groups/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/👪️groups/🦀️.rs
+@@ -54,6 +54,9 @@
+             i.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::skipped("IFCGROUP", &id, "nested-flattened"));
+         }
+         taken_members.extend(members.iter().cloned());
++        if let Some(global_id) = i.doc.args(*entity, "IFCGROUP").map(|args| text(args, 0)).filter(|global_id| !global_id.is_empty()) {
++            i.global_ids.insert(id.clone(), global_id);
++        }
+         i.model.groups.cold_insert(id, Group { name: if name.is_empty() { format!("#{entity}") } else { name.clone() }, members: members.into_iter().collect() });
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/🧪️tests/🔬️unit/🦀️.rs
+@@ -83,7 +83,7 @@
+         let expected = texts(&case["notes"]);
+         let mut cursor = IfcCursor::default();
+         cursor.push(file.as_bytes()).expect("the stream takes the file");
+-        for (model, notes) in [import_ifc2x3(file.as_bytes()).expect("the file imports"), cursor.finish().expect("the stream imports")] {
++        for (model, notes) in [import_ifc2x3(file.as_bytes()).expect("the file imports"), cursor.finish().expect("the stream imports").into_parts()] {
+             assert_eq!(notes.iter().map(bilingual).collect::<Vec<_>>(), expected, "{name}");
+             check(&model, &fixture["expected"], tolerance, name);
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🦀️.rs
+@@ -372,12 +372,6 @@
+             Some(Extrusion { section: self.section(&args[0])?, position: self.axis_placement(&args[1]), direction: self.direction(&args[2])?, depth: real(args, 3)? })
+         })
+     }
+-
+-    /// 🔖️ The `Tag` (elements) or `ObjectType` (spatial elements) that carries the semio id.
+-    pub fn identity(args: &[Part21Value], entity: &str) -> Option<String> {
+-        let spatial = matches!(entity, "IFCPROJECT" | "IFCSITE" | "IFCBUILDING" | "IFCBUILDINGSTOREY" | "IFCSPACE" | "IFCGRID");
+-        opt_text(args, if spatial { 4 } else { 7 })
+-    }
+-}
+-
+-
++}
++
++
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📖️reader/🧪️tests/🔬️unit/🦀️.rs
+@@ -86,13 +86,9 @@
+ }
+ 
+ #[test]
+-fn the_index_links_containment_voids_and_identity() {
++fn the_index_links_containment_and_voids() {
+     let document = doc();
+     let doc = Doc::new(&document);
+     assert_eq!(doc.index.contained.get(&30), Some(&31));
+     assert_eq!(doc.index.voids.get(&30), Some(&vec![33]));
+-    let wall = doc.args(30, "IFCWALL").expect("the wall");
+-    assert_eq!(Doc::identity(wall, "IFCWALL").as_deref(), Some("w-1"));
+-    let storey = doc.args(31, "IFCBUILDINGSTOREY").expect("the storey");
+-    assert_eq!(Doc::identity(storey, "IFCBUILDINGSTOREY").as_deref(), Some("st-1"));
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔲️ceilings/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔲️ceilings/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc, Loop, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Loop, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_modify::standards::v1::subsets::any::io::export::ifc::ceilings::RECORD_ROW;
+@@ -85,7 +85,7 @@
+             None => swept(i, instance.id, args, &storey, &name),
+         };
+         let Some(mut ceiling) = found else { continue };
+-        let id = Doc::identity(args, "IFCCOVERING").unwrap_or_else(|| format!("ce-{}", instance.id));
++        let id = i.identity(instance.id);
+         ceiling.name = if name == id { String::new() } else { name };
+         i.model.ceilings.cold_insert(id.clone(), ceiling);
+         i.ids.insert(instance.id, id);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🛝️ramps/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🛝️ramps/🦀️.rs
+@@ -3,7 +3,7 @@
+ //! 📎 <https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcsharedbldgelements/lexical/ifcramp.htm>
+ 
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::text;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Ramp;
+@@ -25,7 +25,7 @@
+             i.skip("IFCRAMP", &name, "ramp-record-invalid");
+             continue;
+         };
+-        let id = Doc::identity(args, "IFCRAMP").unwrap_or_else(|| format!("rp-{}", instance.id));
++        let id = i.identity(instance.id);
+         ramp.storey = storey;
+         if let Some(material) = i.doc.index.materials.get(&instance.id).and_then(|material| i.material_ids.get(material)) {
+             ramp.material = material.clone();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
+@@ -33,6 +33,8 @@
+ pub mod site;
+ #[path = "🧬️data/🦀️.rs"]
+ pub mod data;
++#[path = "🪪️identity/🦀️.rs"]
++pub mod identity;
+ #[path = "🧱️walls/🦀️.rs"]
+ pub mod walls;
+ #[path = "🏗️elements/🦀️.rs"]
+@@ -82,11 +84,34 @@
+     pub levels: BTreeMap<String, StoreyLevel>,
+     pub material_ids: BTreeMap<u64, String>,
+     pub type_ids: BTreeMap<u64, String>,
++    pub identities: identity::Identities,
++    pub global_ids: BTreeMap<String, String>,
++    pub renamed_others: usize,
++}
++
++/// 📦️ What one import yields: the model, the notes about what was left out or renamed, and the IFC `GlobalId` behind each imported id.
++#[derive(Debug, PartialEq)]
++pub struct Imported {
++    pub model: ModelSnapshot,
++    pub notes: Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>,
++    pub global_ids: BTreeMap<String, String>,
++}
++
++impl Imported {
++    /// ✂️ The model and the notes, for a caller that needs no `GlobalId`.
++    pub fn into_parts(self) -> (ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) {
++        (self.model, self.notes)
++    }
+ }
+ 
+ impl<'a> Import<'a> {
+     fn new(schema: Schema, doc: Doc<'a>) -> Self {
+-        Self { schema, doc, model: ModelSnapshot::default(), notes: Vec::new(), ids: BTreeMap::new(), site_world: BTreeMap::new(), building_world: BTreeMap::new(), storey_ids: BTreeMap::new(), levels: BTreeMap::new(), material_ids: BTreeMap::new(), type_ids: BTreeMap::new() }
++        Self { schema, doc, model: ModelSnapshot::default(), notes: Vec::new(), ids: BTreeMap::new(), site_world: BTreeMap::new(), building_world: BTreeMap::new(), storey_ids: BTreeMap::new(), levels: BTreeMap::new(), material_ids: BTreeMap::new(), type_ids: BTreeMap::new(), identities: identity::Identities::default(), global_ids: BTreeMap::new(), renamed_others: 0 }
++    }
++
++    /// 🪪️ The model id of the element or type `ifc`.
++    pub fn identity(&self, ifc: u64) -> String {
++        self.identities.id(ifc).map_or_else(|| identity::Identities::stem(&self.doc, ifc), str::to_string)
+     }
+ 
+     /// 📝️ Records that an entity could not be imported, for the coded reason `code` of the note table.
+@@ -96,7 +121,20 @@
+ 
+     /// 🪜️ The storey id that contains the product `ifc`.
+     pub fn storey_of(&self, ifc: u64) -> Option<String> {
+-        self.doc.index.contained.get(&ifc).and_then(|structure| self.storey_ids.get(structure)).cloned()
++        let mut at = ifc;
++        for _ in 0..=self.doc.index.whole.len() {
++            if let Some(structure) = self.doc.index.contained.get(&at) {
++                return self.storey_ids.get(structure).cloned();
++            }
++            if identity::part_of_an_element(&self.doc, at) {
++                return None;
++            }
++            at = *self.doc.index.whole.get(&at)?;
++            if let Some(storey) = self.storey_ids.get(&at) {
++                return Some(storey.clone());
++            }
++        }
++        None
+     }
+ 
+     /// 📐️ The placement of a product relative to the building of `storey`.
+@@ -135,13 +173,13 @@
+ }
+ 
+ //#region 🔖️Entry
+-/// 📥️ Imports the Part-21 document of a file in `schema` into a model plus one note per entity class or item that was not imported.
+-pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
++/// 📥️ Imports the Part-21 document of a file in `schema`.
++pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document) -> Result<Imported, String> {
+     import_compacted(schema, document, Geometry::default())
+ }
+ 
+ /// 📥️ [`import_document`] for a document whose geometry records are held in `geometry`, mapped in one go.
+-pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
++pub fn import_compacted(schema: Schema, document: &semio_s_artifact_stdio_contract::part21::Part21Document, geometry: Geometry) -> Result<Imported, String> {
+     let mut mapping = std::pin::pin!(map(schema, Cow::Borrowed(document), geometry));
+     let mut context = Context::from_waker(Waker::noop());
+     loop {
+@@ -152,7 +190,7 @@
+ }
+ 
+ /// 🗺️ The one IFC mapping. It hands the turn back after every pass and after every [`STRIDE`] items of a long one, so a caller polls it in bounded steps and drops it to cancel.
+-pub async fn map(schema: Schema, mut document: Cow<'_, semio_s_artifact_stdio_contract::part21::Part21Document>, mut geometry: Geometry) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
++pub async fn map(schema: Schema, mut document: Cow<'_, semio_s_artifact_stdio_contract::part21::Part21Document>, mut geometry: Geometry) -> Result<Imported, String> {
+     let assumed = units::to_si(schema, &mut document, &mut geometry).await;
+     pause().await;
+     let mut doc = Doc::new(&document);
+@@ -160,6 +198,8 @@
+     let mut import = Import::new(schema, doc);
+     import.notes = assumed;
+     pause().await;
++    import.identities = identity::Identities::plan(&import.doc);
++    pause().await;
+     spatial::read(&mut import);
+     site::read(&mut import);
+     pause().await;
+@@ -210,8 +250,9 @@
+     check_quantities(&mut import).await?;
+     pause().await;
+     spatial::report_unsupported(&mut import).await;
+-    pause().await;
+-    Ok((import.model, import.notes))
++    identity::conclude(&mut import);
++    pause().await;
++    Ok(Imported { model: import.model, notes: import.notes, global_ids: import.global_ids })
+ }
+ 
+ /// ⚖️ Notes every base quantity of the file that differs from the one computed for the imported element.
+@@ -240,12 +281,12 @@
+ pub fn import_ifc2x3(bytes: &[u8]) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
+     #[cfg(any(test, feature = "testkit"))]
+     semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
+-    import_document(Schema::Ifc2x3, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_document(bytes)?)
++    import_document(Schema::Ifc2x3, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_document(bytes)?).map(Imported::into_parts)
+ }
+ 
+ /// 📥️ Imports IFC4 file bytes into a model plus one note per entity class or item that was not imported.
+ pub fn import_ifc4(bytes: &[u8]) -> Result<(ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String> {
+-    import_document(Schema::Ifc4, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_ifc4(bytes)?)
++    import_document(Schema::Ifc4, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_ifc4(bytes)?).map(Imported::into_parts)
+ }
+ //#endregion 🔖️Entry
+ 
+@@ -268,7 +309,7 @@
+ fn diagnostics_of(notes: Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>) -> Vec<semio_framework_diagnostic::Diagnostic> {
+     notes
+         .into_iter()
+-        .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new(if note.code == "quantity-mismatch" { "bim.ifc.import.quantity-mismatch" } else { "bim.ifc.import.skipped" }), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::bilingual(&note), expected: None, scope: Default::default() })
++        .map(|note| semio_framework_diagnostic::Diagnostic { code: semio_framework_diagnostic::FaultCode::new(match note.code.as_str() { "quantity-mismatch" => "bim.ifc.import.quantity-mismatch", "ifc-ids-renamed" => "bim.ifc.import.renamed", _ => "bim.ifc.import.skipped" }), severity: semio_framework_diagnostic::Severity::Warning, span: Default::default(), message: semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::bilingual(&note), expected: None, scope: Default::default() })
+         .collect()
+ }
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧪️tests/🔬️unit/🦀️.rs
+@@ -244,7 +244,7 @@
+     storeys.sort_by_key(|row| row.1);
+     assert_eq!(storeys, [("Ground", 0, 3.2), ("Upper", 1, 3.0)], "heights from the elevation gap, the top storey gets the default");
+     let (id, wall) = model.walls.iter().next().expect("a wall");
+-    assert!(id.starts_with("w-"), "{id}");
++    assert_eq!(id, "ifc-w", "a wall without a Tag is named after its GlobalId");
+     let kind = &model.wall_types[&wall.wall_type];
+     assert_eq!((kind.layers.len(), kind.layers[0].thickness), (1, 0.24));
+     assert_eq!(model.materials.values().next().map(|material| material.name.as_str()), Some("Brick"));
+@@ -518,3 +518,63 @@
+         holds(&import_ifc2x3(&bytes).expect("our own file imports").0);
+     }
+ }
++
++/// 🔮️ Duplicate and missing tags and `GlobalId`s lose nothing; `🧪️tests/🪪️identity/🐍️.py` counts the elements and lists the `GlobalId`s of the fixture without the importer.
++#[test]
++fn duplicate_and_missing_tags_get_their_own_ids_and_keep_every_reference() {
++    use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++    use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::import_document;
++    let table: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🪪️identity/🔣️.json")).expect("the identity table");
++    let file = include_str!("../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🪪️identity/🪪️tags.ifc");
++    let document = semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_document(file.as_bytes()).expect("the file decodes");
++    let imported = import_document(Schema::Ifc2x3, &document).expect("the file imports");
++    let model = &imported.model;
++    let ids: [(&str, Vec<&String>); 10] = [
++        ("sites", model.sites.keys().collect()),
++        ("buildings", model.buildings.keys().collect()),
++        ("storeys", model.storeys.keys().collect()),
++        ("walls", model.walls.keys().collect()),
++        ("wallTypes", model.wall_types.keys().collect()),
++        ("openings", model.openings.keys().collect()),
++        ("groups", model.groups.keys().collect()),
++        ("curtainWalls", model.curtain_walls.keys().collect()),
++        ("families", model.families.keys().collect()),
++        ("notes", model.text_notes.keys().collect()),
++    ];
++    for (key, found) in ids {
++        let expected = table[key].as_object().expect("a collection");
++        let mut wanted: Vec<&String> = expected.keys().collect();
++        wanted.sort();
++        assert_eq!(found, wanted, "{key}");
++        for (id, global_id) in expected {
++            assert_eq!(imported.global_ids.get(id).map(String::as_str), global_id.as_str(), "{id}");
++        }
++    }
++    let materials: std::collections::BTreeMap<&str, &str> = model.materials.iter().map(|(id, material)| (id.as_str(), material.name.as_str())).collect();
++    assert_eq!(materials, table["materials"].as_object().expect("materials").iter().map(|(id, name)| (id.as_str(), name.as_str().expect("a name"))).collect());
++    let sweeps = table["sweeps"].as_object().expect("sweeps");
++    assert_eq!(model.wall_sweeps.len(), sweeps.len(), "a copied sweep stays its own");
++    for (id, global_id) in sweeps {
++        assert_eq!((model.wall_sweeps[id].host.as_str(), imported.global_ids.get(id).map(String::as_str)), ("200", global_id.as_str()), "{id}");
++    }
++    for (id, wanted) in table["references"].as_object().expect("references") {
++        let wall = &model.walls[id];
++        assert_eq!((Some(wall.storey.as_str()), Some(wall.wall_type.as_str())), (wanted["storey"].as_str(), wanted["wallType"].as_str()), "{id}");
++    }
++    let opening = model.openings.values().next().expect("an opening");
++    assert_eq!(Some(opening.host.as_str()), table["host"].as_str());
++    let members: Vec<&str> = model.groups["group-pair"].members.iter().map(String::as_str).collect();
++    assert_eq!(members, table["members"].as_array().expect("members").iter().filter_map(serde_json::Value::as_str).collect::<Vec<_>>());
++    for (id, text) in table["noteTexts"].as_object().expect("note texts") {
++        assert_eq!(Some(model.text_notes[id].text.as_str()), text.as_str(), "{id}");
++    }
++    for (id, curtain) in table["overrides"].as_object().expect("overrides") {
++        assert_eq!(Some(model.curtain_panel_overrides[id].curtain.as_str()), curtain.as_str(), "{id}");
++    }
++    for (id, family) in table["solids"].as_object().expect("solids") {
++        assert_eq!(Some(model.family_solids[id].family.as_str()), family.as_str(), "{id}");
++    }
++    let renamed: Vec<&str> = imported.notes.iter().filter(|note| note.code == "ifc-ids-renamed").map(|note| note.args[0].as_str()).collect();
++    assert_eq!(renamed, [table["renamed"].to_string()]);
++    assert_eq!(import_document(Schema::Ifc2x3, &document).expect("the file imports again"), imported, "one file always yields the same ids");
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧬️data/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧬️data/🦀️.rs
+@@ -84,26 +84,34 @@
+ /// 🧱️ Reads every `IfcMaterial` with its physical properties, colour and category.
+ pub fn read_materials(i: &mut Import<'_>) {
+     let styled = semio_s_artifact_bim_model_ifc_styles::read(i.doc.document);
++    let authored: std::collections::BTreeSet<String> = i.doc.rows("IFCMATERIAL").into_iter().filter_map(|(instance, _)| extended_rows(&i.doc, instance.id).get(&("Semio_Authoring".to_string(), "Id".to_string())).and_then(string_of)).collect();
+     for (instance, args) in i.doc.rows("IFCMATERIAL") {
+         let name = text(args, 0);
+         let rows = extended_rows(&i.doc, instance.id);
+         let find = |set: &str, property: &str| rows.get(&(set.to_string(), property.to_string())).and_then(number_of);
+-        let id = rows.get(&("Semio_Authoring".to_string(), "Id".to_string())).and_then(string_of).unwrap_or_else(|| Import::unused(&format!("m-{}", Import::slug(&name)), |candidate| i.model.materials.contains_key(candidate)));
+         let kind = rows.get(&("Semio_Authoring".to_string(), "Category".to_string())).and_then(string_of).or_else(|| opt_text(args, 2)).unwrap_or_default();
+         let colour = |channel: &str, at: usize| find("Semio_Authoring", channel).or_else(|| styled.get(&instance.id).map(|rgb| rgb[at])).unwrap_or(0.5);
+-        i.model.materials.cold_insert(
+-            id.clone(),
+-            Material {
+-                name,
+-                category: category(&kind),
+-                color: Rgb { r: colour("Red", 0), g: colour("Green", 1), b: colour("Blue", 2) },
+-                density: find("Pset_MaterialCommon", "MassDensity").unwrap_or(0.0),
+-                conductivity: find("Pset_MaterialThermal", "ThermalConductivity").unwrap_or(0.0),
+-                specific_heat: find("Pset_MaterialThermal", "SpecificHeatCapacity").unwrap_or(0.0),
+-                cut_hatch: rows.get(&("Semio_Authoring".to_string(), "CutHatch".to_string())).and_then(string_of),
+-                surface_hatch: rows.get(&("Semio_Authoring".to_string(), "SurfaceHatch".to_string())).and_then(string_of),
+-            },
+-        );
++        let stated = rows.get(&("Semio_Authoring".to_string(), "Id".to_string())).and_then(string_of);
++        let slug = format!("m-{}", Import::slug(&name));
++        let material = Material {
++            name,
++            category: category(&kind),
++            color: Rgb { r: colour("Red", 0), g: colour("Green", 1), b: colour("Blue", 2) },
++            density: find("Pset_MaterialCommon", "MassDensity").unwrap_or(0.0),
++            conductivity: find("Pset_MaterialThermal", "ThermalConductivity").unwrap_or(0.0),
++            specific_heat: find("Pset_MaterialThermal", "SpecificHeatCapacity").unwrap_or(0.0),
++            cut_hatch: rows.get(&("Semio_Authoring".to_string(), "CutHatch".to_string())).and_then(string_of),
++            surface_hatch: rows.get(&("Semio_Authoring".to_string(), "SurfaceHatch".to_string())).and_then(string_of),
++        };
++        let id = match stated {
++            Some(stated) if i.model.materials.get(&stated).is_none_or(|held| *held == material) => stated,
++            Some(stated) => {
++                i.renamed_others += 1;
++                Import::unused(&stated, |candidate| i.model.materials.contains_key(candidate) || authored.contains(candidate))
++            }
++            None => Import::unused(&slug, |candidate| i.model.materials.contains_key(candidate) || authored.contains(candidate)),
++        };
++        i.model.materials.cold_insert(id.clone(), material);
+         i.material_ids.insert(instance.id, id);
+     }
+ }
+@@ -161,43 +169,43 @@
+ /// 🧱️ Reads every type object: layered wall, slab and roof types, profiled column and beam types, window and door styles.
+ pub fn read_types(i: &mut Import<'_>) {
+     for (instance, args) in i.doc.rows("IFCWALLTYPE") {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("wt-{}", Import::slug(&text(args, 2))), |c| i.model.wall_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let layers = layers_of(i, instance.id, args);
+         i.model.wall_types.cold_insert(id.clone(), WallType { name: text(args, 2), layers });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCSLABTYPE") {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("slt-{}", Import::slug(&text(args, 2))), |c| i.model.slab_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let layers = layers_of(i, instance.id, args);
+         i.model.slab_types.cold_insert(id.clone(), SlabType { name: text(args, 2), layers });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCCOVERINGTYPE").into_iter().filter(|(_, args)| args.get(9).and_then(Part21Value::as_enum) == Some("CEILING")) {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("cet-{}", Import::slug(&text(args, 2))), |c| i.model.ceiling_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let layers = layers_of(i, instance.id, args);
+         i.model.ceiling_types.cold_insert(id.clone(), CeilingType { name: text(args, 2), layers });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCBUILDINGELEMENTPROXYTYPE").into_iter().filter(|(_, args)| text(args, 8) == "RoofType").chain(i.doc.rows("IFCROOFTYPE")) {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("rt-{}", Import::slug(&text(args, 2))), |c| i.model.roof_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let layers = layers_of(i, instance.id, args);
+         i.model.roof_types.cold_insert(id.clone(), RoofType { name: text(args, 2), layers });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCCOLUMNTYPE") {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("ct-{}", Import::slug(&text(args, 2))), |c| i.model.column_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let (profile, material) = (profile_of(&type_authoring(&i.doc, args)), material_of(i, instance.id));
+         i.model.column_types.cold_insert(id.clone(), ColumnType { name: text(args, 2), profile, material });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCBEAMTYPE") {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("bt-{}", Import::slug(&text(args, 2))), |c| i.model.beam_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let (profile, material) = (profile_of(&type_authoring(&i.doc, args)), material_of(i, instance.id));
+         i.model.beam_types.cold_insert(id.clone(), BeamType { name: text(args, 2), profile, material });
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCWINDOWSTYLE").into_iter().chain(i.doc.rows("IFCWINDOWTYPE")) {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("wnd-{}", Import::slug(&text(args, 2))), |c| i.model.window_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let rows = type_authoring(&i.doc, args);
+         let thermal = crate::standards::v1::subsets::any::io::import::ifc::energy::type_thermal(&i.doc, args, true);
+         let value = |name: &str, default: f64| number(&rows, name).unwrap_or(default);
+@@ -208,7 +216,7 @@
+         i.type_ids.insert(instance.id, id);
+     }
+     for (instance, args) in i.doc.rows("IFCDOORSTYLE").into_iter().chain(i.doc.rows("IFCDOORTYPE")) {
+-        let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("dr-{}", Import::slug(&text(args, 2))), |c| i.model.door_types.contains_key(c)));
++        let id = i.identity(instance.id);
+         let rows = type_authoring(&i.doc, args);
+         let thermal = crate::standards::v1::subsets::any::io::import::ifc::energy::type_thermal(&i.doc, args, false);
+         let value = |name: &str, default: f64| number(&rows, name).unwrap_or(default);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧱️walls/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧱️walls/🦀️.rs
+@@ -58,7 +58,7 @@
+         i.skip(entity, &label_text, "wall-no-storey");
+         return;
+     };
+-    let id = semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc::identity(args, entity).unwrap_or_else(|| format!("w-{instance_id}"));
++    let id = i.identity(instance_id);
+     let to_building = i.in_building(&args[5], &storey);
+     let body = i.doc.body(args);
+     let edge = i.doc.axis_edge(args).or_else(|| match body.as_ref().map(|body| &body.section) {
+@@ -137,7 +137,7 @@
+     } else {
+         return;
+     };
+-    let id = semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::Doc::identity(args, "IFCOPENINGELEMENT").unwrap_or_else(|| format!("o-{opening_ifc}"));
++    let id = i.identity(opening_ifc);
+     let Some(body) = i.doc.body(args) else {
+         i.skip("IFCOPENINGELEMENT", &id, "no-swept-body");
+         return;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧷️wall-sweeps/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🧷️wall-sweeps/🦀️.rs
+@@ -1,29 +1,63 @@
+-//! 🧷️ Wall sweeps of an IFC file. An `IfcMember` that carries the `Semio_WallSweep` set is one run of an authored sweep: the runs with the same `SweepId` merge into one sweep whose host, side, height, inset, material and profile are
+-//! restored exactly from the set. A member of another file has no authored record and is reported by the unsupported-class note.
++//! 🧷️ Wall sweeps of an IFC file. An `IfcMember` that carries the `Semio_WallSweep` set is one run of an authored sweep: the runs with the same `SweepId` and settings, each `Run` once, merge into one sweep whose host, side, height, inset, material and profile are
++//! restored exactly from the set. A copy made in another tool keeps `SweepId` but not the `GlobalId` the export derives from it: it becomes its own sweep, `ifc-{GlobalId}`. A member of another file has no authored record and is reported by the unsupported-class note.
+ //! 📎 <https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcsharedbldgelements/lexical/ifcmember.htm>
+ 
+ use crate::standards::v1::subsets::any::io::import::ifc::data::{label, number};
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::text;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::set_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::wall_sweeps::SWEEP_SET;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Profile, WallSide};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::WallSweep;
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::{global_id, product_global_id};
++use crate::standards::v1::subsets::any::io::import::ifc::identity::Identities;
++use semio_s_artifact_stdio_contract::part21::Part21Value;
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🧩️ One sweep being assembled from its runs.
++struct Held {
++    id: String,
++    settings: String,
++    runs: BTreeSet<i64>,
++}
++
++/// 🔢️ Which run of its sweep a member is.
++fn run_of(rows: &BTreeMap<String, Part21Value>) -> i64 {
++    number(rows, "Run").unwrap_or(0.0) as i64
++}
+ 
+ /// 🧷️ Reads the wall sweeps of the file into the model.
+ pub fn read(i: &mut Import<'_>) {
++    let mut members: Vec<(bool, u64, BTreeMap<String, Part21Value>, &[Part21Value])> = Vec::new();
+     for (instance, args) in i.doc.rows("IFCMEMBER") {
+         let rows = set_of(&i.doc, instance.id, SWEEP_SET);
+         if rows.is_empty() {
+             continue;
+         }
++        let authored = label(&rows, "SweepId").is_some_and(|sweep| {
++            let stated = text(args, 0);
++            stated == product_global_id(&sweep) || stated == global_id(&format!("IFCMEMBER:{sweep}:run{}", run_of(&rows)))
++        });
++        members.push((!authored, instance.id, rows, args));
++    }
++    members.sort_by_key(|member| (member.0, member.1));
++    let mut sweeps: BTreeMap<String, Vec<Held>> = BTreeMap::new();
++    for (_, ifc, rows, args) in members {
+         let name = text(args, 2);
+-        let id = label(&rows, "SweepId").or_else(|| Doc::identity(args, "IFCMEMBER")).unwrap_or_else(|| format!("ws-{}", instance.id));
+-        i.ids.insert(instance.id, id.clone());
+-        if i.model.wall_sweeps.contains_key(&id) {
++        let sweep_id = label(&rows, "SweepId").unwrap_or_else(|| i.identity(ifc));
++        let settings = format!("{:?}", ["Host", "Side", "Height", "Inset", "Material", "Profile"].map(|row| rows.get(row)));
++        let run = run_of(&rows);
++        let held = sweeps.entry(sweep_id.clone()).or_default();
++        if let Some(part) = held.iter_mut().find(|part| part.settings == settings && !part.runs.contains(&run)) {
++            part.runs.insert(run);
++            i.ids.insert(ifc, part.id.clone());
+             continue;
+         }
++        let copy = !held.is_empty();
++        let id = if copy { Import::unused(&Identities::stem(&i.doc, ifc), |candidate| i.model.wall_sweeps.contains_key(candidate) || i.identities.taken(candidate)) } else { sweep_id };
++        held.push(Held { id: id.clone(), settings, runs: BTreeSet::from([run]) });
++        i.ids.insert(ifc, id.clone());
+         let host = label(&rows, "Host").unwrap_or_default();
+         if !i.model.walls.contains_key(&host) {
+             i.skip("IFCMEMBER", &name, "sweep-host-missing");
+@@ -36,8 +70,11 @@
+         let side = if label(&rows, "Side").as_deref() == Some("Right") { WallSide::Right } else { WallSide::Left };
+         let material = label(&rows, "Material").filter(|material| i.model.materials.contains_key(material)).unwrap_or_default();
+         let sweep = WallSweep { host, side, profile, height: number(&rows, "Height").unwrap_or(0.0), inset: number(&rows, "Inset").unwrap_or(0.0), material, name: if name == id { String::new() } else { name } };
++        i.renamed_others += usize::from(copy);
++        let stated = text(args, 0);
++        if !stated.is_empty() {
++            i.global_ids.insert(id.clone(), stated);
++        }
+         i.model.wall_sweeps.cold_insert(id, sweep);
+     }
+ }
+-
+-
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🦀️.rs
+@@ -6,7 +6,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use crate::standards::v1::subsets::any::io::import::ifc::data::{label, type_authoring};
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::frames::Rigid;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{opt_text, real, text, Doc, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, text, Doc, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, set_of, string_of};
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use crate::standards::v1::subsets::any::io::import::ifc::pace;
+@@ -151,12 +151,13 @@
+                 i.skip(class, &name, "family-record-invalid");
+                 continue;
+             };
+-            let id = opt_text(args, 7).unwrap_or_else(|| Import::unused(&format!("fam-{}", Import::slug(&name)), |candidate| i.model.families.contains_key(candidate)));
++            let id = i.identity(instance.id);
+             if !i.model.families.contains_key(&id) {
+                 for (parameter, row) in parameters {
+                     i.model.family_parameters.cold_insert(semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::parameter_id(&id, &parameter), FamilyParameter { family: id.clone(), ..row });
+                 }
+                 for (key, row) in solids {
++                    let key = Import::unused(&key, |candidate| i.model.family_solids.contains_key(candidate));
+                     i.model.family_solids.cold_insert(key, FamilySolid { family: id.clone(), ..row });
+                 }
+                 i.model.families.cold_insert(id.clone(), family);
+@@ -235,7 +236,7 @@
+                 i.skip(class, &name, "not-in-storey");
+                 continue;
+             };
+-            let id = Doc::identity(args, class).unwrap_or_else(|| format!("cmp-{}", instance.id));
++            let id = i.identity(instance.id);
+             let authored = label(&authoring_of(&i.doc, instance.id), RECORD_ROW).and_then(|record| from_json_str::<Component>(&record, JsonMemberPolicy::Reject).ok());
+             let component = match authored {
+                 Some(mut component) => {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪑️components/🧪️tests/🔬️unit/🦀️.rs
+@@ -30,7 +30,7 @@
+ #[test]
+ fn the_components_survive_the_round_trip_exactly_in_both_schemas() {
+     let model = components();
+-    for (bytes, importer) in [(export_ifc2x3(&model).expect("2x3 export").0, import_ifc2x3 as fn(&[u8]) -> Result<(semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, Vec<String>), String>), (export_ifc4(&model).expect("4 export").0, import_ifc4)] {
++    for (bytes, importer) in [(export_ifc2x3(&model).expect("2x3 export").0, import_ifc2x3 as fn(&[u8]) -> Result<(semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot, Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>), String>), (export_ifc4(&model).expect("4 export").0, import_ifc4)] {
+         let (back, notes) = importer(&bytes).expect("the file imports");
+         let notes = semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::render(&notes, false);
+         assert!(notes.iter().all(|note| !note.contains("cmp-") && !note.contains("mep-")), "{notes:?}");
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪜️circulation/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪜️circulation/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, text, Doc, Section};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{real, text, Section};
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::{authoring_of, phase_of, quantity};
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Infill, Point2, Profile, RiserKind, StairFlight, StairStringer, StringerKind, TopConstraint};
+@@ -90,12 +90,12 @@
+             i.skip("IFCSTAIR", &name, "no-stair-record");
+             continue;
+         };
+-        let id = Doc::identity(args, "IFCSTAIR").unwrap_or_else(|| format!("st-{}", instance.id));
++        let id = i.identity(instance.id);
+         i.model.stairs.cold_insert(id.clone(), stair);
+         i.claim_parts(instance.id, &id);
+         i.ids.insert(instance.id, id);
+     }
+-    let railings: Vec<_> = i.doc.rows("IFCRAILING").into_iter().filter(|(instance, _)| !i.ids.contains_key(&instance.id) && !i.doc.index.whole.contains_key(&instance.id)).collect();
++    let railings: Vec<_> = i.doc.rows("IFCRAILING").into_iter().filter(|(instance, _)| !i.ids.contains_key(&instance.id) && !crate::standards::v1::subsets::any::io::import::ifc::identity::part_of_an_element(&i.doc, instance.id)).collect();
+     for (instance, args) in railings {
+         let name = text(args, 2);
+         let Some(storey) = i.storey_of(instance.id) else {
+@@ -107,7 +107,7 @@
+             i.skip("IFCRAILING", &name, "no-railing-record");
+             continue;
+         };
+-        let id = Doc::identity(args, "IFCRAILING").unwrap_or_else(|| format!("rl-{}", instance.id));
++        let id = i.identity(instance.id);
+         i.model.railings.cold_insert(id.clone(), railing);
+         i.claim_parts(instance.id, &id);
+         i.ids.insert(instance.id, id);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪟️curtain/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪟️curtain/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! 📎 <https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcsharedbldgelements/lexical/ifccurtainwall.htm>
+ 
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
+-use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::text;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{CurtainPanelOverride, CurtainWall, CurtainWallType};
+@@ -29,7 +29,7 @@
+             i.skip("IFCCURTAINWALL", &name, "curtain-record-invalid");
+             continue;
+         };
+-        let id = Doc::identity(args, "IFCCURTAINWALL").unwrap_or_else(|| format!("cw-{}", instance.id));
++        let id = i.identity(instance.id);
+         wall.storey = storey;
+         let known = i.model.curtain_wall_types.iter().find(|(_, known)| **known == kind).map(|(known, _)| known.clone());
+         wall.curtain_wall_type = known.unwrap_or_else(|| {
+@@ -40,6 +40,7 @@
+         if let Some(overrides) = label(&rows, "CurtainPanelOverrides").and_then(|text| from_json_str::<BTreeMap<String, CurtainPanelOverride>>(&text, JsonMemberPolicy::Reject).ok()) {
+             for (key, mut row) in overrides {
+                 row.curtain = id.clone();
++                let key = Import::unused(&key, |candidate| i.model.curtain_panel_overrides.contains_key(candidate));
+                 i.model.curtain_panel_overrides.cold_insert(key, row);
+             }
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪧️annotations/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪧️annotations/🦀️.rs
+@@ -3,11 +3,14 @@
+ //! 📎 <https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcproductextension/lexical/ifcannotation.htm>
+ 
+ use crate::standards::v1::subsets::any::io::import::ifc::data::label;
++use crate::standards::v1::subsets::any::io::import::ifc::identity::Identities;
+ use crate::standards::v1::subsets::any::io::import::ifc::spatial::authoring_of;
+ use crate::standards::v1::subsets::any::io::import::ifc::Import;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, AnnotationHost, DetailShape};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{AnnotationStyle, DetailItem, Dimension, Leader, Spot, Tag, TextNote, View};
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::global_id;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::text;
+ use semio_s_artifact_stdio_contract::part21::Part21Value;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -93,16 +96,23 @@
+     Ok(())
+ }
+ 
+-/// 📥️ Restores the annotations of the file and counts the ones that cannot be, by reason.
++/// 📥️ Restores the annotations of the file and counts the ones that cannot be, by reason. Of a shared `Id` the authored original, else the first one, keeps it; every other one becomes `ifc-{GlobalId}`.
+ pub fn read(i: &mut Import<'_>) {
+     let known: BTreeSet<String> = i.ids.values().cloned().chain(i.model.grids.keys().cloned()).collect();
+     let mut left: BTreeMap<&'static str, usize> = BTreeMap::new();
+-    for (instance, _) in i.doc.rows("IFCANNOTATION") {
++    let mut found: Vec<(bool, u64, Rows, String)> = Vec::new();
++    for (instance, args) in i.doc.rows("IFCANNOTATION") {
+         let rows = authoring_of(&i.doc, instance.id);
+         let Some(id) = label(&rows, "Id") else {
+             *left.entry(NO_RECORD).or_default() += 1;
+             continue;
+         };
++        found.push((text(args, 0) != global_id(&format!("IFCANNOTATION:{id}")), instance.id, rows, id));
++    }
++    found.sort_by_key(|row| (row.0, row.1));
++    let stated: BTreeSet<String> = found.iter().map(|row| row.3.clone()).collect();
++    let mut held: BTreeSet<String> = BTreeSet::new();
++    for (_, ifc, rows, wanted) in found {
+         if let (Some(style), Some(row)) = (label(&rows, "Style"), record::<AnnotationStyle>(&rows, "StyleRecord")) {
+             if !i.model.annotation_styles.contains_key(&style) {
+                 i.model.annotation_styles.cold_insert(style, row);
+@@ -110,9 +120,15 @@
+         }
+         restore_view(i, &rows, "ParentViewId", "ParentViewRecord");
+         restore_view(i, &rows, "ViewId", "ViewRecord");
+-        i.ids.insert(instance.id, id.clone());
+-        if let Err(reason) = restore(i, instance.id, &rows, id, &known) {
+-            *left.entry(reason).or_default() += 1;
++        let copy = held.contains(&wanted);
++        let id = if copy { Import::unused(&Identities::stem(&i.doc, ifc), |candidate| held.contains(candidate) || stated.contains(candidate)) } else { wanted };
++        i.ids.insert(ifc, id.clone());
++        match restore(i, ifc, &rows, id.clone(), &known) {
++            Ok(()) => {
++                i.renamed_others += usize::from(copy);
++                held.insert(id);
++            }
++            Err(reason) => *left.entry(reason).or_default() += 1,
+         }
+     }
+     for (reason, count) in left {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🪪️identity/🦀️.rs
+@@ -0,0 +1,206 @@
++//! 🪪️ The model id of everything a file names. An element or type keeps its `Tag` (`ObjectType` for spatial elements) while it is the only one carrying it; a missing or shared one becomes `ifc-{GlobalId}`,
++//! so nothing overwrites anything else. Of a shared tag only the authored original keeps it: the instance whose `GlobalId` the export derives from that very tag (a copy made in another tool does not).
++//! The plan is made before anything is read, so every reference (host, type, storey, opening, group) resolves to the chosen id.
++//! 📎 <https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcutilityresource/lexical/ifcgloballyuniqueid.htm>
++
++use crate::standards::v1::subsets::any::io::import::ifc::components::{OCCURRENCES, TYPES};
++use crate::standards::v1::subsets::any::io::import::ifc::data::{label, type_authoring};
++use crate::standards::v1::subsets::any::io::import::ifc::mep::SEGMENTS;
++use crate::standards::v1::subsets::any::io::import::ifc::spatial::set_of;
++use crate::standards::v1::subsets::any::io::import::ifc::Import;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::{global_id, product_global_id};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{opt_text, text, Doc};
++use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::components::FAMILY_ROWS;
++use semio_s_artifact_bim_model_tests_5::standards::v1::subsets::any::io::export::ifc::wall_sweeps::SWEEP_SET;
++use semio_s_artifact_stdio_contract::part21::{Part21Instance, Part21Value};
++use std::collections::{BTreeMap, BTreeSet};
++
++const SPATIAL: [&str; 4] = ["IFCSITE", "IFCBUILDING", "IFCBUILDINGSTOREY", "IFCSPACE"];
++const PRODUCTS: [&str; 13] = ["IFCWALL", "IFCWALLSTANDARDCASE", "IFCSLAB", "IFCCOLUMN", "IFCBEAM", "IFCROOF", "IFCCOVERING", "IFCRAMP", "IFCSTAIR", "IFCRAILING", "IFCCURTAINWALL", "IFCOPENINGELEMENT", "IFCGEOGRAPHICELEMENT"];
++/// 🧩️ The element classes whose parts are imported with them. Any other parent that is not spatial only groups its parts, which stay elements of their own.
++const DECOMPOSED: [&str; 8] = ["IFCROOF", "IFCSTAIR", "IFCRAMP", "IFCRAILING", "IFCCURTAINWALL", "IFCWALL", "IFCWALLSTANDARDCASE", "IFCSLAB"];
++const PLAIN_TYPES: [&str; 9] = ["IFCWALLTYPE", "IFCSLABTYPE", "IFCROOFTYPE", "IFCCOLUMNTYPE", "IFCBEAMTYPE", "IFCWINDOWSTYLE", "IFCWINDOWTYPE", "IFCDOORSTYLE", "IFCDOORTYPE"];
++
++/// 🪪️ The chosen model id of one instance, the `GlobalId` it stands for and whether the file's own tag could not be kept.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Identity {
++    pub id: String,
++    pub global_id: String,
++    pub renamed: bool,
++}
++
++/// 🗂️ The identities of a file by STEP instance id.
++#[derive(Default)]
++pub struct Identities {
++    chosen: BTreeMap<u64, Identity>,
++    used: BTreeSet<String>,
++}
++
++struct Candidate {
++    class: &'static str,
++    tag: Option<String>,
++    global_id: String,
++    content: Option<String>,
++}
++
++impl Candidate {
++    /// 🌱️ Whether the export derives this `GlobalId` from this tag.
++    fn original(&self) -> bool {
++        self.tag
++            .as_deref()
++            .is_some_and(|tag| self.global_id == product_global_id(tag) || self.global_id == global_id(&format!("{}:{tag}", self.class)) || TYPES.contains(&self.class) && self.global_id == global_id(&format!("{}:component-type:{tag}", self.class)))
++    }
++
++    /// 👯️ Whether both are one thing written more than once (the type objects of one authored family).
++    fn repeats(&self, other: &Candidate) -> bool {
++        self.content.is_some() && self.content == other.content
++    }
++}
++
++fn global_of(doc: &Doc<'_>, ifc: u64) -> String {
++    doc.get(ifc).and_then(Part21Instance::primary).map_or_else(String::new, |(_, args)| text(args, 0))
++}
++
++/// 🔑️ The id an instance has when its tag cannot name it: `ifc-{GlobalId}`, or its STEP id when the file gives no `GlobalId`.
++fn stem_of(global_id: &str, ifc: u64) -> String {
++    if global_id.is_empty() {
++        format!("ifc-step{ifc}")
++    } else {
++        format!("ifc-{global_id}")
++    }
++}
++
++/// 🧩️ Whether `ifc` is one of the parts an element decomposes into.
++pub fn part_of_an_element(doc: &Doc<'_>, ifc: u64) -> bool {
++    !doc.index.contained.contains_key(&ifc) && doc.index.whole.get(&ifc).is_some_and(|whole| DECOMPOSED.iter().any(|class| doc.args(*whole, class).is_some()))
++}
++
++fn candidates(doc: &Doc<'_>) -> BTreeMap<u64, Candidate> {
++    let mut found = BTreeMap::new();
++    let mut add = |ifc: u64, class: &'static str, tag: Option<String>, global_id: String, content: Option<String>| {
++        found.entry(ifc).or_insert(Candidate { class, tag, global_id, content });
++    };
++    for class in SPATIAL {
++        for (instance, args) in doc.rows(class) {
++            add(instance.id, class, opt_text(args, 4), text(args, 0), None);
++        }
++    }
++    for class in PRODUCTS.into_iter().chain(OCCURRENCES).chain(SEGMENTS) {
++        for (instance, args) in doc.rows(class) {
++            if part_of_an_element(doc, instance.id) || class == "IFCSLAB" && args.get(8).and_then(Part21Value::as_enum) == Some("ROOF") {
++                continue;
++            }
++            let filler = doc.index.filling.get(&instance.id).map(|filler| global_of(doc, *filler)).filter(|_| class == "IFCOPENINGELEMENT");
++            add(instance.id, class, opt_text(args, 7), filler.unwrap_or_else(|| text(args, 0)), None);
++        }
++    }
++    for (instance, args) in doc.rows("IFCMEMBER") {
++        let rows = set_of(doc, instance.id, SWEEP_SET);
++        if !rows.is_empty() && label(&rows, "SweepId").is_none() {
++            add(instance.id, "IFCMEMBER", opt_text(args, 7), text(args, 0), None);
++        }
++    }
++    for class in PLAIN_TYPES {
++        for (instance, args) in doc.rows(class) {
++            add(instance.id, class, opt_text(args, 7), text(args, 0), None);
++        }
++    }
++    for (instance, args) in doc.rows("IFCCOVERINGTYPE") {
++        if args.get(9).and_then(Part21Value::as_enum) == Some("CEILING") {
++            add(instance.id, "IFCCOVERINGTYPE", opt_text(args, 7), text(args, 0), None);
++        }
++    }
++    for (instance, args) in doc.rows("IFCBUILDINGELEMENTPROXYTYPE") {
++        if text(args, 8) == "RoofType" {
++            add(instance.id, "IFCBUILDINGELEMENTPROXYTYPE", opt_text(args, 7), text(args, 0), None);
++        }
++    }
++    for class in TYPES {
++        for (instance, args) in doc.rows(class) {
++            let rows = type_authoring(doc, args);
++            if label(&rows, FAMILY_ROWS[0]).is_some() {
++                let content = format!("{:?}", (text(args, 2), FAMILY_ROWS.map(|row| label(&rows, row))));
++                add(instance.id, class, opt_text(args, 7), text(args, 0), Some(content));
++            }
++        }
++    }
++    found
++}
++
++impl Identities {
++    /// 🧭️ Chooses the id of every element and type of `doc`, in STEP id order, so one file always yields the same ids.
++    pub fn plan(doc: &Doc<'_>) -> Self {
++        let found = candidates(doc);
++        let mut tagged: BTreeMap<&str, Vec<u64>> = BTreeMap::new();
++        for (ifc, candidate) in &found {
++            if let Some(tag) = &candidate.tag {
++                tagged.entry(tag).or_default().push(*ifc);
++            }
++        }
++        let mut plan = Self::default();
++        for (tag, holders) in &tagged {
++            let single = holders.iter().all(|ifc| *ifc == holders[0] || found[ifc].repeats(&found[&holders[0]]));
++            let owner = if single { holders.first() } else { holders.iter().find(|ifc| found[*ifc].original()) };
++            let Some(owner) = owner.copied() else { continue };
++            for ifc in holders.iter().filter(|ifc| **ifc == owner || found[*ifc].repeats(&found[&owner])) {
++                plan.chosen.insert(*ifc, Identity { id: tag.to_string(), global_id: found[ifc].global_id.clone(), renamed: false });
++            }
++            plan.used.insert(tag.to_string());
++        }
++        let mut repeated: BTreeMap<(&str, &str), String> = BTreeMap::new();
++        for (ifc, candidate) in &found {
++            if plan.chosen.contains_key(ifc) {
++                continue;
++            }
++            let key = candidate.tag.as_deref().zip(candidate.content.as_deref());
++            let id = key.and_then(|key| repeated.get(&key).cloned()).unwrap_or_else(|| Import::unused(&stem_of(&candidate.global_id, *ifc), |id| plan.used.contains(id)));
++            if let Some(key) = key {
++                repeated.insert(key, id.clone());
++            }
++            plan.used.insert(id.clone());
++            plan.chosen.insert(*ifc, Identity { id, global_id: candidate.global_id.clone(), renamed: true });
++        }
++        plan
++    }
++
++    /// 🔎️ The chosen id of the instance `ifc`.
++    pub fn id(&self, ifc: u64) -> Option<&str> {
++        self.chosen.get(&ifc).map(|identity| identity.id.as_str())
++    }
++
++    /// 🔎️ Whether an element or type has taken `id`.
++    pub fn taken(&self, id: &str) -> bool {
++        self.used.contains(id)
++    }
++
++    /// 🔑️ The fallback id of an instance the plan does not list.
++    pub fn stem(doc: &Doc<'_>, ifc: u64) -> String {
++        stem_of(&global_of(doc, ifc), ifc)
++    }
++}
++
++/// 📒️ Completes the `GlobalId` of every imported id and notes how many imported elements, types, materials, sweeps and grid lines could not keep their identifier.
++pub fn conclude(i: &mut Import<'_>) {
++    let mut renamed = i.renamed_others;
++    for (ifc, identity) in &i.identities.chosen {
++        if i.ids.get(ifc) != Some(&identity.id) && i.type_ids.get(ifc) != Some(&identity.id) {
++            continue;
++        }
++        renamed += usize::from(identity.renamed);
++        if !identity.global_id.is_empty() {
++            i.global_ids.entry(identity.id.clone()).or_insert_with(|| identity.global_id.clone());
++        }
++    }
++    for (ifc, id) in i.ids.iter().chain(i.type_ids.iter()) {
++        if id.ends_with(":part") || id.ends_with(":grid") {
++            continue;
++        }
++        let global_id = global_of(&i.doc, *ifc);
++        if !global_id.is_empty() {
++            i.global_ids.entry(id.clone()).or_insert(global_id);
++        }
++    }
++    if renamed > 0 {
++        i.notes.push(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note::new("ifc-ids-renamed").arg(renamed.to_string()));
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🪪️identity/🔣️.json
+@@ -0,0 +1,38 @@
++{
++  "renamed": 21,
++  "sites": { "Plot": "0SITE00000000000000000" },
++  "buildings": { "ifc-0BUILDING0000000000000": "0BUILDING0000000000000" },
++  "storeys": { "ifc-0STOREYA00000000000000": "0STOREYA00000000000000", "ifc-0STOREYB00000000000000": "0STOREYB00000000000000" },
++  "walls": {
++    "ifc-0WALLA0000000000000000": "0WALLA0000000000000000",
++    "ifc-0WALLB0000000000000000": "0WALLB0000000000000000",
++    "200": "0WALLC0000000000000000",
++    "ifc-0WALLD0000000000000000": "0WALLD0000000000000000",
++    "ifc-0WALLE0000000000000000": "0WALLE0000000000000000",
++    "ifc-0WALLE0000000000000000-2": "0WALLE0000000000000000",
++    "ifc-step56": null,
++    "w-1": "2iPi4PNKJDMO_LpK53AWye",
++    "ifc-0COPY00000000000000000": "0COPY00000000000000000",
++    "400": "0WALLJ0000000000000000",
++    "ifc-0WALLK0000000000000000": "0WALLK0000000000000000",
++    "ifc-0WALLK0000000000000000-2": "0WALLK0000000000000000"
++  },
++  "wallTypes": { "ifc-0TYPEA0000000000000000": "0TYPEA0000000000000000", "ifc-0TYPEB0000000000000000": "0TYPEB0000000000000000" },
++  "openings": { "ifc-0WINDOW000000000000000": "0WINDOW000000000000000" },
++  "curtainWalls": { "cw-1": "2BSYY1ursfvwGYw7qO_Mqd", "ifc-0COPYCURTAIN0000000000": "0COPYCURTAIN0000000000" },
++  "families": { "ifc-0FAMILYA00000000000000": "0FAMILYA00000000000000", "ifc-0FAMILYB00000000000000": "0FAMILYB00000000000000" },
++  "notes": { "tn-1": "1EBF_78Br1mQdoZABku$_R", "ifc-0COPYNOTE0000000000000": "0COPYNOTE0000000000000" },
++  "noteTexts": { "tn-1": "Original", "ifc-0COPYNOTE0000000000000": "Copy" },
++  "overrides": { "ov-open": "cw-1", "ov-open-2": "ifc-0COPYCURTAIN0000000000" },
++  "solids": { "fs-box": "ifc-0FAMILYA00000000000000", "fs-box-2": "ifc-0FAMILYB00000000000000" },
++  "assembled": ["400", "ifc-0WALLK0000000000000000", "ifc-0WALLK0000000000000000-2"],
++  "groups": { "group-pair": "0GROUP0000000000000000" },
++  "materials": { "m-brick": "Brick", "m-steel": "Steel", "m-steel-2": "Steel copy" },
++  "sweeps": { "ws-1": "3GsKqtC4YJL6uNUtIWj78k", "ifc-0COPYSWEEPA00000000000": "0COPYSWEEPA00000000000" },
++  "references": {
++    "ifc-0WALLA0000000000000000": { "storey": "ifc-0STOREYA00000000000000", "wallType": "ifc-0TYPEA0000000000000000" },
++    "ifc-0WALLB0000000000000000": { "storey": "ifc-0STOREYB00000000000000", "wallType": "ifc-0TYPEB0000000000000000" }
++  },
++  "host": "ifc-0WALLB0000000000000000",
++  "members": ["ifc-0WALLA0000000000000000", "ifc-0WALLB0000000000000000"]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏗️ifc/🪪️identity/🪪️tags.ifc
+@@ -0,0 +1,129 @@
++ISO-10303-21;
++HEADER;
++FILE_DESCRIPTION(('ViewDefinition [CoordinationView]'),'2;1');
++FILE_NAME('tags.ifc','',(''),(''),'x','x','');
++FILE_SCHEMA(('IFC2X3'));
++ENDSEC;
++DATA;
++#1=IFCPROJECT('0PROJECT00000000000000',$,'Tags',$,$,$,$,$,$);
++#2=IFCSITE('0SITE00000000000000000',$,'Site',$,'Plot',#20,$,$,.ELEMENT.,(47,0,0),(8,0,0),12.5,$,$);
++#3=IFCBUILDING('0BUILDING0000000000000',$,'Building',$,$,#20,$,$,.ELEMENT.,0.,$,$);
++#4=IFCBUILDINGSTOREY('0STOREYA00000000000000',$,'Ground',$,'Level',#21,$,$,.ELEMENT.,0.);
++#5=IFCBUILDINGSTOREY('0STOREYB00000000000000',$,'Upper',$,'Level',#22,$,$,.ELEMENT.,3.2);
++#6=IFCRELAGGREGATES('0AGGA00000000000000000',$,$,$,#1,(#2));
++#7=IFCRELAGGREGATES('0AGGB00000000000000000',$,$,$,#2,(#3));
++#8=IFCRELAGGREGATES('0AGGC00000000000000000',$,$,$,#3,(#4,#5));
++#10=IFCCARTESIANPOINT((0.,0.,0.));
++#11=IFCCARTESIANPOINT((0.,0.,3.2));
++#12=IFCAXIS2PLACEMENT3D(#10,$,$);
++#13=IFCAXIS2PLACEMENT3D(#11,$,$);
++#20=IFCLOCALPLACEMENT($,#12);
++#21=IFCLOCALPLACEMENT(#20,#12);
++#22=IFCLOCALPLACEMENT(#20,#13);
++#30=IFCMATERIAL('Brick');
++#31=IFCMATERIALLAYER(#30,0.24,$);
++#32=IFCMATERIALLAYERSET((#31),'Brick 240');
++#33=IFCCARTESIANPOINT((0.,0.));
++#34=IFCCARTESIANPOINT((5.,0.));
++#35=IFCPOLYLINE((#33,#34));
++#36=IFCSHAPEREPRESENTATION($,'Axis','Curve2D',(#35));
++#37=IFCCARTESIANPOINT((2.5,0.));
++#38=IFCAXIS2PLACEMENT2D(#37,$);
++#39=IFCRECTANGLEPROFILEDEF(.AREA.,$,#38,5.,0.24);
++#40=IFCDIRECTION((0.,0.,1.));
++#41=IFCEXTRUDEDAREASOLID(#39,#12,#40,2.8);
++#42=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#41));
++#43=IFCPRODUCTDEFINITIONSHAPE($,$,(#36,#42));
++#44=IFCCARTESIANPOINT((1.,2.,0.));
++#45=IFCAXIS2PLACEMENT3D(#44,$,$);
++#46=IFCLOCALPLACEMENT(#21,#45);
++#47=IFCLOCALPLACEMENT(#22,#45);
++#50=IFCWALLSTANDARDCASE('0WALLA0000000000000000',$,'A',$,$,#46,#43,'100');
++#51=IFCWALLSTANDARDCASE('0WALLB0000000000000000',$,'B',$,$,#47,#43,'100');
++#52=IFCWALLSTANDARDCASE('0WALLC0000000000000000',$,'C',$,$,#46,#43,'200');
++#53=IFCWALLSTANDARDCASE('0WALLD0000000000000000',$,'D',$,$,#46,#43,$);
++#54=IFCWALLSTANDARDCASE('0WALLE0000000000000000',$,'E',$,$,#46,#43,$);
++#55=IFCWALLSTANDARDCASE('0WALLE0000000000000000',$,'F',$,$,#46,#43,$);
++#56=IFCWALLSTANDARDCASE($,$,'G',$,$,#46,#43,$);
++#57=IFCWALLSTANDARDCASE('2iPi4PNKJDMO_LpK53AWye',$,'H',$,$,#46,#43,'w-1');
++#58=IFCWALLSTANDARDCASE('0COPY00000000000000000',$,'I',$,$,#46,#43,'w-1');
++#60=IFCWALLTYPE('0TYPEA0000000000000000',$,'Thin',$,$,$,$,'T',$,.STANDARD.);
++#61=IFCWALLTYPE('0TYPEB0000000000000000',$,'Thick',$,$,$,$,'T',$,.STANDARD.);
++#62=IFCRELDEFINESBYTYPE('0TYPINGA00000000000000',$,$,$,(#50),#60);
++#63=IFCRELDEFINESBYTYPE('0TYPINGB00000000000000',$,$,$,(#51),#61);
++#64=IFCRELASSOCIATESMATERIAL('0MATERIAL0000000000000',$,$,$,(#50,#51,#52,#53,#54,#55,#56,#57,#58,#60,#61,#201,#202,#203),#32);
++#65=IFCRELCONTAINEDINSPATIALSTRUCTURE('0CONTAINA0000000000000',$,$,$,(#50,#52,#53,#54,#55,#56,#57,#58,#200,#300,#301,#340,#350),#4);
++#66=IFCRELCONTAINEDINSPATIALSTRUCTURE('0CONTAINB0000000000000',$,$,$,(#51),#5);
++#70=IFCCARTESIANPOINT((1.5,0.,0.9));
++#71=IFCAXIS2PLACEMENT3D(#70,$,$);
++#72=IFCLOCALPLACEMENT(#47,#71);
++#73=IFCCARTESIANPOINT((0.5,0.));
++#74=IFCAXIS2PLACEMENT2D(#73,$);
++#75=IFCRECTANGLEPROFILEDEF(.AREA.,$,#74,1.,0.24);
++#76=IFCEXTRUDEDAREASOLID(#75,#12,#40,1.2);
++#77=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#76));
++#78=IFCPRODUCTDEFINITIONSHAPE($,$,(#77));
++#80=IFCOPENINGELEMENT('0OPENING00000000000000',$,'Hole',$,$,#72,#78,$);
++#81=IFCWINDOW('0WINDOW000000000000000',$,'Window',$,$,#72,$,'300',1.2,1.);
++#82=IFCRELVOIDSELEMENT('0VOID00000000000000000',$,$,$,#51,#80);
++#83=IFCRELFILLSELEMENT('0FILL00000000000000000',$,$,$,#80,#81);
++#90=IFCGROUP('0GROUP0000000000000000',$,'Pair',$,'SemioGroup');
++#91=IFCRELASSIGNSTOGROUP('0ASSIGN000000000000000',$,$,$,(#50,#51),$,#90);
++#100=IFCMATERIAL('Steel');
++#101=IFCPROPERTYSINGLEVALUE('Id',$,IFCLABEL('m-steel'),$);
++#102=IFCEXTENDEDMATERIALPROPERTIES(#100,(#101),$,'Semio_Authoring');
++#103=IFCMATERIAL('Steel copy');
++#104=IFCPROPERTYSINGLEVALUE('Id',$,IFCLABEL('m-steel'),$);
++#105=IFCEXTENDEDMATERIALPROPERTIES(#103,(#104),$,'Semio_Authoring');
++#110=IFCPROPERTYSINGLEVALUE('SweepId',$,IFCLABEL('ws-1'),$);
++#111=IFCPROPERTYSINGLEVALUE('Host',$,IFCLABEL('200'),$);
++#112=IFCPROPERTYSINGLEVALUE('Side',$,IFCLABEL('Left'),$);
++#113=IFCPROPERTYSINGLEVALUE('Profile',$,IFCLABEL('{"Rectangle":{"width":0.02,"depth":0.1}}'),$);
++#114=IFCPROPERTYSINGLEVALUE('Run',$,IFCINTEGER(0),$);
++#115=IFCPROPERTYSINGLEVALUE('Run',$,IFCINTEGER(1),$);
++#116=IFCPROPERTYSET('0SWEEPSETA000000000000',$,'Semio_WallSweep',$,(#110,#111,#112,#113,#114));
++#117=IFCPROPERTYSET('0SWEEPSETB000000000000',$,'Semio_WallSweep',$,(#110,#111,#112,#113,#115));
++#120=IFCMEMBER('0COPYSWEEPA00000000000',$,'Sweep',$,$,$,$,$);
++#121=IFCRELDEFINESBYPROPERTIES('0DEFINES12000000000000',$,$,$,(#120),#116);
++#122=IFCMEMBER('0COPYSWEEPB00000000000',$,'Sweep',$,$,$,$,$);
++#123=IFCRELDEFINESBYPROPERTIES('0DEFINES12200000000000',$,$,$,(#122),#117);
++#124=IFCMEMBER('3GsKqtC4YJL6uNUtIWj78k',$,'Sweep',$,$,$,$,$);
++#125=IFCRELDEFINESBYPROPERTIES('0DEFINES12400000000000',$,$,$,(#124),#116);
++#126=IFCMEMBER('1C0V82ijQS5NCfDRQ5P0Wx',$,'Sweep',$,$,$,$,$);
++#127=IFCRELDEFINESBYPROPERTIES('0DEFINES12600000000000',$,$,$,(#126),#117);
++#200=IFCELEMENTASSEMBLY('0ASSEMBLY0000000000000',$,'Frame',$,$,#46,$,$,$,.NOTDEFINED.);
++#201=IFCWALLSTANDARDCASE('0WALLJ0000000000000000',$,'J',$,$,#46,#43,'400');
++#202=IFCWALLSTANDARDCASE('0WALLK0000000000000000',$,'K',$,$,#46,#43,$);
++#203=IFCWALLSTANDARDCASE('0WALLK0000000000000000',$,'L',$,$,#46,#43,$);
++#204=IFCRELAGGREGATES('0AGGD00000000000000000',$,$,$,#200,(#201,#202,#203));
++#300=IFCCURTAINWALL('2BSYY1ursfvwGYw7qO_Mqd',$,'Facade',$,$,#46,$,'cw-1');
++#301=IFCCURTAINWALL('0COPYCURTAIN0000000000',$,'Facade copy',$,$,#46,$,'cw-1');
++#302=IFCPROPERTYSINGLEVALUE('CurtainWall',$,IFCLABEL('{"storey":"x","curtain_wall_type":"cwt-1","axis":{"Line":{"start":{"x":0.0,"y":6.0},"end":{"x":6.0,"y":6.0}}},"base_offset":0.0,"top":{"StoreyTop":{"offset":0.0}},"phase":"New","name":"Facade"}'),$);
++#303=IFCPROPERTYSINGLEVALUE('CurtainWallTypeId',$,IFCLABEL('cwt-1'),$);
++#304=IFCPROPERTYSINGLEVALUE('CurtainWallType',$,IFCLABEL('{"name":"Curtain wall","u_grid":{"Spacing":{"spacing":1.5}},"v_grid":{"Spacing":{"spacing":1.4}},"interior_mullion":{"Rectangle":{"width":0.05,"depth":0.1}},"border_mullion":{"Rectangle":{"width":0.05,"depth":0.1}},"panel":"Glass","panel_material":"m-steel","mullion_material":"m-steel"}'),$);
++#305=IFCPROPERTYSINGLEVALUE('CurtainPanelOverrides',$,IFCLABEL('{"ov-open":{"curtain":"cw-1","u":0,"v":0,"panel":"Empty"}}'),$);
++#306=IFCPROPERTYSET('0CURTAINSET00000000000',$,'Semio_Authoring',$,(#302,#303,#304,#305));
++#307=IFCRELDEFINESBYPROPERTIES('0DEFINES30700000000000',$,$,$,(#300),#306);
++#308=IFCRELDEFINESBYPROPERTIES('0DEFINES30800000000000',$,$,$,(#301),#306);
++#310=IFCPROPERTYSINGLEVALUE('Family',$,IFCLABEL('{"name":"Box","category":"Furniture"}'),$);
++#311=IFCPROPERTYSINGLEVALUE('Parameters',$,IFCLABEL('{}'),$);
++#312=IFCPROPERTYSINGLEVALUE('Solids',$,IFCLABEL('{"fs-box":{"family":"fam-box","name":"Box","shape":{"Cuboid":{"x":"0 m","y":"0 m","z":"0 m","width":"1 m","depth":"1 m","height":"1 m"}},"material":"","visible":"true","offset":{"x":"0 m","y":"0 m","z":"0 m"}}}'),$);
++#313=IFCPROPERTYSET('0FAMILYSETA000000000000',$,'Semio_Authoring',$,(#310,#311,#312));
++#314=IFCFURNITURETYPE('0FAMILYA00000000000000',$,'Box',$,$,(#313),$,'fam-box',$,.NOTDEFINED.);
++#320=IFCPROPERTYSINGLEVALUE('Family',$,IFCLABEL('{"name":"Crate","category":"Furniture"}'),$);
++#321=IFCPROPERTYSINGLEVALUE('Parameters',$,IFCLABEL('{}'),$);
++#322=IFCPROPERTYSINGLEVALUE('Solids',$,IFCLABEL('{"fs-box":{"family":"fam-box","name":"Crate","shape":{"Cuboid":{"x":"0 m","y":"0 m","z":"0 m","width":"1 m","depth":"1 m","height":"1 m"}},"material":"","visible":"true","offset":{"x":"0 m","y":"0 m","z":"0 m"}}}'),$);
++#323=IFCPROPERTYSET('0FAMILYSETB000000000000',$,'Semio_Authoring',$,(#320,#321,#322));
++#324=IFCFURNITURETYPE('0FAMILYB00000000000000',$,'Crate',$,$,(#323),$,'fam-box',$,.NOTDEFINED.);
++#340=IFCANNOTATION('0COPYNOTE0000000000000',$,'tn-1',$,'TextNote',#46,$);
++#350=IFCANNOTATION('1EBF_78Br1mQdoZABku$_R',$,'tn-1',$,'TextNote',#46,$);
++#341=IFCPROPERTYSINGLEVALUE('Id',$,IFCLABEL('tn-1'),$);
++#342=IFCPROPERTYSINGLEVALUE('Kind',$,IFCLABEL('TextNote'),$);
++#343=IFCPROPERTYSINGLEVALUE('Record',$,IFCLABEL('{"on":{"Storey":{"storey":"x"}},"position":{"x":1.0,"y":2.0},"text":"Original","rotation":0.0,"style":""}'),$);
++#353=IFCPROPERTYSINGLEVALUE('Record',$,IFCLABEL('{"on":{"Storey":{"storey":"x"}},"position":{"x":3.0,"y":2.0},"text":"Copy","rotation":0.0,"style":""}'),$);
++#344=IFCPROPERTYSET('0NOTESETA0000000000000',$,'Semio_Authoring',$,(#341,#342,#353));
++#354=IFCPROPERTYSET('0NOTESETB0000000000000',$,'Semio_Authoring',$,(#341,#342,#343));
++#345=IFCRELDEFINESBYPROPERTIES('0DEFINES34500000000000',$,$,$,(#340),#344);
++#355=IFCRELDEFINESBYPROPERTIES('0DEFINES35500000000000',$,$,$,(#350),#354);
++ENDSEC;
++END-ISO-10303-21;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪪️identity/🐍️.py
+@@ -0,0 +1,77 @@
++"""🔮️ A STEP reader that shares no code with the importer counts the elements and lists the `GlobalId`s of the identity fixture and checks the shared table against them.
++
++📎 https://www.iso.org/standard/63141.html
++"""
++import json
++import os
++import re
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++FIXTURE = os.path.join(HERE, "..", "🧫️fixtures", "🏗️ifc", "🪪️identity")
++RECORD = re.compile(r"^#(\d+)\s*=\s*([A-Z0-9]+)\((.*)\);\s*$")
++CLASSES = {"sites": ["IFCSITE"], "buildings": ["IFCBUILDING"], "storeys": ["IFCBUILDINGSTOREY"], "walls": ["IFCWALL", "IFCWALLSTANDARDCASE"], "wallTypes": ["IFCWALLTYPE"], "openings": ["IFCWINDOW"], "groups": ["IFCGROUP"], "curtainWalls": ["IFCCURTAINWALL"], "families": ["IFCFURNITURETYPE"], "notes": ["IFCANNOTATION"]}
++
++
++def arguments(body):
++    """✂️ The top-level arguments of one record."""
++    found, depth, quoted, current = [], 0, False, ""
++    for character in body:
++        quoted ^= character == "'"
++        if not quoted:
++            depth += {"(": 1, ")": -1}.get(character, 0)
++        if character == "," and depth == 0 and not quoted:
++            found.append(current.strip())
++            current = ""
++        else:
++            current += character
++    return found + [current.strip()]
++
++
++def records(path):
++    """📖️ Every record of the file by class: its STEP id and arguments."""
++    found = {}
++    with open(path, encoding="utf-8") as file:
++        for line in file:
++            match = RECORD.match(line)
++            if match:
++                found.setdefault(match[2], []).append((int(match[1]), arguments(match[3])))
++    return found
++
++
++def main(path=os.path.join(FIXTURE, "🪪️tags.ifc")):
++    with open(os.path.join(FIXTURE, "🔣️.json"), encoding="utf-8") as file:
++        table = json.load(file)
++    by_class = records(path)
++    for key, classes in CLASSES.items():
++        rows = [row for name in classes for row in by_class.get(name, [])]
++        stated = sorted("" if args[0] == "$" else args[0].strip("'") for _, args in rows)
++        expected = sorted(value or "" for value in table[key].values())
++        assert stated == expected, (key, stated, expected)
++        assert len(rows) == len(table[key]), (key, len(rows), len(table[key]))
++    names = sorted(args[0].strip("'") for _, args in by_class["IFCMATERIAL"])
++    assert names == sorted(table["materials"].values()), names
++    members = {args[0].strip("'") for _, args in by_class["IFCMEMBER"]}
++    assert set(table["sweeps"].values()) <= members and len(members) == 2 * len(table["sweeps"]), members
++    check_keys(by_class, table)
++    print("ok")
++
++
++def check_keys(by_class, table):
++    """🔑️ Every recorded solid and override key is written more than once, and the assembled walls are the parts of the one assembly."""
++    text = {step: args[2].split("IFCLABEL('")[1][:-2] for step, args in by_class["IFCPROPERTYSINGLEVALUE"] if args[2].startswith("IFCLABEL('")}
++    named = {name: [text[step] for step, args in by_class["IFCPROPERTYSINGLEVALUE"] if args[0] == f"'{name}'"] for name in ("Solids", "CurtainPanelOverrides", "Record")}
++    solids = [key for value in named["Solids"] for key in json.loads(value)]
++    assert len(solids) == len(table["solids"]) and set(solids) <= set(table["solids"]), solids
++    overrides = [key for value in named["CurtainPanelOverrides"] for key in json.loads(value)]
++    hosts = sum(len(re.findall(r"#\d+", args[4])) for _, args in by_class["IFCRELDEFINESBYPROPERTIES"] if args[5] == "#306")
++    assert len(overrides) * hosts == len(table["overrides"]), (overrides, hosts)
++    assert sorted(json.loads(value)["text"] for value in named["Record"]) == sorted(table["noteTexts"].values())
++    assembly = {step for step, _ in by_class["IFCELEMENTASSEMBLY"]}
++    parts = [int(part) for _, args in by_class["IFCRELAGGREGATES"] if int(args[4][1:]) in assembly for part in re.findall(r"\d+", args[5])]
++    walls = {step: args[0].strip("'") for step, args in by_class["IFCWALLSTANDARDCASE"]}
++    assert sorted(walls[part] for part in parts) == sorted(table["walls"][key] for key in table["assembled"]), parts
++
++
++if __name__ == "__main__":
++    main(*sys.argv[1:])

@@ -463,6 +463,13 @@ where
         async move { semio_os_store_text_io::text_format::print_document_pack_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
     }
 
+    /// 💾️ [`Self::snapshot_pack`] without its text mirror: the `(pack, spr)` pair a save writes and an archive carries.
+    pub fn snapshot_pair(&self) -> impl std::future::Future<Output = Result<(Vec<u8>, Vec<u8>), VcsError>> + use<'_, P, Mutation> where P: ArtifactPack {
+        let seal = self.history_head_seal();
+        let envelope = self.log.envelope();
+        async move { semio_os_store_text_io::text_format::print_document_pair_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
+    }
+
     /// 📇️ The head state of exactly this store's history when it still holds `edits` edits and `transitions` transitions,
     /// for a caller that saves the events apart from the head. `None` when the history moved on or no head exists. One
     /// call whose cost grows with the snapshot; it cannot be sliced or cancelled.

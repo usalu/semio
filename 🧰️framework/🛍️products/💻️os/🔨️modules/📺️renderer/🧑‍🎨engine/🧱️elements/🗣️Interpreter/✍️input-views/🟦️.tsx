@@ -60,7 +60,7 @@ import {
   uiTextInputKeyOf,
   uiTextWithinMaxLength
 } from "@semio-tech/ui-contract/component";
-import { UI_DECIMAL_QUAD_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
+import { UI_DECIMAL_QUAD_COMMIT, UI_NUMBER_TEXT_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur, uiNumberInputTransport } from "@semio-tech/ui-contract/component";
 import { interpLabel } from "../🧷️interpreter-context/🟦️.ts";
 import { resolveControlIconNode, toUiValue, useContinuousTriggerLane } from "../⚡️action-dispatch/🟦️.tsx";
 import { controlDomId } from "../🪪️stable-dom-ids/🟦️.ts";
@@ -77,6 +77,8 @@ type DraftPending = { value: string; raw: string; baseRevision: string | null; c
 type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
 type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
 const DRAFT_NO_LIFETIME: object = {};
+/** ⌛️ How long an applied commit may wait to be shown; one an undo or a later edit has overtaken is never shown and must not hold the field. */
+const DRAFT_OVERTAKEN_AFTER_MS = 2500;
 const draftOwners = new WeakMap<object, Map<string, DraftState>>();
 
 /** 🧷️ A draft is owned by its document lifetime and authored target, never by the element that happens to show it, so a node the host replaces (a window re-centred, a body re-minted) keeps the typed value and its queued commit. */
@@ -110,9 +112,11 @@ function draftContinues(previous: object, next: object): boolean {
   return previous !== next && identities[0]?.runtimeKey !== undefined && identities[1]?.runtimeKey !== undefined && localDocumentAttachedV1(identities[0], identities[1]);
 }
 
-/** 🧹️ Forgets a draft once nothing shows it and nothing is left to settle. */
+/** 🧹️ Forgets a draft once nothing shows it and nothing is left to settle; an applied commit is settled even when its target left before publishing it. */
 function releaseDraftState(state: DraftState): void {
-  if (state.instances > 0 || state.busy || state.awaiting !== null || state.queue.length > 0 || state.conflicted || state.draft !== state.published) return;
+  if (state.instances > 0 || state.busy || state.queue.length > 0 || state.conflicted) return;
+  const landed = state.awaiting?.settled === true && state.awaiting.outcome?.kind === "applied" && state.draft === state.awaiting.raw;
+  if (!landed && (state.awaiting !== null || state.draft !== state.published)) return;
   const scopes = draftOwners.get(state.lifetime);
   if (scopes?.get(state.scope) === state) scopes.delete(state.scope);
 }
@@ -169,6 +173,13 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
     else if (!accepted && !state.awaiting) state.conflicted = state.draft !== published;
   }
   const update = () => { for (const show of [...state.renders]) show(); };
+  const overtake = (pending: DraftPending) => {
+    if (state.awaiting !== pending || state.conflicted) return;
+    state.awaiting = null;
+    if (state.queue.length === 0) state.committed = state.published;
+    if (state.draft === pending.raw) state.draft = state.published;
+    update();
+  };
   const drain = async () => {
     if (state.busy || state.awaiting !== null || state.queue.length === 0 || state.conflicted) return;
     state.busy = true;
@@ -190,7 +201,7 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
         if (outcome && outcome.kind !== "applied") throw new Error(outcome.kind);
         pending.outcome = outcome || undefined;
         pending.settled = true;
-        acknowledge();
+        if (!acknowledge()) setTimeout(() => overtake(pending), DRAFT_OVERTAKEN_AFTER_MS);
       }
     } catch (error) {
       const cancelled = state.awaiting?.cancelled === true;
@@ -286,7 +297,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   };
   const draftPublication = (raw: string): string => {
     const number = component.kind === "number" ? typedNumber(raw) : null;
-    return typeof number === "number" ? factor == null ? String(number) : shownText(number) : raw;
+    return typeof number === "number" ? factor == null ? String(uiNumberInputTransport(raw, number, component.commit)) : shownText(number) : raw;
   };
   const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, draftScope, JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
     const read = () => {
@@ -301,7 +312,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       const current = resolve();
       if (!active() || !read() || !current) throw new Error("Input command target changed");
       const number = component.kind === "number" ? typedNumber(raw) : null;
-      const input = typeof number === "number" ? toUiValue(number) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
+      const input = typeof number === "number" ? toUiValue(uiNumberInputTransport(raw, number, component.commit)) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
       return dispatchTrigger(context, current, "commit", input);
     };
     return context.localDocumentOwner && component.publicationRevision != null
@@ -350,7 +361,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       commitDraft(canonical);
       return;
     }
-    const number = component.kind === "number" ? typedNumber(raw) : null;
+    const number = component.kind === "number" && !(component.commit === UI_NUMBER_TEXT_COMMIT && raw === "") ? typedNumber(raw) : null;
     if (number !== null && typeof number !== "number") {
       setRefusal({ message: number.refused });
       return;
@@ -358,7 +369,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     setRefusal(null);
     if (component.kind === "color") recordRecentColor(raw);
     if (commitOnBlur) { commitDraft(raw); return; }
-    const value: UiValue = typeof number === "number" ? toUiValue(number) : toUiValue(raw);
+    const value: UiValue = typeof number === "number" ? toUiValue(uiNumberInputTransport(raw, number, component.commit)) : toUiValue(raw);
     if (continuous) {
       lane.offer(value);
       return;
@@ -380,7 +391,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
           committedByEnterRef.current = field.value;
           commitValue(field.value);
           if (field.id !== "") restoreFocusAfterCommitV1(document, field.id);
-        } else void dispatchTrigger(context, record, "submit", toUiValue({ value: field.value, reverse: submit === "submitReverse" }));
+        } else void dispatchTrigger(context, record, "submit", { value: field.value, reverse: submit === "submitReverse" });
         return;
       }
     }

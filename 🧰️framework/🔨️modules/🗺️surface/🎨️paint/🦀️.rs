@@ -43,16 +43,13 @@ pub use keyboard::PixelKeyboard;
 mod pixel_selection;
 pub use pixel_selection::RasterSelectionIntent;
 
-#[path = "🧩️compositing/🦀️.rs"]
-mod compositing;
+use semio_framework_surface_paint_model::compositing;
 use semio_framework_pixels::compositing::layers::{RasterStackLayer,RasterStackContent};
 
 #[path = "📥️image-upload/🦀️.rs"]
 mod image_upload;
 
-#[path = "📄️document-json/🦀️.rs"]
-mod document_json;
-use document_json::*;
+use semio_framework_surface_paint_model::document::*;
 
 #[path = "⚠️errors-and-pixels/🦀️.rs"]
 mod errors_and_pixels;

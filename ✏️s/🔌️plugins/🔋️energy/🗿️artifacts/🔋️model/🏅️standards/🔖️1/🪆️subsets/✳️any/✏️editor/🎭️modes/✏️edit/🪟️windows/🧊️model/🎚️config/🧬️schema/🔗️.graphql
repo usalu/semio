@@ -4,6 +4,16 @@ type EnergyModelCameraPose {
   zoom: Float!
 }
 
+type EnergyModelViewState {
+  plan: Boolean!
+  framed: Boolean!
+  revision: Int!
+  published: EnergyModelCameraPose
+  saved: EnergyModelCameraPose
+}
+
 type EnergyModelWindowConfig {
-  camera: EnergyModelCameraPose! @state(class: CONFIG)
+  camera: EnergyModelCameraPose @state(class: CONFIG)
+  hiddenZones: [Int!] @state(class: CONFIG)
+  view: EnergyModelViewState @state(class: CONFIG)
 }

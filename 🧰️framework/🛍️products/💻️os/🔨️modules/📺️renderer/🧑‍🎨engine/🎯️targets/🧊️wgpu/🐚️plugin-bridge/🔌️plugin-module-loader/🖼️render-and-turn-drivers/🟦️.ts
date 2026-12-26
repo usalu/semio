@@ -1,4 +1,5 @@
 import type { ShardActorActivationLease } from "@semio-tech/framework-actor/shard-client";
+import { offerWgpuLinkedRead } from "../../🔗️linked-read/🟦️.ts";
 /** 🖼️ The serialized surface render, the spawned job and typed operation drains and the queued turn driver.
  *
  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
@@ -220,7 +221,7 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
     for (const effect of effects) {
       if (effect.tag === "set-timer") continue;
       if (effect.tag === "load-operation-document") { queued = queueHostDocumentEffect(instanceId, effect) || queued; continue; }
-      if (admitSpawnedJob(instanceId, effect)) continue;
+      if (offerWgpuLinkedRead(instanceId, effect) || admitSpawnedJob(instanceId, effect)) continue;
       const frame = shellFrameBytes(effect, instanceId);
       if (frame && shellFrameAnswersACaller(frame)) frames.push(frame);
       else if (!frame || !stashOperationProgress(instanceId, frame)) leftover.push(effect);

@@ -3,7 +3,7 @@
 use crate::GisTerrainSnapshot;
 use semio_framework_surface::terrain::missing_samples::is_missing;
 use semio_framework_value::DslValue;
-use semio_plugin::{BuiltNode, PanelGroup, PanelTabDefinition, PanelTabKind, PanelTreeBuilder, UiAssemblyResult, ViewModel, tree_item_desc, ui_node_list};
+use semio_plugin::{BuiltNode, PanelGroup, PanelTabDefinition, PanelTabKind, PanelTreeBuilder, TreeWindows, UiAssemblyResult, ViewModel, tree_item_desc, ui_node_list};
 use semio_ui_locale::LocalizedLabel;
 
 pub const BODY: &str = "gis3d.terrain.data";
@@ -41,6 +41,7 @@ pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResu
     let item = |id, en, de, value| tree_item_desc(id, localize(en, de), Some(value));
     let label = |text: String| semio_ui_contract::Label::try_from(text).map_err(|_| semio_plugin::ui_assembly_error(BODY));
     let mut data = PanelTreeBuilder::new(BODY)?;
+    let windows = TreeWindows::for_body(view, BODY);
     if let Some(grid) = document.elevation_source.as_ref().filter(|grid| grid.is_valid()) {
         let [west, south, east, north] = grid.bounds;
         let mask = grid.missing_samples.as_deref();
@@ -83,16 +84,34 @@ pub fn render(document: &GisTerrainSnapshot, view: &ViewModel) -> UiAssemblyResu
             ("routes", "Routes", "Routen", &map.routes),
             ("regions", "Regions", "Regionen", &map.regions),
         ] {
-            let items = ui_node_list(features.iter().filter_map(|feature| {
+            let entries = features.iter().enumerate().filter_map(|(index, feature)| {
                 let feature_id = feature.get("id")?.as_str()?;
                 let name = feature.get("name").or_else(|| feature.get("label")).and_then(DslValue::as_str);
-                Some((bounded_text(feature_id), name.filter(|name| *name != feature_id).map(bounded_text)))
-            }).take(16).enumerate().map(|(index, (feature_id, description))| {
-                tree_item_desc(format!("{id}-{index}"), feature_id, description.map(str::to_owned))
-            }))?;
+                Some((index, bounded_text(feature_id), name.filter(|name| *name != feature_id).map(bounded_text)))
+            }).collect::<Vec<_>>();
             let heading = format!("{} ({})", localize(en, de), features.len());
-            data = data.section(id, Some(label(heading)?), true, items)?;
+            data = data.window_section(&windows, id, Some(label(heading)?), true, &entries, |(index, feature_id, description)| {
+                tree_item_desc(format!("{id}-{index}"), *feature_id, description.map(str::to_owned))
+            })?;
         }
     }
     data.build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::imported_map::ImportedMap;
+    use semio_plugin::TreeWindowRequest;
+
+    #[test]
+    fn later_imported_features_are_available_through_the_window() {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let positions = (0..24).map(|i| DslValue::Object(vec![("id".into(), DslValue::String(format!("position-{i:02}")))] )).collect();
+        let document = GisTerrainSnapshot { imported_map: Some(ImportedMap { positions, routes: Vec::new(), regions: Vec::new(), properties: Vec::new() }), ..Default::default() };
+        let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: BODY.into(), node_key: "positions".into(), open: Some(true), offset: 16, rows: 8 }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+        let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&document, &view).unwrap())).unwrap();
+        assert!(json.contains("\"total\":24") && json.contains("\"offset\":16"), "{json}");
+        assert!(json.contains("position-23") && !json.contains("position-15"), "{json}");
+    }
 }

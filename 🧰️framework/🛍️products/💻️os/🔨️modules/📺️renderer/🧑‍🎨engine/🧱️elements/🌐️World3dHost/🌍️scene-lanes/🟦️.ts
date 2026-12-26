@@ -6,13 +6,15 @@ import { createWorld3dAnnotationStore, resolveWorld3dHighlightPaint, useStableWo
 import { parseWorld3dAnnotationLayer, parseWorld3dModellingOptions, parseWorld3dScalarField, type ComponentSceneHostProps, type MergeMode } from "@semio-tech/framework";
 import { worldSceneContentBounds, type WorldCameraState, type WorldProjectionSpec } from "@semio-tech/framework/infinite/world/r3f";
 import { SetWindowIconContext, SetWindowTitleContext } from "../../🏛️ShellHost/🎚️shell-model/🟦️.tsx";
-import { autofitCameraFromInstances, parseCameraState, parseEnvironment, parseFit, parseFrame, seedPendingWorldProjectionCamera, shouldReattachWorldViewportCamera, world3dFramingInstances, world3dViewportCameraSeedKey, type WorldAttractionRecord, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord, type WorldTargetVolumeRecord, type WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
+import { autofitCameraFromInstances, parseCameraState, parseEnvironment, parseFit, parseFrame, seedPendingWorldProjectionCamera, shouldReattachWorldViewportCamera, world3dFramingInstances, world3dViewportCameraSeedKey, type WorldAttractionRecord, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord, type WorldTargetVolumeRecord, type WorldVortexRecord, isKeptWorldCameraV1 } from "../🔭️scene-schema/🟦️.ts";
 import { semanticColorsFromPalette, useMeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
+import { worldShapedContentBoundsV1 } from "../⏳️fit-arrival/🟦️.ts";
 import { advanceWorldMeshResidency, type WorldMeshResidencyV1 } from "../🎨️mesh-render/🧱️mesh-parsing-and-residency/🟦️.ts";
 import { WORLD_VERTEX_MARK_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
-import { advanceWorldInstanceResidency, leftoverWorldOverlayCoveringSelectionV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, world3dSelectionForDeclaredGranularity, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
+import { advanceWorldInstanceResidency, advanceWorldOverlayCoverV1, forgetDroppedWorldPickV1, WORLD_OVERLAY_COVER_TIMEOUT_MS, type WorldOverlayCoverV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, world3dSelectionForDeclaredGranularity, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
 import { useWorldMeshVisuals } from "../🧱️instance-layers/🟦️.tsx";
 import { peekPendingWorldProjection, type World3dRetainedViewportV1, World3dWindowViewStoreContext } from "../🪟️window-view-store/🟦️.tsx";
+import { KeptViewDocumentContext, keptViewsV1, useKeptViewV1 } from "../../💾️kept-view/🟦️.ts";
 import { useTouchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
 import { parseJsonArray, WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
@@ -48,23 +50,26 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     if (sceneCameraJson.includes('"position"')) return parsedCamera;
     return instances.length > 0 ? autofitCameraFromInstances(instances) : parsedCamera;
   }, [instances, parsedCamera, sceneCameraJson]);
-  const contentBounds = useMemo(() => worldSceneContentBounds(world3dFramingInstances(instances), references), [instances, references]);
   const [retainedViewport] = useState(() => windowViewStore?.read(windowInstanceId) ?? null);
+  const viewDocument = useContext(KeptViewDocumentContext);
+  const [storedView] = useState(() => (retainedViewport ? null : keptViewsV1.recall(viewDocument, windowInstanceId, isKeptWorldCameraV1)));
+  const applyKeptViewRef = useRef<(view: WorldParsedCameraState) => void>(() => undefined);
   const pendingProjectionSpecRef = useRef<WorldProjectionSpec | null>(null);
   const [viewportCamera, setViewportCamera] = useState<WorldParsedCameraState | null>(() => {
     if (retainedViewport) return retainedViewport.camera;
+    if (storedView) return storedView;
     const pendingSpec = peekPendingWorldProjection(windowInstanceId);
     if (!pendingSpec) return null;
     pendingProjectionSpecRef.current = pendingSpec;
     return seedPendingWorldProjectionCamera(pendingSpec, sceneCamera, instances, references);
   });
   const [projectionFramePending, setProjectionFramePending] = useState(() => retainedViewport === null && pendingProjectionSpecRef.current !== null);
-  const [viewportOwned, setViewportOwned] = useState(retainedViewport?.viewportOwned ?? false);
+  const [viewportOwned, setViewportOwned] = useState(retainedViewport?.viewportOwned ?? storedView !== null);
   const [cameraNavigating, setCameraNavigating] = useState(false);
   /** 🔒️ The fit revision the USER last moved this camera on. While it names the live revision the auto-fit
    * lane stands down; a new revision (a document/example swap) is a new framing the user has not refused yet.
    * Deliberately not `viewportOwned`, which the auto-fit's own `onFitted` sets. */
-  const [userMovedFitRevision, setUserMovedFitRevision] = useState<number | null>(retainedViewport?.userMovedFitRevision ?? null);
+  const [userMovedFitRevision, setUserMovedFitRevision] = useState<number | null>(retainedViewport ? retainedViewport.userMovedFitRevision : storedView ? (parseFit(scene?.fitJson)?.revision ?? 0) : null);
   const liveFitRevisionRef = useRef(0);
   const noteUserMovedCamera = useCallback(() => setUserMovedFitRevision(liveFitRevisionRef.current), []);
   const [detachEpoch, setDetachEpoch] = useState(retainedViewport?.detachEpoch ?? 0);
@@ -101,11 +106,13 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     sceneCameraAttachJson,
     pendingProjectionSpec: retainedPendingProjectionSpecRef.current,
   });
+  const rememberViewRef = useRef<(view: WorldParsedCameraState, moved: boolean) => void>(() => undefined);
   const retainViewport = useCallback(
     (patch: Partial<World3dRetainedViewportV1>) => {
       const next = { ...retainedViewportSnapshotRef.current, ...patch };
       retainedViewportSnapshotRef.current = next;
       windowViewStore?.write(windowInstanceId, next);
+      if (patch.camera) rememberViewRef.current(patch.camera, next.userMovedFitRevision !== null);
     },
     [windowInstanceId, windowViewStore],
   );
@@ -137,6 +144,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     setProjectionFramePending(Boolean(pendingProjectionSpecRef.current));
     projectionContentFrameSeededRef.current = false;
   }, [retainViewport, sceneCameraJson]);
+  rememberViewRef.current = useKeptViewV1(windowInstanceId, isKeptWorldCameraV1, (view) => applyKeptViewRef.current(view));
   const cameraState = viewportCamera ?? sceneCamera;
 
   const cameraSeedKey = world3dViewportCameraSeedKey(sceneCameraAttachJson, detachEpoch, attachEpoch);
@@ -186,6 +194,7 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     meshResidencyRef.current = advanced;
     return advanced.records as WorldMeshRecord[];
   }, [scene?.meshesJson]);
+  const contentBounds = useMemo(() => worldShapedContentBoundsV1(worldSceneContentBounds(world3dFramingInstances(instances), references), world3dFramingInstances(instances), meshes), [instances, meshes, references]);
   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);
   const meshVisuals=useWorldMeshVisuals(heatmap.records as readonly WorldMeshRecord[]);
   const paneLeftover = useSyncExternalStore(
@@ -194,9 +203,23 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
     () => interactionDomainId === undefined ? null : leftoverWorldWindowOverlayV1(windowInstanceId),
   );
   const guestSelection = useMemo(() => parseSelection(scene?.selectionJson ?? "{}"), [scene?.selectionJson]);
-  const overlayCoverRef = useRef<{ overlay: unknown; guestIds: readonly string[] }>({ overlay: undefined, guestIds: [] });
-  if (overlayCoverRef.current.overlay !== paneLeftover) overlayCoverRef.current = { overlay: paneLeftover, guestIds: guestSelection.ids ?? [] };
-  const coveringLeftover = useMemo(() => leftoverWorldOverlayCoveringSelectionV1(paneLeftover, overlayCoverRef.current.guestIds, guestSelection.ids ?? []), [paneLeftover, guestSelection]);
+  const overlayCoverRef = useRef<WorldOverlayCoverV1 | null>(null);
+  const [expiredOverlay, setExpiredOverlay] = useState<unknown>(null);
+  const advanced = advanceWorldOverlayCoverV1(overlayCoverRef.current, paneLeftover, guestSelection.ids ?? [], paneLeftover !== null && expiredOverlay === paneLeftover);
+  overlayCoverRef.current = advanced.cover;
+  const coverRetired = advanced.cover.retired;
+  const coveringLeftover = useMemo(() => advanced.covering, [paneLeftover, coverRetired]);
+  useEffect(() => {
+    if (paneLeftover === null || coverRetired) return;
+    const timeout = setTimeout(() => setExpiredOverlay(paneLeftover), WORLD_OVERLAY_COVER_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [paneLeftover, coverRetired]);
+  const previousGuestIdsRef = useRef<readonly string[]>([]);
+  useEffect(() => {
+    const previous = previousGuestIdsRef.current;
+    previousGuestIdsRef.current = guestSelection.ids ?? [];
+    if (interactionDomainId !== undefined && windowInstanceId) forgetDroppedWorldPickV1(windowInstanceId, previous, guestSelection.ids ?? []);
+  }, [guestSelection]);
   const mergedSelection = useMemo(() => mergeWorldSelectionWithLeftoverV1(guestSelection, coveringLeftover, instances, meshes), [coveringLeftover, guestSelection, instances, meshes]);
   const touchAdds = useTouchAddsToSelectionV1(windowInstanceId);
   const selection = useMemo(() => {
@@ -215,7 +238,8 @@ export function useWorldSceneLanes({ node, onAction, onTrigger, requestContextMe
   const environment = useMemo(() => parseEnvironment(scene?.environmentJson), [scene?.environmentJson]);
   const frame = useMemo(() => parseFrame(scene?.frameJson), [scene?.frameJson]);
   const fit = useMemo(() => parseFit(scene?.fitJson), [scene?.fitJson]);
-  return { annotationLayer, annotationStore, attractions, cameraNavigating, cameraSeedKey, cameraState, colors, contentBounds, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, fit, frame, geometryRevisionRef, heatmap, instances, interaction, interactionDomainId, interactionGranularity, lastDispatchedWorldCameraRef, liveFitRevisionRef, lod, meshStylePalette, meshVisuals, meshes, modellingOptions, node, noteUserMovedCamera, onAction, onTrigger, pendingProjectionSpecRef, persistentSelectionMode, projectionContentFrameSeededRef, projectionFramePending, references, requestContextMenu, retainViewport, retainedPendingProjectionSpecRef, scalarField, scene, sceneCamera, sceneCameraAttachJson, sectionCapHex, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, shellScope, subElementPaint, targetVolumes, userMovedFitRevision, viewportOwned, vortices, windowInstanceId };
+  const guestSelectionIds = guestSelection.ids ?? [];
+  return { annotationLayer, annotationStore, applyKeptViewRef, attractions, cameraNavigating, cameraSeedKey, cameraState, colors, contentBounds, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, fit, frame, geometryRevisionRef, guestSelectionIds, heatmap, instances, interaction, interactionDomainId, interactionGranularity, lastDispatchedWorldCameraRef, liveFitRevisionRef, lod, meshStylePalette, meshVisuals, meshes, modellingOptions, node, noteUserMovedCamera, onAction, onTrigger, pendingProjectionSpecRef, persistentSelectionMode, projectionContentFrameSeededRef, projectionFramePending, references, requestContextMenu, retainViewport, retainedPendingProjectionSpecRef, scalarField, scene, sceneCamera, sceneCameraAttachJson, sectionCapHex, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, shellScope, subElementPaint, targetVolumes, userMovedFitRevision, viewportOwned, vortices, windowInstanceId };
 }
 
 export type WorldCore1 = ReturnType<typeof useWorldSceneLanes>;

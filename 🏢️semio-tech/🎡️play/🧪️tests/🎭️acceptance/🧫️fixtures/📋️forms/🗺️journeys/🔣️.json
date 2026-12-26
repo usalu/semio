@@ -599,7 +599,14 @@
     "de": "Tiere von Ada"
    }
   },
-  "calculation": {
+    "precision": {
+      "title": { "en": "Exact numeric answers", "de": "Exakte Zahlenantworten" },
+      "question": { "en": "Enter an integer", "de": "Geben Sie eine ganze Zahl ein" },
+      "optional": { "en": "Optional estimate", "de": "Optionale Schätzung" },
+      "correct": 9007199254740992,
+      "entered": "9007199254740993"
+    },
+    "calculation": {
    "title": {
     "en": "Area",
     "de": "Fläche"

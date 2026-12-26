@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "upper-half",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        4,
+        0
+      ],
+      "rx": 2,
+      "ry": 1,
+      "rotation": 0,
+      "largeArc": false,
+      "sweep": true,
+      "mid": [
+        2,
+        -1
+      ]
+    },
+    {
+      "id": "lower-half",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        4,
+        0
+      ],
+      "rx": 2,
+      "ry": 1,
+      "rotation": 0,
+      "largeArc": false,
+      "sweep": false,
+      "mid": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "rotated-half",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        4,
+        0
+      ],
+      "rx": 1,
+      "ry": 2,
+      "rotation": 90,
+      "largeArc": false,
+      "sweep": true,
+      "mid": [
+        2,
+        -1
+      ]
+    },
+    {
+      "id": "large-arc",
+      "from": [
+        1,
+        0
+      ],
+      "to": [
+        0,
+        1
+      ],
+      "rx": 1,
+      "ry": 1,
+      "rotation": 0,
+      "largeArc": true,
+      "sweep": true,
+      "mid": [
+        1.7071067811865475,
+        1.7071067811865475
+      ]
+    }
+  ]
+}

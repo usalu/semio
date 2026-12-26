@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "variant": "stdio-dwg-ac1024",
+      "scope": "app",
+      "plugin": "stdio-cad",
+      "alternate": true,
+      "app": "s.stdio.dwg@ac1024/*#editor"
+    },
+    {
+      "variant": "stdio-dwg-ac1018",
+      "scope": "app",
+      "plugin": "stdio-cad",
+      "alternate": true,
+      "app": "s.stdio.dwg@ac1018/*#editor"
+    },
+    {
+      "variant": "stdio-dwg-ac1024",
+      "scope": "host",
+      "plugin": "stdio-cad",
+      "alternate": false,
+      "app": "s.stdio.dwg@ac1024/*#editor"
+    },
+    {
+      "variant": "stdio-dxf",
+      "scope": "app",
+      "plugin": "stdio-cad",
+      "alternate": false,
+      "app": "s.stdio.dxf@r12/*#editor"
+    },
+    {
+      "variant": "stdio-dwg-ac1024",
+      "scope": "app",
+      "plugin": "stdio",
+      "alternate": false,
+      "app": "s.stdio.dwg@ac1024/*#editor"
+    },
+    {
+      "variant": "stdio-dwg-ac1024",
+      "scope": "app",
+      "plugin": "stdio-cad",
+      "alternate": false,
+      "app": "s.stdio.dwg@ac1018/*#editor"
+    },
+    {
+      "variant": "stdio-step",
+      "scope": "app",
+      "plugin": "stdio-cad",
+      "alternate": false,
+      "app": "s.stdio.step@ap214/*#editor"
+    }
+  ]
+}

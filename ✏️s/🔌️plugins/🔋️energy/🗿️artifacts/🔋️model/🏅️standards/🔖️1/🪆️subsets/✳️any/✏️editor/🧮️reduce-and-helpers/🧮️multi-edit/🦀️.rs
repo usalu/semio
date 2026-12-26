@@ -113,5 +113,27 @@ pub(crate) fn reduce_selected(command: &EnergyModelEditorCommand, doc: &Artifact
     for edit in peer_edits(command, doc, selection)? {
         emit.artifact_mutations.extend(reduce(&edit, doc, view_state)?.artifact_mutations);
     }
+    admissible(&emit, doc.snapshot)?;
     Ok(emit)
+}
+
+/// 🚦️ The model's own verdict on the first step of an edit, asked before it is published: a refusal found later reaches the
+/// person without its reason. Later steps are judged against the steps before them and are left to the publication.
+pub(crate) fn admissible(emit: &Emit<EnergyModelMutation, EnergyModelConfigMutation>, snapshot: &EnergyModelSnapshot) -> Result<(), Fault> {
+    emit.artifact_mutations.first().map_or(Ok(()), |step| admitted(step, snapshot))
+}
+
+/// 🚦️ [`admissible`] for one step; the worst message of a refused one names its code.
+pub(crate) fn admitted(step: &EnergyModelMutation, snapshot: &EnergyModelSnapshot) -> Result<(), Fault> {
+    use protocol::{ColdMutation as _, MutationDiff as _};
+    let (outcome, refused) = match step.diff(snapshot).admit() {
+        protocol::MutationAdmission::Admitted(outcome) => (outcome, false),
+        protocol::MutationAdmission::Refused(outcome) => (outcome, true),
+    };
+    let (diff, messages) = outcome.into_parts();
+    protocol::MutationDiff::<EnergyModelSnapshot>::retire_cold(diff);
+    match messages.into_iter().max_by_key(|message| message.level).filter(|_| refused) {
+        Some(message) => Err(Fault::new(FaultOrigin::App, message.code, message.message)),
+        None => Ok(()),
+    }
 }

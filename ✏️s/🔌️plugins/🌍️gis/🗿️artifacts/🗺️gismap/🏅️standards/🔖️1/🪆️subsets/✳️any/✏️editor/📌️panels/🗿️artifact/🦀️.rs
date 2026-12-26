@@ -49,13 +49,13 @@ pub fn definition() -> PanelTabDefinition {
 /// 🌳️ One feature row, keyed by its RAW feature id: a pick target of the `features` domain at `feature` granularity.
 fn feature_item(feature: &MapFeature) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let admission = || semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "gis feature row admission failed");
-    semio_ui_contract::tree_item(ui_label(feature.id.as_str())?)
-        .try_id(&feature.id)
-        .map_err(|_| admission())?
-        .icon(semio_plugin::UiText::try_from_str("crosshair").ok_or_else(admission)?)
-        .granularity(semio_plugin::UiText::try_from_str(GIS2D_FEATURE_GRANULARITY).ok_or_else(admission)?)
-        .try_build()
-        .map_err(|_| admission())
+    let name = feature.data.get("label").and_then(|value| value.as_str()).filter(|name| !name.trim().is_empty() && *name != feature.id && semio_plugin::UiText::try_from_str(name).is_some());
+    let mut node = semio_plugin::tree_item_desc(&feature.id, ui_label(name.unwrap_or(&feature.id))?, name.map(|_| feature.id.clone()))?;
+    if let semio_plugin::Component::TreeItem(props) = &mut node.component {
+        props.icon = Some(semio_plugin::UiText::try_from_str("crosshair").ok_or_else(admission)?);
+        props.granularity = Some(semio_plugin::UiText::try_from_str(GIS2D_FEATURE_GRANULARITY).ok_or_else(admission)?);
+    }
+    Ok(node)
 }
 
 /// 🌳️ One layer row, keyed by its RAW layer id: the pick is the tree's domain selection; the one row verb is its

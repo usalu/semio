@@ -31,9 +31,8 @@ async fn tool_run_reader_windows_refresh_every_tick_and_read_progress_steps_and_
     render_world(&mut app, None, &mut caller).await;
     app.tool_run_ctx().flush_tool_run_ui_dirty();
     while app.take_typed_operation_ui_scope().is_some() {}
-    let before = app.tool_runs.provisional().len();
-    pump_until(&mut app, "a tick lands", |app| app.tool_runs.provisional().len() > before, &mut caller).await;
-    let scope = app.take_typed_operation_ui_scope().expect("a tick owes a dirty scope");
+    let before = computed_ops(&app);
+    let scope = tick_scope(&mut app, before, &mut caller).await;
     let strings = |value: &Value| value.as_array().expect("strings").iter().map(|item| text(item).to_string()).collect::<Vec<_>>();
     assert_eq!(
         scope,
@@ -42,13 +41,15 @@ async fn tool_run_reader_windows_refresh_every_tick_and_read_progress_steps_and_
     );
     run_action(&mut app, "toolRunPause", &mut caller).await;
     pump_until(&mut app, "paused and settled", |app| app.tool_runs.state() == Some(ToolRunState::Paused) && !app.tool_runs.has_pending_work(), &mut caller).await;
-    let view = app.tool_runs.view().expect("run view");
-    let payload = view.payload.as_deref().map(Vec::as_slice).and_then(|payload| payload.try_into().ok()).map(u32::from_le_bytes).expect("the latest tick payload");
-    assert_eq!(u64::from(payload), view.progress.completed, "the payload is the latest tick's: the toy writes its completed units");
-    assert!(view.progress.total.is_some_and(|total| total == number(&expected["target"])));
+    let view = app.tool_runs.original_view_for(None).expect("run view");
+    let mut bytes = [0u8; 4];
+    std::io::Read::read_exact(&mut view.payload.and_then(|payload| payload.reader()).expect("the latest tick payload"), &mut bytes).expect("four payload bytes");
+    let (payload, completed, total, steps) = (u32::from_le_bytes(bytes), view.progress.completed, view.progress.total, view.progress.steps.len());
+    assert_eq!(u64::from(payload), completed, "the payload is the latest tick's: the toy writes its completed units");
+    assert!(total.is_some_and(|total| total == number(&expected["target"])));
     let body = render_text(&mut app, "main", &mut caller).await;
     println!("[STATS] reader body {body}");
-    assert!(body.contains(&format!("completed={} steps={} payload={payload}", view.progress.completed, view.progress.steps.len())), "the reader body renders the run state it reads: {body}");
+    assert!(body.contains(&format!("completed={completed} steps={steps} payload={payload}")), "the reader body renders the run state it reads: {body}");
     abort_and_close(&mut app, &mut caller).await;
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
@@ -83,38 +84,38 @@ async fn read_only_runs_in_two_windows_run_concurrently_and_a_second_mutating_st
     }
     assert_eq!(start_in_window(&mut app, read_only, windows[0], &mut caller).await.get("rejected").and_then(DslValue::as_str), Some(text(&expected["busy"])), "one non-terminal read-only run per tool and window");
     pump_until(&mut app, "both read-only runs are running and waiting on their hop", |app| {
-        let views = app.tool_runs.views();
-        views.len() == 2 && views.iter().all(|view| view.state == ToolRunState::Running)
+        let runs = ledger_runs(app);
+        runs.len() == 2 && runs.iter().all(|(_, state)| *state == ToolRunState::Running)
     }, &mut caller)
     .await;
-    let views = app.tool_runs.views();
-    assert_ne!(views[0].identity.id.run, views[1].identity.id.run, "each run has its own id");
-    for (window, view) in windows.iter().zip(&views) {
-        assert_eq!(app.tool_runs.view_for(Some(window)).map(|found| found.identity.id.run), Some(view.identity.id.run), "{window} renders its own run");
+    let runs = ledger_runs(&app);
+    assert_ne!(runs[0].0.id.run, runs[1].0.id.run, "each run has its own id");
+    for (window, (identity, _)) in windows.iter().zip(&runs) {
+        assert_eq!(app.tool_runs.original_view_for(Some(window)).map(|found| found.identity.id.run), Some(identity.id.run), "{window} renders its own run");
     }
     assert_eq!(start_in_window(&mut app, text(&expected["mutatingToolId"]), windows[0], &mut caller).await.get("toolRun").and_then(DslValue::as_str), Some("spawnJob"), "a mutating run starts beside read-only runs");
     assert_eq!(start_in_window(&mut app, text(&expected["secondMutatingToolId"]), windows[1], &mut caller).await.get("rejected").and_then(DslValue::as_str), Some(text(&expected["busy"])), "a second mutating start is busy");
     assert_eq!(app.tool_run_presence().map(|presence| presence.tool_id), Some(text(&expected["mutatingToolId"]).to_string()), "presence follows the mutating run");
     let panel: Value = serde_json::from_str(&render_text(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &mut caller).await).expect("panel parses");
-    for view in app.tool_runs.views() {
-        assert!(find_node(&panel, &panel_id(&fixture["panel"]["groupId"], view.identity.id.run)).is_some(), "run {} has its own panel group", view.identity.id.run);
+    for (identity, _) in ledger_runs(&app) {
+        assert!(find_node(&panel, &panel_id(&fixture["panel"]["groupId"], identity.id.run)).is_some(), "run {} has its own panel group", identity.id.run);
         let delta = app
             .tool_runs
-            .trace_delta(Some(ToolRunTraceCursor { run: view.identity.id.run, generation: view.identity.generation + 1, page: 0 }), usize::MAX)
+            .trace_delta(Some(ToolRunTraceCursor { run: identity.id.run, generation: identity.generation + 1, page: 0 }), usize::MAX)
             .map(|lane| ToolRunTraceDelta::decode(&base64_codec::base64_url_decode(&lane).expect("base64url")).expect("delta"));
-        assert_eq!(delta.map(|delta| delta.identity.id.run), Some(view.identity.id.run), "run {} has its own trace", view.identity.id.run);
+        assert_eq!(delta.map(|delta| delta.identity.id.run), Some(identity.id.run), "run {} has its own trace", identity.id.run);
     }
-    let first = views[0].clone();
-    let aborted = tool_run_action(&mut app, "toolRunAbort", vec![("runId".into(), DslValue::String(first.identity.id.run.to_string())), ("generation".into(), DslValue::uint(u64::from(first.identity.generation)))], &mut caller).await;
+    let first = runs[0].0;
+    let aborted = tool_run_action(&mut app, "toolRunAbort", vec![("runId".into(), DslValue::String(first.id.run.to_string())), ("generation".into(), DslValue::uint(u64::from(first.generation)))], &mut caller).await;
     assert_eq!(aborted.get("toolRun").and_then(DslValue::as_str), Some("closeJob"), "an action addresses its run by runId");
-    pump_until(&mut app, "the addressed run aborts alone", |app| app.tool_runs.views().iter().any(|view| view.identity.id.run == first.identity.id.run && view.state == ToolRunState::Aborted), &mut caller).await;
-    let states: Vec<(u64, ToolRunState)> = app.tool_runs.views().iter().map(|view| (view.identity.id.run, view.state)).collect();
+    pump_until(&mut app, "the addressed run aborts alone", |app| ledger_runs(app).iter().any(|(identity, state)| identity.id.run == first.id.run && *state == ToolRunState::Aborted), &mut caller).await;
+    let states: Vec<(u64, ToolRunState)> = ledger_runs(&app).iter().map(|(identity, state)| (identity.id.run, *state)).collect();
     println!("[STATS] concurrent runs {states:?}");
-    assert!(states.iter().filter(|(run, _)| *run != first.identity.id.run).all(|(_, state)| !state.is_terminal()), "the other runs keep running: {states:?}");
-    for view in app.tool_runs.views().into_iter().filter(|view| !view.state.is_terminal()) {
-        tool_run_action(&mut app, "toolRunAbort", vec![("runId".into(), DslValue::String(view.identity.id.run.to_string())), ("generation".into(), DslValue::uint(u64::from(view.identity.generation)))], &mut caller).await;
+    assert!(states.iter().filter(|(run, _)| *run != first.id.run).all(|(_, state)| !state.is_terminal()), "the other runs keep running: {states:?}");
+    for (identity, _) in ledger_runs(&app).into_iter().filter(|(_, state)| !state.is_terminal()) {
+        tool_run_action(&mut app, "toolRunAbort", vec![("runId".into(), DslValue::String(identity.id.run.to_string())), ("generation".into(), DslValue::uint(u64::from(identity.generation)))], &mut caller).await;
     }
-    pump_until(&mut app, "every run settles", |app| app.tool_runs.views().iter().all(|view| view.state.is_terminal()) && !app.tool_runs.has_pending_work(), &mut caller).await;
+    pump_until(&mut app, "every run settles", |app| ledger_runs(app).iter().all(|(_, state)| state.is_terminal()) && !app.tool_runs.has_pending_work(), &mut caller).await;
     close(&mut app, &mut caller);
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
@@ -134,6 +135,11 @@ fn built_node_wire(node: &BuiltNode) -> Value {
         "menu": serde_json::to_value(&node.menu).expect("menu"),
         "children": node.children.iter().map(built_node_wire).collect::<Vec<_>>(),
     })
+}
+
+/// 🗂️ Every run the ledger holds, oldest first: its identity and state, read without aliasing the run's storage.
+fn ledger_runs(app: &ToyApp) -> Vec<(ToolRunIdentity, ToolRunState)> {
+    app.tool_runs.entries.iter().map(|entry| (entry.identity, entry.slot.state)).collect()
 }
 
 /// 🪧️ The language-neutral panel every shell target mounts: the framework ToolRun panel `BuiltNode` of a running run
@@ -158,7 +164,7 @@ async fn tool_run_panel_of_a_running_run_is_the_shell_fixture() {
     start(&mut app, text(&fixture["port"]["toolId"]), &mut caller).await;
     pump_until(&mut app, "the run waits on its first hop", |app| app.tool_runs.state() == Some(ToolRunState::Running) && app.tool_runs.port().is_some_and(ToolRunJobPort::is_waiting), &mut caller).await;
     while app.take_typed_operation_effect().is_some() {}
-    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), caller.context, built_node_wire).await.expect("render observed body");
+    let panel = semio_plugin_testing_instance_laws::observe_registered_fixture_app(&mut app, FRAMEWORK_TOOL_RUN_BODY_KEY, &ViewModel { active_tool_id: Some(text(&fixture["port"]["toolId"]).into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }, caller.context, built_node_wire).await.expect("render observed body");
     if let Some(path) = std::env::var_os("SEMIO_TOOL_RUN_PANEL_OUT") {
         std::fs::write(path, format!("{}\n", serde_json::to_string_pretty(&panel).expect("pretty panel"))).expect("write the panel fixture");
     }

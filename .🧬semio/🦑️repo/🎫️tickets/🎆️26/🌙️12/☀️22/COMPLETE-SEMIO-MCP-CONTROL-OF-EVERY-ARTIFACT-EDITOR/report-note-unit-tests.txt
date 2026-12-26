@@ -1,0 +1,805 @@
+Note's unit tests, check --tests from live-next of 15:47 on g1-m02: 26 errors, no download.
+Complete logs: .cache/f/remote-operations/day/crates-note-tests-2/cargo.log
+
+framework: 21
+other: 5
+
+
+######## framework (21)
+
+error[E0061]: this method takes 2 arguments but 1 argument was supplied
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:207:37
+    |
+207 |             if let Some(page) = app.take_typed_operation_result_page(receiver) {
+    |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^---------- argument #2 of type `&mut RetainedAllocationEffect<'_>` is missing
+    |
+note: method defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust/../../🦀️.rs:277:8
+    |
+277 |     fn take_typed_operation_result_page(&mut self, receiver: u32, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>)...
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the argument
+    |
+207 |             if let Some(page) = app.take_typed_operation_result_page(receiver, /* &mut RetainedAllocationEffect<'_> */) {
+    |                                                                              +++++++++++++++++++++++++++++++++++++++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:362:23
+    |
+362 | ...   let bridged = NotePlayApp::command_from_action(id, Some((camel_case_keys(&payload)).clone()), None).unwrap_or_else(|error| pa...
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:362:60
+    |
+362 | ...   let bridged = NotePlayApp::command_from_action(id, Some((camel_case_keys(&payload)).clone()), None).unwrap_or_else(|error| pa...
+    |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:362:103
+    |
+362 | ...   let bridged = NotePlayApp::command_from_action(id, Some((camel_case_keys(&payload)).clone()), None).unwrap_or_else(|error| pa...
+    |                                                                                                     ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+362 |         let bridged = NotePlayApp::command_from_action(id, &mut Some((camel_case_keys(&payload)).clone()), None).unwrap_or_else(|error| panic!("action {id} failed to bridge: {}", error.message));
+    |                                                            ++++
+help: consider mutably borrowing here
+    |
+362 |         let bridged = NotePlayApp::command_from_action(id, Some((camel_case_keys(&payload)).clone()), &mut None).unwrap_or_else(|error| panic!("action {id} failed to bridge: {}", error.message));
+    |                                                                                                       ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:365:13
+    |
+365 |     assert!(NotePlayApp::command_from_action("nonsense", None, None).is_err());
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:365:58
+    |
+365 |     assert!(NotePlayApp::command_from_action("nonsense", None, None).is_err());
+    |                                                          ^^^^
+    = note: expected mutable reference `&mut Option<DslValue>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:365:64
+    |
+365 |     assert!(NotePlayApp::command_from_action("nonsense", None, None).is_err());
+    |                                                                ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+365 |     assert!(NotePlayApp::command_from_action("nonsense", &mut None, None).is_err());
+    |                                                          ++++
+help: consider mutably borrowing here
+    |
+365 |     assert!(NotePlayApp::command_from_action("nonsense", None, &mut None).is_err());
+    |                                                                ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:401:9
+    |
+401 | ...   NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "math" }))).clone()), None).expect("panel...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:401:54
+    |
+401 | ...   NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "math" }))).clone()), None).expect("panel...
+    |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:401:115
+    |
+401 | ...   NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "math" }))).clone()), None).expect("panel...
+    |                                                                                                                 ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+401 |         NotePlayApp::command_from_action("addBlock", &mut Some((args(serde_json::json!({ "kind": "math" }))).clone()), None).expect("panel quick-add"),
+    |                                                      ++++
+help: consider mutably borrowing here
+    |
+401 |         NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "math" }))).clone()), &mut None).expect("panel quick-add"),
+    |                                                                                                                   ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:463:16
+    |
+463 |     assert_eq!(NotePlayApp::command_from_action("deleteBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None)....
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:463:64
+    |
+463 |     assert_eq!(NotePlayApp::command_from_action("deleteBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None)....
+    |                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:463:126
+    |
+463 | ...Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None).expect("delete"), NoteCommand::DeleteBlock(delete_block::Del...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+463 |     assert_eq!(NotePlayApp::command_from_action("deleteBlock", &mut Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None).expect("delete"), NoteCommand::DeleteBlock(delete_block::DeleteBlock { block_id: "b1".into() }));
+    |                                                                ++++
+help: consider mutably borrowing here
+    |
+463 |     assert_eq!(NotePlayApp::command_from_action("deleteBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), &mut None).expect("delete"), NoteCommand::DeleteBlock(delete_block::DeleteBlock { block_id: "b1".into() }));
+    |                                                                                                                              ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:447:45
+    |
+447 | ...   .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, None, None).is_err_and(|fault| fault.code.0 == "app....
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:447:82
+    |
+447 | ...   .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, None, None).is_err_and(|fault| fault.code.0 == "app....
+    |                                                                                ^^^^
+    = note: expected mutable reference `&mut Option<DslValue>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:447:88
+    |
+447 | ...   .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, None, None).is_err_and(|fault| fault.code.0 == "app....
+    |                                                                                      ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+447 |         .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, &mut None, None).is_err_and(|fault| fault.code.0 == "app.command.invalid-args"))
+    |                                                                                  ++++
+help: consider mutably borrowing here
+    |
+447 |         .filter(|(id, no_args)| *no_args && NotePlayApp::command_from_action(id, None, &mut None).is_err_and(|fault| fault.code.0 == "app.command.invalid-args"))
+    |                                                                                        ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:405:9
+    |
+405 | ...   NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "text", "x": 12, "y": "24.5", "windowId":...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:405:54
+    |
+405 | ...Block", Some((args(serde_json::json!({ "kind": "text", "x": 12, "y": "24.5", "windowId": "note-composite" }))).clone()), None).e...
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:405:167
+    |
+405 | ... 12, "y": "24.5", "windowId": "note-composite" }))).clone()), None).expect("palette form"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+405 |         NotePlayApp::command_from_action("addBlock", &mut Some((args(serde_json::json!({ "kind": "text", "x": 12, "y": "24.5", "windowId": "note-composite" }))).clone()), None).expect("palette form"),
+    |                                                      ++++
+help: consider mutably borrowing here
+    |
+405 |         NotePlayApp::command_from_action("addBlock", Some((args(serde_json::json!({ "kind": "text", "x": 12, "y": "24.5", "windowId": "note-composite" }))).clone()), &mut None).expect("palette form"),
+    |                                                                                                                                                                       ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:464:16
+    |
+464 |     assert_eq!(NotePlayApp::command_from_action("duplicateBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), Non...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:464:67
+    |
+464 |     assert_eq!(NotePlayApp::command_from_action("duplicateBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), Non...
+    |                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:464:129
+    |
+464 | ...Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None).expect("duplicate"), NoteCommand::DuplicateBlock(duplicate_b...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+464 |     assert_eq!(NotePlayApp::command_from_action("duplicateBlock", &mut Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), None).expect("duplicate"), NoteCommand::DuplicateBlock(duplicate_block::DuplicateBlock { block_id: "b1".into() }));
+    |                                                                   ++++
+help: consider mutably borrowing here
+    |
+464 |     assert_eq!(NotePlayApp::command_from_action("duplicateBlock", Some((args(serde_json::json!({ "blockId": "b1" }))).clone()), &mut None).expect("duplicate"), NoteCommand::DuplicateBlock(duplicate_block::DuplicateBlock { block_id: "b1".into() }));
+    |                                                                                                                                 ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:466:9
+    |
+466 | ...   NotePlayApp::command_from_action("moveBlock", Some((args(serde_json::json!({ "blockId": "b1", "targetRowId": "row-b2", "dropP...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:466:55
+    |
+466 | ...Block", Some((args(serde_json::json!({ "blockId": "b1", "targetRowId": "row-b2", "dropPosition": "before" }))).clone()), None).e...
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:466:168
+    |
+466 | ...rgetRowId": "row-b2", "dropPosition": "before" }))).clone()), None).expect("move"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+466 |         NotePlayApp::command_from_action("moveBlock", &mut Some((args(serde_json::json!({ "blockId": "b1", "targetRowId": "row-b2", "dropPosition": "before" }))).clone()), None).expect("move"),
+    |                                                       ++++
+help: consider mutably borrowing here
+    |
+466 |         NotePlayApp::command_from_action("moveBlock", Some((args(serde_json::json!({ "blockId": "b1", "targetRowId": "row-b2", "dropPosition": "before" }))).clone()), &mut None).expect("move"),
+    |                                                                                                                                                                        ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:409:9
+    |
+409 | ...   NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "eventsJson": "[{\"operation\":\"removeBloc...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:409:60
+    |
+409 | ...", Some((args(serde_json::json!({ "eventsJson": "[{\"operation\":\"removeBlock\",\"blockId\":\"b1\"}]", "selectIds": ["b1"] }))).clone()), N...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:409:196
+    |
+409 | ...k\",\"blockId\":\"b1\"}]", "selectIds": ["b1"] }))).clone()), None).expect("one-shot ink canvas gesture"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+409 |         NotePlayApp::command_from_action("inkApplyEvents", &mut Some((args(serde_json::json!({ "eventsJson": "[{\"operation\":\"removeBlock\",\"blockId\":\"b1\"}]", "selectIds": ["b1"] }))).clone()), None).expect("one-shot ink canvas gesture"),
+    |                                                            ++++
+help: consider mutably borrowing here
+    |
+409 |         NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "eventsJson": "[{\"operation\":\"removeBlock\",\"blockId\":\"b1\"}]", "selectIds": ["b1"] }))).clone()), &mut None).expect("one-shot ink canvas gesture"),
+    |                                                                                                                                                                                                    ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:470:9
+    |
+470 | ...   NotePlayApp::command_from_action("patchBlocks", Some((args(serde_json::json!({ "blockIds": ["b1", "b2"], "field": "textConten...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:470:57
+    |
+470 | ...locks", Some((args(serde_json::json!({ "blockIds": ["b1", "b2"], "field": "textContent", "value": "Hello" }))).clone()), None).e...
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:470:170
+    |
+470 | ...b2"], "field": "textContent", "value": "Hello" }))).clone()), None).expect("patch"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+470 |         NotePlayApp::command_from_action("patchBlocks", &mut Some((args(serde_json::json!({ "blockIds": ["b1", "b2"], "field": "textContent", "value": "Hello" }))).clone()), None).expect("patch"),
+    |                                                         ++++
+help: consider mutably borrowing here
+    |
+470 |         NotePlayApp::command_from_action("patchBlocks", Some((args(serde_json::json!({ "blockIds": ["b1", "b2"], "field": "textContent", "value": "Hello" }))).clone()), &mut None).expect("patch"),
+    |                                                                                                                                                                          ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:413:9
+    |
+413 | ...   NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "phase": "abort", "reason": "captureLost" }...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:413:60
+    |
+413 | ...on("inkApplyEvents", Some((args(serde_json::json!({ "phase": "abort", "reason": "captureLost" }))).clone()), None).expect("ink g...
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:413:148
+    |
+413 | ...n!({ "phase": "abort", "reason": "captureLost" }))).clone()), None).expect("ink gesture abort"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+413 |         NotePlayApp::command_from_action("inkApplyEvents", &mut Some((args(serde_json::json!({ "phase": "abort", "reason": "captureLost" }))).clone()), None).expect("ink gesture abort"),
+    |                                                            ++++
+help: consider mutably borrowing here
+    |
+413 |         NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "phase": "abort", "reason": "captureLost" }))).clone()), &mut None).expect("ink gesture abort"),
+    |                                                                                                                                                    ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:417:9
+    |
+417 | ...   NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "phase": "stream", "gestureJson": "{\"kind\...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:417:60
+    |
+417 | ...", Some((args(serde_json::json!({ "phase": "stream", "gestureJson": "{\"kind\":\"drag\",\"ids\":[\"b1\"],\"dx\":4,\"dy\":0}" }))).clone()), N...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:417:197
+    |
+417 | ...:\"drag\",\"ids\":[\"b1\"],\"dx\":4,\"dy\":0}" }))).clone()), None).expect("ink drag tick"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+417 |         NotePlayApp::command_from_action("inkApplyEvents", &mut Some((args(serde_json::json!({ "phase": "stream", "gestureJson": "{\"kind\":\"drag\",\"ids\":[\"b1\"],\"dx\":4,\"dy\":0}" }))).clone()), None).expect("ink drag tick"),
+    |                                                            ++++
+help: consider mutably borrowing here
+    |
+417 |         NotePlayApp::command_from_action("inkApplyEvents", Some((args(serde_json::json!({ "phase": "stream", "gestureJson": "{\"kind\":\"drag\",\"ids\":[\"b1\"],\"dx\":4,\"dy\":0}" }))).clone()), &mut None).expect("ink drag tick"),
+    |                                                                                                                                                                                                     ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:421:9
+    |
+421 | ...   NotePlayApp::command_from_action("patchBlocks", Some((args(serde_json::json!({ "blockId": "b1", "field": "x", "value": 120 })...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:421:57
+    |
+421 | ...tion("patchBlocks", Some((args(serde_json::json!({ "blockId": "b1", "field": "x", "value": 120 }))).clone()), None).expect("insp...
+    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:421:147
+    |
+421 | ...({ "blockId": "b1", "field": "x", "value": 120 }))).clone()), None).expect("inspector patch"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+421 |         NotePlayApp::command_from_action("patchBlocks", &mut Some((args(serde_json::json!({ "blockId": "b1", "field": "x", "value": 120 }))).clone()), None).expect("inspector patch"),
+    |                                                         ++++
+help: consider mutably borrowing here
+    |
+421 |         NotePlayApp::command_from_action("patchBlocks", Some((args(serde_json::json!({ "blockId": "b1", "field": "x", "value": 120 }))).clone()), &mut None).expect("inspector patch"),
+    |                                                                                                                                                   ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:424:16
+    |
+424 |     assert_eq!(NotePlayApp::command_from_action("setGridSpacing", Some((args(serde_json::json!({ "value": "24" }))).clone()), None)...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:424:67
+    |
+424 |     assert_eq!(NotePlayApp::command_from_action("setGridSpacing", Some((args(serde_json::json!({ "value": "24" }))).clone()), None)...
+    |                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:424:127
+    |
+424 | ..., Some((args(serde_json::json!({ "value": "24" }))).clone()), None).expect("text slider"), NoteCommand::SetGridSpacing(set_grid_...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+424 |     assert_eq!(NotePlayApp::command_from_action("setGridSpacing", &mut Some((args(serde_json::json!({ "value": "24" }))).clone()), None).expect("text slider"), NoteCommand::SetGridSpacing(set_grid_spacing::SetGridSpacing { value: 24.0 }));
+    |                                                                   ++++
+help: consider mutably borrowing here
+    |
+424 |     assert_eq!(NotePlayApp::command_from_action("setGridSpacing", Some((args(serde_json::json!({ "value": "24" }))).clone()), &mut None).expect("text slider"), NoteCommand::SetGridSpacing(set_grid_spacing::SetGridSpacing { value: 24.0 }));
+    |                                                                                                                               ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:425:16
+    |
+425 |     assert_eq!(NotePlayApp::command_from_action("setSnapEnabled", Some((args(serde_json::json!({ "checked": true }))).clone()), Non...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:425:67
+    |
+425 |     assert_eq!(NotePlayApp::command_from_action("setSnapEnabled", Some((args(serde_json::json!({ "checked": true }))).clone()), Non...
+    |                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:425:129
+    |
+425 | ...Some((args(serde_json::json!({ "checked": true }))).clone()), None).expect("toggle"), NoteCommand::SetSnapEnabled(set_snap_enabl...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+425 |     assert_eq!(NotePlayApp::command_from_action("setSnapEnabled", &mut Some((args(serde_json::json!({ "checked": true }))).clone()), None).expect("toggle"), NoteCommand::SetSnapEnabled(set_snap_enabled::SetSnapEnabled { value: Some(true) }));
+    |                                                                   ++++
+help: consider mutably borrowing here
+    |
+425 |     assert_eq!(NotePlayApp::command_from_action("setSnapEnabled", Some((args(serde_json::json!({ "checked": true }))).clone()), &mut None).expect("toggle"), NoteCommand::SetSnapEnabled(set_snap_enabled::SetSnapEnabled { value: Some(true) }));
+    |                                                                                                                                 ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:426:16
+    |
+426 |     assert_eq!(NotePlayApp::command_from_action("setGridVisible", None, None).expect("toggle without value"), NoteCommand::SetGridV...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:426:67
+    |
+426 |     assert_eq!(NotePlayApp::command_from_action("setGridVisible", None, None).expect("toggle without value"), NoteCommand::SetGridV...
+    |                                                                   ^^^^
+    = note: expected mutable reference `&mut Option<DslValue>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:426:73
+    |
+426 |     assert_eq!(NotePlayApp::command_from_action("setGridVisible", None, None).expect("toggle without value"), NoteCommand::SetGridV...
+    |                                                                         ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+426 |     assert_eq!(NotePlayApp::command_from_action("setGridVisible", &mut None, None).expect("toggle without value"), NoteCommand::SetGridVisible(set_grid_visible::SetGridVisible { value: None }));
+    |                                                                   ++++
+help: consider mutably borrowing here
+    |
+426 |     assert_eq!(NotePlayApp::command_from_action("setGridVisible", None, &mut None).expect("toggle without value"), NoteCommand::SetGridVisible(set_grid_visible::SetGridVisible { value: None }));
+    |                                                                         ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:428:9
+    |
+428 | ...   NotePlayApp::command_from_action("setCamera", Some((args(serde_json::json!({ "x": 1, "y": 2, "zoom": 1.5 }))).clone()), None)...
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:428:55
+    |
+428 | ...   NotePlayApp::command_from_action("setCamera", Some((args(serde_json::json!({ "x": 1, "y": 2, "zoom": 1.5 }))).clone()), None)...
+    |                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:428:129
+    |
+428 | ...erde_json::json!({ "x": 1, "y": 2, "zoom": 1.5 }))).clone()), None).expect("flat camera"),
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+428 |         NotePlayApp::command_from_action("setCamera", &mut Some((args(serde_json::json!({ "x": 1, "y": 2, "zoom": 1.5 }))).clone()), None).expect("flat camera"),
+    |                                                       ++++
+help: consider mutably borrowing here
+    |
+428 |         NotePlayApp::command_from_action("setCamera", Some((args(serde_json::json!({ "x": 1, "y": 2, "zoom": 1.5 }))).clone()), &mut None).expect("flat camera"),
+    |                                                                                                                                 ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:431:16
+    |
+431 |     assert_eq!(NotePlayApp::command_from_action("engagementSubmit", Some((args(serde_json::json!({ "value": null }))).clone()), Non...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:431:69
+    |
+431 |     assert_eq!(NotePlayApp::command_from_action("engagementSubmit", Some((args(serde_json::json!({ "value": null }))).clone()), Non...
+    |                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:431:129
+    |
+431 | ..., Some((args(serde_json::json!({ "value": null }))).clone()), None).expect("submit without value"), NoteCommand::EngagementSubmi...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+431 |     assert_eq!(NotePlayApp::command_from_action("engagementSubmit", &mut Some((args(serde_json::json!({ "value": null }))).clone()), None).expect("submit without value"), NoteCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: None }));
+    |                                                                     ++++
+help: consider mutably borrowing here
+    |
+431 |     assert_eq!(NotePlayApp::command_from_action("engagementSubmit", Some((args(serde_json::json!({ "value": null }))).clone()), &mut None).expect("submit without value"), NoteCommand::EngagementSubmit(engagement_submit::EngagementSubmit { value: None }));
+    |                                                                                                                                 ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:432:16
+    |
+432 |     assert_eq!(NotePlayApp::command_from_action("deleteSelection", Some((args(serde_json::json!({ "windowId": "note-composite" })))...
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<DslValue>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:432:68
+    |
+432 | ..._action("deleteSelection", Some((args(serde_json::json!({ "windowId": "note-composite" }))).clone()), None).expect("keybound ver...
+    |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = note: expected mutable reference `&mut Option<_>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:432:143
+    |
+432 | ...rde_json::json!({ "windowId": "note-composite" }))).clone()), None).expect("keybound verb"), NoteCommand::DeleteSelection(delete...
+    |                                                                  ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+432 |     assert_eq!(NotePlayApp::command_from_action("deleteSelection", &mut Some((args(serde_json::json!({ "windowId": "note-composite" }))).clone()), None).expect("keybound verb"), NoteCommand::DeleteSelection(delete_selection::DeleteSelection {}));
+    |                                                                    ++++
+help: consider mutably borrowing here
+    |
+432 |     assert_eq!(NotePlayApp::command_from_action("deleteSelection", Some((args(serde_json::json!({ "windowId": "note-composite" }))).clone()), &mut None).expect("keybound verb"), NoteCommand::DeleteSelection(delete_selection::DeleteSelection {}));
+    |                                                                                                                                               ++++
+
+error[E0308]: arguments to this function are incorrect
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:433:13
+    |
+433 |     assert!(NotePlayApp::command_from_action("deleteBlock", None, None).is_err(), "a required field must not be defaulted silently");
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: expected `&mut Option<DslValue>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:433:61
+    |
+433 |     assert!(NotePlayApp::command_from_action("deleteBlock", None, None).is_err(), "a required field must not be defaulted silently");
+    |                                                             ^^^^
+    = note: expected mutable reference `&mut Option<DslValue>`
+                            found enum `Option<_>`
+note: expected `&mut Option<Fault>`, found `Option<_>`
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:433:67
+    |
+433 |     assert!(NotePlayApp::command_from_action("deleteBlock", None, None).is_err(), "a required field must not be defaulted silently");
+    |                                                                   ^^^^
+    = note: expected mutable reference `&mut Option<semio_plugin::Fault>`
+                            found enum `Option<_>`
+note: associated function defined here
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/📦️packages/🦀️rust/../../✏️artifact-editor-trait/🦀️.rs:412:8
+    |
+412 |     fn command_from_action(action: &str, _args: &mut Option<DslValue>, original_fault: &mut Option<Fault>) -> Result<Self::Command,...
+    |        ^^^^^^^^^^^^^^^^^^^
+help: consider mutably borrowing here
+    |
+433 |     assert!(NotePlayApp::command_from_action("deleteBlock", &mut None, None).is_err(), "a required field must not be defaulted silently");
+    |                                                             ++++
+help: consider mutably borrowing here
+    |
+433 |     assert!(NotePlayApp::command_from_action("deleteBlock", None, &mut None).is_err(), "a required field must not be defaulted silently");
+    |                                                                   ++++
+
+######## other (5)
+
+error[E0308]: mismatched types
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:207:20
+    |
+207 |             if let Some(page) = app.take_typed_operation_result_page(receiver) {
+    |                    ^^^^^^^^^^   ---------------------------------------------- this expression has type `Result<(Option<TypedOperationResultPage>, _), Fault>`
+    |                    |
+    |                    expected `Result<(Option<_>, _), Fault>`, found `Option<_>`
+    |
+    = note: expected enum `Result<(std::option::Option<TypedOperationResultPage>, RetainedCloneProgress), semio_plugin::Fault>`
+               found enum `std::option::Option<_>`
+    = note: the full name for the type has been written to '/Users/ueli/Documents/semio/.cache/b/r/m/u/l/pef5cc/debug/build/semio-s-artifact-note-note-unit-tests/f997d7040d395450/out/semio_s_artifact_note_note_unit_tests-f997d7040d395450.long-type-13750141668521851159.txt'
+    = note: consider using `--verbose` to print the full type name to the console
+
+error[E0308]: mismatched types
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:233:34
+    |
+233 |         settle(app, instance_id, result).await.expect("dispatch")
+    |         ------                   ^^^^^^ expected `Result<InvocationResult, Fault>`, found `Result<InvocationResult, _>`
+    |         |
+    |         arguments to this function are incorrect
+    |
+    = note: expected enum `Result<_, semio_plugin::Fault>`
+               found enum `Result<_, OriginalTurnFailure>`
+note: function defined here
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:199:14
+    |
+199 |     async fn settle(app: &mut OwnedNoteApp, receiver: u32, result: Result<InvocationResult, Fault>) -> Result<InvocationResult, Fau...
+    |              ^^^^^^                                        ---------------------------------------
+
+error[E0308]: mismatched types
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././././../../../../../🎮️commands/🎥️set-camera/🧪️tests/🔬️unit/🦀️.rs:23:29
+    |
+ 23 |     let projection = render(app, NOTE_PLAY_BODY_COMPOSITE).await;
+    |                      ------ ^^^ expected `&mut OwnedNoteApp`, found `&mut VcsArtifactApp<EditorApp<_>>`
+    |                      |
+    |                      arguments to this function are incorrect
+    |
+    = note: expected mutable reference `&mut OwnedNoteApp`
+               found mutable reference `&mut VcsArtifactApp<EditorApp<semio_s_artifact_note_note_v1::editor::note::NotePlayApp>>`
+note: function defined here
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:236:18
+    |
+236 |     pub async fn render(app: &mut OwnedNoteApp, body_key: &str) -> String {
+    |                  ^^^^^^ ----------------------
+
+error[E0308]: mismatched types
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:194:52
+    |
+194 |         ActionMeta { instance_id, view_state: Some(view_state), ..meta(actor) }
+    |                                               ---- ^^^^^^^^^^ expected `Arc<ViewModel>`, found `ViewModel`
+    |                                               |
+    |                                               arguments to this enum variant are incorrect
+    |
+    = note: expected struct `Arc<ViewModel>`
+               found struct `ViewModel`
+help: the type constructed contains `ViewModel` due to the type of the argument passed
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:194:47
+    |
+194 |         ActionMeta { instance_id, view_state: Some(view_state), ..meta(actor) }
+    |                                               ^^^^^----------^
+    |                                                    |
+    |                                                    this argument influences the type of `Some`
+note: tuple variant defined here
+   --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/option.rs:606:5
+    |
+606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
+    |     ^^^^
+help: call `Into::into` on this expression to convert `ViewModel` into `Arc<ViewModel>`
+    |
+194 |         ActionMeta { instance_id, view_state: Some(view_state.into()), ..meta(actor) }
+    |                                                              +++++++
+
+error[E0308]: mismatched types
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:687:264
+    |
+687 | ...nstance_id: 71_103, view_state: Some(view_a.clone()), ..artifact_app_laws::meta("cancel") }, semio_plugin::MountedOwnerPolicyV1:...
+    |                                    ---- ^^^^^^^^^^^^^^ expected `Arc<ViewModel>`, found `ViewModel`
+    |                                    |
+    |                                    arguments to this enum variant are incorrect
+    |
+    = note: expected struct `Arc<ViewModel>`
+               found struct `ViewModel`
+help: the type constructed contains `ViewModel` due to the type of the argument passed
+   --> 🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/././../../../🦀️.rs:687:259
+    |
+687 | ...nstance_id: 71_103, view_state: Some(view_a.clone()), ..artifact_app_laws::meta("cancel") }, semio_plugin::MountedOwnerPolicyV1:...
+    |                                    ^^^^^--------------^
+    |                                         |
+    |                                         this argument influences the type of `Some`
+note: tuple variant defined here
+   --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/option.rs:606:5
+    |
+606 |     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
+    |     ^^^^
+help: call `Into::into` on this expression to convert `ViewModel` into `Arc<ViewModel>`
+    |
+687 |         let pending = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &NoteCommand::EngagementInput(engagement_input::EngagementInput { value: "Cancelled".into() }), &semio_plugin::ActionMeta { instance_id: 71_103, view_state: Some(view_a.clone().into()), ..artifact_app_laws::meta("cancel") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    |                                                                                                                                                                                                                                                                                      +++++++

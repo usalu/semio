@@ -10,11 +10,13 @@ import admission from "../../../🧬️schema/🚪️admission.json" with {type:
 import authority from "../../../🧬️schema/📥️authority.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {decodeSharedListsV1,encodeSharedListsV1} from "../🫙️shared-lists/🟦️.ts";
+import {decodeCheckpointRecordV1,encodeCheckpointRecordV1} from "../../🗜️codec/🟨️.mjs";
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 type OwnerEntryV1=Readonly<{facts:unknown;rows:readonly unknown[]}>;
-type RecordIndexV1=Readonly<{key:string;bytes:number;hash:string}>;
-type HeaderV1=Readonly<{version:1;scope:string;format:string;sequence:number;root?:string;records:readonly RecordIndexV1[]}>;
+type RecordIndexV1=Readonly<{key:string;bytes:number;hash:string;plainBytes:number;plainHash:string}>;
+type EncodedRecordV1=Readonly<{bytes:Buffer;index:Omit<RecordIndexV1,"key">}>;
+type HeaderV2=Readonly<{version:2;scope:string;format:string;sequence:number;root?:string;records:readonly RecordIndexV1[]}>;
 type BatchV1={path:string;stamp:Stats;root?:string;records:Map<string,LocationV1>};
 type LocationV1={batch:BatchV1;offset:number;record:RecordIndexV1};
 type CheckpointPortV1=Readonly<{
@@ -73,7 +75,7 @@ async function bytesAt(file:FileHandle,length:number,offset:number,check:()=>voi
 /** 🧷️ Looks up completed owner observations in quota-owned bounded packs. The caller holds the selected graph writer and revalidates every observation before adoption. `root` is the tree the reader runs on: batches record it, and a batch recorded under another root of the same format is read as it reads under this one (see {@link openSiblingOwnerCheckpointsV1}).
  * @see ../../../👁️observation/🏚️relocation/🟨️.mjs `rebaseBetweenRootsV1` */
 export async function openOwnerCheckpointV1(directory:string,scope:string,format:string,port:CheckpointPortV1,root?:string){
- const {check}=port,lookups=new Map<string,LocationV1>(),batches=new Map<string,BatchV1>(),pending=new Map<string,Buffer>();
+ const {check}=port,lookups=new Map<string,LocationV1>(),batches=new Map<string,BatchV1>(),pending=new Map<string,EncodedRecordV1>();
  let pendingBytes=0,sequence=0,lost=0,declined=0,failed=0,written=0,recreated=0,consecutive=0,lastFailure:string|undefined,failure:Omit<CheckpointFailureV1,"consecutive">|undefined,lastDecline:CheckpointDeclineV1|undefined;
  const keyOf=(suffix:string)=>digest(JSON.stringify([format,suffix]));
  check();
@@ -101,7 +103,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    }finally{await file.close();}
   }catch{check();return undefined;}
  };
- const adopt=(path:string,stamp:Stats,header:HeaderV1,start:number)=>{
+ const adopt=(path:string,stamp:Stats,header:HeaderV2,start:number)=>{
   for(const [key,location] of batches.get(path)?.records??[])if(lookups.get(key)===location)lookups.delete(key);
   const batch:BatchV1={path,stamp,...header.root===undefined?{}:{root:header.root},records:new Map()};
   let offset=start;
@@ -113,14 +115,14 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   }
   batches.set(path,batch);
  };
- const found:{path:string;stamp:Stats;header:HeaderV1;start:number}[]=[];
+ const found:{path:string;stamp:Stats;header:HeaderV2;start:number}[]=[];
  for(let slot=0;slot<limits.slots;slot++){
   const name=slotV1(slot),path=join(directory,name+".pack");
   const row=await read(path,undefined,async(file,stamp)=>{
    const bytes=await bytesAt(file,Math.min(stamp.size,limits.maximumHeaderBytes),0,check);
    const newline=bytes.indexOf(10);
    if(newline<0)return undefined;
-   const header=JSON.parse(decode(bytes.subarray(0,newline))) as HeaderV1;
+   const header=JSON.parse(decode(bytes.subarray(0,newline))) as HeaderV2;
    if(!validity("Header",header)||header.scope!==scope||header.format!==format||slotV1(header.sequence)!==name)return undefined;
    const start=newline+1;
    let end=start,kept=0;
@@ -143,7 +145,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   return stamp;
  };
  const carried=(path:string,room:number,limit:number)=>{
-  const batch=batches.get(path),rows:[string,Buffer][]=[];
+  const batch=batches.get(path),rows:[string,EncodedRecordV1][]=[];
   if(batch===undefined||room<=0)return rows;
   let file:number|undefined;
   try{
@@ -153,7 +155,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
     const bytes=Buffer.alloc(location.record.bytes);
     if(readSync(file,bytes,0,bytes.length,location.offset)!==bytes.length||digest(bytes)!==location.record.hash)continue;
     if(bytes.length>limit)continue;
-    limit-=bytes.length;rows.push([key,bytes]);
+    limit-=bytes.length;rows.push([key,{bytes,index:location.record}]);
    }
   }catch{}finally{if(file!==undefined)closeSync(file);}
   return rows;
@@ -163,17 +165,17 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   const verify=final?()=>undefined:check;
   verify();
   if(pending.size===0||sequence>=Number.MAX_SAFE_INTEGER)return lost===0&&pending.size===0;
-  const maximum=limits.maximumPackBytes-limits.maximumHeaderBytes,path=join(directory,slotV1(sequence)+".pack"),temporary=path+".tmp",taken:[string,Buffer][]=[];
+  const maximum=limits.maximumPackBytes-limits.maximumHeaderBytes,path=join(directory,slotV1(sequence)+".pack"),temporary=path+".tmp",taken:[string,EncodedRecordV1][]=[];
   let total=0;
   for(const entry of pending){
-   if(taken.length>=limits.maximumRecords||total+entry[1].length>maximum&&taken.length>0)break;
-   taken.push(entry);total+=entry[1].length;
+   if(taken.length>=limits.maximumRecords||total+entry[1].bytes.length>maximum&&taken.length>0)break;
+   taken.push(entry);total+=entry[1].bytes.length;
   }
   const records=[...taken,...carried(path,limits.maximumRecords-taken.length,maximum-total)];
-  const listed=records.map(([key,bytes])=>({key,bytes:bytes.length,hash:digest(bytes)}));
-  const header:HeaderV1={version:1,scope,format,sequence,...root===undefined?{}:{root},records:listed};
+  const listed=records.map(([key,value])=>({key,bytes:value.index.bytes,hash:value.index.hash,plainBytes:value.index.plainBytes,plainHash:value.index.plainHash}));
+  const header:HeaderV2={version:2,scope,format,sequence,...root===undefined?{}:{root},records:listed};
   const index=Buffer.from(JSON.stringify(header)+"\n");
-  const bytes=Buffer.concat([index,...records.map(([,value])=>value)]);
+  const bytes=Buffer.concat([index,...records.map(([,value])=>value.bytes)]);
   try{
    if(lstatSyncOrMissing(directory)===undefined){
     mkdirSync(directory,{recursive:true});
@@ -198,7 +200,7 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
     adopt(path,lstatSync(path),header,index.length);
     sequence++;
     for(const [key] of taken){pending.delete(key);}
-    pendingBytes=0;for(const value of pending.values())pendingBytes+=value.length;
+    pendingBytes=0;for(const value of pending.values())pendingBytes+=value.bytes.length;
    }else{declined++;lastDecline=verdict;}
   }catch(error){verify();failed++;consecutive++;lastFailure=error instanceof Error?error.message:String(error);failure={reason:failureReason(error),message:lastFailure};}
   return lost===0&&pending.size===0;
@@ -210,8 +212,9 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    if(!location)return undefined;
    return read(location.batch.path,location.batch.stamp,async(file,stamp)=>{
     const bytes=await bytesAt(file,location.record.bytes,location.offset,check);
-    if(digest(bytes)!==location.record.hash)return undefined;
-    const record=JSON.parse(decode(bytes));
+    const plain=decodeCheckpointRecordV1(bytes,location.record,limits.maximumPackBytes-limits.maximumHeaderBytes);
+    if(plain===undefined)return undefined;
+    const record=JSON.parse(decode(plain));
     if(validity("Record",record))record.facts=decodeSharedListsV1(record.facts);
     if(!validity("Record",record)||record.key!==key||validateJsonSchemaSubset(ownerFactsSchema,record.facts).length||record.facts.project.name!==suffix.split("\0",1)[0])return undefined;
     const decoded=decodeAuthorityObservationsV1(record.observations,kinds,check),former=location.batch.root;
@@ -224,15 +227,17 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
    check();
    if(!entry.rows.length||sequence>=Number.MAX_SAFE_INTEGER)return;
    const key=keyOf(suffix),maximum=limits.maximumPackBytes-limits.maximumHeaderBytes;
-   let bytes:Buffer;
+   let encoded:EncodedRecordV1;
    try{
     const prefix=boundedFacts(entry.facts,key,maximum,check).slice(0,-1)+',"observations":';
-    bytes=Buffer.from(prefix+encodeAuthorityObservationsV1(entry.rows as never,maximum-Buffer.byteLength(prefix)-1,check)+"}");
-    if(bytes.length>maximum){lost++;return;}
+    const plain=Buffer.from(prefix+encodeAuthorityObservationsV1(entry.rows as never,maximum-Buffer.byteLength(prefix)-1,check)+"}");
+    if(plain.length>maximum){lost++;return;}
+    encoded=encodeCheckpointRecordV1(plain);
+    if(encoded.bytes.length>maximum){lost++;return;}
    }catch{check();lost++;return;}
-   pendingBytes+=bytes.length-(pending.get(key)?.length??0);
-   pending.delete(key);pending.set(key,bytes);
-   while(pending.size>limits.maximumRecords||pendingBytes>maximum){const [oldest,value]=pending.entries().next().value!;pending.delete(oldest);pendingBytes-=value.length;lost++;}
+   pendingBytes+=encoded.bytes.length-(pending.get(key)?.bytes.length??0);
+   pending.delete(key);pending.set(key,encoded);
+   while(pending.size>limits.maximumRecords||pendingBytes>maximum){const [oldest,value]=pending.entries().next().value!;pending.delete(oldest);pendingBytes-=value.bytes.length;lost++;}
    flush();
   },
   flush,

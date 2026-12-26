@@ -48,6 +48,7 @@ function createStubSession(initialCamera: StubCamera = surfacePinchFixture.gestu
       calls.push("renderFrame");
       Object.assign(paintedCamera, camera);
     },
+    frameCamera: () => false,
     setCamera: (x, y, zoom) => {
       calls.push("setCamera");
       Object.assign(camera, { x, y, zoom });

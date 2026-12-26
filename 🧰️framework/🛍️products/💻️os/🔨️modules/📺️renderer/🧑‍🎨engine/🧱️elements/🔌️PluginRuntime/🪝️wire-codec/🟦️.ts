@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | PluginRuntime}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { decodeActorSurfaceViewReceipt } from "@semio-tech/framework/actor/wire-turn";
 import { nodeIdList } from "@semio-tech/framework/browser-bundle/patch-handoff";
 import {
   decodePackValue
@@ -47,13 +48,14 @@ export type WireTurnResult = {
   readonly original?: object;
   readonly lifecycleReceipt?: Uint8Array;
   readonly uiPatchReceipt?: Uint8Array;
+  readonly surfaceViewReceipt?: Uint8Array;
   readonly uiPatches: readonly WireUiPatch[];
   readonly effects: readonly WireVariant[];
   /** 👥️ WIT `turn-result.presence` — one `{ update: pack }` per `(surface, node key)` whose own/peer
    * selection or hover moved. Selection deliberately never rides a revisioned `UiPatch`, so this array
    * is the ONLY channel by which a guest-owned selection reaches a rendered row. */
   readonly presence?: readonly { readonly update?: unknown }[];
-  readonly nextWake: number | null;
+  readonly nextWake: bigint | null;
   readonly status?: unknown;
   /** ✂️ Events of a host batch this answer did not cross (cut at a patch-carrying answer); `0` once a later answer crossed them. */
   readonly deferredEvents?: number;
@@ -70,14 +72,17 @@ export function coerceTurnResult(raw: unknown): WireTurnResult {
   const uiPatches = Array.isArray(record.uiPatches) ? (record.uiPatches as WireUiPatch[]) : [];
   const effects = Array.isArray(record.effects) ? record.effects.map(wireHostEffect) : [];
   const presence = Array.isArray(record.presence) ? (record.presence as { readonly update?: unknown }[]) : [];
-  const nextWake = typeof record.nextWake === "number" ? record.nextWake : null;
+  const nextWake = typeof record.nextWake === "bigint" && record.nextWake >= 0n && record.nextWake <= 0xffffffffffffffffn ? record.nextWake : null;
   const status = record.status;
   const commandIngress = record.commandIngress && typeof record.commandIngress === "object" ? (record.commandIngress as WireVariant) : undefined;
   const lifecycleReceipt = record.lifecycleReceipt;
   if (lifecycleReceipt !== undefined && lifecycleReceipt !== null && !(lifecycleReceipt instanceof Uint8Array)) throw new Error("actor-lifecycle.receipt-bytes");
   const uiPatchReceipt = record.uiPatchReceipt;
   if (uiPatchReceipt !== undefined && uiPatchReceipt !== null && !(uiPatchReceipt instanceof Uint8Array)) throw new Error("actor-ui-patch.receipt-bytes");
-  return { original: raw !== null && typeof raw === "object" ? raw : undefined, lifecycleReceipt: lifecycleReceipt ?? undefined, uiPatchReceipt: uiPatchReceipt ?? undefined, uiPatches, effects, presence, nextWake, status, commandIngress, ...(typeof record.deferredEvents === "number" ? { deferredEvents: record.deferredEvents } : {}), ...(typeof record.fuelUsed === "bigint" || typeof record.fuelUsed === "number" ? { fuelUsed: Number(record.fuelUsed) } : {}) };
+  const surfaceViewReceipt = record.surfaceViewReceipt;
+  if (surfaceViewReceipt !== undefined && surfaceViewReceipt !== null && !(surfaceViewReceipt instanceof Uint8Array)) throw new Error("actor-surface-view.receipt-bytes");
+  if (surfaceViewReceipt) decodeActorSurfaceViewReceipt(surfaceViewReceipt);
+  return { original: raw !== null && typeof raw === "object" ? raw : undefined, lifecycleReceipt: lifecycleReceipt ?? undefined, uiPatchReceipt: uiPatchReceipt ?? undefined, ...(surfaceViewReceipt ? { surfaceViewReceipt } : {}), uiPatches, effects, presence, nextWake, status, commandIngress, ...(typeof record.deferredEvents === "number" ? { deferredEvents: record.deferredEvents } : {}), ...(typeof record.fuelUsed === "bigint" || typeof record.fuelUsed === "number" ? { fuelUsed: Number(record.fuelUsed) } : {}) };
 }
 
 /** 🧯️ Decodes the scalar WIT command-ingress fault envelope while retaining readable kernel

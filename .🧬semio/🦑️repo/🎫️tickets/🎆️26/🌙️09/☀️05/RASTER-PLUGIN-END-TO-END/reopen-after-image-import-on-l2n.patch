@@ -1,0 +1,241 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs
+index 8a372f7..2b2681b 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs
+@@ -21,7 +21,7 @@ async fn a_painted_document_above_the_paged_threshold_reopens_with_the_same_pict
+         assert!(files.pack.len() > 1 << 20, "{mebibytes} MiB: the archive takes the paged door");
+ 
+         let mut first = context::app().await;
+-        open(&mut first, &files, &format!("{mebibytes} MiB, open")).await;
++        open(&mut first, &files, usize::MAX, &format!("{mebibytes} MiB, open")).await;
+         if fixture["paintedMebibytes"] == mebibytes {
+             let untouched = picture(&mut first).await;
+             let stroke = semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "backdrop".into(), tool: "brush".into(), xs: vec![8.5, 116.5, 224.5], ys: vec![8.5, 116.5, 8.5], phase: None, reason: None, gesture: None };
+@@ -34,11 +34,48 @@ async fn a_painted_document_above_the_paged_threshold_reopens_with_the_same_pict
+ 
+         let saved = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: String::new() };
+         let mut second = context::app().await;
+-        open(&mut second, &saved, &format!("{mebibytes} MiB, reopen of {} + {} bytes", saved.pack.len(), saved.spr.len())).await;
++        open(&mut second, &saved, usize::MAX, &format!("{mebibytes} MiB, reopen of {} + {} bytes", saved.pack.len(), saved.spr.len())).await;
+         assert_eq!(picture(&mut second).await, painted, "{mebibytes} MiB: the same picture after reopening");
+     }
+ }
+ 
++/// 📥️ An imported photo lives in the history, not in the first snapshot: import, save, reopen under the browser's release stock.
++#[semio_framework_async_macros::async_test]
++async fn a_document_with_an_imported_image_reopens_under_browser_grants() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let release = fixture["turnReleaseBytes"].as_u64().unwrap() as usize;
++    for row in fixture["imports"].as_array().unwrap() {
++        let size = |name: &str| row[name].as_u64().unwrap() as u32;
++        let (width, height) = (size("width"), size("height"));
++        let mut first = context::app().await;
++        import(&mut first, width, height).await;
++        let imported = picture(&mut first).await;
++        let archive = PluginApp::document_archive(&first.0).await.expect("the archive the host stores");
++        drop(first);
++
++        let saved = ArtifactPackFiles { pack: archive.parent_pack, spr: archive.parent_spr, ops: String::new() };
++        let mut second = context::app().await;
++        open(&mut second, &saved, release, &format!("{width}x{height} import, reopen of {} + {} bytes", saved.pack.len(), saved.spr.len())).await;
++        assert_eq!(picture(&mut second).await, imported, "{width}x{height}: the same picture after reopening");
++    }
++}
++
++/// 📥️ Imports a generated PNG through the file picker's command, as the browser sends it.
++async fn import(fixture: &mut context::RasterAppFixture, width: u32, height: u32) {
++    let pixels: Vec<u8> = (0..height).flat_map(|y| (0..width).flat_map(move |x| [(7 * x + 3 * y) as u8, (x ^ y) as u8, ((x * y) >> 4) as u8, 255])).collect();
++    let png = semio_framework_pixels::encode_png_rgba8(width, height, &pixels).expect("the generated PNG");
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(png));
++    let meta = artifact_app_laws::meta("local");
++    let policy = raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: semio_s_artifact_raster_raster_editor::create_raster_app().id }, command_id: "importPngFile".into() };
++    let context::RasterAppFixture(app, scope) = fixture;
++    for chunk in semio_framework::kernel::import_payload_chunks(&payload) {
++        let args = semio_framework::kernel::import_chunk_arguments("photo.png", &chunk, None);
++        artifact_app_laws::dispatch_fixture_command(app, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), scope.cx(), policy.close).await.expect("staged PNG command");
++    }
++    artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), scope.cx()).await.expect("the import publishes");
++}
++
+ /// 🖼️ The Demo's document with its emblem replaced by a generated image of the given size, as the files a host stores.
+ fn demo_with_image(width: u32, height: u32) -> ArtifactPackFiles {
+     use pack::snapshot::ArtifactPack;
+@@ -66,7 +103,7 @@ async fn picture(fixture: &mut context::RasterAppFixture) -> String {
+ 
+ /// 📮️ Opens `files` as the browser does: the load command in wire pages, decoded one step a turn, then one maintenance turn
+ /// on the mounted loan and one status poll until the load is ready.
+-async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles, label: &str) {
++async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles, turn_release: usize, label: &str) {
+     let started = std::time::Instant::now();
+     let context::RasterAppFixture(app, scope) = fixture;
+     let cx = scope.cx();
+@@ -134,7 +171,7 @@ async fn open(fixture: &mut context::RasterAppFixture, files: &ArtifactPackFiles
+             maximum_items: policy.maximum_items.min(held.maximum_items),
+             maximum_copy_bytes: policy.maximum_copy_bytes.min(held.maximum_copy_bytes),
+             maximum_capacity_bytes: policy.maximum_capacity_bytes.min(held.maximum_capacity_bytes),
+-            maximum_release_bytes: policy.maximum_release_bytes.min(held.maximum_release_bytes),
++            maximum_release_bytes: policy.maximum_release_bytes.min(held.maximum_release_bytes).min(turn_release),
+             maximum_depth: policy.maximum_depth.min(held.maximum_depth),
+         };
+         cx.with_retained_loan(loan, |cx| {
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
+index e49bc4e..f86800a 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
+@@ -4,5 +4,12 @@
+     { "mebibytes": 5, "width": 1280, "height": 1024 },
+     { "mebibytes": 50, "width": 3200, "height": 4096 }
+   ],
+-  "paintedMebibytes": 1
++  "paintedMebibytes": 1,
++  "turnReleaseBytes": 1526592,
++  "imports": [
++    { "width": 256, "height": 256 },
++    { "width": 512, "height": 512 },
++    { "width": 1000, "height": 1000 },
++    { "width": 3900, "height": 3000 }
++  ]
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
+index 5d0d786..3b0232b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs
+@@ -165,8 +165,15 @@ where
+     /// atomic).
+     pub async fn merge_persisted_history(&mut self, pack: &[u8], history: semio_os_spr::HistoryLog) -> Result<PairMerge, VcsError> where P: Clone, Mutation: Clone + ColdMutation<P> {
+         self.ensure_durable_group_idle()?;
+-        if history.doc_id != self.log.envelope.id || history.schema != self.log.envelope.schema || artifact_initial_digest_of_pack(pack) != self.log.initial_digest {
+-            return Err(VcsError::ValidationFailed(format!("the persisted pair holds document {}, not {}: a merge takes this document's own log only", history.doc_id, self.log.envelope.id)));
++        let other = if history.doc_id != self.log.envelope.id {
++            Some(format!("holds document {}, not {}", history.doc_id, self.log.envelope.id))
++        } else if history.schema != self.log.envelope.schema {
++            Some(format!("holds document {} in schema {}, not {}", history.doc_id, history.schema, self.log.envelope.schema))
++        } else {
++            (artifact_initial_digest_of_pack(pack) != self.log.initial_digest).then(|| format!("holds document {} begun from another first snapshot than the open one", history.doc_id))
++        };
++        if let Some(other) = other {
++            return Err(VcsError::ValidationFailed(format!("the persisted pair {other}: a merge takes this document's own log only")));
+         }
+         let ParsedDocumentText { envelope: foreign, snapshot } = parse_decoded_document_spr::<P, Mutation>(pack, history, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| VcsError::Deserialize(error.to_string()))?;
+         retire_shared_projection::<P, Mutation>(snapshot);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🏁️retirement-and-finish/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🏁️retirement-and-finish/🦀️.rs
+index 3a6b0c3..eabe679 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🏁️retirement-and-finish/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🏁️retirement-and-finish/🦀️.rs
+@@ -53,7 +53,10 @@ where
+         if self.runtime.is_none(){self.phase=Phase::CloseEnvelopeOwners;cx.consume_fuel(1);return PersistedDocumentHydrationStep::Pending(self.progress())}
+         let runtime = self.runtime.as_mut().expect("envelope hydration runtime remains retained");
+         let owners = self.owners.as_ref().expect("envelope hydration owner catalog remains retained");
+-        match drive_hydration_runtime(runtime, &owners.initial_snapshot_retirement, cx, grant) {
++        let before = cx.retained_progress();
++        let driven = drive_hydration_runtime(runtime, &owners.initial_snapshot_retirement, cx, grant);
++        self.note_retired(cx, before);
++        match driven {
+             Ok(true) => {
+                 self.runtime.take();
+                 self.phase = Phase::CloseEnvelopeOwners;
+@@ -68,12 +71,14 @@ where
+     pub(super) fn step_close_envelope_owners(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> PersistedDocumentHydrationStep<P, M> {
+         let owners = self.owners.as_mut().expect("envelope hydration owner catalog remains retained");
+         let child = RetainedCloneGrant { maximum_items: grant.maximum_items.min(1), maximum_depth: grant.maximum_depth.saturating_sub(1), ..grant };
++        let before = cx.retained_progress();
+         let (step, performed) = match cx.with_original_effect(child, |_, effect| owners.close_uninstalled_owners_step(effect)) {
+             Ok(Some((Ok(step), performed))) => (step, performed),
+             Ok(Some((Err(_), _))) | Err(_) => return self.reject(MemberOpenDiagnostic::Initialization),
+             Ok(None) => return PersistedDocumentHydrationStep::Pending(self.progress()),
+         };
+         if semio_framework_value::retained_clone::admit_retained_clone_close(child, step, owners.uninstalled_owners_terminal_is_empty(), "hydration envelope owner catalog").is_err() { return self.reject(MemberOpenDiagnostic::Initialization); }
++        self.note_retired(cx, before);
+         match step {
+             RetainedCloneStep::Complete(_) => {
+                 self.owners.take();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
+index cef3ca9..ba19175 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
+@@ -183,6 +183,8 @@ where
+     pub replay_order: ManuallyDrop<Option<semio_os_vcs::HistoryPageStack<String>>>,
+     pub replay_total: u32,
+     pub(super) replay_done: u64,
++    /// 🧹️ Turns in which closing a finished owner posted something; the cursor does not move while owners close.
++    pub(super) retired_turns: u64,
+     pub(super) head: Option<HydrationHead<P>>,
+     pub(super) replay_base: Option<std::sync::Arc<P>>,
+     pub pin_refs: ManuallyDrop<Option<std::collections::HashSet<ArtifactRef>>>,
+@@ -373,6 +375,7 @@ where
+             replay_order: ManuallyDrop::new(Some(if eager_replay_page { semio_os_vcs::HistoryPageStack::new() } else { semio_os_vcs::HistoryPageStack::empty() })),
+             replay_total: 0,
+             replay_done: 0,
++            retired_turns: 0,
+             head: None,
+             replay_base: None,
+             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
+@@ -540,20 +543,30 @@ where
+     }
+ 
+     /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
+-    pub fn progress_mark(&self) -> [u64; 9] {
++    pub fn progress_mark(&self) -> [u64; 10] {
+         let fold = self.fold_job.as_ref().map_or(self.fold_completed, |job| job.completed());
+-        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done]
++        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done, self.retired_turns]
+     }
+ 
+     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.
+     pub fn diagnostic(&self) -> String {
+         let job = self.fold_job.as_ref().map_or_else(|| String::from("none"), |job| format!("completed={} output_ready={} rejection_ready={}", job.completed(), job.original_output_ready(), job.original_rejection_ready()));
+         let mutation = self.mutation_receiving.as_ref().map(|cursor| (cursor.is_ready(), cursor.domain_failure().is_some(), cursor.terminal_is_empty()));
+-        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait)
++        format!("hydration[phase={:?} record={} operation={} edit={} fold_completed={} progress={:?} active={} fold_job={job} mutation={mutation:?} constructing={} output={} diagnostic={:?} last_wait=[{}]]", self.phase, self.record_index, self.operation_index, self.edit_index, self.fold_completed, self.progress(), self.active.is_some(), self.mutation_constructing, self.mutation_output.value.is_some(), self.diagnostic, self.last_wait).replacen("fold_completed=", &format!("retired_turns={} fold_completed=", self.retired_turns), 1)
+     }
+ 
+     pub fn drive_active(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<bool, MemberOpenDiagnostic> {
+-        drive_hydration_retirement(&mut self.active, cx, grant)
++        let before = cx.retained_progress();
++        let driven = drive_hydration_retirement(&mut self.active, cx, grant);
++        self.note_retired(cx, before);
++        driven
++    }
++
++    /// 🧹️ Counts a turn of closing that posted something, so that a long close is not read as a standstill.
++    pub(super) fn note_retired(&mut self, cx: &StepContext<'_>, before: RetainedCloneProgress) {
++        if cx.retained_progress() != before {
++            self.retired_turns = self.retired_turns.saturating_add(1);
++        }
+     }
+ 
+     pub(super) fn admit_active<T: semio_framework_value::retirement::RetireOwned>(&mut self, value: T, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(), MemberOpenDiagnostic> {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+index be29156..58285aa 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+@@ -719,13 +719,13 @@ pub const DOCUMENT_LOAD_IDLE_CEILING_US: u64 = 30_000_000;
+ /// 🧍️ Watches a load phase's cursor: only a moved cursor is progress; fuel and time spent are not.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct LoadIdleWatch {
+-    mark: Option<[u64; 9]>,
++    mark: Option<[u64; 10]>,
+     since_us: u64,
+ }
+ 
+ impl LoadIdleWatch {
+     /// 🧍️ Observes the cursor after a turn at `now_us` and answers whether it has stood still for the ceiling.
+-    pub fn observe(&mut self, mark: [u64; 9], now_us: u64) -> bool {
++    pub fn observe(&mut self, mark: [u64; 10], now_us: u64) -> bool {
+         if self.mark != Some(mark) {
+             *self = Self { mark: Some(mark), since_us: now_us };
+             return false;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🦀️.rs
+index bfb4526..348fb8d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🦀️.rs
+@@ -7,7 +7,7 @@ fn a_load_that_only_burns_fuel_faults() {
+     for run in law["runs"].as_array().unwrap() {
+         let mut watch = LoadIdleWatch::default();
+         for turn in run["turns"].as_array().unwrap() {
+-            let mut mark = [0; 9];
++            let mut mark = [0; 10];
+             mark[1] = turn["cursor"].as_u64().unwrap();
+             assert_eq!(watch.observe(mark, turn["at"].as_u64().unwrap()), turn["faults"].as_bool().unwrap(), "{}", run["id"]);
+         }

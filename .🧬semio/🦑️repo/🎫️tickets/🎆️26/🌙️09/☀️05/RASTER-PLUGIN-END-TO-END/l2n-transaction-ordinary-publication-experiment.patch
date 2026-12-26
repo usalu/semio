@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs	2026-12-24 17:33:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs	2026-12-24 17:33:48
+@@ -392,7 +392,7 @@
+             Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(),RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))
+         }
+         ArtifactStoreOneItemPublicationPhase::Publishing => {
+-            if publication.outbound&&!publication.transaction_open&&batch_amend_target_ref(store,publication.transaction.as_ref()).is_none()&&store.log.operation_wire.as_ref().is_some_and(|wire|wire.original_message_admission.is_some()){return original_commit::advance_original_commit(store,publication,body,grant,receiving)}
++            if publication.outbound&&publication.transaction.is_none()&&!publication.transaction_open&&batch_amend_target_ref(store,publication.transaction.as_ref()).is_none()&&store.log.operation_wire.as_ref().is_some_and(|wire|wire.original_message_admission.is_some()){return original_commit::advance_original_commit(store,publication,body,grant,receiving)}
+ 
+             let refusal=|error:ValueError|VcsError::ValidationFailed(error.into_message());
+             let staged=publication.stage.as_mut().ok_or_else(||VcsError::ValidationFailed("diagnostic publication lost its original batch stage".into()))?;

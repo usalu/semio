@@ -1,0 +1,17 @@
+{
+  "viewport": [800, 600],
+  "features": [
+    { "collection": "positions", "id": "hut", "data": { "id": "hut", "lon": 8.0, "lat": 46.6 } },
+    { "collection": "routes", "id": "trail", "data": { "id": "trail", "points": [[8.0, 46.6], [9.0, 46.9]] } }
+  ],
+  "cases": [
+    { "name": "a point seen from far out is zoomed in on", "kind": "position", "id": "hut", "at": [0.0, 0.0], "zoom": 1000, "expected": "closer" },
+    { "name": "a point in view of a closer window is only centred", "kind": "position", "id": "hut", "at": [8.0001, 46.6], "zoom": 3000000, "expected": "kept" },
+    { "name": "a point out of view of a closer window is framed", "kind": "position", "id": "hut", "at": [9.0, 46.6], "zoom": 3000000, "expected": "further" },
+    { "name": "a line seen from far out is framed", "kind": "route", "id": "trail", "at": [8.5, 46.75], "zoom": 1000, "expected": "closer" },
+    { "name": "a line that fits a closer window is only centred", "kind": "route", "id": "trail", "at": [8.52, 46.75], "zoom": 130000, "expected": "kept" },
+    { "name": "a line a closer window cuts off is framed", "kind": "route", "id": "trail", "at": [8.5, 46.75], "zoom": 500000, "expected": "further" },
+    { "name": "an id of another kind is not focused", "kind": "route", "id": "hut", "at": [8.0, 46.6], "zoom": 1000, "expected": null },
+    { "name": "an unknown id is not focused", "kind": "position", "id": "nope", "at": [8.0, 46.6], "zoom": 1000, "expected": null }
+  ]
+}

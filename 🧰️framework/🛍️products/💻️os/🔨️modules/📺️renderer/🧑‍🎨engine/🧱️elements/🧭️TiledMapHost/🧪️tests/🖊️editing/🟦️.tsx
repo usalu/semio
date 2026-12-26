@@ -125,6 +125,7 @@ function stubSession() {
     reclampCamera: vi.fn(),
     renderFrame: vi.fn(),
     setCamera: vi.fn(),
+    frameCamera: vi.fn(),
     cameraJson: () => '{"x":0,"y":0,"zoom":2}',
     cameraLimitsJson: () => '{"min":0.05,"max":64}',
     fitWorldCamera: vi.fn(),

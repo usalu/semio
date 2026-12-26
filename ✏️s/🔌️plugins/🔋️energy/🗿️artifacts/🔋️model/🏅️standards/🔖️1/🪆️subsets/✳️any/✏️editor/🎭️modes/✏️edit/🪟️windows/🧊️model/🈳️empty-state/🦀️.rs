@@ -1,10 +1,9 @@
 //! 🈳️ What the 3D model window says on a model without zones, and the starts it offers: the framework's surface empty state,
 //! carried as `emptyState` in the scene's selection JSON and drawn by the host over the viewport with one button per start.
-//! A model file enters through Open File; a weather file through `import-weather-file`, which puts it into the open model.
+//! A model file and a weather file enter through Open File; the weather start names the command that binds the picked file.
 
 use super::gestures::session::{Tool, DRAW_ZONE_UTILITY};
-use crate::editor_commands::SET_ACTIVE_EXAMPLE_ACTION_ID;
-use crate::editor_commands::IMPORT_WEATHER_FILE_ACTION_ID as IMPORT_WEATHER_ACTION_ID;
+use crate::editor_commands::{SELECT_WEATHER_FILE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID};
 use semio_framework::{OPEN_ARTIFACT_FILE_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID};
 use semio_plugin::DslValue;
 use semio_ui_locale::Locale;
@@ -39,7 +38,7 @@ pub fn empty_state(zones: usize, tool: Tool, locale: Locale) -> Option<DslValue>
         start(SET_ACTIVE_UTILITY_ACTION_ID, say("Draw zone", "Zone zeichnen"), &[("utilityId", DRAW_ZONE_UTILITY)]),
         start(SET_ACTIVE_EXAMPLE_ACTION_ID, say("Load example", "Beispiel laden"), &[("exampleId", EXAMPLE_ID)]),
         start(OPEN_ARTIFACT_FILE_ACTION_ID, say("Import model", "Modell importieren"), &[]),
-        start(IMPORT_WEATHER_ACTION_ID, say("Choose weather", "Wetter wählen"), &[]),
+        start(OPEN_ARTIFACT_FILE_ACTION_ID, say("Choose weather", "Wetter wählen"), &[("bindAction", SELECT_WEATHER_FILE_ACTION_ID), ("extensions", ".epw")]),
     ];
     Some(DslValue::object([("message".to_string(), text(message)), ("actions".to_string(), DslValue::Array(starts))]))
 }

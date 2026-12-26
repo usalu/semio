@@ -1,0 +1,289 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🦀️.rs
+@@ -13,7 +13,7 @@
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ use value_derive::{FromValue, ToValue};
+ 
+-/// 🪪️ The action.
++/// 🪪️ The action. Its id and required `template` choice also declare the templates the shell's File ▸ New offers.
+ pub const ACTION: &str = "newFromTemplate";
+ /// 📄️ The template word that takes a model file as the template.
+ pub const FILE: &str = "file";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🟦️.ts
+@@ -1,4 +1,5 @@
+-/** 🆕️ File ▸ New: a new, empty, untitled document of the focused app. The document it replaces stays kept in the local catalogue. */
++/** 🆕️ File ▸ New: a new, untitled document of the focused app, empty or from a template the app declares. The document it replaces stays kept in the local catalogue. */
++import type { ActionArgDef, CommandAddress } from "@semio-tech/framework";
+ import type { DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+ import declared from "./🧫️fixtures/🔣️.json";
+@@ -9,6 +10,17 @@
+ /** 📄️ Whether New can be offered for an app: it edits, and its documents can be kept. */
+ export function offersNewDocumentV1(app: Readonly<{ role?: string; io?: Readonly<{ artifactSchema?: string }> }> | null | undefined): boolean {
+   return app?.role === "editor" && Boolean(app.io?.artifactSchema);
++}
++
++/** 🧩️ The arguments New asks for: those of the app's template command when it declares one with a required choice, else none. */
++export function newDocumentTemplateArgsV1(app: Readonly<{ commands?: readonly Readonly<{ id: string; args: readonly ActionArgDef[] }>[] }> | null | undefined): ActionArgDef[] {
++  const args = app?.commands?.find((command) => command.id === declared.templates.commandId)?.args ?? [];
++  return args.some((arg) => arg.id === declared.templates.argumentId && arg.required) ? [...args] : [];
++}
++
++/** 🎯️ The template command of `app` among the resolved ones, which New runs on the document it just showed. */
++export function newDocumentTemplateCommandV1<T extends Readonly<{ address: CommandAddress }>>(commands: readonly T[], app: Readonly<{ pluginId: string; appId: string }>): T | undefined {
++  return commands.find(({ address: { owner, commandId } }) => commandId === declared.templates.commandId && typeof owner === "object" && "app" in owner && owner.app.pluginId === app.pluginId && owner.app.appId === app.appId);
+ }
+ 
+ /** 🪟️ The view state a program that is not shown yet answers an action with: the shell's language and terminology and one window of every kind of the app, the first one current. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧪️tests/🆕️create/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧪️tests/🆕️create/🟦️.ts
+@@ -2,7 +2,8 @@
+ import { MENU_BAR_LAYOUT_V1 } from "../../../../../../../../../../🔨️modules/🛂️manifest/🍔️menu-bar/🟦️.ts";
+ import Ajv2020 from "ajv/dist/2020";
+ import { expect, it } from "vitest";
+-import { createNewDocumentV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🟦️.ts";
++import { createNewDocumentV1, emptyDocumentArchiveV1, NEW_DOCUMENT_COMMAND_V1, newDocumentTemplateArgsV1, newDocumentTemplateCommandV1, newDocumentViewStateV1, offersNewDocumentV1 } from "../../🟦️.ts";
++import templates from "../../🧫️fixtures/🧩️templates/🔣️.json";
+ import { buildOsCommands } from "../../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+ import schema from "../../🧬️schema/🔣️.json";
+ 
+@@ -18,6 +19,22 @@
+   for (const locale of ["en", "de"] as const) expect(command(locale, true)).toMatchObject([{ label: NEW_DOCUMENT_COMMAND_V1.label[locale], category: NEW_DOCUMENT_COMMAND_V1.category, inPalette: true, keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }]);
+   const others = buildOsCommands([], [], false, undefined, [], [], false, "native", "en", false, {}, true).filter((entry) => entry.id !== NEW_DOCUMENT_COMMAND_V1.commandId);
+   expect(others.flatMap((entry) => (entry.keybindings ?? []).map((binding) => binding.chord))).not.toContain(NEW_DOCUMENT_COMMAND_V1.chord);
++});
++
++it("asks for the declared template in both languages, and runs the app's own command for it", () => {
++  for (const law of templates.laws) {
++    const args = newDocumentTemplateArgsV1({ commands: law.commands as never });
++    expect(args.map((arg) => arg.id), law.id).toEqual(law.offered);
++    for (const locale of ["en", "de"] as const) {
++      const [command] = buildOsCommands([], [], false, undefined, [], [], false, "native", locale, false, {}, true, args).filter((entry) => entry.id === NEW_DOCUMENT_COMMAND_V1.commandId);
++      expect(command!.args, law.id).toEqual(args);
++    }
++  }
++  const own = { address: { owner: { app: { pluginId: "p", appId: "a" } }, commandId: NEW_DOCUMENT_COMMAND_V1.templates.commandId } };
++  const foreign = { address: { owner: "os" as const, commandId: NEW_DOCUMENT_COMMAND_V1.templates.commandId } };
++  const other = { address: { owner: { app: { pluginId: "q", appId: "a" } }, commandId: NEW_DOCUMENT_COMMAND_V1.templates.commandId } };
++  expect(newDocumentTemplateCommandV1([foreign, other, own], { pluginId: "p", appId: "a" })).toBe(own);
++  expect(newDocumentTemplateCommandV1([foreign, other], { pluginId: "p", appId: "a" })).toBeUndefined();
+ });
+ 
+ it("is offered for editors whose documents can be kept, and for nothing else", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🔣️.json
+@@ -9,5 +9,9 @@
+   "untitled": {
+     "en": "Untitled",
+     "de": "Unbenannt"
++  },
++  "templates": {
++    "commandId": "newFromTemplate",
++    "argumentId": "template"
+   }
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧫️fixtures/🧩️templates/🔣️.json
+@@ -0,0 +1,17 @@
++{
++  "laws": [
++    {
++      "id": "declared",
++      "commands": [
++        { "id": "newFromTemplate", "args": [
++          { "id": "template", "label": { "en": "Template", "de": "Vorlage" }, "required": true, "schema": { "kind": "string", "options": [{ "value": "blank", "label": { "en": "Empty", "de": "Leer" } }, { "value": "office", "label": { "en": "Office", "de": "Büro" } }] } },
++          { "id": "locale", "label": { "en": "Language", "de": "Sprache" }, "schema": { "kind": "string", "options": [{ "value": "en", "label": { "en": "English", "de": "English" } }] } }
++        ] }
++      ],
++      "offered": ["template", "locale"]
++    },
++    { "id": "none", "commands": [{ "id": "exportModel", "args": [] }], "offered": [] },
++    { "id": "optional", "commands": [{ "id": "newFromTemplate", "args": [{ "id": "template", "label": { "en": "Template", "de": "Vorlage" }, "schema": { "kind": "string", "options": [{ "value": "blank", "label": { "en": "Empty", "de": "Leer" } }] } }] }], "offered": [] },
++    { "id": "without-argument", "commands": [{ "id": "newFromTemplate", "args": [] }], "offered": [] }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🧬️schema/🔣️.json
+@@ -6,10 +6,30 @@
+     "category",
+     "chord",
+     "label",
+-    "untitled"
++    "untitled",
++    "templates"
+   ],
+   "additionalProperties": false,
+   "properties": {
++    "templates": {
++      "description": "The reserved command an app declares to offer new-document templates, and its required choice argument.",
++      "type": "object",
++      "required": [
++        "commandId",
++        "argumentId"
++      ],
++      "additionalProperties": false,
++      "properties": {
++        "commandId": {
++          "type": "string",
++          "minLength": 1
++        },
++        "argumentId": {
++          "type": "string",
++          "minLength": 1
++        }
++      }
++    },
+     "commandId": {
+       "type": "string"
+     },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🎨️theme-and-driver-state/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🎨️theme-and-driver-state/🟦️.tsx
+@@ -1,6 +1,6 @@
+ /** 🎨️ The theme and driver state and the theme save callbacks of the theme driver settings hook. */
+ import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+-import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
++import { newDocumentTemplateArgsV1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
+ import { type LocalizedLabel } from "@semio-tech/framework";
+ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+@@ -64,7 +64,7 @@
+   const openShortcutOverview = useCallback(() => showShortcutOverview(dispatch), [dispatch]);
+   useShortcutOverviewKey(openShortcutOverview, uiKeybindingOverrides);
+   const osCommands = useMemo(
+-    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces, { appearance: uiAppearance, themeId: uiThemeId, layout: uiLayout, locale: uiLocale, terminology: uiTerminology, driver: uiDriverId }, offersNewDocumentV1(session?.app)),
++    () => buildOsCommands(uiThemeList, [UI_TERMINOLOGY_NATIVE, ...(session?.app.terminologies ?? [])], activeIntroduction != null, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, uiTerminology, uiLocale, hasOpenArtifactSurfaces, { appearance: uiAppearance, themeId: uiThemeId, layout: uiLayout, locale: uiLocale, terminology: uiTerminology, driver: uiDriverId }, offersNewDocumentV1(session?.app), newDocumentTemplateArgsV1(session?.app)),
+     [uiThemeList, session?.app, session?.app.terminologies, activeIntroduction, uiLocale, uiTerminology, locks, uiDriverList, activeTutorials, tutorialRecorderAvailable, hasOpenArtifactSurfaces, uiAppearance, uiThemeId, uiLayout, uiDriverId],
+   );
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -665,16 +665,22 @@
+     if ((await core.recordLocalCatalogRef.current(admitLocalDocument({ ...kept, name }))) === null) notifyDocumentTransfer("document-rename-failed", kept.name, "error");
+   };
+   /** 🆕️ File ▸ New: a fresh instance of the focused app takes the empty document, is kept like any opened one and is shown; the one
+-   * it replaces is checkpointed and kept by the session switch, so it opens again from the local documents. */
+-  const newDocument = async (): Promise<void> => {
++   * it replaces is checkpointed and kept by the session switch, so it opens again from the local documents. Answers the shown
++   * program, `null` when nothing new is shown. */
++  const newDocument = async (): Promise<Readonly<{ pluginId: string; instanceId: number }> | null> => {
+     const owned = documentTransferTarget();
+     const hostSession = core.sessionRef.current;
+-    if (owned === null || hostSession === null || !offersNewDocumentV1(owned.target.app)) return notifyDocumentTransfer("no-document", "", "info");
++    const refused = (...notice: Parameters<typeof notifyDocumentTransfer>): null => {
++      notifyDocumentTransfer(...notice);
++      return null;
++    };
++    if (owned === null || hostSession === null || !offersNewDocumentV1(owned.target.app)) return refused("no-document", "", "info");
+     const { handle, target } = owned;
+     const app = target.app;
+-    if (!core.localDataDir) return notifyDocumentTransfer("documents-unavailable", "", "error");
++    if (!core.localDataDir) return refused("documents-unavailable", "", "error");
+     const name = untitledDocumentName();
+-    if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", name, "info");
++    if (!beginDocumentTransferV1(transferInFlightRef)) return refused("transfer-busy", name, "info");
++    let shown: Readonly<{ pluginId: string; instanceId: number }> | null = null;
+     const task = trackDocumentTransfer(name, "new-document");
+     const held = (): boolean => !core.pluginOpInFlightRef.current.has(handle.pluginId);
+     try {
+@@ -692,7 +698,11 @@
+           if (!handle.loadAppDocumentArchive) throw new Error("new-document.archive-loader-unavailable");
+           await handle.loadAppDocumentArchive(instanceId, archive, task.signal, (progress) => task.progress(progress.completed, progress.total));
+         },
+-        keep: (instanceId) => keepProgramDocument({ handle, app }, instanceId, name, task, hostSession, held, (current) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, current)),
++        keep: async (instanceId) => {
++          const kept = await keepProgramDocument({ handle, app }, instanceId, name, task, hostSession, held, (current) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, current));
++          if (kept) shown = { pluginId: handle.pluginId, instanceId };
++          return kept;
++        },
+         destroy: (instanceId) => handle.destroyApp(instanceId),
+       });
+     } catch (error) {
+@@ -702,6 +712,7 @@
+       task.finish();
+       transferInFlightRef.current = false;
+     }
++    return shown;
+   };
+   const openNaturalFile = (dropped?: File): Promise<void> => {
+     const catalog = core.hostPorts?.formatCatalog;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
+@@ -1,5 +1,5 @@
+ /** 🔸️ The command phase of useCommandBar. */
+-import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useMemo, useState } from "../../../⚛️react-port/🟦️.ts";
+ import { withMountedScenePagingV1 } from "../../../🔌️PluginRuntime/🚚️scene-paging/🟦️.ts";
+ import { SemioFaultError, SURFACE_FAULT_CODES, type CommandAddress, type CommandInvocation, type LocalizedLabel, resolveModeTools, resolveUiDirtyScope } from "@semio-tech/framework";
+ import { SHELL_HUB_ROUTE } from "../../🔀️surface-switch/🟦️.ts";
+@@ -11,7 +11,7 @@
+ import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+ import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+-import { NEW_DOCUMENT_COMMAND_V1 } from "../../🆕️new-document/🟦️.ts";
++import { NEW_DOCUMENT_COMMAND_V1, newDocumentTemplateCommandV1 } from "../../🆕️new-document/🟦️.ts";
+ import { commitFocusedFieldV1, LOCAL_DOCUMENT_COMMANDS_V1 } from "../../🗂️local-documents/🟦️.ts";
+ import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
+@@ -30,6 +30,8 @@
+       if (!valid.has(commandKey)) dispatch({ type: "RESET_COMMAND_ARGS", commandId: commandKey });
+     }
+   }, [resolvedCommands]);
++
++  const [pendingTemplate, setPendingTemplate] = useState<Readonly<{ pluginId: string; instanceId: number; args: Record<string, unknown> }> | null>(null);
+ 
+   /**
+    * 🎛️ Dispatches a resolved command: os-scope commands are handled locally (no program round trip);
+@@ -60,7 +62,9 @@
+         dispatch({ type: "SET_PANEL_VISIBLE", anchor: "bottom-right", value: true });
+       }
+       if (isOsCommandAddress(address) && commandId === NEW_DOCUMENT_COMMAND_V1.commandId) {
+-        void documentTransferRef.current.newDocument();
++        void documentTransferRef.current.newDocument().then((shown) => {
++          if (shown !== null && args && Object.keys(args).length > 0) setPendingTemplate({ ...shown, args });
++        });
+         return;
+       }
+       const documentCommand = isOsCommandAddress(address) ? Object.entries(LOCAL_DOCUMENT_COMMANDS_V1).find(([, command]) => command.id === commandId)?.[0] : undefined;
+@@ -172,6 +176,15 @@
+     },
+     [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
+   );
++
++  useEffect(() => {
++    if (pendingTemplate === null) return;
++    setPendingTemplate(null);
++    const target = resolveSyncTargetSession();
++    if (target === null || target.pluginId !== pendingTemplate.pluginId || target.instanceId !== pendingTemplate.instanceId) return;
++    const entry = newDocumentTemplateCommandV1(resolvedCommands, { pluginId: target.pluginId, appId: target.app.id });
++    if (entry !== undefined) onCommand(entry.address, pendingTemplate.args);
++  }, [pendingTemplate, resolveSyncTargetSession, resolvedCommands, onCommand]);
+ 
+   replayShellOwnedCommandRef.current = (commandId, args) => dispatchOsCommand(commandId, args, commitUiPreference, dispatch, dockLayoutStore, dockUiStateStore, locks, scope.storage);
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -154,7 +154,7 @@
+     exportDocumentArchive: () => Promise<void>;
+     importDocumentArchive: () => Promise<void>;
+     saveNaturalFile: () => Promise<void>;
+-    newDocument: () => Promise<void>;
++    newDocument: () => Promise<Readonly<{ pluginId: string; instanceId: number }> | null>;
+     saveDocument: () => Promise<string | null>;
+     showDocuments: () => void;
+     renameCurrentDocument: () => Promise<void>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
+@@ -237,10 +237,11 @@
+   hasOpenArtifactSurfaces = false,
+   inUse: Readonly<Partial<Record<"appearance" | "themeId" | "layout" | "locale" | "terminology" | "driver", string>>> = {},
+   offersNewDocument = false,
++  newDocumentArgs: CommandDefinition["args"] = [],
+ ): CommandDefinition[] {
+   const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
+   const commands: CommandDefinition[] = [
+-    ...(offersNewDocument ? [{ id: NEW_DOCUMENT_COMMAND_V1.commandId, label: frozenLabelText(NEW_DOCUMENT_COMMAND_V1.label, locale), category: NEW_DOCUMENT_COMMAND_V1.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }] : []),
++    ...(offersNewDocument ? [{ id: NEW_DOCUMENT_COMMAND_V1.commandId, label: frozenLabelText(NEW_DOCUMENT_COMMAND_V1.label, locale), category: NEW_DOCUMENT_COMMAND_V1.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: newDocumentArgs, keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }] : []),
+     ...(offersNewDocument ? Object.values(LOCAL_DOCUMENT_COMMANDS_V1).map((command) => ({ id: command.id, label: frozenLabelText(command.label, locale), category: command.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: command.chord }] })) : []),
+     { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+     { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },

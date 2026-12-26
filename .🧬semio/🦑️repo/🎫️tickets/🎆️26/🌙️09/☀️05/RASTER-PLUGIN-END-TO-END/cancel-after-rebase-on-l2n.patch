@@ -1,0 +1,24 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+index a0c5462..000ba5c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+@@ -107,7 +107,9 @@ impl<A: ArtifactApp> ToolOperations<A> {
+         true
+     }
+ 
+-    /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op.
++    /// 🛑️ Cancels one live operation by its exact identity; an unknown target is a benign no-op. The id is never
++    /// reused and a running operation's generation only advances (it adopts the live document's when it rebases),
++    /// so a Cancel naming an earlier generation still names this operation; only one it never had is refused.
+     pub async fn dispatch_operation_cancellation(&mut self, args: Option<&DslValue>, meta: &ActionMeta) -> Result<InvocationResult, Fault> {
+         let (id, generation) = args.and_then(decode_operation_cancellation).ok_or_else(|| plugin_sdk_fault("operation cancellation requires exact operationId and generation"))?;
+         if self.tool_operations.get(id).is_none() {
+@@ -125,7 +127,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
+             return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
+         }
+         let Some(operation) = self.tool_operations.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
+-        if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.operation.generation.0 != generation {
++        if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || generation > operation.operation.generation.0 {
+             return Err(plugin_sdk_fault(format!("operation cancellation authority does not match: instance {}/{} actor {}/{} generation {}/{} (operation/request)",operation.meta.instance_id,meta.instance_id,operation.meta.actor.as_str(),meta.actor.as_str(),operation.operation.generation.0,generation)));
+         }
+         if (operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.user_cancel_requested { return Err(operation_already_finished_fault()); }

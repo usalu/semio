@@ -36,7 +36,7 @@ export function allowsCanvas2dCameraSync(app: Parameters<typeof resolveWindowAct
 
 const POINTER_ACTION_IDS: ReadonlySet<string> = new Set(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick"]);
 
-type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean };
+type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean; readonly textHover: boolean; readonly camera: boolean };
 
 /** 🖱️ Published input ownership for the mounted canvas. Standalone hosts supply their own callbacks. */
 export const Canvas2dWindowInputContext = createContext<Canvas2dWindowInput | null>(null);
@@ -48,5 +48,7 @@ export function resolveCanvas2dWindowInput(app: Parameters<typeof resolveWindowA
     pointerActions: new Set([...actions].filter(id => POINTER_ACTION_IDS.has(id))),
     catalogueDrag: actions.has("canvasDragOver") && actions.has("canvasDragLeave"),
     escape: actions.has("canvasEscape"),
+    textHover: actions.has("textHover"),
+    camera: actions.has("setCamera"),
   };
 }

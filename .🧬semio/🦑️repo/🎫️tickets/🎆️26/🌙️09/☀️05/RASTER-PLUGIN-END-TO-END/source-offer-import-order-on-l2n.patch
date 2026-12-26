@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
+@@ -73,8 +73,8 @@
+ import { FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+ import { FRAMEWORK_CATEGORY_TOOL_ID } from "../🔩️plumbing/🟦️.ts";
+ import { staticSiteV1 } from "../🧊️static-site/🟦️.ts";
++import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
+ import { openSourceOffer, SHOW_SOURCE_COMMAND_ID, SHOW_SOURCE_LABEL } from "../📇️source-offer/🟦️.ts";
+-import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
+ import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
+ import { actionRequiresStagedForm, stagedArgTreeItem } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
+ 

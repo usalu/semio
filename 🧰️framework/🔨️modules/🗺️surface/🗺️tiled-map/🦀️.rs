@@ -16,7 +16,7 @@ use std::cell::RefCell;
 
 // #region 🔖️Model
 use tiled_map_model::{
-    clamp_camera_to_world_bounds, clamp_map_zoom, clamp_map_zoom_for_viewport, fnv1a_bytes, fnv1a_mix, ideal_tile_z_for_viewport, map_view_facts, map_viewport, map_wheel_screen, tile_range_revision, viewport_lon_span_degrees, MapTileLedger,
+    clamp_camera_to_world_bounds, framing_camera, clamp_map_zoom, clamp_map_zoom_for_viewport, fnv1a_bytes, fnv1a_mix, ideal_tile_z_for_viewport, map_view_facts, map_viewport, map_wheel_screen, tile_range_revision, viewport_lon_span_degrees, MapTileLedger,
     REVISION_FNV_OFFSET,
 };
 pub use tiled_map_model::{

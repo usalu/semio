@@ -1,0 +1,310 @@
+--- a/.cargo/config.toml
++++ b/.cargo/config.toml
+@@ -44,7 +44,7 @@
+ # part of its ABI, not of one builder's argv.
+ # 🧬️ `-Z share-generics=yes` makes a downstream crate reuse an upstream crate's monomorphisation instead of codegenning its own copy. rustc turns it on only for opt-level 0/1/s/z, so the `browser` profile (opt-level 3) linked every generic framework instance once per crate that used it: 182 MB of the 365 MB code section of the 383 MB FEM core were cross-crate duplicates (ticket 26/11/22 `fem-wasm-size-2026-12-10.md`). Behaviour-neutral; one flag for every wasm32-wasip2 build so the cargo fingerprints stay uniform.
+ [target.wasm32-wasip2]
+-rustflags = ["-Z", "threads=0", "-Z", "share-generics=yes", "-C", "link-arg=--max-memory=536870912", "-C", "link-arg=-zstack-size=8388608"]
++rustflags = ["-Z", "threads=0", "-Z", "share-generics=yes", "-C", "link-arg=--max-memory=1073741824", "-C", "link-arg=-zstack-size=8388608"]
+ 
+ # 🔗️ Every glibc Linux host links with the `rust-lld` the pinned toolchain ships (`lib/rustlib/<host>/bin/gcc-ld`),
+ # so no distribution package decides whether a native build links: `mold` was required here, installed only on
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
+@@ -16,7 +16,7 @@
+ /// 📏️ Largest linear memory a plugin guest may grow to — `maximumBytes`. Linked in as
+ /// `wasm-ld --max-memory` by `.cargo/config.toml`'s `[target.wasm32-wasip2]` rustflags and read back
+ /// off the staged component's memory section by the law in `🧪️tests/🔬️memory`.
+-pub const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES: usize = 536_870_912;
++pub const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES: usize = 1_073_741_824;
+ 
+ /// 🥞️ Shadow stack reserved inside that memory — `stackBytes`, linked in as `wasm-ld -zstack-size`
+ /// by `.cargo/config.toml`'s `[target.wasm32-wasip2]` rustflags.
+@@ -88,7 +88,7 @@
+ 
+ /// 🗃️ Largest ASSEMBLED command that carries a whole document archive into a guest: whatever may be saved can be
+ /// loaded, so it is the archive's ceiling plus its command header.
+-pub const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES: usize = 80 * 1_024 * 1_024 + 65_536;
++pub const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES: usize = 128 * 1_024 * 1_024 + 65_536;
+ 
+ /// 📄️ How many [`GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES`] pages an answer of `bytes` occupies — the
+ /// count a host-side pager and a guest-side law both derive from the one budget.
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🟦️.ts
+@@ -7,7 +7,7 @@
+  * raised before one instruction of guest code runs (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). */
+ 
+ /** 📏️ Largest linear memory a plugin guest may grow to — `maximumBytes`. */
+-export const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES = 536_870_912;
++export const GUEST_LINEAR_MEMORY_MAXIMUM_BYTES = 1_073_741_824;
+ 
+ /** 📦️ Largest CONTIGUOUS block a routine per-command or per-turn guest path may request —
+  * `contiguousRequestCeilingBytes`, one wasm page and the guest allocator's growth granularity. */
+@@ -17,7 +17,7 @@
+  * `hostAnswerCeilingBytes`. Past this the guest answers with a typed fault instead of allocating. */
+ export const GUEST_HOST_ANSWER_CEILING_BYTES = 8_388_608;
+ /** 🗃️ Largest assembled command that carries a whole document archive; Rust twin `DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES`. */
+-export const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES = 80 * 1_024 * 1_024 + 65_536;
++export const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES = 128 * 1_024 * 1_024 + 65_536;
+ 
+ /** 📄️ Cuts one host answer into the prologue pages a guest may accept plus the terminal page
+  * its completion carries — the twin of `guest_host_answer_pages` in `🧮️memory/🦀️.rs`.
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧬️schema/🔣️.json
+@@ -8,8 +8,8 @@
+   "required": ["maximumBytes", "stackBytes", "installPeakPercent", "refusalPercent", "contiguousRequestCeilingBytes", "hostAnswerCeilingBytes"],
+   "properties": {
+     "maximumBytes": {
+-      "const": 536870912,
+-      "description": "Largest linear memory a plugin guest may grow to, in bytes — 512 MiB, the `maximum` in the component core module's memory section."
++      "const": 1073741824,
++      "description": "Largest linear memory a plugin guest may grow to, in bytes — 1 GiB, the `maximum` in the component core module's memory section."
+     },
+     "stackBytes": {
+       "const": 8388608,
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
+@@ -5,7 +5,7 @@
+   "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance.",
+   "const": {
+     "pageBytes": 65536,
+-    "defaultBytes": 536870912,
++    "defaultBytes": 1073741824,
+     "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 }
+   }
+ }
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json
+@@ -1,5 +1,5 @@
+ [
+-  { "device": "desktop", "wantedBytes": null, "minimumBytes": null, "grantedBytes": 536870912 },
++  { "device": "desktop", "wantedBytes": null, "minimumBytes": null, "grantedBytes": 1073741824 },
+   { "device": "desktop", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 2147483648 },
+   { "device": "desktop", "wantedBytes": 4294967296, "minimumBytes": null, "grantedBytes": 2147483648 },
+   { "device": "tablet", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 1073741824 },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🏗️profile-and-catalog-build/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🏗️profile-and-catalog-build/🟦️.ts
+@@ -44,7 +44,7 @@
+       const config = toml.parse(readFileSync(join(repoRoot, ".cargo/config.toml"), "utf8")) as any;
+       const rustflags: readonly string[] = config.target["wasm32-wasip2"].rustflags;
+       expect(rustflags).toContain("link-arg=-zstack-size=8388608");
+-      expect(rustflags).toContain("link-arg=--max-memory=536870912");
++      expect(rustflags).toContain("link-arg=--max-memory=1073741824");
+     });
+ 
+     it("can retain actor symbols for a reproducible browser trap diagnosis", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧬️ Flat recursive-document carrier identity and owned member contract.
+ pub const DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS: usize = 1_024;
+-pub const DOCUMENT_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES + 16 * 1_024 * 1_024;
++pub const DOCUMENT_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_replication_ids::EDIT_MAXIMUM_BYTES + 64 * 1_024 * 1_024;
+ /// 🔰️ The leading byte of every encoded document archive (a snapshot pack starts with its magic `0x89` instead), so a reader tells
+ /// a composed carrier from a plain pack by its first byte.
+ pub const DOCUMENT_ARCHIVE_VERSION: u8 = 1;
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -23,7 +23,7 @@
+ //#region 🔀️BackboneMessage
+ export const BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES;
+ export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
+-export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES + 16 * 1024 * 1024;
++export const DOCUMENT_ARCHIVE_MAXIMUM_BYTES = EDIT_MAXIMUM_BYTES + 64 * 1024 * 1024;
+ //#endregion 🔀️BackboneMessage
+ //#endregion 🔖️Backbone
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json
+@@ -54,7 +54,7 @@
+     }
+   ],
+   "history": {
+-    "archiveLimit": 83886080,
++    "archiveLimit": 134217728,
+     "historyAllocationLimit": 167772160,
+     "transportLimit": 8388608,
+     "ingressPageBytes": 4096,
+@@ -82,30 +82,30 @@
+       },
+       {
+         "name": "within exact archive ceiling",
+-        "archiveBytes": 83886080,
++        "archiveBytes": 134217728,
+         "frameBodyBytes": 83886048,
+         "binaryBytes": 83886016,
+         "accepted": true
+       },
+       {
+         "name": "archive too large",
+-        "archiveBytes": 83886081,
++        "archiveBytes": 134217729,
+         "frameBodyBytes": 2097152,
+         "binaryBytes": 2097088,
+         "accepted": false
+       },
+       {
+         "name": "frame too large",
+-        "archiveBytes": 83886080,
+-        "frameBodyBytes": 83886081,
++        "archiveBytes": 134217728,
++        "frameBodyBytes": 134217729,
+         "binaryBytes": 83886016,
+         "accepted": false
+       },
+       {
+         "name": "binary payload too large",
+-        "archiveBytes": 83886080,
+-        "frameBodyBytes": 83886080,
+-        "binaryBytes": 83886081,
++        "archiveBytes": 134217728,
++        "frameBodyBytes": 134217728,
++        "binaryBytes": 134217729,
+         "accepted": false
+       }
+     ],
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+   "schema": "semio.fixture.document-archive-history-records/v1",
+   "law": "The record bound of a whole-document archive History is derived from its byte ceiling and the smallest frame the SPR format can write, so no log inside the byte ceiling is refused for its number of records.",
+-  "archiveMaximumBytes": 83886080,
++  "archiveMaximumBytes": 134217728,
+   "minimumFrameBytes": 11,
+   "maximumRecords": 7626007,
+   "cases": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json
+@@ -2,7 +2,7 @@
+   "version": 1,
+   "generator": "splitmix64-little-endian",
+   "former": 4194304,
+-  "ceiling": 83886080,
++  "ceiling": 134217728,
+   "cases": [
+     {
+       "name": "typical edited large PDF above the former ceiling",
+@@ -21,7 +21,7 @@
+       "packBytes": 83886063,
+       "sprSeed": "4",
+       "sprBytes": 10,
+-      "archiveBytes": 83886080,
++      "archiveBytes": 134217728,
+       "fnv1a64": "da3fde2a79607465",
+       "sha256": "727702beccb41948aec1fe345faefce901bad0c6e759ad93d71364e77084a99c",
+       "outcome": "accepted"
+@@ -32,7 +32,7 @@
+       "packBytes": 83886064,
+       "sprSeed": "6",
+       "sprBytes": 10,
+-      "archiveBytes": 83886081,
++      "archiveBytes": 134217729,
+       "fnv1a64": "f1f50b40173c20f3",
+       "sha256": "0107e700ef72b2fe6b1f6b70332c77e5429a37b40047b13502ca3d41e6962c88",
+       "outcome": "refused"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+  "schema": "semio.document-archive.reopen-route/v1",
+  "contiguousMaximum": 4194304,
+- "authority": 83886080,
++ "authority": 134217728,
+  "cases": [
+   {
+    "name": "empty",
+@@ -54,14 +54,14 @@
+   },
+   {
+    "name": "exact persisted authority, memberless",
+-   "extent": 83886080,
++   "extent": 134217728,
+    "first": 1,
+    "last": 0,
+    "route": "paged"
+   },
+   {
+    "name": "above the persisted authority",
+-   "extent": 83886081,
++   "extent": 134217729,
+    "first": 1,
+    "last": 0,
+    "route": "refused"
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.json
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.json
+@@ -1 +1 @@
+-{"rows": [{"kind": 32, "bytes": 1048576, "admitted": true}, {"kind": 32, "bytes": 33554432, "admitted": true}, {"kind": 32, "bytes": 34603008, "admitted": true}, {"kind": 32, "bytes": 62914560, "admitted": true}, {"kind": 32, "bytes": 83886080, "admitted": true}, {"kind": 32, "bytes": 83951616, "admitted": true}, {"kind": 32, "bytes": 83951617, "admitted": false}, {"kind": 43, "bytes": 62914560, "admitted": true}, {"kind": 1, "bytes": 8388608, "admitted": true}, {"kind": 1, "bytes": 8388609, "admitted": false}, {"kind": 1, "bytes": 34603008, "admitted": false}]}
++{"rows": [{"kind": 32, "bytes": 1048576, "admitted": true}, {"kind": 32, "bytes": 33554432, "admitted": true}, {"kind": 32, "bytes": 34603008, "admitted": true}, {"kind": 32, "bytes": 62914560, "admitted": true}, {"kind": 32, "bytes": 134217728, "admitted": true}, {"kind": 32, "bytes": 134283264, "admitted": true}, {"kind": 32, "bytes": 134283265, "admitted": false}, {"kind": 43, "bytes": 100663296, "admitted": true}, {"kind": 1, "bytes": 8388608, "admitted": true}, {"kind": 1, "bytes": 8388609, "admitted": false}, {"kind": 1, "bytes": 34603008, "admitted": false}]}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
+@@ -1,37 +1,37 @@
+ {
+-  "archiveBytes": 83886080,
++  "archiveBytes": 134217728,
+   "syncOperationBytes": 67108864,
+-  "imageBytesBudget": 31457280,
++  "imageBytesBudget": 50331648,
+   "imageEditBytes": 66977792,
+   "syncableImageBytes": 67104768,
+   "cases": [
+-    { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 20000000, "admitted": false, "noticed": true },
++    { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 38874368, "admitted": false, "noticed": true },
+     { "entry": "file-import-png", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-png", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+     { "entry": "file-import-jpeg", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-jpeg", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258048, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": false },
+-    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": false },
+-    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
+-    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": false },
+-    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
++    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 42331648, "admitted": true, "noticed": false },
++    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 42331648, "admitted": false, "noticed": true },
++    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 42331648, "admitted": true, "noticed": false },
++    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 42331648, "admitted": false, "noticed": true },
+     { "entry": "layer-resize", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "layer-resize", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+-    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": true, "noticed": false },
+-    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": false, "noticed": true },
++    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 50331648, "releasedBytes": 8000000, "admitted": true, "noticed": false },
++    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 50331648, "releasedBytes": 8000000, "admitted": false, "noticed": true },
+     { "entry": "flatten-shrinking-an-overfull-document", "width": 2000, "height": 1875, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": false },
+-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 30408704, "admitted": true, "noticed": false },
+-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 30408704, "admitted": false, "noticed": true }
++    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 49283072, "admitted": true, "noticed": false },
++    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 49283072, "admitted": false, "noticed": true }
+   ],
+   "resize": {
+     "from": { "width": 1024, "height": 1024 },
+     "to": { "width": 2048, "height": 1536 },
+-    "filler": { "width": 2048, "height": 1344 },
++    "filler": { "width": 2048, "height": 3072 },
+     "cases": [
+-      {"name": "the replaced image leaves room for the larger one", "onePixelImages": 0, "twin": false, "heldBytes": 20272472, "admitted": true},
+-      {"name": "another image still counts", "onePixelImages": 1, "twin": false, "heldBytes": 20272480, "admitted": false},
+-      {"name": "an image a second layer shows stays counted", "onePixelImages": 0, "twin": true, "heldBytes": 20272472, "admitted": false}
++      {"name": "the replaced image leaves room for the larger one", "onePixelImages": 0, "twin": false, "heldBytes": 39146840, "admitted": true},
++      {"name": "another image still counts", "onePixelImages": 1, "twin": false, "heldBytes": 39146848, "admitted": false},
++      {"name": "an image a second layer shows stays counted", "onePixelImages": 0, "twin": true, "heldBytes": 39146840, "admitted": false}
+     ]
+   }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -103,12 +103,12 @@
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+-            ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 31,457,280 bytes, about 5.9 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 31.457.280 Bytes belegen, etwa 5,9 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
++            ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 50,331,648 bytes, about 9.4 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 50.331.648 Bytes belegen, etwa 9,4 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.json", LocalizedLabel::native("This JSON file cannot be opened: it is damaged, or it is not an image document exported as JSON. Export the image as JSON again and choose that file.", "Diese JSON-Datei kann nicht geöffnet werden: Sie ist beschädigt oder kein als JSON exportiertes Bilddokument. Das Bild erneut als JSON exportieren und diese Datei wählen.")),
+             ("raster.import.json-too-many-layers", LocalizedLabel::native("This JSON document brings more than 512 changes, too many to add in one step. Merge or delete layers in the source document, export it again and import that file.", "Dieses JSON-Dokument bringt mehr als 512 Änderungen mit, zu viele für einen Schritt. Im Quelldokument Ebenen vereinen oder löschen, erneut exportieren und diese Datei importieren.")),
+-            ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 31,457,280 bytes (30 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 31.457.280 Bytes (30 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
++            ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
+             ("raster.import.bmp-header", LocalizedLabel::native("This BMP header version is not supported.", "Diese BMP-Kopfversion wird nicht unterstützt.")),
+             ("raster.import.bmp-depth", LocalizedLabel::native("Only BMP with 1, 4, 8, 16, 24 or 32 bits per pixel is supported.", "Nur BMP mit 1, 4, 8, 16, 24 oder 32 Bit je Pixel wird unterstützt.")),
+             ("raster.import.bmp-compression", LocalizedLabel::native("BMP with embedded JPEG or PNG data or Huffman compression is not supported.", "BMP mit eingebetteten JPEG- oder PNG-Daten oder Huffman-Kompression wird nicht unterstützt.")),

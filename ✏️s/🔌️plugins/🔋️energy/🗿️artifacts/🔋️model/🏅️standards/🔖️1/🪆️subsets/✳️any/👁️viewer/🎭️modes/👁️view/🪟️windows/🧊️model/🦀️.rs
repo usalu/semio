@@ -17,11 +17,14 @@ pub mod config;
 
 use crate::scene::{energy_model_scene, EnergySceneStyle};
 use semio_plugin::plugin_app_close_prelude::SurfaceKind as SemanticSurfaceKind;
+use semio_plugin::plugin_app_close_prelude::{column, text, Buildable, HasBase, HasChildren, HasStackLayout};
 use semio_plugin::ActionArgDef;
 use semio_plugin::ActionDefinition;
 use semio_plugin::ActionKind;
 use semio_plugin::BuiltNode;
 use semio_plugin::InteractiveJobClassification;
+use semio_plugin::PluginAssemblyError;
+use semio_plugin::plugin_app_close_prelude::Label as SemanticLabel;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
 use semio_plugin::UiAssemblyResult;
@@ -93,7 +96,20 @@ pub fn render_with_camera(model: &impl crate::scene::EnergySceneModel, camera: O
     if let Some(window) = camera {
         scene.camera_json = window.camera.scene_camera_json();
     }
-    semio_plugin::scene_surface(BODY_KEY, SemanticSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)
+    let omitted = crate::scene::budget::fit(&mut scene.meshes_json, &mut scene.instances_json);
+    let surface = semio_plugin::scene_surface(BODY_KEY, SemanticSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)?;
+    if omitted == 0 {
+        return Ok(surface);
+    }
+    let message = match locale {
+        semio_plugin::Locale::En => format!("Large model: {omitted} parts are not drawn"),
+        semio_plugin::Locale::De => format!("Großes Modell: {omitted} Teile sind nicht gezeichnet"),
+    };
+    let error = || PluginAssemblyError::new("energy.model.3d.notice", "the viewer notice could not be assembled");
+    let label = SemanticLabel::try_from(message).map_err(|_| error())?;
+    let notice = text(label).try_id("energy.model.3d.notice").map_err(|_| error())?.try_build().map_err(|_| error())?;
+    let viewport = column().grow(true).try_id("energy.model.3d.scene").map_err(|_| error())?.try_child(surface).map_err(|_| error())?.try_build().map_err(|_| error())?;
+    column().grow(true).try_children([notice, viewport]).map_err(|_| error())?.try_build().map_err(|_| error())
 }
 //#endregion 🔖️Render
 

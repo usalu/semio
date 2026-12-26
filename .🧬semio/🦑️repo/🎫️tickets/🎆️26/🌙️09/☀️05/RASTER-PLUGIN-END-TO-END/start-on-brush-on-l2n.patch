@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -587,7 +587,7 @@
+ pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+         let document = preview.unwrap_or(doc.snapshot);
+         let config = cfg.snapshot;
+-        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("selectLayers");
++        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("paintBrush");
+         let labels = raster_play_labels(view_state);
+         let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
+         let requests = semio_plugin::WindowResourceRequests::scene(view_state, body_key);

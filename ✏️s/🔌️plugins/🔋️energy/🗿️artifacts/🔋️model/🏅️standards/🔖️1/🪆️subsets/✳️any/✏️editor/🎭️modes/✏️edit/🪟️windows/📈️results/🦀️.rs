@@ -22,16 +22,22 @@ extern crate semio_s_artifact_energy_model_examples as examples;
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
 
+#[path = "🚨️findings/🦀️.rs"]
+pub mod findings;
+
 use crate::editor_commands::{energy_model_action, refusal, ui_label};
 use crate::editor_config::EnergyModelConfig;
+use crate::editor_interaction::catalogue::findings::cache::RevisionKey;
+use crate::snapshot::EnergyModelSnapshot;
 use crate::editor_results::indexed::PayloadLedger;
-use crate::editor_results::report::{self, say, Assumptions, Comparable, Span, Table};
+use crate::editor_results::report::{self, say, Assumptions, Comparable, Measure, Span, Table};
 use crate::results::ledger::{Carrier, FactorKind, FactorSource, Factors, LedgerFigures, LedgerSource, FACTOR_CARRIERS};
 use crate::session::{results_staleness, run_record, EnergyRunSettings};
 use config::{EnergyResultsWindowConfig, EnergyResultsWindowConfigMutation, ResultsViewState, SetView, KEPT_BYTES};
 use semio_plugin::plugin_app_close_prelude::{Buildable, HasBase, HasChildren, InputKind};
-use semio_plugin::{tree_item_with_action, ActionArgDef, ActionDefinition, ActionKind, BuiltNode, InteractiveJobClassification, OriginalToolRunView as ToolRunView, PanelTreeBuilder, PluginAssemblyError, SurfaceKind, Trigger, UiAssemblyResult, UiFixedList, UiMapBuilder, UiText, UiValue, WindowKindDefinition, WindowOptions};
-use semio_plugin_window_kits::chart_kit::{chart_surface, ChartView};
+use semio_plugin::{tree_item_with_action, ActionArgDef, ActionDefinition, ActionKind, BuiltNode, InteractiveJobClassification, OriginalToolRunView as ToolRunView, PanelTreeBuilder, PluginAssemblyError, SurfaceKind, TreeWindows, Trigger, UiAssemblyResult, UiFixedList, UiMapBuilder, UiText, UiValue, WindowKindDefinition, WindowOptions};
+use semio_plugin_window_kits::chart_kit::readout::{chart_readout_surface, chart_unit, ChartReadout};
+use semio_plugin_window_kits::chart_kit::ChartView;
 use semio_ui_contract as ui;
 use semio_ui_locale::{Locale, LocalizedLabel};
 
@@ -60,6 +66,7 @@ pub enum Section {
     Duration,
     Balance,
     Peaks,
+    Sizing,
     Comfort,
     Comparison,
     Notes,
@@ -69,7 +76,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Self; 14] = [Self::Summary, Self::Monthly, Self::Electricity, Self::ElectricityMonthly, Self::Hourly, Self::Duration, Self::Balance, Self::Peaks, Self::Comfort, Self::Comparison, Self::Notes, Self::Prices, Self::Factors, Self::Environment];
+    pub const ALL: [Self; 15] = [Self::Summary, Self::Monthly, Self::Electricity, Self::ElectricityMonthly, Self::Hourly, Self::Duration, Self::Balance, Self::Peaks, Self::Sizing, Self::Comfort, Self::Comparison, Self::Notes, Self::Prices, Self::Factors, Self::Environment];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -81,6 +88,7 @@ impl Section {
             Self::Duration => "duration",
             Self::Balance => "balance",
             Self::Peaks => "peaks",
+            Self::Sizing => "sizing",
             Self::Comfort => "comfort",
             Self::Comparison => "comparison",
             Self::Notes => "notes",
@@ -100,6 +108,7 @@ impl Section {
             Self::Duration => say(locale, "Load duration curve", "Jahresdauerlinie"),
             Self::Balance => say(locale, "Zone heat balance", "Zonen-Wärmebilanz"),
             Self::Peaks => say(locale, "Peaks", "Spitzen"),
+            Self::Sizing => say(locale, "Sizing", "Auslegung"),
             Self::Comfort => say(locale, "Comfort hours", "Behaglichkeitsstunden"),
             Self::Comparison => say(locale, "Run comparison", "Laufvergleich"),
             Self::Notes => say(locale, "Ignored and approximated", "Ignoriert und angenähert"),
@@ -280,13 +289,14 @@ pub fn view_mutation(view_state: Option<&semio_plugin::ViewModel>, next: Results
 }
 
 /// 📤️ The download one export verb produces: `(file name, media type, text)`.
-pub fn export<S: LedgerSource>(figures: &LedgerFigures, source: &S, view: &ResultsViewState, format: &str, locale: Locale) -> Result<(String, String, String), semio_plugin::Fault> {
+pub fn export<S: LedgerSource>(figures: &LedgerFigures, source: &S, view: &ResultsViewState, format: &str, measure: Measure) -> Result<(String, String, String), semio_plugin::Fault> {
+    let locale = measure.locale;
     let (assumptions, kept) = (assumptions(view), kept_runs(view));
     let stem = say(locale, "energy", "energie");
     Ok(match format {
-        "summaryCsv" => (format!("{stem}-{}.csv", say(locale, "summary", "uebersicht")), "text/csv".into(), report::summary_csv(figures, source, &assumptions, &kept, locale)),
-        "seriesCsv" => (format!("{stem}-{}.csv", say(locale, "hourly", "stundenwerte")), "text/csv".into(), report::series_csv(figures, source, locale)),
-        "report" => (format!("{stem}-{}.html", say(locale, "report", "bericht")), "text/html".into(), report::report_html(figures, source, &assumptions, &kept, locale)),
+        "summaryCsv" => (format!("{stem}-{}.csv", say(locale, "summary", "uebersicht")), "text/csv".into(), report::summary_csv(figures, source, &assumptions, &kept, measure)),
+        "seriesCsv" => (format!("{stem}-{}.csv", say(locale, "hourly", "stundenwerte")), "text/csv".into(), report::series_csv(figures, source, measure)),
+        "report" => (format!("{stem}-{}.html", say(locale, "report", "bericht")), "text/html".into(), report::report_html(figures, source, &assumptions, &kept, measure)),
         _ => return Err(refusal("app.command.invalid-payload", "unknown export format", "unbekanntes Exportformat")),
     })
 }
@@ -380,9 +390,9 @@ pub fn chart_description(name: &str, series: usize, x_title: &str, rows: usize, 
     }
 }
 
-fn chart(id: &str, view: &ChartView, name: &str, table: &Table, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+fn chart(id: &str, view: &ChartView, name: &str, table: &Table, at: &dyn Fn(usize) -> String, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let description = chart_description(name, view.series.len(), &view.x_title, table.rows.len(), &table.title, locale);
-    chart_surface(&format!("{ROOT}.{id}"), view, name, ui::UiText::clipped(&description).as_str(), view.series.len() as u32)
+    chart_readout_surface(&format!("{ROOT}.{id}"), view, name, ui::UiText::clipped(&description).as_str(), view.series.len() as u32, &ChartReadout { unit: chart_unit(&view.y_title), at, locale })
 }
 
 /// 🎛️ What a section shows: its controls, its chart and its table.
@@ -392,7 +402,8 @@ struct Body {
     table: Option<Table>,
 }
 
-fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, view: &ResultsViewState, locale: Locale) -> UiAssemblyResult<Body> {
+fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, view: &ResultsViewState, measure: Measure) -> UiAssemblyResult<Body> {
+    let locale = measure.locale;
     let mut body = Body { controls: Vec::new(), chart: None, table: None };
     let zone_options = |building: bool| -> Vec<(String, String)> {
         let mut options = Vec::new();
@@ -411,10 +422,11 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
         Ok(())
     };
     match section {
-        Section::Summary => body.table = Some(report::summary_table(figures, source, &assumptions(view), locale)),
+        Section::Summary => body.table = Some(report::summary_table(figures, source, &assumptions(view), measure)),
         Section::Monthly => {
-            let table = report::monthly_table(figures, locale);
-            body.chart = Some(chart("monthly-chart", &report::monthly_chart(figures, locale), &table.title, &table, locale)?);
+            let table = report::monthly_table(figures, measure);
+            let drawn = report::monthly_chart(figures, measure);
+            body.chart = Some(chart("monthly-chart", &drawn, &table.title, &table, &|index| drawn.x_ticks.get(index).map_or_else(String::new, |(_, label)| label.clone()), locale)?);
             body.table = Some(table);
         }
         Section::Hourly | Section::Duration => {
@@ -422,13 +434,15 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
             let zone = (view.zone as usize).checked_sub(1).filter(|zone| *zone < figures.zones.len());
             let traces = report::traces(figures, zone, locale);
             let Some((id, trace, label)) = traces.iter().find(|(id, _, _)| *id == view.trace).or_else(|| traces.first()).cloned() else { return Ok(body) };
-            let options: Vec<(String, String)> = traces.iter().map(|(id, _, label)| (id.clone(), label.clone())).collect();
+            let options: Vec<(String, String)> = traces.iter().map(|(id, trace, label)| (id.clone(), measure.relabel(label, report::trace_dimension(figures, *trace)))).collect();
             body.controls.push(select("trace", say(locale, "Quantity", "Größe"), &id, &options)?);
-            let samples = report::samples(figures, source, trace);
+            let dimension = report::trace_dimension(figures, trace);
+            let label = measure.relabel(&label, dimension);
+            let samples: Vec<(u32, u32, f64)> = report::samples(figures, source, trace).into_iter().map(|(first, count, value)| (first, count, measure.value(dimension, value))).collect();
             if section == Section::Duration {
                 let values = report::duration_values(&samples);
                 let table = report::duration_table(&values, &label, locale);
-                body.chart = Some(chart("duration-chart", &report::duration_chart(&values, &label, locale), &label, &table, locale)?);
+                body.chart = Some(chart("duration-chart", &report::duration_chart(&values, &label, locale), &label, &table, &|index| format!("{index} h"), locale)?);
                 body.table = Some(table);
             } else {
                 let span = Span::from_id(&view.span).unwrap_or_default();
@@ -441,26 +455,28 @@ fn body<S: LedgerSource>(section: Section, figures: &LedgerFigures, source: &S, 
                     body.controls.push(button("next", say(locale, "Next period", "Nächster Zeitraum"), SET_VIEW_ACTION_ID, Some(args(&[("field", "offset"), ("value", &(offset + 1).to_string())])?))?);
                 }
                 let table = report::series_table(figures, &samples, &label, span, start, end, locale);
-                body.chart = Some(chart("hourly-chart", &report::series_chart(figures, &samples, &label, span, start, end, locale), &label, &table, locale)?);
+                let hours: Vec<u32> = samples.iter().filter(|(first, count, _)| *first < end && first + count > start).map(|(first, _, _)| *first).collect();
+                body.chart = Some(chart("hourly-chart", &report::series_chart(figures, &samples, &label, span, start, end, locale), &label, &table, &|index| hours.get(index).map_or_else(String::new, |hour| report::time_label(figures, *hour, locale)), locale)?);
                 body.table = Some(table);
             }
         }
         Section::Balance => {
             let index = (view.zone as usize).saturating_sub(1).min(figures.zones.len().saturating_sub(1));
             zone_control(&mut body, false, index as u32 + 1)?;
-            body.table = figures.zones.get(index).map(|zone| report::balance_table(figures, zone, locale));
+            body.table = figures.zones.get(index).map(|zone| report::balance_table(figures, zone, measure));
         }
         Section::Electricity => body.table = Some(report::electricity_table(figures, locale)),
         Section::ElectricityMonthly => body.table = Some(report::electricity_monthly_table(figures, locale)),
-        Section::Peaks => body.table = Some(report::peak_table(figures, locale)),
-        Section::Comfort => body.table = Some(report::comfort_table(figures, locale)),
+        Section::Peaks => body.table = Some(report::peak_table(figures, measure)),
+        Section::Sizing => body.table = figures.sizing_basis.is_some().then(|| report::sizing_table(figures, measure)),
+        Section::Comfort => body.table = Some(report::comfort_table(figures, measure)),
         Section::Comparison => {
             body.controls.push(button("keep", say(locale, "Keep this run", "Diesen Lauf behalten"), KEEP_RUN_ACTION_ID, None)?);
             body.controls.push(button("discard", say(locale, "Discard kept runs", "Behaltene Läufe verwerfen"), DISCARD_RUNS_ACTION_ID, None)?);
-            body.table = Some(report::comparison_table(report::comparable(figures, source, &assumptions(view)), &kept_runs(view), locale));
+            body.table = Some(report::comparison_table(report::comparable(figures, source, &assumptions(view)), &kept_runs(view), measure));
         }
-        Section::Notes => body.table = Some(report::notes_table(figures, locale)),
-        Section::Environment => body.table = Some(report::environment_table(figures, &assumptions(view), locale)),
+        Section::Notes => {}
+        Section::Environment => body.table = Some(report::environment_table(figures, &assumptions(view), measure)),
         Section::Prices | Section::Factors => {}
     }
     Ok(body)
@@ -548,7 +564,7 @@ fn banner(run: &ToolRunView<'_>, figures: &LedgerFigures, settings: &EnergyModel
 }
 
 /// 🪟️ The whole window for one view. Without published figures it says so and keeps the price inputs.
-pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: &ResultsViewState, revision: Option<[u8; 32]>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: &ResultsViewState, revision: Option<[u8; 32]>, snapshot: &EnergyModelSnapshot, key: Option<&RevisionKey>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let section = Section::from_id(&view.section);
     let sections: Vec<(String, String)> = Section::ALL.iter().map(|section| (section.id().to_string(), section.label(locale).to_string())).collect();
     let mut controls = vec![select("section", say(locale, "Section", "Abschnitt"), section.id(), &sections)?];
@@ -570,7 +586,10 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: 
     for (format, en, de) in [("summaryCsv", "Export summary (CSV)", "Übersicht exportieren (CSV)"), ("seriesCsv", "Export hourly series (CSV)", "Stundenwerte exportieren (CSV)"), ("report", "Export report (HTML)", "Bericht exportieren (HTML)")] {
         controls.push(button(&format!("export.{format}"), say(locale, en, de), EXPORT_ACTION_ID, Some(args(&[("format", format)])?))?);
     }
-    let shown = body(section, &figures, &source, view, locale)?;
+    if section == Section::Notes {
+        return column(vec![line("banner", &banner(&run, &figures, settings, revision, locale))?, tree(controls, locale)?, findings::run_tree(&figures, snapshot, key, windows, locale)?]);
+    }
+    let shown = body(section, &figures, &source, view, Measure { system: crate::editor_config::unit_system(settings), locale })?;
     controls.extend(shown.controls);
     let mut pages = None;
     if let Some(table) = shown.table.as_ref().filter(|table| table.rows.len() > PAGE_ROWS) {
@@ -583,6 +602,15 @@ pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, view: 
     children.extend(shown.chart);
     if let Some(table) = &shown.table {
         children.push(table_node("table", table, pages.unwrap_or(0))?);
+    }
+    let measure = Measure { system: crate::editor_config::unit_system(settings), locale };
+    let notes = match section {
+        Section::Sizing => report::sizing_notes(&figures, measure),
+        Section::Comfort => report::comfort_notes(measure),
+        _ => Vec::new(),
+    };
+    for (index, note) in notes.iter().enumerate() {
+        children.push(line(&format!("note.{index}"), note)?);
     }
     column(children)
 }

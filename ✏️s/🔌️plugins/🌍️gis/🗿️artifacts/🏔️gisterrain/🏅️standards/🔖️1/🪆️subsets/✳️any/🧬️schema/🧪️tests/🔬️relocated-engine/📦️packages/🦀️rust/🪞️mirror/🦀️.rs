@@ -60,13 +60,13 @@ pub mod standards {
                             pub mod artifacts {
                                 pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::txt;
                                 pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::json;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::gltf;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::obj;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::stl;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::ply;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::las;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::dwg;
-                                pub use semio_s_artifact_gis_gisterrain_inferences::standards::v1::subsets::any::io::import::deserializers::artifacts::dxf;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::gltf;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::obj;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::stl;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::ply;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::las;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::dwg;
+                                pub use semio_s_artifact_gis_gisterrain_import_formats::dxf;
                             }
                         }
                     }

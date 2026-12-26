@@ -208,6 +208,43 @@ impl Surface {
     }
 }
 
+/// 🚚️ The metres a local extent has to move to lie around its origin: its centre when the coordinates look projected.
+pub fn recentre(low: [f64; 2], high: [f64; 2], notices: &mut Vec<Notice>) -> [f64; 2] {
+    let centre = [low[0].midpoint(high[0]), low[1].midpoint(high[1])];
+    if centre.iter().any(|value| value.abs() > LOCAL_LIMIT_METRES) {
+        notices.push(Notice::Recentred);
+        centre
+    } else {
+        [0.0; 2]
+    }
+}
+
+/// 🧭️ The WGS84 bounds of a local metre extent without a known reference system, around the current grid centre or else
+/// 0°N 0°E.
+pub fn place_on_current(low: [f64; 2], high: [f64; 2], current: &GisTerrainSnapshot, notices: &mut Vec<Notice>) -> Result<[f64; 4], ExchangeError> {
+    let existing = current.elevation_source.as_ref().map(|source| source.bounds);
+    let origin = existing.map_or([0.0, 0.0], |[west, south, east, north]| [west.midpoint(east), south.midpoint(north)]);
+    notices.push(if existing.is_some() { Notice::PlacedOnCurrentGrid } else { Notice::PlacedAtZero });
+    let (west, south) = projection::local_meters_to_lonlat(low[0], low[1], origin[0], origin[1]);
+    let (east, north) = projection::local_meters_to_lonlat(high[0], high[1], origin[0], origin[1]);
+    let mut bounds = [west, south, east, north];
+    if let Some(existing) = existing.filter(|existing| existing.iter().zip(bounds).all(|(a, b)| (a - b).abs() < BOUNDS_SNAP_DEGREES)) {
+        bounds = existing;
+    }
+    let [west, south, east, north] = bounds;
+    if !((-180.0..east).contains(&west) && east <= 180.0 && (-90.0..north).contains(&south) && north <= 90.0) {
+        return Err(ExchangeError::Extent);
+    }
+    Ok(bounds)
+}
+
+/// 📐️ The samples per axis of a resampled lattice: `long` on the longer side of `extent`, the shorter one in proportion.
+pub fn lattice_sides(long: usize, extent: [f64; 2]) -> [usize; 2] {
+    let long = long.clamp(ELEVATION_MIN_SIDE, ELEVATION_MAX_SIDE);
+    let longest = extent[0].max(extent[1]);
+    extent.map(|side| (((long - 1) as f64 * side / longest).round() as usize + 1).clamp(ELEVATION_MIN_SIDE, ELEVATION_MAX_SIDE))
+}
+
 type Matrix = [f64; 16];
 
 fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
@@ -354,46 +391,32 @@ impl SurfaceSampler {
                 high[axis] = high[axis].max(point[axis]);
             }
         }
-        let centre = [low[0].midpoint(high[0]), low[1].midpoint(high[1])];
-        if centre.iter().any(|value| value.abs() > LOCAL_LIMIT_METRES) {
+        let shift = recentre([low[0], low[1]], [high[0], high[1]], &mut notices);
+        if shift != [0.0; 2] {
             for point in &mut surface.points {
-                point[0] -= centre[0];
-                point[1] -= centre[1];
+                point[0] -= shift[0];
+                point[1] -= shift[1];
             }
             for axis in 0..2 {
-                low[axis] -= centre[axis];
-                high[axis] -= centre[axis];
+                low[axis] -= shift[axis];
+                high[axis] -= shift[axis];
             }
-            notices.push(Notice::Recentred);
         }
         let extent = [high[0] - low[0], high[1] - low[1]];
         if extent.iter().any(|value| *value <= 1e-6) {
             return Err(ExchangeError::Degenerate);
         }
         let regular = |axis: usize| lattice(surface.points.iter().map(|point| point[axis]), low[axis], extent[axis]);
-        let [columns, rows] = match (regular(0), regular(1)) {
+        let sides = match (regular(0), regular(1)) {
             (Some(columns), Some(rows)) => [columns, rows],
             _ => {
-                let long = ((surface.points.len() as f64).sqrt().ceil() as usize).clamp(ELEVATION_MIN_SIDE, ELEVATION_MAX_SIDE);
-                let longest = extent[0].max(extent[1]);
-                let sides = extent.map(|side| (((long - 1) as f64 * side / longest).round() as usize + 1).clamp(ELEVATION_MIN_SIDE, ELEVATION_MAX_SIDE));
-                notices.push(Notice::Resampled { columns: sides[0], rows: sides[1] });
-                sides
+                let [columns, rows] = lattice_sides((surface.points.len() as f64).sqrt().ceil() as usize, extent);
+                notices.push(Notice::Resampled { columns, rows });
+                [columns, rows]
             }
         };
-        let existing = current.elevation_source.as_ref().map(|source| source.bounds);
-        let origin = existing.map_or([0.0, 0.0], |[west, south, east, north]| [west.midpoint(east), south.midpoint(north)]);
-        notices.push(if existing.is_some() { Notice::PlacedOnCurrentGrid } else { Notice::PlacedAtZero });
-        let (west, south) = projection::local_meters_to_lonlat(low[0], low[1], origin[0], origin[1]);
-        let (east, north) = projection::local_meters_to_lonlat(high[0], high[1], origin[0], origin[1]);
-        let mut bounds = [west, south, east, north];
-        if let Some(existing) = existing.filter(|existing| existing.iter().zip(bounds).all(|(a, b)| (a - b).abs() < BOUNDS_SNAP_DEGREES)) {
-            bounds = existing;
-        }
-        let [west, south, east, north] = bounds;
-        if !((-180.0..east).contains(&west) && east <= 180.0 && (-90.0..north).contains(&south) && north <= 90.0) {
-            return Err(ExchangeError::Extent);
-        }
+        let bounds = place_on_current([low[0], low[1]], [high[0], high[1]], current, &mut notices)?;
+        let [columns, rows] = sides;
         Ok(Self {
             bounds,
             low: [low[0], low[1]],

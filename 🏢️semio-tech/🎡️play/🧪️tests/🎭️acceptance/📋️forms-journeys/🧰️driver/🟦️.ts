@@ -18,24 +18,15 @@ export function template(id: string, language: Language): Template {
   return localize(JSON.parse(readFileSync(join(repository, journeys.templateRoot, folder, "🔣️.json"), "utf8")), language) as Template;
 }
 
-/** ⚠️ TEMPORARY known issues, tolerated until the product is fixed: the console lines of exactly these two refusals. Every
- * occurrence is still recorded on the journey as a `known-issue` annotation. Delete an entry with its fix. */
-export const TEMPORARY_KNOWN_ISSUES: readonly RegExp[] = [
-  /^input #\d+ setActiveExample refused: completion-unconfirmed \(user window=[a-z-]+\)$/,
-  /folder read-back could not be restored/,
-];
-
 /** 👂️ Everything a page complains about, shared by all pages of one journey. */
 export class Complaints {
   readonly list: string[] = [];
-  readonly known: string[] = [];
   private navigating = false;
   watch(page: Page, name: string): void {
     page.on("pageerror", error => this.list.push(`${name} pageerror ${error.name}: ${error.message}`));
     page.on("console", message => {
       if (message.type() !== "error" && !/^input #\d+ .* refused: /.test(message.text())) return;
-      const known = TEMPORARY_KNOWN_ISSUES.some(issue => issue.test(message.text()));
-      (known ? this.known : this.list).push(`${name} console ${message.text().slice(0, 2000)}`);
+      this.list.push(`${name} console ${message.text().slice(0, 2000)}`);
     });
     page.on("response", response => { if (response.status() >= 400) this.list.push(`${name} ${response.status()} ${response.url()}`); });
     page.on("requestfailed", request => {
@@ -64,11 +55,22 @@ export class Forms {
   /** 🪜️ One journey step: act, require a quiet console, take the picture. */
   async step(title: string, act: () => Promise<void>): Promise<void> {
     await test.step(title, act);
-    for (const issue of this.complaints.known.splice(0)) this.info.annotations.push({ type: "known-issue", description: `${title}: ${issue}` });
-    expect(this.complaints.list, `console after "${title}"`).toEqual([]);
+    await this.expectHealthy(title);
     const file = this.info.outputPath(`${this.name}-${String(++this.shot).padStart(2, "0")}-${title.replace(/[^a-z0-9]+/gi, "-")}.png`);
     await this.page.screenshot({ path: file });
     await this.info.attach(`${this.name} ${this.shot} ${title}`, { path: file, contentType: "image/png" });
+  }
+
+  /** 🩺️ Requires a usable session, preserving visible recovery and console diagnostics in the failure. */
+  async expectHealthy(title: string): Promise<void> {
+    await this.expectRecoveryClosed();
+    expect(this.complaints.list, `console after "${title}"`).toEqual([]);
+  }
+
+  private get recovery(): Locator { return this.page.locator("[data-plugin-recovery]:visible"); }
+
+  private async expectRecoveryClosed(): Promise<void> {
+    expect(await this.recovery.allTextContents(), "Plugin Recovery appeared").toEqual([]);
   }
 
   /** 🚪️ `FORMS_JOURNEY_PATH` points the journeys at another host of the same pane, such as `/?plugin=forms`. */
@@ -80,10 +82,14 @@ export class Forms {
     await this.complaints.during(async () => { await this.page.reload({ waitUntil: "domcontentloaded" }); await this.ready(); });
   }
   private async ready(): Promise<void> {
-    await expect(this.page.locator(`[data-shell-id="${journeys.pane}"][data-shell-ready], html[data-semio-os-ready]`).first()).toBeAttached({ timeout: 180_000 });
+    const shell = this.page.locator(`[data-shell-id="${journeys.pane}"][data-shell-ready], html[data-semio-os-ready]`);
+    await expect(shell.or(this.recovery).first()).toBeAttached({ timeout: 180_000 });
+    await this.expectRecoveryClosed();
     const pane = this.page.locator(`[data-layered-pane="${journeys.pane}"]`);
     this.scope = (await pane.count()) > 0 ? pane : this.page.locator("body");
-    await expect(this.scope.locator(`[data-surface-id="${journeys.surfaces.builder}"], [data-ui-node-key="forms-try"]`).first()).toBeVisible({ timeout: 120_000 });
+    const surface = this.scope.locator(`[data-surface-id="${journeys.surfaces.builder}"]:visible, [data-ui-node-key="forms-try"]:visible`);
+    await expect(surface.or(this.recovery).first()).toBeVisible({ timeout: 120_000 });
+    await this.expectRecoveryClosed();
     const skip = this.page.locator(`[id="${journeys.introductionSkip}"]`);
     if (await skip.count()) await skip.first().click();
   }

@@ -227,6 +227,8 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
     await prepareExclusive(cleanup);
     return run();
   });
+  const PENDING_STARVATION_PERIOD = 264, PENDING_STARVATION_AFTER = 256;
+  let pendingTurns = 0;
   let contextReady = false;
   let jobsStarted = false;
   const runFundedJob = (budget, run, cleanup = false) => originalSourceJob(originalSource, (receipt) => originalReturn.receipt(receipt), originalJobWallUs(budget), run, cleanup);
@@ -338,7 +340,11 @@ export async function createActorApi(actorId, activationGeneration, originalAdmi
       try { receiveOriginal(result.retainedReceipt, result.retainedReceipt.workUnitsSpent); }
       finally { raw = hostShim.__returnOriginal(turn); if (raw !== undefined) { originalSource.holdProducerRefusal(raw); originalReturn.hold(raw); } }
       if (raw !== undefined) throw Object.assign(new Error("original-turn.producer-held"), { originalProducer: raw });
-      succession.observeTurn(result.status?.tag === "more-work" && Object.values(result.retainedReceipt.spent).every((amount) => amount === 0n) && result.effects.length === 0 && result.uiPatches.length === 0 && optionValue(result.lifecycleReceipt) === undefined && normalizeCommandIngress(result.commandIngress).tag === "idle");
+      const ingress = normalizeCommandIngress(result.commandIngress).tag;
+      pendingTurns = ingress === "command-pending" ? pendingTurns + 1 : 0;
+      const waiting = pendingTurns > 0 && (pendingTurns - 1) % PENDING_STARVATION_PERIOD >= PENDING_STARVATION_AFTER;
+      const idle = ingress === "idle" && Object.values(result.retainedReceipt.spent).every((amount) => amount === 0n);
+      succession.observeTurn(result.status?.tag === "more-work" && (waiting || idle) && result.effects.length === 0 && result.uiPatches.length === 0 && optionValue(result.lifecycleReceipt) === undefined);
       return { ...result, nextWake: optionValue(result.nextWake) ?? null, lifecycleReceipt: lifecycleReceipt(result.lifecycleReceipt, activationGeneration), uiPatchReceipt: uiPatchReceipt(result, activationGeneration), commandIngress: normalizeCommandIngress(result.commandIngress) };
     }),
     startJob: async (job, kind, input) => fundedJob(undefined, async (funds) => { jobsStarted = true; await funds.start({ reactor, jobs }, job, kind, input); succession.started(job); }),

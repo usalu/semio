@@ -1,0 +1,54 @@
+1 sync-mcp|sync-mcp.py|source|
+2 runtime-guard|runtime-guard/apply.py|own|copy
+3 runtime-lifetime|runtime-lifetime/apply.py|own|copy
+4 runtime-refusal|runtime-refusal/apply.py|own|copy
+5 load-units-run|load-units-run.py|source|
+6 head-apply|head-apply.py|source|
+6b records-apply|records-apply.py|source|
+7 storage-apply|storage-apply.py|source|
+8 targets|targets/apply.py|own|copy
+9 action-address|action-address/apply.py|source|
+10 job-handle|job-handle.py|own|@
+11 pin-release|pin-release.py|own|@
+11 pin-all|pin-all.py|own|@
+11b history-lines|history-lines-apply.py|own|@
+12 byte-payloads|byte-payloads/apply.py|source|
+13 tree-walk|tree-walk/apply.py|source|
+13b preview-refusal|runtime-preview-refusal/apply.py|own|copy
+14 channel-27|apply-channel-bump.py|own|--check
+x admission-reason|runtime-admission-reason/apply.py|own|copy
+x succession guest|runtime-succession/apply.py|own|copy
+x succession host|runtime-succession/host.py|own|copy
+x process-members|apply-process-members.py|own|@
+x fem-draw-solid|fem-draw-solid/apply.py|own|@
+x no-renew|no-renew-apply.py|own|
+x load-stall|load-stall-apply.py|own|
+x head-reload-fix|head-reload-fix.py|own|
+x head-on-load|head-on-load-apply.py|own|
+x head-on-load-laws|head-on-load-laws.py|own|
+x reload-trace|reload-trace-apply.py|own|
+x outside-members|outside-members-apply.py|own|
+x sessions|sessions/apply.py|own|--root @
+B decode-batch|decode-batch/apply.py|own|--root @
+B decode-work-demand|decode-batch/fix-work-demand.py|own|--root @
+B load-trace|load-trace/apply.py|own|--root @
+B runtime-ledger|runtime-ledger/apply.py|own|--root @
+B runtime-batch|runtime-batch/apply.py|own|--root @
+B combine-ids|combine-ids/apply.py|own|--root @
+B args-declare|args-declare/apply.py|own|--root @
+B camera-args|camera-args/apply.py|own|--root @
+B args-declare-more|args-declare-more/apply.py|own|--root @
+B args-law|args-law/install.py|own|--root @
+B file-argument|file-argument/apply.py|own|--root @
+B pickers|pickers/apply.py|own|--root @
+B draw-vector-export|draw-vector-export.py|own|@
+B media-refusal|media-refusal.py|own|@
+B small-error|small-error/apply.py|own|--root @
+B codec-burst|codec-burst-apply.py|own|--to @
+B load-fix|load-fix/apply.py|own|--root @
+B runtime-stall|runtime-stall/apply.py|own|--root @
+B digest-bulk|digest-bulk/apply.py|own|--root @
+B displaced-batch|displaced-batch/apply.py|own|--root @
+B head-alternative|head-alternative/apply.py|own|--root @
+B turn-length|turn-length/apply.py|own|--root @
+B replay-batch|replay-batch/apply.py|own|--root @

@@ -1,0 +1,186 @@
+{
+  "cases": [
+    {
+      "name": "an open document takes the drop at once",
+      "signals": [
+        {
+          "opening": null,
+          "shown": "saved",
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "now",
+      "waited": false
+    },
+    {
+      "name": "a browser document still opening is waited for",
+      "signals": [
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "saved",
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "after-wait",
+      "waited": true
+    },
+    {
+      "name": "the recovery cover is waited for",
+      "signals": [
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "after-wait",
+      "waited": true
+    },
+    {
+      "name": "a running document load is waited for",
+      "signals": [
+        {
+          "opening": null,
+          "shown": null,
+          "loading": true,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": null,
+          "loading": true,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "after-wait",
+      "waited": true
+    },
+    {
+      "name": "a document that failed to open takes nothing",
+      "signals": [
+        {
+          "opening": "failed",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": false
+    },
+    {
+      "name": "an opening that fails while waiting takes nothing",
+      "signals": [
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": "loading",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": "failed",
+          "shown": null,
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": true
+    },
+    {
+      "name": "a cancelled opening takes nothing",
+      "signals": [
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "fresh",
+          "loading": false,
+          "cancellations": 1
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": true
+    },
+    {
+      "name": "a document that ends unopened takes nothing",
+      "signals": [
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "opening",
+          "loading": false,
+          "cancellations": 0
+        },
+        {
+          "opening": null,
+          "shown": "unopened",
+          "loading": false,
+          "cancellations": 0
+        }
+      ],
+      "outcome": "not-opened",
+      "waited": true
+    }
+  ]
+}

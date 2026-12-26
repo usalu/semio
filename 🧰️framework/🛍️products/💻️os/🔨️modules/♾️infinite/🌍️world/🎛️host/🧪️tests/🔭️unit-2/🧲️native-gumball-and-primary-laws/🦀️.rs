@@ -278,6 +278,38 @@ fn world_native_component_gumball_survives_live_guest_source_refresh() {
     retire_bridged_surface(&mut state);
 }
 
+/// 🎯️ The real cursor returns the closest mesh distance and both object identities.
+#[test]
+fn world_native_nearest_mesh_retains_distance_and_identity() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎯️nearest-mesh/🔣️.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let mut scene = scene_with_selection_and_domain("{}", Some(("geometry", "object")));
+        let world = scene.world_3d.as_mut().unwrap();
+        world.meshes_json = serde_json::json!([{"id":"triangle","data":{"positions":fixture["triangle"],"indices":[0,1,2],"vertexIds":[],"edgePositions":[],"edgeIds":[]}}]).to_string();
+        world.instances_json = serde_json::Value::Array(row["objects"].as_array().unwrap().iter().map(|object| serde_json::json!({"id":object["id"],"interactionId":format!("target-{}", object["id"].as_str().unwrap()),"meshId":"triangle","position":[0,0,object["z"]]})).collect()).to_string();
+        world.camera_json = serde_json::json!({"position":fixture["camera"],"target":[0,0,0],"up":[0,1,0],"fov":50}).to_string();
+        let mut state = World3dState::new("surface-nearest".into(), "controller".into());
+        drive_scene_bridge(&mut state, &scene, Rect::new(0.0, 0.0, 400.0, 400.0));
+        let mut registry = WorldInteractionRegistryBuildCursor::new(state.session.interaction_revision);
+        for turn in 0..4096 { match with_world_step_context(1, |context| registry.step(&mut state.session, &mut state.interaction, &mut state.scene, context)) { WorldInteractionStep::Complete => break, WorldInteractionStep::Pending => assert!(turn < 4095), step => panic!("registry {step:?}") } }
+        let mut cursor = WorldRayPickCursor::new(&state.session, &state.camera, 10, WorldRayPickPurpose::Instance, 200.0, 200.0).unwrap();
+        assert!(matches!(cursor.resolved_mesh_hit(&state.session, &state.interaction, &state.scene, 10), Err(WorldInteractionStep::Pending)));
+        for turn in 0..4096 { match with_world_step_context(1, |context| cursor.step(&state.session, &state.selection, &state.interaction, &state.scene, 10, context)) { WorldInteractionStep::Complete => break, WorldInteractionStep::Pending => assert!(turn < 4095), step => panic!("pick {step:?}") } }
+        let hit = cursor.resolved_mesh_hit(&state.session, &state.interaction, &state.scene, 10).unwrap();
+        if row["expected"].is_null() { assert!(hit.is_none()); }
+        else {
+            let hit = hit.unwrap();
+            let id = row["expected"]["id"].as_str().unwrap();
+            assert_eq!(hit.object_id, id);
+            assert_eq!(hit.interaction_id, format!("target-{id}"));
+            assert!((hit.distance - row["expected"]["distance"].as_f64().unwrap() as f32).abs() < 1e-4);
+        }
+        assert!(matches!(cursor.resolved_mesh_hit(&state.session, &state.interaction, &state.scene, 11), Err(WorldInteractionStep::Stale)));
+        retire_bridged_surface(&mut state);
+    }
+}
+
 /// 🖱️ Primary points and wires remain selectable and hoverable in the original object domain.
 #[test]
 fn world_native_primary_geometry_object_pick_uses_original_domain() {

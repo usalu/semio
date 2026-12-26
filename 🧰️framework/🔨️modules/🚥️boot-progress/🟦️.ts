@@ -209,8 +209,51 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
   }
 }
 
+/** 🫙️ A browser that refuses storage (blocked site data) throws on the first access and the page never starts. Then the page gets memory in its place, loses its
+ * database as a browser without one does, and runs on; it says itself that nothing is kept. Such a browser also refuses named locks; with nothing shared between
+ * tabs, locks of this page alone do. Self-contained: it runs inline before everything else. */
+export function replaceRefusedStorage(scope: any): boolean {
+  try {
+    void scope.localStorage.length;
+    scope.indexedDB?.open("semio-storage-probe");
+    return false;
+  } catch {
+    const memory = () => {
+      const held = new Map<string, string>();
+      return {
+        get length() {
+          return held.size;
+        },
+        key: (index: number) => [...held.keys()][index] ?? null,
+        getItem: (name: string) => held.get(String(name)) ?? null,
+        setItem: (name: string, value: string) => void held.set(String(name), String(value)),
+        removeItem: (name: string) => void held.delete(String(name)),
+        clear: () => held.clear(),
+      };
+    };
+    for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(scope, name, { configurable: true, value: memory() });
+    Object.defineProperty(scope, "indexedDB", { configurable: true, value: undefined });
+    const taken = new Map<string, Promise<unknown>>();
+    const request = (name: string, options: any, task?: (lock: unknown) => unknown): Promise<unknown> => {
+      const run = typeof options === "function" ? options : task!;
+      const before = taken.get(name);
+      if (before && options?.ifAvailable) return Promise.resolve().then(() => run(null));
+      const done: Promise<unknown> = Promise.resolve(before).then(() => run({ name, mode: options?.mode ?? "exclusive" }));
+      const settled: Promise<unknown> = done.then(
+        () => undefined,
+        () => undefined,
+      );
+      taken.set(name, settled);
+      void settled.then(() => taken.get(name) === settled && taken.delete(name));
+      return done;
+    };
+    if (scope.navigator) Object.defineProperty(scope.navigator, "locks", { configurable: true, value: { request, query: async () => ({ held: [], pending: [] }) } });
+    return true;
+  }
+}
+
 /** 🧬️ The inline page script of one host; `files` is the literal the build replaces once it knows the sizes. */
 export function bootProgressScript(requirements: readonly BootRequirement[], ready: string, files: string): string {
   const config = `{files:${files},requirements:${JSON.stringify(requirements)},ready:${JSON.stringify(ready)},channel:${JSON.stringify(texts.channel)},languages:${JSON.stringify(texts.languages)}}`;
-  return `(${bootProgressRuntime.toString()})(${config},window,${bootLanguages.toString()},${bootProgressTotals.toString()},${missingBootRequirements.toString()});`;
+  return `(${replaceRefusedStorage.toString()})(window);(${bootProgressRuntime.toString()})(${config},window,${bootLanguages.toString()},${bootProgressTotals.toString()},${missingBootRequirements.toString()});`;
 }

@@ -1,0 +1,63 @@
+{
+  "mesh": { "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0], "indices": [0, 1, 2] },
+  "window": {
+    "id": "cad-play-shape",
+    "surfaceId": "window:cad-play-shape",
+    "controllerId": "cad",
+    "x": 0,
+    "y": 0,
+    "width": 0.5,
+    "height": 0.5,
+    "camera": { "position": [12, -12, 8], "target": [0, 0, 0], "zoom": 1, "projection": "perspective", "fov": 45 },
+    "lanes": { "meshesJson": "[{\"id\":\"a\",\"content\":\"c7a92936a256490c.64\"}]", "instancesJson": "[{\"id\":\"a\",\"meshId\":\"a\"}]", "selectionJson": "{\"ids\":[]}" }
+  },
+  "area": { "top": 29, "right": 0, "bottom": 55, "left": 0 },
+  "header": { "format": 1, "page": "page-1", "key": "/@browser/os\nd1", "documentId": "d1", "digest": "0000000000000000000000000000000000000000000000000000000000000000", "takenAtMs": 1, "bytes": 1 },
+  "headerCases": [
+    { "id": "whole", "change": {}, "valid": true },
+    { "id": "older-format", "change": { "format": 0 }, "valid": false },
+    { "id": "no-page", "change": { "page": "" }, "valid": false },
+    { "id": "short-digest", "change": { "digest": "ab" }, "valid": false },
+    { "id": "negative-time", "change": { "takenAtMs": -1 }, "valid": false },
+    { "id": "extra-field", "change": { "note": "x" }, "valid": false }
+  ],
+  "bodyCases": [
+    { "id": "whole", "path": [], "value": null, "valid": true },
+    { "id": "no-window", "path": ["windows"], "value": [], "valid": false },
+    { "id": "negative-inset", "path": ["area", "top"], "value": -1, "valid": false },
+    { "id": "outside", "path": ["windows", 0, "width"], "value": 1.5, "valid": false },
+    { "id": "no-zoom", "path": ["windows", 0, "camera", "zoom"], "value": 0, "valid": false },
+    { "id": "fisheye", "path": ["windows", 0, "camera", "projection"], "value": "fisheye", "valid": false },
+    { "id": "unknown-lane", "path": ["windows", 0, "lanes", "gumballJson"], "value": "{}", "valid": false },
+    { "id": "lane-not-text", "path": ["windows", 0, "lanes", "fitJson"], "value": 4, "valid": false },
+    { "id": "mesh-not-object", "path": ["content", "x"], "value": 4, "valid": false }
+  ],
+  "fates": [
+    { "id": "not-begun", "state": null, "begun": false, "fate": "keep" },
+    { "id": "opened", "state": null, "begun": true, "fate": "replace" },
+    { "id": "loading", "state": { "kind": "loading", "documentId": "d1", "movedAtMs": 1000 }, "begun": true, "fate": "keep" },
+    { "id": "stalled", "state": { "kind": "loading", "documentId": "d1", "movedAtMs": -60000 }, "begun": true, "fate": "drop" },
+    { "id": "another-document", "state": { "kind": "loading", "documentId": "d2", "movedAtMs": 1000 }, "begun": false, "fate": "drop" },
+    { "id": "failed", "state": { "kind": "failed", "documentId": "d1" }, "begun": true, "fate": "drop" }
+  ],
+  "keys": [
+    { "key": "Tab", "target": "page", "passes": true },
+    { "key": "Enter", "target": "control", "passes": true },
+    { "key": "Enter", "target": "page", "passes": false },
+    { "key": "ArrowLeft", "target": "window", "passes": true },
+    { "key": "ArrowLeft", "target": "page", "passes": false },
+    { "key": "b", "target": "window", "passes": false },
+    { "key": "z", "meta": true, "target": "page", "passes": false },
+    { "key": "Delete", "target": "window", "passes": false },
+    { "key": "a", "target": "field", "passes": true }
+  ],
+  "percent": [
+    { "phase": "reading", "completed": 0, "total": 0, "percent": null },
+    { "phase": "reading", "completed": 120, "total": 515, "percent": 23 },
+    { "phase": "reading", "completed": 515, "total": 515, "percent": null },
+    { "phase": "reading", "completed": 505, "total": 515, "percent": 98 },
+    { "phase": "rebuilding", "completed": 515, "total": 515, "percent": null },
+    { "phase": "drawing", "completed": 515, "total": 515, "percent": null }
+  ],
+  "geometry": { "shell": { "left": 0, "top": 0, "width": 1400, "height": 900 }, "area": { "left": 0, "top": 29, "width": 1400, "height": 816 }, "windows": [{ "left": 700, "top": 437, "width": 700, "height": 408 }], "expected": { "area": { "top": 29, "right": 0, "bottom": 55, "left": 0 }, "windows": [{ "x": 0.5, "y": 0.5, "width": 0.5, "height": 0.5 }] } }
+}

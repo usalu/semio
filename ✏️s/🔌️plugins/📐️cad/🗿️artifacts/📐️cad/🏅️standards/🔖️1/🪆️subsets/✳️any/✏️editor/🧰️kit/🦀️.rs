@@ -21,7 +21,7 @@ pub mod artifact_store_preparation;
 pub mod fault_notices;
 //#endregion 🧩️Modules
 
-use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::CadStyling, geometry::cad_presented_objects, snapshot::cad_color, snapshot::cad_material, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
+use semio_s_artifact_cad_cad_model::{snapshot::CadCamera, snapshot::CadNode, snapshot::CadPaneId, snapshot::CadSnapshot, geometry::CAD_OBJECT_PSET, geometry::CAD_PRIMITIVE_PSET, geometry::CadObject, geometry::CadObjectName, geometry::CadStyling, geometry::cad_presented_objects, snapshot::cad_color, snapshot::cad_material, geometry::cad_object_from_model_element, geometry::model_element_from_cad_object, geometry::objects_from_model_snapshot};
 pub use semio_s_artifact_cad_cad_play::{cad_unreadable_child, world_scene, CadComposedPane, CadComposedPanes, CadPaneFault};
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation, CadDislocateOptions, CadWindowView, SetEdit, cad_sun_config_to_world};
 use semio_s_artifact_cad_cad_interaction::{self, CadEngagementScratch, apply_event, can_commit, keyed_transitions, resolve_interaction_key, start_session};
@@ -412,6 +412,17 @@ pub fn ui_label(value: impl AsRef<str>) -> semio_plugin::UiAssemblyResult<semio_
     semio_ui_contract::Label::try_from(value.as_ref()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "cad UI label admission failed"))
 }
 pub fn camera_json(camera: &CadCamera) -> String {
+    if camera.is_free_orthographic() {
+        return semio_framework_pack_json::json!({
+            "position": camera.position,
+            "target": camera.target,
+            "up": camera.up,
+            "zoom": camera.zoom,
+            "projection": { "mode": { "kind": "orthographic" }, "orientation": { "type": "free" } },
+            "projectionFrame": "preserveCamera",
+        })
+        .to_string();
+    }
     world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &cad_camera_projection_config(camera))
 }
 pub fn cad_pane_suffix(pane: CadPaneId) -> &'static str {
@@ -533,6 +544,84 @@ pub(crate) fn cad_object_copy(source: &CadObject, offset: [f64; 3]) -> CadObject
 pub fn delete_object_leaves(models: &CadPaneModels, object_id: &str) -> Vec<CadToolLeaf> {
     models.pane_of(object_id).map_or_else(Vec::new, |pane| vec![CadToolLeaf { pane, leaf: SemioModelMutation::RemoveElement(RemoveElement { id: object_id.to_string() }) }])
 }
+/// 🗂️ The node `element` hangs on.
+pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
+    cad_object_from_model_element(element).styling.node
+}
+/// 🔗️ Hangs `element` on `node`, or on none.
+pub fn cad_element_set_node(element: &mut SemioModelElement, node: Option<&str>) {
+    set_element_facet(element, "node", node);
+}
+/// 🗂️ Puts `element` on `layer`, or on none.
+pub fn cad_element_set_layer(element: &mut SemioModelElement, layer: Option<&str>) {
+    set_element_facet(element, "layer", layer);
+}
+/// 🏷️ Writes down the name `element` reads from its identity, so that it keeps the name under another identity.
+pub fn cad_element_keep_name(element: &mut SemioModelElement) {
+    let named = |set: &PropertySet| set.name == CAD_OBJECT_PSET && set.properties.iter().any(|property| property.key == "label" || property.key == "nameKind");
+    if element.psets.iter().any(named) {
+        return;
+    }
+    let CadObjectName::Literal { text } = cad_object_from_model_element(element).label else { return };
+    let property = Property { key: "label".into(), value: PsetValue::Text { value: text } };
+    match element.psets.iter_mut().find(|set| set.name == CAD_OBJECT_PSET) {
+        Some(set) => set.properties.push(property),
+        None => element.psets.push(PropertySet { name: CAD_OBJECT_PSET.into(), properties: vec![property] }),
+    }
+}
+fn set_element_facet(element: &mut SemioModelElement, key: &str, value: Option<&str>) {
+    for set in element.psets.iter_mut().filter(|set| set.name == CAD_OBJECT_PSET) {
+        let at = set.properties.iter().position(|property| property.key == key);
+        let property = value.map(|value| Property { key: key.into(), value: PsetValue::Text { value: value.into() } });
+        match (at, property) {
+            (Some(at), Some(property)) => set.properties[at] = property,
+            (Some(at), None) => {
+                set.properties.remove(at);
+            }
+            (None, property) => set.properties.extend(property),
+        }
+    }
+}
+/// 🪦️ Those of `ids` that name an object of a pane or a component of one; `None` while no pane composes a model.
+pub fn cad_live_ids(models: &CadPaneModels, ids: &[String]) -> Option<Vec<String>> {
+    if models.0.is_empty() {
+        return None;
+    }
+    let held: std::collections::HashSet<&str> = models.0.iter().flat_map(|(_, _, model)| &model.elements).map(|element| element.id.as_str()).collect();
+    Some(ids.iter().filter(|id| held.contains(id.as_str()) || id.match_indices('.').any(|(at, _)| held.contains(&id[..at]))).cloned().collect())
+}
+
+/// 🎯️ The named objects, or else the selected ones, that the document holds; with none there is nothing selected to act on.
+pub fn cad_targets(models: &CadPaneModels, named: &[String], selection: &[String]) -> Result<Vec<String>, Fault> {
+    let ids = ids_or_selection(named, selection);
+    let ids = cad_live_ids(models, &ids).unwrap_or(ids);
+    if ids.is_empty() {
+        return Err(Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("cad.edit.nothing-selected"), "no object is named or selected"));
+    }
+    Ok(ids)
+}
+
+/// 🖱️ Whether a click in a window can take `object`: it is shown and on no hidden layer. A lock does not matter.
+fn cad_selectable(snapshot: &CadSnapshot, object: &CadObject) -> bool {
+    object.visible && !snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))
+}
+
+/// ✅️ Every object a click could take in `pane`, or in any pane without one.
+pub fn cad_select_all(snapshot: &CadSnapshot, models: &CadPaneModels, pane: Option<CadPaneId>) -> Vec<String> {
+    models.0.iter().filter(|(held, _, _)| pane.is_none_or(|pane| *held == pane)).flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| cad_selectable(snapshot, object)).map(|object| object.id).collect()
+}
+
+/// 👥️ The shown members of every group of the model tree (object id → node id), across all panes; hidden objects and those
+/// on a hidden layer are left out, locked ones stay.
+pub fn cad_group_members(snapshot: &CadSnapshot, models: &CadPaneModels) -> std::collections::BTreeMap<String, String> {
+    let groups: std::collections::HashSet<&str> = snapshot.nodes.iter().filter(|node| node.kind == "group").map(|node| node.id.as_str()).collect();
+    models.0.iter().flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| cad_selectable(snapshot, object)).filter_map(|object| Some((object.id, object.styling.node.filter(|node| groups.contains(node.as_str()))?))).collect()
+}
+/// 🫂️ The groups of the model tree a copy of `ids` takes whole: every member of each is among them.
+pub fn cad_whole_groups(nodes: &[CadNode], models: &CadPaneModels, ids: &[String]) -> Vec<CadNode> {
+    let elements: Vec<(&str, String)> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter_map(|element| Some((element.id.as_str(), cad_element_node(element)?))).collect();
+    nodes.iter().filter(|node| node.kind == "group").filter(|node| elements.iter().any(|(_, held)| *held == node.id) && elements.iter().filter(|(_, held)| *held == node.id).all(|(member, _)| ids.iter().any(|id| id == member))).cloned().collect()
+}
 /// 📄️ `duplicateObject`'s entry: the source object re-inserted in its own pane as [`cad_object_copy`].
 pub fn duplicate_object_entries(models: &CadPaneModels, object_id: &str) -> Vec<CadToolEntry> {
     let Some(pane) = models.pane_of(object_id) else {
@@ -650,21 +739,25 @@ pub fn cad_solid_export_effect(export: CadSolidExport) -> Effect {
 pub fn cad_spatial_export_effect(value: &semio_framework_value::DslValue, filename: &str) -> Effect {
     Effect::DownloadMediaExport { filename: filename.into(), mime_type: "application/json".into(), data: semio_framework_pack_json::to_json_string(value), encoding: None }
 }
-/// 🗺️ Exports native pane elements and the topology referenced by those elements.
+/// 🗺️ The spatial modelspace file of the document. `modelspace` is a complete copy: the objects of every pane with their
+/// topology, and every layer, group, construction plane, annotation, reference and drawing. `selected` is a partial file of
+/// the selected objects of `pane` with the layers, groups and annotations they name.
 pub fn export_spatial_json(envelope: &CadPlayView, children: &ChildContentView, mode: &str, pane: Option<CadPaneId>) -> Result<semio_framework_value::DslValue, Fault> {
     use semio_framework_value::{DslValue, ToValue};
-    use semio_s_artifact_cad_cad_model::{geometry::semio_model_snapshot_from_objects, snapshot::{cad_pane_model, cad_pane_model_slot, cad_pane_topology_child_id}};
+    use semio_s_artifact_cad_cad_model::{geometry::semio_model_snapshot_from_objects, snapshot::{cad_pane_model, cad_pane_model_slot, cad_pane_topology_child_id, CAD_DRAWINGS_SLOT}};
+    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
     use semio_s_artifact_cad_cad_transformation::brep_bridge::brep_of_geometry;
     use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
     use std::collections::{BTreeMap, HashSet};
 
     let panes = match mode {
-        "selected" | "current" => vec![pane.ok_or_else(|| Fault::from("cad.window.invalid: export requires an addressed CAD pane"))?],
+        "selected" => vec![pane.ok_or_else(|| Fault::from("cad.window.invalid: export requires an addressed CAD pane"))?],
         "modelspace" => CadPaneId::all().into_iter().collect(),
         _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.invalid-mode"), "This CAD export mode is unavailable.")),
     };
     let fault = |message| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.spatial-unsupported"), message);
+    let pane_of_selection = panes[0];
     let mut models = Vec::new();
     let mut breps = BTreeMap::new();
     for pane in panes {
@@ -722,15 +815,43 @@ pub fn export_spatial_json(envelope: &CadPlayView, children: &ChildContentView, 
             ("semioModel".into(), model.to_value()),
         ]));
     }
-    let members = breps.into_iter().map(|(child_id, snapshot)| DslValue::object([
-        ("childId".into(), DslValue::String(child_id)),
-        ("snapshot".into(), snapshot),
-    ])).collect();
+    let member = |child_id: String, snapshot: DslValue| DslValue::object([("childId".into(), DslValue::String(child_id)), ("snapshot".into(), snapshot)]);
+    let members = breps.into_iter().map(|(child_id, snapshot)| member(child_id, snapshot)).collect();
+    let document = &envelope.document;
+    let whole = mode == "modelspace";
+    let selected = |id: &str| envelope.interaction.is_selected(id);
+    let exported: Vec<&str> = if whole { Vec::new() } else { envelope.panes.pane(pane_of_selection).objects.iter().filter(|object| selected(&object.id)).map(|object| object.id.as_str()).collect() };
+    let annotations: Vec<_> = document.annotations.iter().filter(|annotation| whole || {
+        let mut anchored = annotation.anchors.iter().filter(|anchor| !anchor.object_id.is_empty()).peekable();
+        anchored.peek().is_some() && anchored.all(|anchor| exported.contains(&anchor.object_id.as_str()))
+    }).collect();
+    let written: Vec<_> = envelope.panes.pane(pane_of_selection).objects.iter().filter(|object| exported.contains(&object.id.as_str())).collect();
+    let named_layers: HashSet<&str> = written.iter().filter_map(|object| object.styling.layer.as_deref()).collect();
+    let named_nodes: HashSet<&str> = written.iter().filter_map(|object| object.styling.node.as_deref()).collect();
+    let layers = document.layers.iter().filter(|layer| whole || named_layers.contains(layer.id.as_str()) || annotations.iter().any(|annotation| annotation.layer == layer.id)).map(ToValue::to_value).collect();
+    let nodes = document.nodes.iter().filter(|node| whole || named_nodes.contains(node.id.as_str())).map(ToValue::to_value).collect();
+    let mut drawings = Vec::new();
+    let mut references: Vec<(String, DslValue)> = Vec::new();
+    let mut planes = Vec::new();
+    if whole {
+        for child in &document.drawings {
+            let drawing = children.typed_read::<SemioDrawingSnapshot>(CAD_DRAWINGS_SLOT, &child.child_id).map_err(|_| fault("A drawing of the document is unavailable for export."))?;
+            drawings.push(member(child.child_id.clone(), (*drawing).to_value()));
+        }
+        references = document.references_by_model_definition_id.iter().map(|(definition, rows)| (definition.clone(), DslValue::Array(rows.iter().map(ToValue::to_value).collect()))).collect();
+        planes = document.construction_planes.iter().map(ToValue::to_value).collect();
+    }
     Ok(DslValue::object([
         ("schema".into(), DslValue::String("spatial.modelspace".into())),
-        ("revision".into(), DslValue::uint(1)),
+        ("revision".into(), DslValue::uint(semio_s_artifact_cad_cad_io::spatial::SPATIAL_MODELSPACE_REVISION)),
         ("models".into(), DslValue::Array(models)),
         ("breps".into(), DslValue::Array(members)),
+        ("drawings".into(), DslValue::Array(drawings)),
+        ("layers".into(), DslValue::Array(layers)),
+        ("nodes".into(), DslValue::Array(nodes)),
+        ("constructionPlanes".into(), DslValue::Array(planes)),
+        ("annotations".into(), DslValue::Array(annotations.into_iter().map(ToValue::to_value).collect())),
+        ("references".into(), DslValue::object(references)),
     ]))
 }
 

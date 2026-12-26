@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -99,7 +99,7 @@
+ };
+ #[cfg(any(test, feature = "mutation-testing"))]
+ pub use crate::command::mutation_fixture_ops;
+-pub use protocol::{mutation_step, MutationAdmission, MutationMessageLedgerRetirement, MutationStep};
++pub use protocol::{hold_for_step, mutation_step, take_held, MutationAdmission, MutationMessageLedgerRetirement, MutationStep};
+ pub use crate::conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ReplayReport};
+ pub use crate::wire::{
+     borrow_presence_metadata, BorrowedPresenceMetadata, BorrowedPresenceInteraction, BorrowedPresenceDomain, BorrowedPresenceStrings, decode_client_frame, decode_presence_peer, decode_server_frame, encode_client_frame, encode_presence_peer, encode_server_frame, AckStage, ApplyOutcome, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, PRESENCE_PEER_WIRE_LIMITS_V1,

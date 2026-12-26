@@ -8,6 +8,7 @@ import { cancelPendingWgpuDocumentEffect, jsonEffects } from "./🎛️contribut
 import { WgpuOperationDocumentLoads, wgpuCancellationAdmissions, wgpuDocumentEffectHandoffs } from "./📥️operation-document-load/🟦️.ts";
 import { decodeHostCancel, encodeHostProgress } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
 import type { WgpuAttributedDocumentEffect } from "./🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts";
+import { readSnapshotPack } from "../../../../../🏪️store/👷️worker/🧷️actor-reservation/📖️snapshot-read/🟦️.ts";
 
 /** ⏱️ How often a running guest call asks whether it was cancelled. */
 const GUEST_CALL_CANCEL_POLL_MS = 16;
@@ -47,6 +48,8 @@ export interface WgpuJsBridge {
   readonly acknowledgeHostDocumentOutcome: (instanceId: number, receipt: Uint8Array) => Promise<boolean>;
   readonly cancelOperationDocumentLoad: (instanceId: number, operation: string, generation: string) => boolean;
   readonly readAppDocumentArchive: (instanceId: number, signal?: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<Uint8Array>;
+  /** 📸️ Reads a bounded snapshot for the exact document revision, retiring its export on cancellation. */
+  readonly readSnapshotPack: (instanceId: number, documentId: string, revision: string, cancelled: () => boolean) => Promise<Uint8Array>;
   /** 📂️ The largest natural file the format's import command admits, the bound the shell reads a picked file under. */
   readonly naturalFileMaximumBytes: (formatKind: string) => number;
   /** 📂️ Imports one picked natural file's bytes into a fresh instance through the typed media door, the same `MediaIn` React's Open file sends. */
@@ -104,6 +107,7 @@ function bridgeDispatchHint(order: number | undefined): PluginDispatchHintV1 | u
 export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
   const operationLoads = new WgpuOperationDocumentLoads();
   const admissions = new Map<number, (payload: Uint8Array) => boolean>();
+  const snapshots = new Map<number, Map<AbortController, Promise<void>>>();
   return {
     manifest: () => JSON.stringify(handle.manifest),
     packageIdentity: () => JSON.stringify({ packageId: handle.packageId, componentSha256: handle.componentSha256 }),
@@ -119,12 +123,16 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
       wgpuCancellationAdmissions.set(instanceId, admit);
       return instanceId;
     },
-    destroyApp: (instanceId) => {
+    destroyApp: async (instanceId) => {
+      const active = snapshots.get(instanceId);
+      for (const controller of active?.keys() ?? []) controller.abort();
+      snapshots.delete(instanceId);
       if (wgpuCancellationAdmissions.get(instanceId) === admissions.get(instanceId)) wgpuCancellationAdmissions.delete(instanceId);
       admissions.delete(instanceId);
       operationLoads.retire(instanceId);
       wgpuDocumentEffectHandoffs.retire(instanceId);
       void hostExtensionSessions.close(extensionSession(handle.pluginId, instanceId));
+      await Promise.all(active?.values() ?? []);
       return handle.destroyApp(instanceId);
     },
     handleAction: (instanceId, invocationPack, contextJson, order) => handle.handleAction(instanceId, packValueFromBase64(invocationPack), viewStateFromContextJson(contextJson), bridgeDispatchHint(order)).then(invocationResponseJson),
@@ -157,6 +165,36 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
     acknowledgeHostDocumentOutcome: (instanceId, receipt) => handle.acknowledgeHostDocumentOutcome(instanceId, receipt),
     cancelOperationDocumentLoad: (instanceId, operation, generation) => { const pending = cancelPendingWgpuDocumentEffect(instanceId, operation, generation); const handoff = wgpuDocumentEffectHandoffs.cancel(instanceId, operation, generation); const load = operationLoads.cancel(instanceId, operation, generation); return pending || handoff || load; },
     readAppDocumentArchive: (instanceId, signal, progress) => handle.readAppDocumentArchive(instanceId, signal, progress),
+    readSnapshotPack: async (instanceId, documentId, revision, cancelled) => {
+      if (!admissions.has(instanceId) || !/^(0|[1-9][0-9]*)$/.test(revision)) throw new Error("snapshot-read.identity");
+      const expected = BigInt(revision);
+      if (expected > 0xffffffffffffffffn) throw new Error("snapshot-read.identity");
+      const controller = new AbortController();
+      const held = snapshots.get(instanceId) ?? new Map<AbortController, Promise<void>>();
+      let settled!: () => void;
+      held.set(controller, new Promise<void>(resolve => { settled = resolve; }));
+      snapshots.set(instanceId, held);
+      const current = () => { if (cancelled() || snapshots.get(instanceId) !== held) controller.abort(); controller.signal.throwIfAborted(); };
+      const matches = async () => { const identity = await handle.readAppDocumentIdentity(instanceId); current(); return identity.appInstanceId === instanceId && identity.parentDocumentId === documentId && identity.baseRevision === revision; };
+      const poll = setInterval(() => { if (cancelled()) controller.abort(); }, GUEST_CALL_CANCEL_POLL_MS);
+      try {
+        current();
+        if (!await matches()) throw new Error("snapshot-read.stale-target");
+        const bytes = await readSnapshotPack({
+          submit: (port, document, base) => handle.submitMediaExport(instanceId, port, document, base),
+          poll: operation => handle.pollMediaExport(instanceId, operation),
+          take: operation => handle.takeMediaExportChunk(instanceId, operation),
+          cancel: operation => handle.cancelMediaExport(instanceId, operation),
+        }, { instance: instanceId, documentId, revision: expected }, { signal: controller.signal, deadlineMs: Date.now() + 120_000, assertCurrent: current, progress: () => {}, yieldTurn: () => new Promise(resolve => setTimeout(resolve, 0)) });
+        try { if (!await matches()) throw new Error("snapshot-read.stale-target"); return bytes; }
+        catch (error) { bytes.fill(0); throw error; }
+      } finally {
+        clearInterval(poll);
+        held.delete(controller);
+        if (held.size === 0 && snapshots.get(instanceId) === held) snapshots.delete(instanceId);
+        settled();
+      }
+    },
     naturalFileMaximumBytes: (formatKind) => naturalFileMediaInputV1(formatKind).maximumBytes,
     importNaturalFile: (instanceId, formatKind, bytes) => {
       const input = naturalFileMediaInputV1(formatKind);

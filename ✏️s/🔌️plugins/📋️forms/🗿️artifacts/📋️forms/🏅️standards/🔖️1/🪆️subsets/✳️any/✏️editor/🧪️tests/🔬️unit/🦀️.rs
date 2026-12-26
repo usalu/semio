@@ -266,6 +266,8 @@ fn command_from_action_bridges_block_list_verbs_and_control_values() {
     assert_eq!(try_value.key, "name");
     assert_eq!(try_value.window_kind_id, "forms-try");
     assert_eq!(try_value.value_json.as_deref(), Some("\"Column A\""));
+    let FormsCommand::SetTryValue(number) = FormsPlayApp::command_from_action("setTryValue", &mut Some(args(serde_json::json!({ "key": "amount", "windowId": "w", "windowKindId": "forms-try", "value": "9007199254740993" }))), &mut None).expect("exact numeric input bridge") else { panic!("expected number command") };
+    assert_eq!(number.value_json.as_deref(), Some("\"9007199254740993\""));
     assert!(FormsPlayApp::command_from_action("patchStep", &mut Some(args(serde_json::json!({ "stepId": "s1" }))), &mut None).is_err(), "a required field must not be defaulted silently");
     let float_index = semio_framework_value::DslValue::object([("stepId".to_string(), semio_framework_value::DslValue::String("s1".into())), ("index".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::Float(2.0)))]);
     assert_eq!(FormsPlayApp::command_from_action("moveStep", &mut Some(float_index.clone()), &mut None).expect("integral float bridge"), FormsCommand::MoveStep(move_step::MoveStep { step_id: "s1".into(), index: 2 }));

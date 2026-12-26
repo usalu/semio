@@ -1,18 +1,37 @@
 /** 🧭️ Every entry of the menus, the context menu of one object and the Shape window's Actions panel, each once on its own document with one box selected:
  * it does something or says something; never silent, never a stop. The entries are read from the page.
- * usage: actions-run.mjs <url>   ONLY/SKIP=<entry paths, as printed>; LIST=1 only lists; FROM=<n> starts at the n-th; PART=2/3 runs every third entry from the second, to split a run; SHOT=<prefix> */
+ * EXPECT=1 runs the entries whose effect is named below, with two boxes and SELECT=0|1|2 of them selected, and checks that effect:
+ * "changes the page or says something" is too weak for them.
+ * usage: actions-run.mjs <url>   ONLY/SKIP=<entry paths, as printed>; LIST=1 only lists; FROM=<n> starts at the n-th listed entry (from 0); PART=2/3 runs every third entry from the second, to split a run; SHOT=<prefix> */
+import { expectedOf } from "./expected-effects.mjs";
 import { check, close, session, shape, sleep, text } from "./checks-lib.mjs";
 
 const url = process.argv[2];
-const A = [95, 320];
+const A = [95, 320], B = [215, 385];
+const EXPECT = !!process.env.EXPECT, SELECT = Number(process.env.SELECT ?? 1);
 const MENUS = ["File", "Edit", "View", "Create", "Actions", "Window", "Help"];
 const prepare = async s => {
   await s.open();
   await s.box(...A);
-  await s.settle(); await s.click(20, 250); await s.click(...A); await sleep(800);
+  if (EXPECT) await s.box(...B);
+  await s.settle(); await s.click(20, 250);
+  if (!EXPECT || SELECT > 0) await s.click(...A);
+  if (EXPECT && SELECT > 1) { await s.page.keyboard.down("Shift"); await s.click(...B); await s.page.keyboard.up("Shift"); }
+  await sleep(800);
+};
+const facts = async s => {
+  const objects = await s.snap();
+  const page = await s.page.evaluate(sel => {
+    const host = document.querySelector(sel), selection = JSON.parse(host.dataset.selectionJson ?? "{}");
+    return { camera: host.dataset.cameraJson ?? "", sun: host.dataset.sunJson ?? "", shading: String(selection.shading) + selection.showEdges, view: JSON.stringify([selection.shading, selection.showEdges, selection.selectionMode, selection.componentIds, host.dataset.meshesJson?.length, host.dataset.instancesJson?.length, selection.pickFilter]),
+      words: document.body.innerText.replace(/\d+ s\b/g, ""), dialogs: document.querySelectorAll("[role=dialog],[role=alertdialog]").length, fields: document.querySelectorAll("input,select,textarea").length };
+  }, shape);
+  return { count: objects.length, locked: objects.filter(o => o.disabled).length, selected: (await s.selected()).length, objects: text(objects), step: await s.step(), ...page };
 };
 const rows = s => s.page.evaluate(() => [...document.querySelectorAll("[role^=menuitem]")].filter(e => !/^ui\.menuBar\./.test(e.id) && e.getBoundingClientRect().width).map(e => ({ name: e.innerText.split("\n").filter(line => !/^\d$|[⌘⌥⇧⌦›]|^(mod|control|meta|alt|shift)\+|^delete,backspace$|^escape$/.test(line)).join(" ").replace(/^\d\s+/, "").trim(), sub: !!e.getAttribute("aria-haspopup"), off: e.getAttribute("aria-disabled") === "true" })));
-const row = (s, name) => s.page.locator("[role^=menuitem]").filter({ hasText: name }).last();
+/** The entry of that name and no other whose text contains it: «Lock Selected» is not «Unlock Selected». */
+const named = name => new RegExp(`(?<![\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u");
+const row = (s, name) => s.page.locator("[role^=menuitem]").filter({ hasText: named(name) }).last();
 const openRoot = async (s, root) => {
   if (root === "context") await s.page.mouse.click(...A, { button: "right" });
   else await s.page.getByText(root, { exact: true }).first().click();
@@ -65,7 +84,9 @@ if (process.env.LIST) { console.log(entries.map(e => [e.root, ...e.path].join(" 
 /** One context for the whole run, replaced when the browser behind it is gone. */
 let warm;
 const kept = async () => {
-  if (!warm?.context.browser()?.isConnected()) warm = await session(url);
+  /* a context whose browser or pages are gone takes no new tab: probe it and start over */
+  const alive = warm?.context.browser()?.isConnected() && await warm.context.newPage().then(page => page.close().then(() => true), () => false);
+  if (!alive) warm = await session(url);
   return warm.context;
 };
 const [from, every] = (process.env.PART ?? "1/1").split("/").map(Number);
@@ -73,6 +94,8 @@ const tally = {};
 for (const [at, entry] of entries.entries()) {
   if (at < Number(process.env.FROM ?? 0) || at % every !== from - 1) continue;
   const name = [entry.root, ...entry.path].join(" > ");
+  const expected = EXPECT ? expectedOf(entry.path.at(-1)) : null;
+  if (EXPECT && !expected) { console.log(`${name}: FAILS: no expected effect is named for this entry`); continue; }
   if (entry.off) { console.log(`${name}: disabled in the menu (not run)`); continue; }
   await check(url, name, async s => {
     await prepare(s);
@@ -83,13 +106,19 @@ for (const [at, entry] of entries.entries()) {
     if (entry.root === "panel") await panel(s);
     else { await openRoot(s, entry.root); for (const sub of entry.path.slice(0, -1)) { await row(s, sub).hover(); await sleep(600); } }
     await s.said(); s.logs.length = 0;
+    const held = expected ? await facts(s) : null;
     const before = await sight(s);
-    if (entry.root === "panel") await s.page.locator("#cad-play-shape button").filter({ hasText: entry.path[0] }).first().click({ timeout: 8000 });
+    if (entry.root === "panel") await s.page.locator("#cad-play-shape button").filter({ hasText: named(entry.path[0]) }).first().click({ timeout: 8000 });
     else await row(s, entry.path.at(-1)).click({ timeout: 8000 });
     for (let waited = 0; waited < 3000 && !download && !chooser && !popup && (await sight(s).catch(() => "gone")) === before; waited += 250) await sleep(250);
-    await sleep(700);
+    await sleep(expected ? 2500 : 700);
     const said = await s.said(), after = await sight(s).catch(() => "gone");
     const what = [said && `says "${said.slice(0, 100)}"`, download && "downloads", chooser && "asks for a file", popup && "opens a page", after !== before && "changes the page"].filter(Boolean).join(", ");
+    if (expected) {
+      const n = held.selected, wrong = expected[2](held, await facts(s), said, n, { download, chooser, popup });
+      tally[wrong ? "wrong" : "ok"] = (tally[wrong ? "wrong" : "ok"] ?? 0) + 1;
+      return wrong ? `FAILS (${n} selected): ${wrong}; said: ${said.slice(0, 100) || "nothing"}` : `ok (${n} selected)`;
+    }
     const result = what ? `ok (${what})` : `FAILS: SILENT; ${[...new Set(s.logs)].slice(-2).join(" ; ")}`;
     tally[what ? "ok" : "silent"] = (tally[what ? "ok" : "silent"] ?? 0) + 1;
     return result;

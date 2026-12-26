@@ -1,7 +1,9 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 const R = process.env.PLANB_SRC ?? process.env.HOME + "/.frz/planb/src", live = "/Users/ueli/Documents/semio";
+/** 🧰️ A file of the build cache: from the live tree, else from the frozen dependency copy, because the live cache is not kept. */
+const cached = (path) => { const found = [live, process.env.HOME + "/.frz/planb/src"].map((root) => root + "/.cache/b/p/m/browser/prototype/" + path).find(existsSync); if (!found) throw new Error("no build cache holds " + path); return found; };
 const browser = R + "/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle";
 const { transpilePluginComponentModulesAsync, rewritePreview2ShimImports } = await import(browser + "/🏗️materialization/🟦️.ts");
 const { hostShimSource } = await import(browser + "/🏗️materialization/🪢️host-shim-source/🟦️.ts");
@@ -10,15 +12,14 @@ const { PREVIEW2_VENDOR_RELATIVE } = await import(browser + "/🕸️imports/�
 const wasm = process.env.BIM_COMPONENT ?? process.env.HOME + "/.frz/bim-component-1223c/semio_hub_bim_component.wasm", base = "semio_hub_bim_component";
 const modules = R + "/.cache/b/p/m/browser/prototype/modules", out = join(modules, "🏬️bim");
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
-await transpilePluginComponentModulesAsync(wasm, out, base, { repoRoot: R, mode: "prototype", preview2VendorDir: join(modules, PREVIEW2_VENDOR_RELATIVE), environment: { ...process.env, SEMIO_NATIVE_TRANSPILE_BIN: live + "/.cache/b/p/m/browser/prototype/tools/native-transpile/darwin/semio-native-transpile" } });
+await transpilePluginComponentModulesAsync(wasm, out, base, { repoRoot: R, mode: "prototype", preview2VendorDir: join(modules, PREVIEW2_VENDOR_RELATIVE), environment: { ...process.env, SEMIO_NATIVE_TRANSPILE_BIN: cached("tools/native-transpile/darwin/semio-native-transpile") } });
 rewritePreview2ShimImports(join(out, base + ".js"), join(modules, PREVIEW2_VENDOR_RELATIVE));
 writeFileSync(join(out, "🟨️.js"), hostShimSource());
 const source = (process.env.BIM_DESCRIPTOR_ROOT ?? live) + "/🌎️hub/🧩️compositions/🏙️bim/🧩️component/";
 for (const name of ["🔣️.json", "🛂️.descriptor.semio"]) copyFileSync(source + name, join(out, name));
 writeFileSync(join(out, "🌉️bridge.js"), pluginComponentBridgeSource(base, monolithicComponentTable(JSON.parse(readFileSync(join(out, "🔣️.json"), "utf8")), base)));
 const bytes = readFileSync(wasm), sha = (value) => createHash("sha256").update(value).digest("hex");
-const previous = live + "/.cache/b/p/m/browser/prototype/modules/🏬️bim/";
-const receipt = { ...JSON.parse(readFileSync(previous + "🧾️receipt.json", "utf8")), wasmSha256: sha(bytes), wasmBytes: bytes.length, semanticDescriptorSha256: sha(readFileSync(join(out, "🛂️.descriptor.semio"))) };
+const receipt = { ...JSON.parse(readFileSync(cached("modules/🏬️bim/🧾️receipt.json"), "utf8")), wasmSha256: sha(bytes), wasmBytes: bytes.length, semanticDescriptorSha256: sha(readFileSync(join(out, "🛂️.descriptor.semio"))) };
 writeFileSync(join(out, "🧾️receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
-copyFileSync(previous + "🧾️sources.json", join(out, "🧾️sources.json"));
+copyFileSync(cached("modules/🏬️bim/🧾️sources.json"), join(out, "🧾️sources.json"));
 for (const name of readdirSync(out, { recursive: true })) if (statSync(join(out, name)).isFile()) console.log(statSync(join(out, name)).size, name);

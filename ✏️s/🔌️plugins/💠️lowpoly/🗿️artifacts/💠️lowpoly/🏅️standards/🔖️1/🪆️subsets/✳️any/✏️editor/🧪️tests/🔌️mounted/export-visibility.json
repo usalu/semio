@@ -1,0 +1,8 @@
+{
+  "schema": "lowpoly.mounted-export-visibility/v1",
+  "primitive": "plane",
+  "formats": [
+    {"format": "obj", "objects": 1, "faces": 1},
+    {"format": "json", "objects": 2}
+  ]
+}

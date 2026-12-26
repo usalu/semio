@@ -8,12 +8,21 @@ import { tmpdir } from "node:os";
 import { gzipSync } from "node:zlib";
 import { dirname, join, relative } from "node:path";
 import { publishStaticSite, recoverStaticSite, staticSiteFindings, staticSiteHtml, staticSiteNotFoundHtml, staticSiteOmits } from "../🟦️.ts";
+import { installPreparedStaticSiteV1, prepareStaticSiteInstallationV1 } from "../📤️installation/🟦️.ts";
+import { verifyStaticSiteInputs } from "../🎛️sites/🟦️.ts";
+import { packStaticSite } from "../📦️pack/🟦️.ts";
 import { holdStaticSite } from "../🗄️host/🟦️.ts";
 import { scriptProcessServiceCountV1 } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import rules from "../📏️rules/🔣️.json" with { type: "json" };
 import sites from "../🎛️sites/🔣️.json" with { type: "json" };
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import formsPages from "./🧫️fixtures/forms-pages.json" with { type: "json" };
+import sourceOffer from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
+import rasterPages from "./🧫️fixtures/raster-pages.json" with { type: "json" };
+
+import releaseAdmission from "./🧫️fixtures/release-admission.json" with { type: "json" };
+import requiredPublication from "./🧫️fixtures/required-publication.json" with { type: "json" };
 
 const work = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "static-site-"));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
@@ -25,12 +34,138 @@ type Node = { nodeName: string; attrs?: { name: string; value: string }[]; child
 const elements = (node: Node): Node[] => [node, ...(node.childNodes ?? []).flatMap(elements)];
 const get = (node: Node, name: string) => node.attrs?.find(row => row.name === name)?.value;
 
+test("the Forms Pages host serves its bilingual editor and engines", () => {
+  const site = (sites as Readonly<Record<string, import("../🟦️.ts").StaticSite>>)[formsPages.id]!;
+  expect(site.panes).toEqual(formsPages.panes);
+  expect(site.engines).toEqual(formsPages.engines);
+  expect(Object.keys(site.title)).toEqual(formsPages.languages);
+  expect(Object.values(site.title)).toEqual(formsPages.titles);
+  const document = elements(parse(staticSiteHtml(fixture.index, site)) as unknown as Node);
+  expect(get(document.find(node => get(node, "rel") === "canonical")!, "href")).toBe(`https://${formsPages.host}/`);
+});
+
+test("Forms Pages requires a complete browser component before packing", async () => {
+  const site: import("../🟦️.ts").StaticSite = sites.forms;
+  const ajv = new Ajv({ strict: true }).addSchema(schema);
+  expect(ajv.validate(`${schema.$id}#/definitions/Site`, site), ajv.errorsText()).toBe(true);
+  const root = join(work, "forms-build");
+  const bundle = (name: string) => `${formsPages.bundle}/${name}`;
+  const files = [formsPages.entry, ...formsPages.metadata.map(bundle), ...formsPages.cores.map(name => bundle(`${name}.gz.bin`))];
+  write(root, Object.fromEntries(files.map(path => [path, "fixture"])));
+  await expect(verifyStaticSiteInputs(root, site.requiredFiles)).resolves.toBeUndefined();
+  for (const core of formsPages.cores) {
+    const raw = bundle(core), compressed = `${raw}.gz.bin`;
+    rmSync(join(root, compressed));
+    await expect(verifyStaticSiteInputs(root, site.requiredFiles)).rejects.toThrow(raw);
+    write(root, { [raw]: "fixture" });
+    await expect(verifyStaticSiteInputs(root, site.requiredFiles)).resolves.toBeUndefined();
+  }
+  for (const path of [formsPages.entry, ...formsPages.metadata.map(bundle)]) {
+    write(root, { [path]: "" });
+    await expect(verifyStaticSiteInputs(root, site.requiredFiles)).rejects.toThrow(path);
+    write(root, { [path]: "fixture" });
+  }
+});
+
+test("Forms Pages omission rules apply inside its release directory", async () => {
+  const site: import("../🟦️.ts").StaticSite = sites.forms;
+  const source = join(work, "forms-versioned-build"), target = join(work, "forms-versioned-checkout");
+  const { id, kept, omitted, entry } = formsPages.release;
+  const path = (asset: string) => `r/${id}/${asset}`;
+  const component = Object.fromEntries([...formsPages.metadata, ...formsPages.cores].map(file => [path(`${formsPages.bundle}/${file}`), "{}"]));
+  write(target, { ...fixture.checkout, CNAME: `${site.host}\n` });
+  write(source, {
+    ...component,
+    "index.html": `<!doctype html><html><head><script type="module" src="${entry}"></script></head><body></body></html>`,
+    "semio-site.json": JSON.stringify({ version: 1, release: id, entries: ["/" + path("app.js")], files: [] }),
+    [path("semio-boot.js")]: 'import("./app.js");',
+    [path("app.js")]: "export {};",
+    [path(kept)]: "<svg/>",
+    [path(omitted)]: "{}",
+  });
+  const receipt = await publishStaticSite({ source, target, site, image });
+  expect(receipt.files.map(file => file.path)).toContain(path(kept));
+  expect(receipt.files.map(file => file.path)).not.toContain(path(omitted));
+  const document = elements(parse(readFileSync(join(target, "index.html"), "utf8")) as unknown as Node);
+  expect(document.filter(node => node.nodeName === "script").map(node => get(node, "src"))).toContain(entry);
+});
+
+
+test("admission preserves the deployed release across repeated staging before a push", async () => {
+  const { deployed, active, staged, next, published, stable } = releaseAdmission;
+  const site = { ...fixture.site, versioned: { stableRoots: ["cad-assets"] } };
+  const target = join(work, "release-admission"), boot = (id: string) => `r/${id}/semio-boot.js`;
+  const page = (id: string) => `<!doctype html><html><head><script type="module" src="/${boot(id)}"></script></head><body></body></html>`;
+  const paths = { "index.html": page(active), [boot(deployed)]: "export const deployed = 1;", [boot(active)]: "export const active = 1;", [stable]: "{}" };
+  write(target, { ...fixture.checkout, ...paths, CNAME: site.host + "\n" });
+  const baseline = {
+    version: 1 as const, host: site.host, release: active,
+    files: Object.keys(paths).map(path => {
+      const bytes = readFileSync(join(target, path));
+      return { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+    }),
+  };
+  const validate = new Ajv({ strict: false }).compile({ ...schema, $ref: "#/definitions/Receipt" });
+  expect(validate(baseline)).toBe(true);
+  const promote = async (id: string, evidence: { baseline?: typeof baseline; deployedRelease?: string } = {}) => {
+    const source = join(work, "release-admission-" + id);
+    const app = `r/${id}/app.js`;
+    write(source, {
+      "index.html": page(id),
+      "semio-site.json": JSON.stringify({ version: 1, release: id, entries: ["/" + app], files: [] }),
+      [boot(id)]: 'import("./app.js");',
+      [app]: "export {};",
+      [stable]: "{}",
+    });
+    return publishStaticSite({ source, target, site, image, ...evidence });
+  };
+  const changed = { ...baseline, files: baseline.files.map(file => file.path === boot(deployed) ? { ...file, sha256: "0".repeat(64) } : file) };
+  await expect(promote(staged, { baseline: changed, deployedRelease: deployed })).rejects.toThrow("A previously published file changed");
+  expect(readFileSync(join(target, "index.html"), "utf8")).toBe(page(active));
+  expect(existsSync(join(target, rules.receipt))).toBe(false);
+  const admitted = await promote(staged, { baseline, deployedRelease: deployed });
+  expect(validate(admitted)).toBe(true);
+  expect(admitted.deployedRelease).toBe(deployed);
+  for (const id of [deployed, active, staged]) expect(existsSync(join(target, boot(id)))).toBe(true);
+  const pinned = await promote(next);
+  expect(pinned.deployedRelease).toBe(deployed);
+  for (const id of [deployed, staged, next]) expect(existsSync(join(target, boot(id)))).toBe(true);
+  expect(existsSync(join(target, boot(active)))).toBe(false);
+  const afterPush = await promote(published, { deployedRelease: next });
+  expect(afterPush.deployedRelease).toBe(next);
+  expect(existsSync(join(target, boot(deployed)))).toBe(false);
+  expect(readFileSync(join(target, stable), "utf8")).toBe("{}");
+  const document = elements(parse(readFileSync(join(target, "index.html"), "utf8")) as unknown as Node);
+  expect(document.filter(node => node.nodeName === "script").map(node => get(node, "src"))).toContain("/" + boot(published));
+});
+
 test("sites and rules match the schema, judged by an independent validator", () => {
   const ajv = new Ajv({ strict: true }).addSchema(schema);
   const validate = (definition: string, value: unknown) => ajv.validate(`${schema.$id}#/definitions/${definition}`, value);
   expect(validate("Sites", sites), ajv.errorsText()).toBe(true);
   expect(validate("Rules", rules), ajv.errorsText()).toBe(true);
   expect(validate("Site", fixture.site), ajv.errorsText()).toBe(true);
+});
+
+test("the Raster Pages host serves the bilingual Raster editor and its engines", async () => {
+  const site = (sites as Readonly<Record<string, import("../🟦️.ts").StaticSite>>)[rasterPages.id];
+  expect(site?.panes).toEqual(rasterPages.panes);
+  expect(site?.engines).toEqual(rasterPages.engines);
+  expect(Object.keys(site!.title)).toEqual(rasterPages.languages);
+  expect(Object.values(site!.title)).toEqual(rasterPages.titles);
+  const source = join(work, "raster-build"), target = join(work, "raster-checkout");
+  write(target, { ...fixture.checkout, CNAME: rasterPages.host + "\n" });
+  write(source, { "index.html": fixture.index, ...Object.fromEntries(Object.keys(rasterPages.publicationFiles).map(path => [path, "{}"])) });
+  const published = await publishStaticSite({ source, target, site: site!, image });
+  for (const [path, included] of Object.entries(rasterPages.publicationFiles)) {
+    expect(published.files.some(file => file.path === path), path).toBe(included);
+    expect(existsSync(join(target, path)), path).toBe(included);
+  }
+  expect(sourceOffer.licence).toBe(rasterPages.source.licence);
+  expect(new URL(sourceOffer.url).href).toBe(rasterPages.source.url);
+  expect(sourceOffer.label).toEqual(rasterPages.source.labels);
+  const document = elements(parse(staticSiteHtml(fixture.index, site!)) as unknown as Node);
+  expect(get(document.find(node => get(node, "rel") === "canonical")!, "href")).toBe(`https://${rasterPages.host}/`);
 });
 
 test("the head carries the bilingual metadata an HTML parser reads back", () => {
@@ -58,6 +193,25 @@ test("forbidden content is found", () => {
   for (const row of fixture.findings) expect(staticSiteFindings(new TextEncoder().encode(row.text), [fixture.word]).map(finding => finding.split(":")[0]), row.text).toEqual(row.kind ? [row.kind] : []);
 });
 
+test("the publisher checks the bytes inside precompressed component cores", async () => {
+  const fixtureCore = rasterPages.compressedCore;
+  for (const row of fixtureCore.cases) {
+    const source = join(work, "gzip-" + row.id, "source"), target = join(work, "gzip-" + row.id, "checkout");
+    write(target, fixture.checkout);
+    write(source, { "index.html": fixture.index, [fixtureCore.path]: row.text });
+    if (!("plain" in row)) {
+      const gzip = gzipSync(row.text);
+      writeFileSync(join(source, fixtureCore.path), gzip);
+      const decoded = new Response(gzip).body!.pipeThrough(new DecompressionStream("gzip"));
+      expect(await new Response(decoded).text()).toBe(row.text);
+    }
+    const publish = publishStaticSite({ source, target, site: fixture.site, image });
+    if ("error" in row) await expect(publish, row.id).rejects.toThrow(row.error);
+    else await publish;
+    expect(existsSync(join(target, fixtureCore.path)), row.id).toBe(row.publish);
+  }
+});
+
 test("a publication replaces only what an earlier one wrote", async () => {
   const root = join(work, "replace"), target = join(root, "checkout");
   write(target, fixture.checkout);
@@ -72,6 +226,33 @@ test("a publication replaces only what an earlier one wrote", async () => {
     expect(existsSync(`${target}.publishing`)).toBe(false);
   }
   expect(existsSync(join(target, "old"))).toBe(false);
+});
+
+test("publication preserves edits to owned files and can repair missing non-retained files", async () => {
+  const root = join(work, "owned-checkout-edits"), target = join(root, "checkout"), first = join(root, "first"), second = join(root, "second");
+  write(target, fixture.checkout);
+  write(first, { "index.html": fixture.index, ...(fixture.first as Files) });
+  write(second, { "index.html": fixture.index, ...(fixture.second as Files) });
+  await publishStaticSite({ source: first, target, site: fixture.site, image });
+  const snapshot = () => listing(target).map(path => [path, readFileSync(join(target, path))]);
+  const { replace, retire } = fixture.ownedCheckoutChanges;
+  for (const [path, sameLength] of [[replace, true], [retire, false]] as const) {
+    const installed = join(target, path);
+    const original = readFileSync(installed);
+    writeFileSync(installed, Buffer.alloc(original.length + Number(!sameLength), "x"));
+    const before = snapshot();
+    await expect(publishStaticSite({ source: second, target, site: fixture.site, image, dryRun: true }), path).rejects.toThrow(`A previously published file changed: ${path}`);
+    await expect(publishStaticSite({ source: second, target, site: fixture.site, image }), path).rejects.toThrow(`A previously published file changed: ${path}`);
+    expect(snapshot(), path).toEqual(before);
+    expect(existsSync(`${target}.publishing`), path).toBe(false);
+    writeFileSync(installed, original);
+  }
+  rmSync(join(target, replace));
+  rmSync(join(target, retire));
+  const receipt = await publishStaticSite({ source: second, target, site: fixture.site, image });
+  expect(receipt.files.map(file => file.path)).toEqual(fixture.published.second);
+  expect(existsSync(join(target, replace))).toBe(true);
+  expect(existsSync(join(target, retire))).toBe(false);
 });
 
 test("a refused publication leaves the checkout unchanged", async () => {
@@ -103,6 +284,44 @@ test("cancellation and a failing apply restore the previous publication", async 
   expect(await recoverStaticSite(target)).toBe(false);
 });
 
+test("a packed release installs whole directories and restores them on interrupted promotion", async () => {
+  const target = join(work, "packed-checkout");
+  const { previous, next, add } = fixture.packedInstallation;
+  const snapshot = () => Object.fromEntries(listing(target).map(path => [path, readFileSync(join(target, path), "utf8")]));
+  const plan = { remove: add, add };
+  write(target, { ...fixture.checkout, ...previous });
+  write((await prepareStaticSiteInstallationV1(target)).staged, next);
+  const controller = new AbortController();
+  await expect(installPreparedStaticSiteV1(target, plan, {
+    signal: controller.signal,
+    progress: () => {
+      expect(readFileSync(join(target, "index.html"), "utf8")).toBe(previous["index.html"]);
+      controller.abort(new Error("stop after installing the assets"));
+    },
+  })).rejects.toThrow("stop after installing the assets");
+  expect(snapshot()).toEqual({ ...fixture.checkout, ...previous });
+  write((await prepareStaticSiteInstallationV1(target)).staged, next);
+  await installPreparedStaticSiteV1(target, plan);
+  expect(snapshot()).toEqual({ ...fixture.checkout, ...next });
+  const index = elements(parse(readFileSync(join(target, "index.html"), "utf8")) as unknown as Node);
+  const entry = index.find(node => node.nodeName === "script")!;
+  expect(listing(target)).toContain(get(entry, "src")!.slice(1));
+  expect(await recoverStaticSite(target)).toBe(false);
+});
+
+test("recovery finishes when an earlier rollback already restored the entry page", async () => {
+  const target = join(work, "partly-recovered");
+  const { previous, next, add } = fixture.packedInstallation;
+  write(target, { ...fixture.checkout, ...next, "index.html": previous["index.html"] });
+  const { work: transaction, staged } = await prepareStaticSiteInstallationV1(target);
+  write(staged, { "index.html": next["index.html"] });
+  write(join(transaction, "old"), { "r/old/entry.js": previous["r/old/entry.js"] });
+  write(transaction, { "journal.json": JSON.stringify({ remove: add, add }) });
+  expect(await recoverStaticSite(target)).toBe(true);
+  expect(listing(target)).toEqual([...fixture.kept, ...Object.keys(previous)].sort());
+  expect(readFileSync(join(target, "index.html"), "utf8")).toBe(previous["index.html"]);
+});
+
 test("a dry run lists what a publication writes, replaces and removes and changes nothing", async () => {
   const root = join(work, "plan"), target = join(root, "checkout"), first = join(root, "first"), second = join(root, "second");
   write(target, fixture.checkout);
@@ -127,6 +346,29 @@ test("leaving out a part of a split file refuses the publication", async () => {
   mkdirSync(join(source, "semio-parts"), { recursive: true });
   writeFileSync(join(source, "semio-parts/a.gzpart"), part);
   await expect(publishStaticSite({ source, target, site: { ...fixture.site, omit: ["*.gzpart"] }, image })).rejects.toThrow("leaves out a part");
+});
+
+test("the active publication must still serve all required groups after filtering", async () => {
+  const root = join(work, "required-publication"), target = join(root, "checkout"), source = join(root, "source"), packed = join(root, "packed");
+  const { receipt, core, compressed, stable } = requiredPublication;
+  const site = { ...fixture.site, versioned: { stableRoots: ["assets"] }, requiredFiles: ["index.html", receipt, [compressed, core], stable] };
+  write(target, fixture.checkout);
+  write(source, {
+    "index.html": '<html><head></head><body><script type="module" src="/app.js"></script></body></html>',
+    "app.js": "export {};",
+    [receipt]: "{}",
+    [core]: { repeat: 96 },
+    [stable]: "{}",
+  });
+  await verifyStaticSiteInputs(source, site.requiredFiles);
+  const manifest = await packStaticSite({ source, out: packed, versioned: site.versioned, splitAboveBytes: 64 });
+  expect(manifest.files.map(file => file.path)).toEqual([`/r/${manifest.release}/${core}`]);
+  const before = listing(target);
+  await expect(publishStaticSite({ source: packed, target, site: { ...site, omit: ["plugin/"] }, image, dryRun: true })).rejects.toThrow(receipt);
+  expect(listing(target)).toEqual(before);
+  const admitted = await publishStaticSite({ source: packed, target, site, image, dryRun: true });
+  expect(admitted.files.some(file => file.path === stable)).toBe(true);
+  expect(admitted.files.some(file => file.path === `r/${manifest.release}/${receipt}`)).toBe(true);
 });
 
 test("serving declares a service for as long as it serves", async () => {

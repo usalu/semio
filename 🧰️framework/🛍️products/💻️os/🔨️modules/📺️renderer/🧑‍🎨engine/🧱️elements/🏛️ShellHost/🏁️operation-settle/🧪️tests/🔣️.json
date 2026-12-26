@@ -4,5 +4,53 @@
   "revision": "3",
   "waiterLimit": 32,
   "ringLimit": 64,
-  "watchdogMs": 30000
+  "watchdogMs": 30000,
+  "followUps": [
+    {
+      "name": "applied at once",
+      "codes": [
+        null
+      ],
+      "runs": 1
+    },
+    {
+      "name": "no operation",
+      "codes": [],
+      "runs": 1
+    },
+    {
+      "name": "overtaken twice",
+      "codes": [
+        "interactive-job.stale",
+        "interactive-job.stale",
+        null
+      ],
+      "runs": 3
+    },
+    {
+      "name": "refused",
+      "codes": [
+        "interactive-job.refused"
+      ],
+      "runs": 1
+    },
+    {
+      "name": "always overtaken",
+      "codes": [
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale",
+        "interactive-job.stale"
+      ],
+      "runs": 9
+    }
+  ]
 }

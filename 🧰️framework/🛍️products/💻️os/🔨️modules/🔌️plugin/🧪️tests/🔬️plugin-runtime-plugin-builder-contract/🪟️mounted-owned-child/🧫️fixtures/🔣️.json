@@ -56,7 +56,7 @@
     "label.set-label"
   ],
   "acknowledgement": {
-    "maximumItems": 1,
+    "maximumItems": 4096,
     "preserveOwnedChildDuringProducerRetirement": true,
     "chargeReceiptExactlyOnce": true
   }

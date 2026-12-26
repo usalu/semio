@@ -7,6 +7,7 @@
   "refusedFootprints": [
     { "name": "two points", "footprint": [[0, 0], [5, 0]], "height": 3, "code": "energy.gesture.too-few-points" },
     { "name": "bowtie", "footprint": [[0, 0], [4, 4], [4, 0], [0, 3]], "height": 3, "code": "energy.gesture.self-intersecting" },
+    { "name": "crossing with zero signed area", "footprint": [[30, 6], [32, 8], [32, 6], [30, 8]], "height": 4, "code": "energy.gesture.self-intersecting" },
     { "name": "no height", "footprint": [[0, 0], [5, 0], [5, 4]], "height": 0, "code": "energy.gesture.bad-height" },
     { "name": "sliver", "footprint": [[0, 0], [5, 0], [2, 0]], "height": 3, "code": "energy.gesture.too-small" },
     { "name": "over a zone", "footprint": [[4, 1], [8, 1], [8, 3], [4, 3]], "height": 3, "beside": [[0, 0], [5, 0], [5, 4], [0, 4]], "code": "energy.gesture.zone-overlaps" }

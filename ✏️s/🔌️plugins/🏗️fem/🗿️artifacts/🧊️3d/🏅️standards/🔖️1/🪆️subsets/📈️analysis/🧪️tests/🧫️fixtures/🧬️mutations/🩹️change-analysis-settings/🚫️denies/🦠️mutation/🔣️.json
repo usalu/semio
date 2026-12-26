@@ -1,0 +1,15 @@
+{
+  "mutation": "changeAnalysisSettings",
+  "patch": {
+    "modalCount": 0,
+    "bucklingCount": null,
+    "deformationScale": null,
+    "solver": null,
+    "tolerance": null,
+    "maxIterations": null,
+    "preconditioner": null,
+    "residualLimit": null,
+    "eigenTolerance": null,
+    "eigenMaxIterations": null
+  }
+}

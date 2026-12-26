@@ -14,9 +14,21 @@
     "plugins": ["engine", "pencil", "shell", "sketch"],
     "hostAlone": ["engine", "heavy", "pencil", "shell", "sketch"]
   },
+  "standalone": {
+    "toml": "variant = \"sketch-editor\"\napp = \"s.sketch.sketch@1/*#editor\"\nguests = [\"heavy\"]\nports = { react = 6002, wgpu = 6102 }\n",
+    "app": "s.sketch.sketch@1/*#editor",
+    "guests": ["heavy"],
+    "plugins": ["engine", "heavy", "pencil", "sketch"]
+  },
   "refused": [
     { "hosted_by": "sketch" },
     { "hosted_by": "Shell Host" },
-    { "hosted_by": "shell", "app": "editor" }
+    { "hosted_by": "shell", "app": "editor" },
+    { "app": "editor", "guests": ["sketch"] },
+    { "app": "editor", "guests": ["heavy", "heavy"] },
+    { "app": "editor", "guests": ["heavy", 1] },
+    { "app": "editor", "guests": [] },
+    { "guests": ["heavy"] },
+    { "hosted_by": "shell", "guests": ["heavy"] }
   ]
 }

@@ -9,5 +9,6 @@
     "routes",
     "regions",
     "positions"
-  ]
+  ],
+  "freePlacement": false
 }

@@ -1,0 +1,150 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+index 025f2d9..19d50b8 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+@@ -96,6 +96,7 @@ struct RasterPngFileWork {
+     import: RasterImportJob,
+     json: bool,
+     extent: Option<(u32, u32)>,
++    pixel_limit: u64,
+ }
+ 
+ impl RasterPngFileWork {
+@@ -164,6 +165,7 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
+         self.json |= file.payload.starts_with(JSON_PREFIX);
+         if !self.json {
+             self.extent = self.extent.or_else(|| file.payload.get(offset..).and_then(base64_ingress::image_storage::prefix_extent));
++            self.pixel_limit = self.pixel_limit.max(file.payload.get(offset..).map_or(0, base64_ingress::image_storage::prefix_pixel_limit));
+         }
+         self.import.ingress.begin_at(&mut file.payload, offset, cx)
+     }
+@@ -174,7 +176,7 @@ impl ArtifactCommandWork<App> for RasterPngFileWork {
+         }
+         if let Some((width, height)) = self.extent.take() {
+             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
+-            base64_ingress::image_storage::admit_encoded_extent(input.snapshot, width, height, locale)?;
++            base64_ingress::image_storage::admit_encoded_extent_within(input.snapshot, width, height, self.pixel_limit, locale)?;
+         }
+         if !self.import.png.started() {
+             if let Some(bytes) = self.import.ingress.bytes.as_deref() {
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+index c8d160d..3bd3975 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -268,7 +268,7 @@ pub fn fit_notice(from: (u32, u32), to: (u32, u32), other: Option<String>, local
+ /// 🚦️ Judges an encoded image by its header against the pixel limit and the document's budget, before any pixel is decoded.
+ pub fn admit_header(snapshot: &RasterSnapshot, bytes: &[u8], locale: &str) -> Result<(), Fault> {
+     let Some((width, height)) = header_extent(bytes) else { return Ok(()) };
+-    admit_encoded_extent(snapshot, width, height, locale)
++    admit_encoded_extent_within(snapshot, width, height, source_pixel_limit(bytes), locale)
+ }
+ 
+ /// ⏱️ Base64 characters read ahead of decoding a file, enough for the header of every format that states its size first.
+@@ -282,7 +282,49 @@ pub fn prefix_extent(text: &str) -> Option<(u32, u32)> {
+ 
+ /// 🚦️ Judges an encoded `width × height` image by the extent it keeps after import.
+ pub fn admit_encoded_extent(snapshot: &RasterSnapshot, width: u32, height: u32, locale: &str) -> Result<(), Fault> {
+-    if u64::from(width) * u64::from(height) > semio_framework_pixels::editing::MAX_IMAGE_PIXELS as u64 {
++    admit_encoded_extent_within(snapshot, width, height, semio_framework_pixels::editing::MAX_IMAGE_PIXELS as u64, locale)
++}
++
++/// 📷️ Most pixels of a sequential JPEG, whose decoder holds one row of blocks and decodes a large picture reduced.
++pub const STREAMED_JPEG_PIXELS: u64 = 50_000_000;
++
++/// 🔎️ Whether the bytes start a sequential JPEG: its frame marker is baseline or extended sequential.
++pub fn sequential_jpeg(bytes: &[u8]) -> bool {
++    if !bytes.starts_with(&[255, 216]) {
++        return false;
++    }
++    let mut at = 2;
++    while at + 4 <= bytes.len() && bytes[at] == 255 {
++        match bytes[at + 1] {
++            192 | 193 => return true,
++            194..=195 | 197..=199 | 201..=203 | 205..=207 | 218 => return false,
++            255 => at += 1,
++            _ => at += 2 + usize::from(u16::from_be_bytes([bytes[at + 2], bytes[at + 3]])),
++        }
++    }
++    false
++}
++
++/// 🚦️ The most source pixels an encoded image of these starting bytes may have.
++pub fn source_pixel_limit(bytes: &[u8]) -> u64 {
++    if sequential_jpeg(bytes) { STREAMED_JPEG_PIXELS } else { semio_framework_pixels::editing::MAX_IMAGE_PIXELS as u64 }
++}
++
++/// 🚦️ [`source_pixel_limit`] read from the start of a base64 file.
++pub fn prefix_pixel_limit(text: &str) -> u64 {
++    let length = text.len().min(HEADER_PREFIX_CHARACTERS) / 4 * 4;
++    text.as_bytes().get(..length).and_then(|head| semio_framework_io_base64::base64_standard_decode(head).ok()).map_or(semio_framework_pixels::editing::MAX_IMAGE_PIXELS as u64, |bytes| source_pixel_limit(&bytes))
++}
++
++/// 🔬️ The largest of 8, 4, 2 and 1 whose reduced decode is still at least the extent the import keeps.
++pub fn jpeg_reduction(width: u32, height: u32) -> u32 {
++    let (kept_width, kept_height) = fitted_extent(width, height);
++    [8, 4, 2].into_iter().find(|by| width.div_ceil(*by) >= kept_width && height.div_ceil(*by) >= kept_height).unwrap_or(1)
++}
++
++/// 🚦️ Judges an encoded image with a given source limit by the extent it keeps after import.
++pub fn admit_encoded_extent_within(snapshot: &RasterSnapshot, width: u32, height: u32, limit: u64, locale: &str) -> Result<(), Fault> {
++    if u64::from(width) * u64::from(height) > limit {
+         return Err(Fault::new(FaultOrigin::App, IMAGE_TOO_LARGE_CODE, super::PIXEL_LIMIT_REFUSAL));
+     }
+     let (width, height) = fitted_extent(width, height);
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+index 19f13c8..1bbd7a2 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -293,7 +293,7 @@ fn png_refusal(error:&PngDecodeError)->ValueError{match error{PngDecodeError::In
+ #[derive(Default)]
+ pub struct PngIngress{
+  pub construction:OriginalConstructionAdmission,
+- pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
++ pub source:Option<(u32,u32)>,pub job:Option<PngDecodeJob>,pub properties:Option<PngDecodedProperties>,pub metadata:Option<Vec<(String,String)>>,pub image:Option<RasterImage>,pub failure:Option<PngDecodeError>,phase:u8,retirement:RetainedCloneClose,
+  jpeg:Option<JpegDecodeJob>,gif:Option<GifDecodeJob>,bmp:Option<BmpDecodeJob>,tiff:Option<TiffDecodeJob>,webp:Option<WebpDecodeJob>,orientation:Orientation,stored:Option<RasterImage>,upright:Option<Vec<u8>>,colour:colour::ColourStage,
+ }
+ impl PngIngress{
+@@ -391,7 +391,8 @@ impl PngIngress{
+    let copy=size_of::<JpegDecodeJob>()+size_of::<JpegDecodeInput>();
+    admit_original_construction_settled(cx,&mut self.construction,&mut self.jpeg,OriginalConstructionDemand{items:1,copy_bytes:copy,capacity_bytes:0,release_bytes:0,depth:1},1,|_,_|{
+     let data=bytes.take().unwrap();self.orientation=encoded_orientation(&data);
+-    let result=match JpegDecodeJob::new(JpegDecodeInput{data,max_pixels:MAX_IMAGE_PIXELS,max_bytes:MAXIMUM_ENCODED_BYTES,max_segments:65536,max_working_bytes:536870912}){Ok(job)=>Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),Err((error,input))=>{*bytes=Some(input.data);let error=jpeg_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<JpegDecodeInput>(),..Default::default()}))}};
++    let extent=image_storage::header_extent(&data);let limit=image_storage::source_pixel_limit(&data)as usize;
++    let result=match JpegDecodeJob::new(JpegDecodeInput{data,max_pixels:limit,max_bytes:MAXIMUM_ENCODED_BYTES,max_segments:65536,max_working_bytes:536870912}){Ok(mut job)=>{let by=extent.map_or(1,|(width,height)|image_storage::jpeg_reduction(width,height));if by>1&&job.reduce(by as usize).is_ok(){self.source=extent;}Ok((job,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()}))},Err((error,input))=>{*bytes=Some(input.data);let error=jpeg_error(error);let primary=png_refusal(&error);self.failure=Some(error);Err(primary.with_retained_progress(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<JpegDecodeInput>(),..Default::default()}))}};
+     RetainedWorkOutcome{result,work:1}
+    })?;return Ok(())
+   }
+@@ -577,9 +578,10 @@ impl RasterCandidateBuilder{
+  fn fit_step(&mut self,png:&mut PngIngress,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   use semio_framework_pixels_resample::{Filter,Rect,ResizeJob};
+   let refused=|_|ValueError::literal(ValueRefusalKind::InvalidValue,"raster.image.too-large");
++  let source=png.source;
+   let Some(image)=png.image.as_mut() else{return Ok(true)};
+   let to=image_storage::fitted_extent(image.width,image.height);
+-  if to==(image.width,image.height){return Ok(true)}
++  if to==(image.width,image.height){self.fitted_from=self.fitted_from.or(source);return Ok(true)}
+   if cx.fuel_remaining()==0{return Ok(false)}
+   if self.fit.is_none(){
+    let job=ResizeJob::new((image.width,image.height),to,Filter::Bicubic,Rect{x:0,y:0,width:to.0,height:to.1}).map_err(refused)?;
+@@ -592,7 +594,7 @@ impl RasterCandidateBuilder{
+   cx.consume_work(u128::from(units));
+   if progress.done{
+    let Some((_,output))=self.fit.take() else{return Ok(false)};
+-   self.fitted_from=Some((image.width,image.height));(image.width,image.height,image.pixels)=(to.0,to.1,output);
++   self.fitted_from=Some(source.unwrap_or((image.width,image.height)));(image.width,image.height,image.pixels)=(to.0,to.1,output);
+    if let Some(properties)=png.properties.as_mut(){(properties.width,properties.height)=to;}
+   }
+   Ok(false)
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
+index 2c1e4e2..74d595d 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
+@@ -4,7 +4,7 @@ use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, RequestId};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
+-pub const MAX_FILE_BYTES: u32 = 16 * 1024 * 1024;
++pub const MAX_FILE_BYTES: u32 = 47 * 1024 * 1024;
+ const MAX_BASE64_BYTES: usize = (MAX_FILE_BYTES as usize).div_ceil(3) * 4;
+ pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;
+ 

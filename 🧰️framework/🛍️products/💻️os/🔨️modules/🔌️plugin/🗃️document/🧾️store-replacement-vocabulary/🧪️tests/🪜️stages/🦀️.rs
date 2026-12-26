@@ -1,6 +1,6 @@
 //! 🪜️ The stages of a store replacement.
 
-use super::*;
+use semio_plugin_document_media::{ActiveArtifactStoreReplacementState, STORE_REPLACEMENT_STAGES};
 
 /// 📊️ LAW: along the success path the replacement stage never decreases and ends at the announced stage count, so the archive load's `completed` stays monotonic and never exceeds its `total`.
 #[test]

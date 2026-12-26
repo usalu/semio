@@ -1,0 +1,127 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️tool-shortcuts/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️tool-shortcuts/🟦️.ts
+index 89f0105..7de0f5d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️tool-shortcuts/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️tool-shortcuts/🟦️.ts
+@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
+ import Ajv2020 from "ajv/dist/2020.js";
+ import { describe, expect, it } from "vitest";
+ import { resolveModeTools } from "@semio-tech/framework";
+-import { keybindingInvokesWithArgs, keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
++import { appShortcutBlockedByFocusV1, keybindingInvokesWithArgs, keyboardEventMatchesChord, resolveToolShortcutIdV1, toolShortcutBlockedByFocus } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+ import { chordKeyV1 } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🔤️chord-key/🟦️.ts";
+ 
+ type EventInit = { key: string; code?: string; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; altKey?: boolean; isComposing?: boolean };
+@@ -27,6 +27,11 @@ function focusTarget(focus: string): HTMLElement {
+     case "textbox": return make("div", { role: "textbox" });
+     case "gridcell": return make("div", { role: "gridcell" });
+     case "button": return make("button");
++    case "checkbox": return make("input", { type: "checkbox" });
++    case "range": return make("input", { type: "range" });
++    case "number": return make("input", { type: "number" });
++    case "slider": return make("div", { role: "slider" });
++    case "treeitem": return make("div", { role: "treeitem" });
+     case "combobox": return make("div", { role: "combobox" });
+     default: return make("div");
+   }
+@@ -49,6 +54,14 @@ describe("🛠️ mode tool shortcuts", () => {
+     });
+   }
+ 
++  for (const row of fixture.appShortcuts) {
++    it(row.name, () => {
++      const target = focusTarget(row.focus);
++      expect(appShortcutBlockedByFocusV1(dispatch(row.event, target))).toBe(row.blocked);
++      target.remove();
++    });
++  }
++
+   for (const row of chordKeys.rows) {
+     it(`${row.layout} ${row.platform} ${row.chord} vs ${JSON.stringify(row.event)}`, () => {
+       expect(chordKeyV1(row.event.key, row.event.code, row.event.metaKey === true, row.event.ctrlKey === true, row.event.altKey === true)).toBe(row.chordKey);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+index 88f7c6e..82ac9a9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -11,7 +11,7 @@ import { SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortc
+ import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+ import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
+-import { cleanInterpreterFieldYieldsHistory, controlOwnsKeyboardEvent, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
++import { cleanInterpreterFieldYieldsHistory, appShortcutBlockedByFocusV1, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+ import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+@@ -128,7 +128,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+       if (entry && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
+       const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : gestureWindowId !== null && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
+       const shortcutUtilityId = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: uiKeybindingOverrides[keybindingControlIdV1(binding.action.action, binding.action.args)] ?? binding.keys })), event, toolShortcutBlockedByFocus(event));
+-      if (controlOwnsKeyboardEvent(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
++      if (appShortcutBlockedByFocusV1(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
+       const targetKindId = mounted.find((instance) => instance.id === gestureTargetId)?.windowKindId;
+       const declares = (actionId: string) => scopeKinds.some((kind) => kind.actionIds.includes(actionId)) ? scopeKinds.some((kind) => kind.id === targetKindId && kind.actionIds.includes(actionId)) : keyApp.keybindings.some((binding) => binding.action.action === actionId);
+       const gestureBinding = keyApp.keybindings.find((binding) => binding.action.action.startsWith("gesture") && declares(binding.action.action) && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
+@@ -209,7 +209,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+           if (!keyboardEventMatchesChord(event, chord)) continue;
+           if (reservedChords.has(chord)) continue;
+           const commandAddress = resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action);
+-          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: commandAddress !== null });
++          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: appShortcutBlockedByFocusV1(event), isCommand: commandAddress !== null });
+           if (route.kind === "suppressed") return;
+           if (route.kind === "command") {
+             if (!commandAddress || commandAddress.owner === "os" || !("app" in commandAddress.owner) || commandAddress.owner.app.pluginId !== session.pluginId || commandAddress.owner.app.appId !== keyApp.id || !["copy", "cut", "paste"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return; }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json
+index 1e5e3ce..92b1e57 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json
+@@ -40,9 +40,23 @@
+     { "name": "editing table cell (textbox role) owns the key", "mode": "table", "event": { "key": "a" }, "focus": "textbox", "expected": null },
+     { "name": "composition owns the key", "mode": "paint", "event": { "key": "v", "isComposing": true }, "focus": "none", "expected": null },
+     { "name": "a focused button lets the key through", "mode": "paint", "event": { "key": "v" }, "focus": "button", "expected": "select" },
++    { "name": "a focused checkbox lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "checkbox", "expected": "brush" },
++    { "name": "a focused range slider lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "range", "expected": "brush" },
++    { "name": "a focused slider lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "slider", "expected": "brush" },
++    { "name": "a focused tree row lets the key through", "mode": "paint", "event": { "key": "b" }, "focus": "treeitem", "expected": "brush" },
++    { "name": "a number field owns the key", "mode": "paint", "event": { "key": "b" }, "focus": "number", "expected": null },
+     { "name": "a combobox keeps its typeahead", "mode": "paint", "event": { "key": "v" }, "focus": "combobox", "expected": null },
+     { "name": "a non-editing grid cell lets the key through", "mode": "table", "event": { "key": "a" }, "focus": "gridcell", "expected": "append" }
+   ],
++  "appShortcuts": [
++    { "name": "a bare letter reaches the app from a focused button", "event": { "key": "b" }, "focus": "button", "blocked": false },
++    { "name": "a bracket reaches the app from a focused tree row", "event": { "key": "]" }, "focus": "treeitem", "blocked": false },
++    { "name": "a shifted letter reaches the app from a focused checkbox", "event": { "key": "S", "shiftKey": true }, "focus": "checkbox", "blocked": false },
++    { "name": "a text field keeps a letter", "event": { "key": "b" }, "focus": "input", "blocked": true },
++    { "name": "a button keeps enter", "event": { "key": "Enter" }, "focus": "button", "blocked": true },
++    { "name": "a button keeps space", "event": { "key": " " }, "focus": "button", "blocked": true },
++    { "name": "a tree row keeps the arrows", "event": { "key": "ArrowDown" }, "focus": "treeitem", "blocked": true }
++  ],
+   "shiftedDigitChords": [
+     { "layout": "de-CH", "chord": "mod+shift+]", "event": { "key": "!", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },
+     { "layout": "us", "chord": "mod+shift+]", "event": { "key": "}", "code": "BracketRight", "ctrlKey": true, "shiftKey": true }, "matches": true },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts
+index 843ef0f..e73fbdd 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts
+@@ -131,15 +131,21 @@ export function keyboardEventMatchesChord(event: KeyboardEventLike, chord: strin
+ }
+ 
+ /** 🛠️ Widgets whose own letter keys (typeahead, value stepping) a bare tool shortcut must not steal; plain buttons, tabs, tree rows and grid cells consume no letters, so a tool key reaches the tool while one of them holds focus. */
+-const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="slider"],[role="spinbutton"]';
++const TOOL_SHORTCUT_TYPEAHEAD_SELECTOR = '[role="combobox"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="spinbutton"]';
+ 
+ /** 🛠️ True when focus is in a text-editing surface (or mid-composition) or a typeahead/value widget, so a bare tool shortcut must stay out of the way. */
+ export function toolShortcutBlockedByFocus(event: { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
+   if (event.isComposing) return true;
+-  if (isEditableEventTarget(event.target)) return true;
++  if (isEditableEventTarget(event.target) && !(event.target instanceof HTMLInputElement && INPUT_TYPES_WITHOUT_TEXT_HISTORY.has(event.target.type))) return true;
+   return event.target instanceof Element && event.target.closest(TOOL_SHORTCUT_TYPEAHEAD_SELECTOR) !== null;
+ }
+ 
++/** ⌨️ Whether the focused element keeps a key from the app's shortcuts: a printable key without a modifier only where it is typed or typed ahead (`toolShortcutBlockedByFocus`), every other key wherever the control owns it (`controlOwnsKeyboardEvent`). */
++export function appShortcutBlockedByFocusV1(event: KeyboardEventLike & { readonly target: EventTarget | null; readonly isComposing?: boolean }): boolean {
++  const printable = event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey;
++  return printable ? toolShortcutBlockedByFocus(event) : controlOwnsKeyboardEvent(event);
++}
++
+ /** 🛠️ The mode tool a bare keydown activates: the FIRST declared tool (declaration order of the active mode's tools) whose `keys` chord list matches, or `null` — never while focus blocks it (`toolShortcutBlockedByFocus`) and never for an event carrying a modifier the chord does not declare. Twin fixture: `🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json`. */
+ export function resolveToolShortcutIdV1(tools: readonly { readonly id: string; readonly keys?: string | null }[], event: KeyboardEventLike, focusBlocksKey: boolean): string | null {
+   if (focusBlocksKey) return null;

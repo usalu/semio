@@ -1,0 +1,74 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx
+@@ -1,18 +1,16 @@
+ /** 🔤️ A text edited where it stands: the window's entry line at the spot the scene names (`textEntry` on a meta layer; a canvas draft text editor publishes `textEdit` instead), speaking the same `engagementInput`, `engagementSubmit` and `canvasEscape`. */
+ import { memo, useCallback, useLayoutEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
++import { canvas2dLayerRecords } from "@semio-tech/framework";
+ import { worldToScreenLogical, type ObservedCameraRefV1 } from "../📷️camera-math/🟦️.ts";
+ 
+ export type CanvasTextEditV1 = Readonly<{ x: number; y: number; text: string; multiline: boolean; name: string }>;
+ 
+ /** 🔎️ The text edit the layers ask for, `null` when none. */
+ export function canvasTextEditV1(layersJson: string | undefined): CanvasTextEditV1 | null {
+-  if (!layersJson?.includes('"textEntry"')) return null;
+-  try {
+-    const edit = (JSON.parse(layersJson) as { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[]).find((record) => record.role === "meta" && record.textEntry)?.textEntry;
+-    return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === "string" ? edit : null;
+-  } catch {
+-    return null;
+-  }
++  if (!layersJson) return null;
++  const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly textEntry?: CanvasTextEditV1 }[];
++  const edit = records.find((record) => record.role === "meta" && record.textEntry)?.textEntry;
++  return edit && Number.isFinite(edit.x) && Number.isFinite(edit.y) && typeof edit.text === "string" ? edit : null;
+ }
+ 
+ /** 🔍️ How far the field's 14 px text follows the zoom, relative to the zoom it opened at: 12 px to 28 px. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖱️cursors/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖱️cursors/🟦️.ts
+@@ -1,15 +1,12 @@
+ /** 🖱️ Canvas2dHost cursors: the world discs a window's meta layer asks a pointer cursor over, such as resize handles. */
++import { canvas2dLayerRecords } from "@semio-tech/framework";
+ export type CanvasCursorZoneV1 = { readonly x: number; readonly y: number; readonly radius: number; readonly cursor: string };
+ 
+ /** 📥️ The cursor zones of the meta layer in a `layersJson` picture, none when it asks for none. */
+ export function canvasCursorZonesV1(layersJson: string | undefined): readonly CanvasCursorZoneV1[] {
+-  if (!layersJson || !layersJson.includes('"cursors"')) return [];
+-  try {
+-    const layers = JSON.parse(layersJson) as { readonly role?: string; readonly cursors?: readonly CanvasCursorZoneV1[] }[];
+-    return layers.find(layer => layer.role === "meta")?.cursors ?? [];
+-  } catch {
+-    return [];
+-  }
++  if (!layersJson) return [];
++  const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly cursors?: readonly CanvasCursorZoneV1[] }[];
++  return records.find((record) => record.role === "meta")?.cursors ?? [];
+ }
+ 
+ /** 🎯️ The CSS cursor at a world point: the nearest zone that holds it, else the host's own. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️text-edit/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️text-edit/🟦️.tsx
+@@ -1,8 +1,10 @@
+ /** 🔤️ A text edit record opens the entry field on the drawing with the text selected, speaks the entry actions, stays on its text while the camera moves and goes with the record. */
+ import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
++import { rememberCanvas2dLayerChunks } from "@semio-tech/framework";
+ import { OrthographicCamera, Vector3 } from "three";
+ import { afterEach, beforeAll, expect, it } from "vitest";
+ import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
++import { canvasCursorZonesV1 } from "../../🖱️cursors/🟦️.ts";
+ import { CanvasTextEditV1Field, canvasTextEditV1 } from "../../🔤️text-edit/🟦️.tsx";
+ import fixture from "../🧫️fixtures/🔤️text-edit.json";
+ 
+@@ -20,6 +22,12 @@
+ 
+ it("is absent without a record", () => {
+   expect(canvasTextEditV1(JSON.stringify([{ role: "meta" }]))).toBeNull();
++});
++
++it("finds the text and the cursors of a picture that arrived in chunks", () => {
++  const picture = "canvas2d:picture:text-edit-law", zone = { x: 1, y: 2, radius: 3, cursor: "ew-resize" };
++  rememberCanvas2dLayerChunks(picture, [JSON.stringify([{ role: "meta", cursors: [zone] }]), JSON.stringify([{ role: "meta", textEntry: { x: 10, y: 20, text: "Office", multiline: false, name: "Room name" } }])]);
++  expect([canvasTextEditV1(picture)?.text, canvasCursorZonesV1(picture)]).toEqual(["Office", [zone]]);
+ });
+ 
+ for (const multiline of [false, true])

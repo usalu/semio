@@ -19,8 +19,8 @@ const depthOf=(path:string):number=>path.split(/[\\/]/u).filter(part=>part!=="")
 const SYSTEM=["/usr/","/bin/","/sbin/","/Library/","/System/","/Applications/","/opt/","/dev/"];
 const within=(parent:string,path:string):boolean=>path===parent||path.startsWith(parent.endsWith(sep)?parent:parent+sep);
 const commonAncestor=(left:string,right:string):string=>{let at=left;while(!within(at,right)){const up=dirname(at);if(up===at)return at;at=up;}return at;};
-const INLINE_MODULES=/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{/gmu;
-const INCLUDES=/#\s*\[\s*path\s*=\s*"([^"\n]{1,512})"\s*\]|\bcfg_attr\s*\([^\]"]*(?:"[^"\n]*"[^\]"]*)*,\s*path\s*=\s*"([^"\n]{1,512})"|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*(?:r(#*)"([^"\n]{1,512})"\3|"([^"\n]{1,512})")|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*"([^"\n]{1,512})"/gu,BINDINGS=/\b(?:bindgen|generate|from_witx|wasmtime_integration)!\s*\(\s*\{[\s\S]{0,8192}?\b(?:path|witx)\s*:\s*(\[[^\]]{0,2048}\]|"[^"\n]{1,512}")/gu,QUOTED=/"([^"\n]{1,512})"/gu,MODULES=/^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+([A-Za-z_][A-Za-z0-9_]*)[ \t]*;/gmu;
+const INLINE_MODULES=/^[ \t]*(?:#\[[^\]\n]*\][ \t]*)*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+(?:r#)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*\{/gmu;
+const INCLUDES=/#\s*\[\s*path\s*=\s*"([^"\n]{1,512})"\s*\]|\bcfg_attr\s*\([^\]"]*(?:"[^"\n]*"[^\]"]*)*,\s*path\s*=\s*"([^"\n]{1,512})"|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*(?:r(#*)"([^"\n]{1,512})"\3|"([^"\n]{1,512})")|include(?:_[A-Za-z0-9_]+)?!\s*\(\s*concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*"([^"\n]{1,512})"/gu,BINDINGS=/\b(?:bindgen|generate|from_witx|wasmtime_integration)!\s*\(\s*\{[\s\S]{0,8192}?\b(?:path|witx)\s*:\s*(\[[^\]]{0,2048}\]|"[^"\n]{1,512}")/gu,QUOTED=/"([^"\n]{1,512})"/gu,MODULES=/^[ \t]*(?:#\[[^\]\n]*\][ \t]*)*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+(?:r#)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*;/gmu;
 const TEMPLATES=/\b(?:quote|quote_spanned|parse_quote|parse_quote_spanned)!\s*[({[]/gu;
 const ATTRIBUTES="(?:#\\s*\\[[^\\]\\n]{0,1024}\\]\\s*)*",CFG_TEST="#\\s*\\[\\s*cfg\\s*\\(\\s*test\\s*\\)\\s*\\]\\s*",VISIBILITY="(?:pub(?:\\([^)]*\\))?\\s+)?";
 const TEST_DECLARATIONS=new RegExp(ATTRIBUTES+CFG_TEST+ATTRIBUTES+"(?:"+VISIBILITY+"mod\\s+[A-Za-z_][A-Za-z0-9_]*\\s*;|include(?:_[A-Za-z0-9_]+)?!\\s*\\([^;]{0,1024}\\)\\s*;)","gu");
@@ -81,7 +81,7 @@ export function reachedFilesV1(entry:string,read:(path:string)=>string|undefined
   const inline=[...text.matchAll(INLINE_MODULES)].map(match=>match[1]!);
   for(const match of text.matchAll(MODULES)){
    const homes=owned.flatMap(home=>[home,...inline.map(name=>join(home,name))]);
-   for(const home of homes){const flat=join(home,match[1]!+".rs"),nested=join(home,match[1]!,"mod.rs");if(existsSync(flat)){take(flat,join(home,match[1]!),owned);break;}if(existsSync(nested)){take(nested,join(home,match[1]!),owned);break;}}
+   for(const home of homes){const flat=join(home,match[1]!+".rs"),nested=join(home,match[1]!,"mod.rs");if(existsSync(flat))take(flat,join(home,match[1]!),owned);else if(existsSync(nested))take(nested,join(home,match[1]!),owned);}
   }
  }
  if(invalid)return undefined;
@@ -100,6 +100,17 @@ export function climbAboveV1(entry:string,reached:readonly string[],shipped:stri
  }
  return climb;
 }
+const NOT_CODE=/\/\/[^\n]*|\/\*|\b[bc]?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[^\n]+?|[^'\\\n])'/gu;
+/** 🙈️ The source without its comments (block comments nest) and its string and character literals: what remains is what the compiler reads as code, so a `derive(…)` named in a doc comment or a test string is none. */
+function codeOfV1(text:string):string{
+ const pattern=new RegExp(NOT_CODE.source,NOT_CODE.flags);let code="",last=0;
+ for(let match=pattern.exec(text);match!==null;match=pattern.exec(text)){
+  let end=pattern.lastIndex;
+  if(match[0]==="/*")for(let depth=1;depth>0;){const open=text.indexOf("/*",end),close=text.indexOf("*/",end);if(close<0){end=text.length;break;}if(open>=0&&open<close){depth++;end=open+2;}else{depth--;end=close+2;}}
+  code+=text.slice(last,match.index)+" ";last=pattern.lastIndex=end;
+ }
+ return code+text.slice(last);
+}
 const DERIVES=/(?<![A-Za-z0-9_])derive\s*\(([^()]*)\)/gu,WORKSPACE_DERIVES=/(?<![A-Za-z0-9_])(?:MutationLeaf|Mutations)(?![A-Za-z0-9_])/u;
 /** 🔖️ The workspace file that the mutation derive names itself in, the exact workspace-relative locator of its generated authority projection (`MUTATION_AUTHORITY_LOCATOR` of `🔖️mutation-source-authority`, checked against that source by a test). */
 export const MUTATION_AUTHORITY_LOCATOR_V1="🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json";
@@ -109,7 +120,7 @@ export function workspaceDeriveFilesV1(files:Iterable<string>,read:(path:string)
  for(const file of files){
   const text=file.endsWith(".rs")?read(file):undefined;
   if(text===undefined)continue;
-  for(const match of text.matchAll(DERIVES))if(WORKSPACE_DERIVES.test(match[1]!)){found.push(file);break;}
+  for(const match of codeOfV1(text).matchAll(DERIVES))if(WORKSPACE_DERIVES.test(match[1]!)){found.push(file);break;}
  }
  return found;
 }

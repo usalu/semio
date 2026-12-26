@@ -1,0 +1,36 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+index 0ad03a0..24c8902 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -75,8 +75,12 @@ impl<A: ArtifactApp> ToolOperations<A> {
+             let closing=operation.worker_step_is_closing(cx.is_cancelled(),semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(mounted_policy.preparation,turn.map_or(retained,|(_,g)|semio_plugin_reactor_app::remaining_plugin_turn_grant(g,spent))));
+             if turn.is_some_and(|(kind,_)|kind!=closing){break;}
+             let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};
+-            let (_,turn_grant)=*turn.get_or_insert((closing,semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(if closing{policy}else{mounted_policy.worker_turn()},retained)));
+-            let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent));
++            let (_,turn_grant)=*turn.get_or_insert_with(||{
++                let offered=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(if closing{policy}else{mounted_policy.worker_turn()},retained);
++                match closing.then(||operation.worker_step_demands(offered.maximum_copy_bytes)){Some(Ok(demand))=>(closing,semio_plugin_mounted_owner::covering_close_grant(offered,policy,demand,retained)),_=>(closing,offered)}
++            });
++            let remaining=semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent);
++            let grant=if closing{remaining}else{semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(policy,remaining)};
+             let stepped=cx.with_retained_loan(grant,|same|operation.drive_worker_step(same));
+             let progress=match &stepped{Ok(step)=>step.progress().unwrap_or_default(),Err(failure)=>failure.retained_progress()};
+             spent=spent.checked_add(progress)?;
+@@ -95,12 +99,14 @@ impl<A: ArtifactApp> ToolOperations<A> {
+         let unfunded=failure.is_none()&&spent==RetainedCloneProgress::default()&&!cx.should_yield();
+         let policy_offered=turn.is_some_and(|(closing,offered)|{let policy=if closing{mounted_policy.close}else{mounted_policy.preparation};policy.restricted_by(offered)==policy});
+         let stalled=self.tool_operations.get_mut(operation_id).filter(|operation|operation.stage==MountedTypedCommandFullOperationStage::Worker).and_then(|operation|{
+-            if !(unfunded&&operation.producer_build_pending()){operation.publication_stall_streak=0;return None}
++            let closing=turn.is_some_and(|(closing,_)|closing);
++            if !(unfunded&&(closing||operation.producer_build_pending())){operation.publication_stall_streak=0;return None}
+             if !policy_offered{return None}
+             operation.publication_stall_streak=operation.publication_stall_streak.saturating_add(1);
+             (operation.publication_stall_streak>=WORKER_PRODUCER_UNFUNDED_CEILING).then(||{
+                 let offered=turn.map(|(_,grant)|grant).unwrap_or_default();
+-                format!("'{}' producer stalled for {} turns; offered items={} copy={} capacity={} release={} depth={}",operation.verb,operation.publication_stall_streak,offered.maximum_items,offered.maximum_copy_bytes,offered.maximum_capacity_bytes,offered.maximum_release_bytes,offered.maximum_depth)
++                let demand=operation.worker_step_demands(offered.maximum_copy_bytes).unwrap_or_default();
++                format!("'{}' {} stalled for {} turns; needs copy={} capacity={} release={} depth={}; offered items={} copy={} capacity={} release={} depth={}",operation.verb,if closing{"close"}else{"producer"},operation.publication_stall_streak,demand.copy_bytes,demand.capacity_bytes,demand.release_bytes,demand.depth,offered.maximum_items,offered.maximum_copy_bytes,offered.maximum_capacity_bytes,offered.maximum_release_bytes,offered.maximum_depth)
+             })
+         });
+         if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.producer-unfunded"),message))?;}

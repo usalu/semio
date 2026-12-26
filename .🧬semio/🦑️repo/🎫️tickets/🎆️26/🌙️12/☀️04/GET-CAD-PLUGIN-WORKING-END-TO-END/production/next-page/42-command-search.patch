@@ -1,0 +1,314 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
+@@ -49,12 +49,40 @@
+   detail?: string;
+   /** 🔑️ Comma-separated chords that select this row at once while the window runs the tool. */
+   shortcut?: string;
++  /** 📚️ A command of the palette listed below the window's own rows. */
++  command?: boolean;
++  /** ⌨️ The keys that run a command row from anywhere, shown beside it. */
++  keys?: string;
+   onSelect?: () => void;
+ }
+ 
+-/** 🔎️ Filters {@link SearchPossible} rows for the window search action line, ranked by {@link filterEngagementOptions}. */
++/** 🗣️ The words of a command name or of a typed query, in the reader's own letters. */
++function searchWords(text: string): string[] {
++  return text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
++}
++
++/** 🎯️ How well a typed query names a command: 2 from its start, 1 by the starts of its words, 0 not at all. Stricter than the
++ * ranking of the window's own rows, so that a typed line the program reads is not taken for a command. */
++export function searchCommandScore(query: string, label: string): number {
++  const typed = searchWords(query);
++  const words = searchWords(label);
++  if (!typed.length) return 0;
++  if (words.join("").startsWith(typed.join(""))) return 2;
++  return typed.every((part) => words.some((word) => word.startsWith(part))) ? 1 : 0;
++}
++
++/** 🔎️ Filters {@link SearchPossible} rows for the window search action line: the window's own rows ranked by
++ * {@link filterEngagementOptions}, then the commands the query names. */
+ export function filterSearchPossibles(query: string, items: readonly SearchPossible[]): SearchPossible[] {
+-  return filterEngagementOptions(query, items);
++  const own = filterEngagementOptions(query, items.filter((item) => !item.command));
++  const commands = items.filter((item) => item.command);
++  if (!query.trim()) return [...own, ...commands];
++  return [...own, ...commands.map((item) => ({ item, score: searchCommandScore(query, item.label) })).filter((row) => row.score > 0).sort((a, b) => b.score - a.score).map((row) => row.item)];
++}
++
++/** ␣️ How many rows Space may take: a command is taken by Space only from the open list, since a typed line may hold spaces. */
++export function searchSpaceCandidates(showPossiblesList: boolean, matches: readonly SearchPossible[]): number {
++  return showPossiblesList ? matches.length : matches.filter((item) => !item.command).length;
+ }
+ 
+ /** 🔖️ Inline completion segments for one {@link SearchPossible} using label casing for the matched name prefix. */
+@@ -574,7 +602,7 @@
+                     }
+                     if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                       const keyed = sessionActive && engagementIsKeyed(possibles ?? []);
+-                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activatePossible()) {
++                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, searchSpaceCandidates(showPossiblesList, filteredPossibles)) && activatePossible()) {
+                         event.preventDefault();
+                         return;
+                       }
+@@ -643,7 +671,8 @@
+                           onMouseEnter={() => setActivePossibleIndex(index)}
+                           onSelect={() => selectPossible(item)}
+                         >
+-                          <span className="truncate">{searchHighlightedLabel(item.label, draft, item.detail)}</span>
++                          <span className="truncate">{item.command ? item.label : searchHighlightedLabel(item.label, draft, item.detail)}</span>
++                          {item.keys ? <kbd className="ms-auto truncate text-xs text-muted-foreground">{item.keys}</kbd> : null}
+                           {item.detail ? <span className="ms-auto truncate text-xs text-muted-foreground">{item.detail}</span> : null}
+                         </CommandItem>
+                       ))}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🧪️tests/🧩️component/🟦️.tsx
+@@ -1,7 +1,7 @@
+ /** 🔍️ A text left in an unfocused command line is not what Enter in the viewport means, and Escape empties the line. */
+ import { cleanup, fireEvent, render } from "@testing-library/react";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import { routeEngagementKey, routeWindowSearchEscape, Search, type SearchSpec } from "../../🟦️.tsx";
++import { filterSearchPossibles, routeEngagementKey, routeWindowSearchEscape, Search, type SearchSpec } from "../../🟦️.tsx";
+ 
+ const line = (value: string): HTMLInputElement => {
+   document.body.innerHTML = `<div data-slot="window" data-active="true"><div data-slot="search" data-active="true"><input data-slot="input" /></div><div data-engagement-viewport tabindex="0"></div></div>`;
+@@ -74,3 +74,72 @@
+     expect(onAbort).toHaveBeenCalledTimes(1);
+   });
+ });
++
++describe("commands of the palette in the window search", () => {
++  const typedLine = () => {
++    const tool = vi.fn();
++    const command = vi.fn();
++    const submit = vi.fn();
++    const search: SearchSpec = {
++      input: { onSubmit: submit },
++      possibles: [
++        { id: "building.placeWall", label: "Wall", detail: "w", onSelect: tool },
++        { id: "shape.move", label: "Move", detail: "m", onSelect: tool },
++        { id: "command.group", label: "Gruppieren", command: true, keys: "Cmd+G", onSelect: command },
++        { id: "command.moveSelection", label: "Move Selection", command: true, onSelect: command },
++        { id: "command.wireframe", label: "Show Wireframe", command: true, onSelect: command },
++      ],
++    };
++    const view = render(<Search {...search} />);
++    const field = view.container.querySelector("input")!;
++    const type = (value: string, key: string) => {
++      fireEvent.change(field, { target: { value } });
++      fireEvent.keyDown(field, { key });
++    };
++    return { type, tool, command, submit };
++  };
++
++  it("keeps Enter on a tool name or alias for the tool", () => {
++    for (const draft of ["w", "wall", "move", "m"]) {
++      const { type, tool, command } = typedLine();
++      type(draft, "Enter");
++      expect(tool).toHaveBeenCalledTimes(1);
++      expect(command).not.toHaveBeenCalled();
++      cleanup();
++    }
++  });
++
++  it("runs the command a name in the reader's language names, where no tool does", () => {
++    for (const draft of ["grupp", "show wire", "wirefr"]) {
++      const { type, command, submit } = typedLine();
++      type(draft, "Enter");
++      expect(command).toHaveBeenCalledTimes(1);
++      expect(submit).not.toHaveBeenCalled();
++      cleanup();
++    }
++  });
++
++  it("sends a typed line that names nothing to the program", () => {
++    const { type, tool, command, submit } = typedLine();
++    type("move 50 25", "Enter");
++    expect(submit).toHaveBeenCalledWith("move 50 25");
++    expect(tool).not.toHaveBeenCalled();
++    expect(command).not.toHaveBeenCalled();
++  });
++
++  it("leaves Space in a typed line to the text when only a command matches", () => {
++    const { type, command } = typedLine();
++    type("show", " ");
++    expect(command).not.toHaveBeenCalled();
++  });
++});
++
++describe("the ranking of command rows", () => {
++  it("lists tools first and then the commands the query names", () => {
++    const rows = [{ id: "command.moveSelection", label: "Move Selection", command: true }, { id: "shape.move", label: "Move" }, { id: "command.group", label: "Group Selection", command: true }];
++    expect(filterSearchPossibles("mo", rows).map((row) => row.id)).toEqual(["shape.move", "command.moveSelection"]);
++    expect(filterSearchPossibles("", rows).map((row) => row.id)).toEqual(["shape.move", "command.moveSelection", "command.group"]);
++    expect(filterSearchPossibles("group", rows).map((row) => row.id)).toEqual(["command.group"]);
++    expect(filterSearchPossibles("election", rows)).toEqual([]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+@@ -581,8 +581,22 @@
+   return { sessionActive: engagement.sessionActive, options, control, controls, status };
+ }
+ 
+-/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete possibles. */
+-export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void): SearchSpec | undefined {
++/** 📚️ One command of the palette as the window search offers it: its name in the reader's language and its keys. */
++export interface WindowSearchCommand {
++  readonly id: string;
++  readonly label: string;
++  readonly keys?: string;
++  readonly onSelect: () => void;
++}
++
++/** 📚️ The palette's command rows among its search items: the commands of the manifest and the window actions. */
++export function windowSearchCommandsV1(items: readonly { readonly id: string; readonly label: string; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[]): WindowSearchCommand[] {
++  return items.filter((item) => item.id.startsWith("command.") || item.id.startsWith("window-action.")).map((item) => ({ id: item.id, label: item.label, keys: item.menu?.shortcut, onSelect: item.onSelect }));
++}
++
++/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete
++ * possibles. While no tool runs, the palette's commands follow the tools; while one runs, typed text belongs to the tool. */
++export function windowEngagementToSearchSpec(engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = []): SearchSpec | undefined {
+   if (!engagement) return undefined;
+   const input = engagement.input
+     ? {
+@@ -605,7 +619,11 @@
+   }));
+   const hasContent = Boolean(input) || (possibles?.length ?? 0) > 0;
+   if (!hasContent) return undefined;
+-  return { sessionActive: engagement.sessionActive, input, possibles };
++  if (engagement.sessionActive || !input || commands.length === 0) return { sessionActive: engagement.sessionActive, input, possibles };
++  const named = (label: string) => label.replace(/…$/u, "").toLocaleLowerCase();
++  const tools = new Set(possibles?.map((row) => named(row.label)));
++  const rows = commands.filter((command) => !tools.has(named(command.label))).map((command) => ({ ...command, command: true }));
++  return { sessionActive: engagement.sessionActive, input, possibles: [...(possibles ?? []), ...rows] };
+ }
+ 
+ function panelTabIcon(tabId: string, group: string): React.FC<{ size?: number }> {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧩️component/window-search-commands.test.ts
+@@ -0,0 +1,25 @@
++/** 📚️ The palette's commands in the window search: below the tools while no tool runs, never while one does. */
++import { describe, expect, it, vi } from "vitest";
++import { windowEngagementToSearchSpec, windowSearchCommandsV1 } from "../../🟦️.tsx";
++
++const commands = windowSearchCommandsV1([
++  { id: "command.group", label: "Gruppieren", menu: { shortcut: "Cmd+G" }, onSelect: vi.fn() },
++  { id: "window-action.wall", label: "Wall…", onSelect: vi.fn() },
++  { id: "panel.history", label: "History", onSelect: vi.fn() },
++]);
++const engagement = (sessionActive: boolean) => ({ sessionActive, input: { id: "engagement-input" }, possibleEngagements: [{ id: "building.placeWall", label: "Wall", detail: "w" }] });
++
++describe("window search commands", () => {
++  it("takes the commands and window actions of the palette", () => {
++    expect(commands.map((command) => [command.id, command.keys])).toEqual([["command.group", "Cmd+G"], ["window-action.wall", undefined]]);
++  });
++
++  it("lists them below the tools, leaving out what a tool row already offers", () => {
++    const spec = windowEngagementToSearchSpec(engagement(false), vi.fn(), commands);
++    expect(spec?.possibles?.map((row) => [row.id, row.command ?? false])).toEqual([["building.placeWall", false], ["command.group", true]]);
++  });
++
++  it("offers none while a tool waits for a value or an option", () => {
++    expect(windowEngagementToSearchSpec(engagement(true), vi.fn(), commands)?.possibles?.map((row) => row.id)).toEqual(["building.placeWall"]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
+@@ -9,8 +9,8 @@
+ //#region FrameworkOsShell
+ export function usePanelHosting(core: ShellCoreAfterDockAssembly) {
+   const { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems } = useBrandState({ core });
+-  const { searchItems } = useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp: core.focusedApp });
+-  const { modeWindows } = useModeWindows({ openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
++  const { searchItems } = useSearchItems({ keysByActionId: core.keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp: core.focusedApp });
++  const { modeWindows } = useModeWindows({ openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, commandSearchItems: searchItems, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
+   const { effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange } = useEffectiveModeLayoutState({ activeSpawnedEntry: focusedSpawnedId !== null ? activeSpawnedEntry : undefined, activeSpawnedApp: focusedSpawnedId !== null ? activeSpawnedApp : undefined, spawnedWorkspacesRef: core.spawnedWorkspacesRef, mountedWindowOwnersRef: core.mountedWindowOwnersRef, shellLayout, session, extraWindowInstances, appLabelsOverlay, uiTerminology, uiLocale, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, dispatch, noteShellCommand });
+   return {
+     mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems, searchItems, modeWindows,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx
+@@ -11,7 +11,7 @@
+ import type { useBrandState } from "../🔶️brand/🟦️.tsx";
+ 
+ /** 🔹 Builds searchItems of usePanelHosting. */
+-export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId">) {
++export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
+   const searchItems = useMemo(() => {
+     if (!session) return [];
+     const items: UISearchItem[] = [];
+@@ -79,7 +79,7 @@
+           label: argCarrying ? `${label}…` : label,
+           description: actionDescriptionText(definition, uiTerminology, uiLocale),
+           category: ribbonParentLabel(category) ?? category,
+-          menu: { category, controlId: definition.id },
++          menu: { category, controlId: definition.id, shortcut: keysByActionId.get(definition.id) },
+           onSelect: () => {
+             dispatch({ type: "SET_SEARCH_OPEN", value: false });
+             dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: owner.id });
+@@ -133,6 +133,6 @@
+       );
+     }
+     return items;
+-  }, [activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
++  }, [keysByActionId, activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
+   return { searchItems };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+@@ -16,7 +16,7 @@
+ import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
+ import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, resolveCanvas2dWindowInput } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
+ import { wireLabel, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+-import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, windowSearchCommandsV1, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { introductionTargetsWindow } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+ import { resolveAppLabel, resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { resolveUtilityNodes } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+@@ -31,7 +31,7 @@
+ import { actorArgumentOptions, argumentOptionsScope, mountedArgumentOptions } from "./argument-options.tsx";
+ 
+ /** 🟡 Builds modeWindows of usePanelHosting. */
+-export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
++export function useModeWindows({ commandSearchItems, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
+   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+   const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
+   const modeWindows = useMemo((): ModeWindowDescriptor[] => {
+@@ -134,7 +134,7 @@
+         measures: chrome.measures,
+         measuresFolded: measuresFoldedFor(kind.id, kind.id),
+         engagement: windowEngagementToSpec(resolvedEngagement, ownedAction(kind.id)),
+-        search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(kind.id)),
++        search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(kind.id), windowSearchCommandsV1(commandSearchItems)),
+         utilityBar: utilityBarNode(utilities, kind.id, ownedAction(kind.id), introductionUtilityId, chrome.utilityOptions),
+         revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[kind.id] ?? undefined : undefined,
+         utilityBarFolded: utilityBarFoldedFor(kind.id, kind.id),
+@@ -184,7 +184,7 @@
+           measures: chrome.measures,
+           measuresFolded: measuresFoldedFor(instance.id, instance.windowKindId),
+           engagement: windowEngagementToSpec(resolvedEngagement, ownedAction(instance.id)),
+-          search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(instance.id)),
++          search: windowEngagementToSearchSpec(resolvedEngagement, ownedAction(instance.id), windowSearchCommandsV1(commandSearchItems)),
+           utilityBar: utilityBarNode(utilities, instance.id, ownedAction(instance.id), introductionUtilityId, chrome.utilityOptions),
+           revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[instance.id] ?? undefined : undefined,
+           utilityBarFolded: utilityBarFoldedFor(instance.id, instance.windowKindId),
+@@ -225,7 +225,7 @@
+       ];
+     });
+     return [...baseWindows, ...extraWindows];
+-  }, [
++  }, [commandSearchItems, 
+     timeTravelIndicator,
+     actionPaneExpandedByWindowId,
+     actionPaneFoldedByWindowId,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🟦️.tsx
+@@ -34,6 +34,7 @@
+     } },
+     activeUtilityByWindowId: {}, actionPaneExpandedByWindowId: {}, actionPaneStagedArgsByKey: {}, actionPaneFoldedByWindowId: {},
+     windowMeasuresByWindowId: {}, windowEngagementsByWindowId: {}, windowIconsById: {}, windowTitlesById: {}, windowUiByWindowId: {},
++    commandSearchItems: [],
+     extraWindowInstances: [{ id: "secondary", windowKindId: "main", title: "Secondary" }],
+     utilityGenerationFor: () => 0, windowTreeContext: () => null,
+     currentBrowserActorUi: actor, currentDocumentRuntimeKey: "puzzle:runtime", onBrowserActorIntent: actorIntent, onIntentStable: shellIntent,

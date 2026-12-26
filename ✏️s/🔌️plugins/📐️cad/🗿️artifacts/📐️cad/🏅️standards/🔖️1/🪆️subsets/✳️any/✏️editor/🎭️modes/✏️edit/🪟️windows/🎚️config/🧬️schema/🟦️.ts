@@ -19,6 +19,7 @@ export interface CadWorldProjection {
 export interface CadWorldCamera {
   position: [number, number, number];
   target: [number, number, number];
+  up?: [number, number, number];
   zoom: number;
   fov: number;
   projection: CadWorldProjection;
@@ -62,10 +63,10 @@ export interface CadWorldWindowConfig {
   activePlaneId?: string;
 }
 
-const exact = (value: unknown, at: string, keys: readonly string[]): Record<string, unknown> => {
+const exact = (value: unknown, at: string, keys: readonly string[], optional: readonly string[] = []): Record<string, unknown> => {
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${at} must be an object`);
   const row = value as Record<string, unknown>;
-  for (const key of Object.keys(row)) if (!keys.includes(key)) throw new TypeError(`${at}.${key} is unknown`);
+  for (const key of Object.keys(row)) if (!keys.includes(key) && !optional.includes(key)) throw new TypeError(`${at}.${key} is unknown`);
   for (const key of keys) if (!(key in row)) throw new TypeError(`${at}.${key} is required`);
   return row;
 };
@@ -145,11 +146,11 @@ export function parseCadWorldWindowConfig(value: unknown): CadWorldWindowConfig 
   if (value === null || typeof value !== "object" || Array.isArray(value)) throw new TypeError("$ must be an object");
   const { activePlaneId, ...rest } = value as Record<string, unknown>;
   const row = exact(rest, "$", ["camera", "sun", "dislocateOptions", "view"]);
-  const camera = exact(row.camera, "$.camera", ["position", "target", "zoom", "fov", "projection"]);
+  const camera = exact(row.camera, "$.camera", ["position", "target", "zoom", "fov", "projection"], ["up"]);
   const sun = exact(row.sun, "$.sun", ["enabled", "azimuth", "elevation", "intensity", "color"]);
   const options = exact(row.dislocateOptions, "$.dislocateOptions", ["moveEnabled", "rotateEnabled"]);
   return {
-    camera: { position: point(camera.position, "$.camera.position"), target: point(camera.target, "$.camera.target"), zoom: number(camera.zoom, "$.camera.zoom"), fov: number(camera.fov, "$.camera.fov"), projection: projection(camera.projection, "$.camera.projection") },
+    camera: { position: point(camera.position, "$.camera.position"), target: point(camera.target, "$.camera.target"), ...(camera.up === undefined ? {} : { up: point(camera.up, "$.camera.up") }), zoom: number(camera.zoom, "$.camera.zoom"), fov: number(camera.fov, "$.camera.fov"), projection: projection(camera.projection, "$.camera.projection") },
     sun: { enabled: bool(sun.enabled, "$.sun.enabled"), azimuth: number(sun.azimuth, "$.sun.azimuth"), elevation: number(sun.elevation, "$.sun.elevation"), intensity: number(sun.intensity, "$.sun.intensity"), color: string(sun.color, "$.sun.color") },
     dislocateOptions: { moveEnabled: bool(options.moveEnabled, "$.dislocateOptions.moveEnabled"), rotateEnabled: bool(options.rotateEnabled, "$.dislocateOptions.rotateEnabled") },
     view: view(row.view, "$.view"),

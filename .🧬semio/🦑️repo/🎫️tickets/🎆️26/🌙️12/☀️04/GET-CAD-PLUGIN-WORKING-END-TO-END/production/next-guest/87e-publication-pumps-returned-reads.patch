@@ -1,0 +1,162 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs	2026-12-26 09:54:47
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs	2026-12-26 09:55:22
+@@ -208,7 +208,7 @@
+             return Err(VcsError::ValidationFailed("staged batch read commit authority is busy or exhausted".into()));
+         }
+         let owner = Arc::clone(root);
+-        let lease = store_owners.snapshot_read_leases.try_issue(owner.clone()).map_err(|_| VcsError::ValidationFailed("staged batch read lease registry is busy, saturated, or exhausted".into()))?;
++        let lease = store_owners.snapshot_read_leases.try_issue_original(owner.clone()).map_err(|(refusal, _)| VcsError::ValidationFailed(format!("staged batch read lease registry has no free slot: {refusal:?}")))?;
+         Ok(SnapshotRead::new(owner, lease))
+     }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs	2026-12-26 09:55:22
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs	2026-12-26 09:55:22
+@@ -332,7 +332,7 @@
+         let original_actor=actor.as_mut().unwrap().take_original().expect("observed untouched original captured actor");drop(actor.take());
+         let source=ArtifactStoreBatchSourceOf::new(ArtifactTypedBatchItemAuthority{preparation:Arc::clone(factory),retirement:Arc::clone(retirement)},std::mem::take(mutations),None,store_log.operation_wire).with_paged_inputs(pages.take());
+         let authority=Arc::new(ArtifactStoreOneItemLiveAuthority::mint_for_store(store_log.mint_witness(), operation, semio_framework_job::Generation(expected_generation), expected_revision, store_log.applied_edit_ids.len(), next_sequence_number, next_clock, original_actor, line, group, stamped_edit_id));
+-        let publication=ArtifactStoreBatchPublication{original_registry:std::mem::ManuallyDrop::new(Some(store_owners.snapshot_read_leases.clone())),registry_retirement:None,caller_generation:None,original_origins:std::mem::ManuallyDrop::new(None),origins_retirement:Default::default(),operation,expected_generation,expected_revision,lane,footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0},source_census_completed:0,source_census_finished:false,admitted_items,authority:Some(authority),authority_retirement:None,source:Some(Box::new(source)),preparation:None,item_closing:false,stage:None,group_preparation:None,retained_checkpoint:Default::default(),receiving_fault:std::mem::ManuallyDrop::new(None),receiving_fault_close:Default::default(),receiving_fault_effect:Default::default(),receipt:None,attempts:0,published:false,cancel_requested:false,close_started:false,fault:None,refused_base:None,refused_authority:None,refused_issuers:[None,None],phase:ArtifactStoreOneItemPublicationPhase::Preparing,verb,transaction:std::mem::ManuallyDrop::new(minted.or_else(||transaction.take())),transaction_close:None,outbound,announce_from:0,announce_items:0,transaction_open:false,turn_work:0,lane_insert:None,lane_close:None,lane_ready:lane==HistoryLane::Document};
++        let publication=ArtifactStoreBatchPublication{original_registry:std::mem::ManuallyDrop::new(Some(store_owners.snapshot_read_leases.clone())),registry_retirement:None,returned_read_retirement:None,caller_generation:None,original_origins:std::mem::ManuallyDrop::new(None),origins_retirement:Default::default(),operation,expected_generation,expected_revision,lane,footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0},source_census_completed:0,source_census_finished:false,admitted_items,authority:Some(authority),authority_retirement:None,source:Some(Box::new(source)),preparation:None,item_closing:false,stage:None,group_preparation:None,retained_checkpoint:Default::default(),receiving_fault:std::mem::ManuallyDrop::new(None),receiving_fault_close:Default::default(),receiving_fault_effect:Default::default(),receipt:None,attempts:0,published:false,cancel_requested:false,close_started:false,fault:None,refused_base:None,refused_authority:None,refused_issuers:[None,None],phase:ArtifactStoreOneItemPublicationPhase::Preparing,verb,transaction:std::mem::ManuallyDrop::new(minted.or_else(||transaction.take())),transaction_close:None,outbound,announce_from:0,announce_items:0,transaction_open:false,turn_work:0,lane_insert:None,lane_close:None,lane_ready:lane==HistoryLane::Document};
+         Ok(Some((publication,RetainedCloneProgress{copied_items:1,copied_bytes,retained_capacity_bytes,released_bytes:0})))
+     }
+ 
+@@ -530,7 +530,7 @@
+         ));
+         Ok(ArtifactStoreBatchPublication {
+             
+-            original_registry:std::mem::ManuallyDrop::new(Some(store_owners.snapshot_read_leases.clone())),registry_retirement:None,caller_generation:None,original_origins:std::mem::ManuallyDrop::new(None),origins_retirement:Default::default(),
++            original_registry:std::mem::ManuallyDrop::new(Some(store_owners.snapshot_read_leases.clone())),registry_retirement:None,returned_read_retirement:None,caller_generation:None,original_origins:std::mem::ManuallyDrop::new(None),origins_retirement:Default::default(),
+ operation,
+             expected_generation,
+             expected_revision,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs	2026-12-26 09:54:47
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs	2026-12-26 10:15:07
+@@ -229,6 +229,7 @@
+             }
+             if publication.stage.as_ref().is_some_and(|stage|stage.folding.is_some()){return fold_batch_item(store, publication,item_grant);}
+             if publication.preparation.is_none() {
++                if publication.returned_read_retirement.is_some() || store.owners.returned_snapshot_read_count() != 0 { return pump_returned_batch_read(store, publication, item_grant, receiving); }
+                 let staged_root = publication.stage.as_ref().and_then(|stage| stage.post.as_ref());
+                 let remaining = publication.source.as_ref().ok_or_else(|| VcsError::ValidationFailed("batched publication lost its admitted item source".into()))?.remaining();
+                 if remaining == 0 {
+@@ -1005,6 +1006,37 @@
+ { store.log.batch_amend_target_ref(transaction) }
+ 
+ #[inline]
++/// 🚰️ One unit of the bounded returned-read pump of the store this publication stages into, the document's or a composed
++/// member's: a returned read keeps its registry slot until its root is retired, so the registry bounds the reads in flight and
++/// never the number of staged items.
++fn pump_returned_batch_read<P, Mutation>(store: &mut StoreParts<'_, P, Mutation>, publication: &mut ArtifactStoreBatchPublication<P, Mutation>, grant: ArtifactStoreOneItemGrant, receiving: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>) -> Result<ArtifactStoreOneItemAdvance, VcsError>
++where
++    P: semio_os_spr::StoreState,
++    Mutation: semio_os_spr::StoreMutationFor<P>,
++{
++    let refused = |error: ValueError| VcsError::ValidationFailed(error.into_message());
++    let unit = grant.retained_grant();
++    let mut spent = RetainedCloneProgress::default();
++    for _ in 0..ITEM_CLOSE_RUN_STEPS {
++        if publication.returned_read_retirement.is_none() && store.owners.returned_snapshot_read_count() == 0 { break }
++        let left = RetainedCloneGrant { maximum_copy_bytes: unit.maximum_copy_bytes.saturating_sub(spent.copied_bytes), maximum_capacity_bytes: unit.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes), maximum_release_bytes: unit.maximum_release_bytes.saturating_sub(spent.released_bytes), ..unit };
++        let step = if publication.returned_read_retirement.is_some() {
++            let Some(poll) = receiving.with_effect(left, STEP_WORK, |_, effect| artifact_retirement_box_close_step(&mut publication.returned_read_retirement, effect.grant().maximum_copy_bytes, effect)).map_err(refused)? else { break };
++            match poll { semio_framework_value::RetainedWorkPoll::Complete(turn) => turn.result.map_err(|error| refused(error.into_value_error()))?.progress(), semio_framework_value::RetainedWorkPoll::Pending { .. } => break }
++        } else {
++            let Some(taken) = receiving.with_effect(left, STEP_WORK, |_, effect| store.owners.take_returned_snapshot_read_retirement(effect)).map_err(refused)? else { break };
++            let (owner, progress) = taken.map_err(refused)?;
++            publication.returned_read_retirement = owner;
++            progress
++        };
++        if step == RetainedCloneProgress::default() { break }
++        spent = spent.saturating_add(step);
++    }
++    let progress = spent;
++    if progress == RetainedCloneProgress::default() { return Ok(blocked_here()); }
++    Ok(ArtifactStoreOneItemAdvance::PreparationProgress(publication.progress(), RetainedCloneProgress { copied_items: progress.copied_items.max(1), ..progress }))
++}
++
+ fn batch_item_base<P, Mutation>(store: &StoreParts<'_, P, Mutation>, staged_root: Option<&Arc<P>>) -> Result<SnapshotRead<P>, VcsError>
+ where
+     P: semio_os_spr::StoreState,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs	2026-12-26 09:54:47
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs	2026-12-26 09:55:22
+@@ -357,6 +357,8 @@
+ pub struct ArtifactStoreBatchPublication<P, Mutation> {
+     pub original_registry: std::mem::ManuallyDrop<Option<semio_framework_value_snapshot_read::SnapshotReadRegistryHandle>>,
+     pub registry_retirement: Option<Box<dyn ErasedSnapshotRetirement>>,
++    /// 🚰️ The returned read root this publication is retiring before its next staged item leases another.
++    pub returned_read_retirement: Option<Box<dyn ErasedSnapshotRetirement>>,
+     pub caller_generation: Option<semio_framework_job::Generation>,
+     pub original_origins: std::mem::ManuallyDrop<Option<std::collections::VecDeque<protocol::MutationOrigin>>>,
+     pub origins_retirement:semio_framework_value::retained_clone::RetainedCloneClose,
+@@ -498,6 +500,7 @@
+         if let Some(authority) = self.authority.as_ref() { let birth = authority.retirement_birth_demand(); return nested(RetirementDemand { capacity_bytes: birth.capacity_bytes, depth: birth.depth, ..Default::default() }); }
+         if self.receiving_fault.is_some()||!self.receiving_fault_close.is_empty(){return self.receiving_fault_demands(body);}
+         if let Some(fault) = self.fault.as_ref() { let release_bytes=match &fault.message{std::borrow::Cow::Borrowed(_)=>0,std::borrow::Cow::Owned(text)=>text.capacity()};return Ok(RetirementDemand { release_bytes, depth: 1, ..Default::default() }); }
++        if let Some(owner)=self.returned_read_retirement.as_ref(){return artifact_retirement_box_demands(owner,body);}
+         if let Some(owner)=self.registry_retirement.as_ref(){return artifact_retirement_box_demands(owner,body);}
+         if self.original_registry.is_some(){return Ok(RetirementDemand{copy_bytes:size_of::<SnapshotReadRegistryAliasRetirement>()+size_of::<Option<semio_framework_value_snapshot_read::snapshot_read_registry_handle::SnapshotReadRegistryHandle>>()+size_of::<Option<Box<dyn ErasedSnapshotRetirement>>>(),capacity_bytes:size_of::<SnapshotReadRegistryAliasRetirement>(),depth:1,..Default::default()});}
+         Ok(RetirementDemand { depth: usize::from(!self.terminal_is_empty()), ..Default::default() })
+@@ -527,6 +530,7 @@
+         if self.authority.is_some(){return Ok(1)}
+         if self.receiving_fault.is_some()||!self.receiving_fault_close.is_empty(){return self.receiving_fault_work(body)}
+         if self.fault.is_some(){return Ok(1)}
++        if let Some(owner)=self.returned_read_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+         if let Some(owner)=self.registry_retirement.as_ref(){return if owner.terminal_is_empty(){Ok(1)}else{owner.next_computational_work(body)}}
+         if self.original_registry.is_some(){return Ok(1)}
+         Ok(1)
+@@ -837,6 +841,7 @@
+                 .map(|step| RetainedCloneStep::Progress(step.progress()));
+         }
+         if self.fault.is_some() { paid_inline!();self.fault.take(); return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, released_bytes: demand.release_bytes, ..Default::default() })); }
++        if self.returned_read_retirement.is_some(){return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.returned_read_retirement,effect.grant().maximum_copy_bytes,&mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}
+         if self.registry_retirement.is_some(){return semio_framework_value::RetirementPollExit::resume(artifact_retirement_box_close_step(&mut self.registry_retirement,effect.grant().maximum_copy_bytes,&mut effect.nested(grant))).map(|step|RetainedCloneStep::Progress(step.progress()));}
+         if self.original_registry.is_some(){paid_inline!();let original=self.original_registry.take().unwrap();return match admit_artifact_retirement(original,grant,SnapshotReadRegistryAliasRetirement::new){Ok((owner,mut progress))=>{progress.copied_bytes=demand.copy_bytes;self.registry_retirement=Some(owner);Ok(RetainedCloneStep::Progress(progress))},Err((error,original))=>{*self.original_registry=Some(original);Err(error.into())}};}
+ 
+@@ -870,6 +875,7 @@
+             && self.lane_insert.is_none()
+             && self.lane_close.is_none()
+             && self.original_registry.is_none()
++            && self.returned_read_retirement.is_none()
+             && self.registry_retirement.is_none()
+     }
+ 
+@@ -1022,7 +1028,7 @@
+     #[test]
+     fn original_publication_verb_close_requires_selected_work() {
+         let mut publication=ArtifactStoreBatchPublication::<(),()> {
+-            original_registry:std::mem::ManuallyDrop::new(None), registry_retirement:None, caller_generation:None, original_origins:std::mem::ManuallyDrop::new(None), origins_retirement:Default::default(), operation:semio_framework_job::OperationId(1), expected_generation:0, expected_revision:[0;32], lane:HistoryLane::Document, footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0}, source_census_completed:0, source_census_finished:true, admitted_items:0, authority:None, authority_retirement:None, source:None, preparation:None, item_closing:false, stage:None, group_preparation:None, retained_checkpoint:ArtifactStoreOneItemCheckpoint::default(), receipt:None, attempts:0, published:false, cancel_requested:false, close_started:true, fault:None, receiving_fault:std::mem::ManuallyDrop::new(None), receiving_fault_close:Default::default(), receiving_fault_effect:Default::default(), refused_base:None, refused_authority:None, refused_issuers:Default::default(), phase:ArtifactStoreOneItemPublicationPhase::Closing, verb:Some("verb".into()), transaction:std::mem::ManuallyDrop::new(None), transaction_close:None, lane_insert:None, lane_close:None, lane_ready:false, outbound:false, announce_from:0, announce_items:0, transaction_open:false, turn_work:0,
++            original_registry:std::mem::ManuallyDrop::new(None), registry_retirement:None, returned_read_retirement:None, caller_generation:None, original_origins:std::mem::ManuallyDrop::new(None), origins_retirement:Default::default(), operation:semio_framework_job::OperationId(1), expected_generation:0, expected_revision:[0;32], lane:HistoryLane::Document, footprint:ArtifactStoreOneItemFootprint{work_items:0,retained_bytes:0}, source_census_completed:0, source_census_finished:true, admitted_items:0, authority:None, authority_retirement:None, source:None, preparation:None, item_closing:false, stage:None, group_preparation:None, retained_checkpoint:ArtifactStoreOneItemCheckpoint::default(), receipt:None, attempts:0, published:false, cancel_requested:false, close_started:true, fault:None, receiving_fault:std::mem::ManuallyDrop::new(None), receiving_fault_close:Default::default(), receiving_fault_effect:Default::default(), refused_base:None, refused_authority:None, refused_issuers:Default::default(), phase:ArtifactStoreOneItemPublicationPhase::Closing, verb:Some("verb".into()), transaction:std::mem::ManuallyDrop::new(None), transaction_close:None, lane_insert:None, lane_close:None, lane_ready:false, outbound:false, announce_from:0, announce_items:0, transaction_open:false, turn_work:0,
+         };
+         let extent=publication.verb.as_ref().unwrap().capacity();
+         let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:extent,maximum_depth:8};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs	2026-12-26 09:54:47
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🦀️.rs	2026-12-26 09:57:56
+@@ -65,11 +65,21 @@
+  ValueError::new(ValueRefusalKind::InvariantViolated,format!("original lifecycle receipt exceeds its exact phase loan: receipt items {} copy {} capacity {} released {}; owner grant {:?}; ceiling {:?}; loan {:?}; remaining {:?}",progress.copied_items,progress.copied_bytes,progress.retained_capacity_bytes,progress.released_bytes,grant,ceiling,loan,cx.retained_grant())).with_retained_progress(progress)
+ }
+ 
++/// 🧾️ What a refused step still owes its recipient: its own receipt less what the step already posted, never below zero. A
++/// refusal need not name the effects its nested owners posted before it, and that alone never fails the turn.
++pub fn original_lifecycle_owed(receipt: RetainedCloneProgress, posted: RetainedCloneProgress) -> RetainedCloneProgress {
++    RetainedCloneProgress { copied_items: receipt.copied_items.saturating_sub(posted.copied_items), copied_bytes: receipt.copied_bytes.saturating_sub(posted.copied_bytes), retained_capacity_bytes: receipt.retained_capacity_bytes.saturating_sub(posted.retained_capacity_bytes), released_bytes: receipt.released_bytes.saturating_sub(posted.released_bytes) }
++}
++
+ fn debit_unposted(mut failure: PluginLifecycleFailure, before: RetainedCloneProgress, reserved_before: RetainedCloneProgress, cx: &mut StepContext<'_>) -> PluginLifecycleFailure {
+     if failure.receipt_refusal.is_none() {
+         let after = original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress());
+-        failure.receipt_refusal = match original_lifecycle_unposted(failure.retained_progress(), before, after) {
+-            Ok(progress) => cx.consume_retained(progress).err(),
++        failure.receipt_refusal = match original_lifecycle_delta(before, after) {
++            Ok(posted) => {
++                let owed = original_lifecycle_owed(failure.retained_progress(), posted);
++                if original_lifecycle_unposted(failure.retained_progress(), Default::default(), posted).is_err() { eprintln!("[os-guest] a refused step posted more than its receipt names: posted {posted:?}, receipt {:?}", failure.retained_progress()); }
++                cx.consume_retained(owed).err()
++            }
+             Err(error) => Some(error),
+         };
+     }

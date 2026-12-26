@@ -1,7 +1,7 @@
 //! 🔁️ gismap ⇄ GPX 1.1, KML 2.2 and CSV (RFC 4180): the leaves, their dialects, composer rows and shared XML and
 //! feature helpers. GPX and KML go through `s.stdio.xml`, CSV through `s.stdio.csv`, and features through the GeoJSON
 //! feature model of the sibling GeoJSON leaves, so ids and families follow one rule.
-use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::{v_rfc8259::any::{checked_import, import_error, utf8_source}, v_rfc8259::geojson::gis_map_snapshot_from_geojson};
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::{v_rfc8259::any::{checked_import, import_error, utf8_source}, v_rfc8259::geojson::{gis_map_features_from_geojson, RenamedIds}};
 use crate::standards::v1::subsets::any::io::io_registry::rebuild_native_snapshot;
 use crate::GisMapSnapshot;
 use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
@@ -83,9 +83,10 @@ pub fn feature(id: Option<String>, geometry: GeoJsonGeometry, properties: Vec<(S
     GeoJsonFeature { id: id.map(GeoJsonId::Text), geometry: Some(geometry), properties: Some(properties.into_iter().map(|(name, value)| (name, JsonValue::from(Value::String(value)))).collect()) }
 }
 
-/// 🗺️ The checked map of imported features.
-pub fn imported(label: &str, features: &[GeoJsonFeature]) -> Result<GisMapSnapshot, TextError> {
-    checked_import(label, gis_map_snapshot_from_geojson(features))
+/// 🗺️ The checked map of imported features and the ids that had to change.
+pub fn imported(label: &str, features: &[GeoJsonFeature]) -> Result<(GisMapSnapshot, RenamedIds), TextError> {
+    let (snapshot, renamed) = gis_map_features_from_geojson(features);
+    checked_import(label, snapshot).map(|snapshot| (snapshot, renamed))
 }
 
 /// 🏷️ An exported feature's properties as text: strings verbatim, everything else as JSON.

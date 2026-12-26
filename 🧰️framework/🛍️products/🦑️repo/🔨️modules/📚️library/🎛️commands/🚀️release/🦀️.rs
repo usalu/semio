@@ -87,7 +87,14 @@ pub fn plan(command: Command, segments: &[String]) -> Result<Plan, Text> {
                 Some("iterate") => parse_component_iteration(&segments[1..]).is_some(),
                 _ => false,
             };
-            if admitted { Ok(target(COMPONENTS_TARGET, segments, true)) } else { Err(say(format!("usage: {COMPONENTS_USAGE}"), format!("Verwendung: {COMPONENTS_USAGE}"))) }
+            if admitted {
+                let mut planned = target(COMPONENTS_TARGET, segments, true);
+                if segments.first().is_some_and(|word| word == "describe") {
+                    let profile = segments.iter().position(|word| word == "--profile").and_then(|index| segments.get(index + 1)).map(String::as_str);
+                    if let Some(profile @ ("prototype" | "release")) = profile { planned.call.arguments.insert(3, format!("--configuration={profile}")); }
+                }
+                Ok(planned)
+            } else { Err(say(format!("usage: {COMPONENTS_USAGE}"), format!("Verwendung: {COMPONENTS_USAGE}"))) }
         }
         Command::Release if segments.is_empty() => Ok(target(RELEASE_TARGET, &[], true)),
         Command::Release => Err(say(

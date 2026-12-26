@@ -1,0 +1,4 @@
+{
+  "accepted": ["value", "label", "min", "max", "step", "text", "src", "name", "schema", "format", "action", "mode", "maximum", "function", "port:add:input", "port:add:output", "port:rename:input:a", "port:type:output:b", "port:move:input:a", "port:remove:output:b", "param:number:radius", "param:text:label"],
+  "rejected": ["", "values", "radius", "param:", "param:number", "param::radius", "port:add", "port:add:side", "port:rename:input", "port:drop:input:a"]
+}

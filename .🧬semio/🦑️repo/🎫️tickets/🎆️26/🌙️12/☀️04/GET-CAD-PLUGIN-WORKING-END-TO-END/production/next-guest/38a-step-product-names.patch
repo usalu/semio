@@ -1,0 +1,166 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+index 89434ce..97f104f 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -524,8 +524,9 @@ fn step_string(text: &str) -> String {
+     out
+ }
+ 
+-/// 🏷️ `text`, an ISO 10303-21 file, with each solid item named and assigned to its presentation layer: `names` and `layers`
+-/// follow the file's solid items in order. A file whose solid items do not match `names` one to one is returned unchanged.
++/// 🏷️ `text`, an ISO 10303-21 file, with each solid item and its product named and the item assigned to its presentation layer:
++/// `names` and `layers` follow the file's solid items in order. CAD programs list a part by its product, `ruststep` and
++/// OpenCASCADE read both. A file whose solid items do not match `names` one to one is returned unchanged.
+ pub fn cad_step_named(text: &str, names: &[String], layers: &[Option<String>]) -> String {
+     let solid = |statement: &str| {
+         let (id, body) = statement.trim_start().strip_prefix('#')?.split_once('=')?;
+@@ -536,6 +537,7 @@ pub fn cad_step_named(text: &str, names: &[String], layers: &[Option<String>]) -
+         return text.to_string();
+     }
+     let mut at = 0;
++    let mut product = 0;
+     let mut layered: std::collections::BTreeMap<&str, Vec<String>> = std::collections::BTreeMap::new();
+     let mut highest = 0;
+     let mut out = String::with_capacity(text.len());
+@@ -544,6 +546,14 @@ pub fn cad_step_named(text: &str, names: &[String], layers: &[Option<String>]) -
+             highest = highest.max(id);
+         }
+         let Some(id) = solid(statement) else {
++            if let Some((head, rest)) = statement.split_once('(').filter(|(head, _)| head.split_once('=').is_some_and(|(_, keyword)| keyword.trim() == "PRODUCT")) {
++                let name = names.get(product).filter(|name| !name.is_empty()).map(|name| step_string(name));
++                product += 1;
++                if let Some((name, (_, tail))) = name.zip(rest.split_once("', '', (")) {
++                    out.push_str(&format!("{head}('{name}', '{name}', '', ({tail}"));
++                    continue;
++                }
++            }
+             out.push_str(statement);
+             continue;
+         };
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔮️third-party-readers/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔮️third-party-readers/🦀️.rs
+index 963e25a..07d1c6e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔮️third-party-readers/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔮️third-party-readers/🦀️.rs
+@@ -6,12 +6,7 @@ use semio_framework_3d_brep_engine::{Brep, BrepKernel};
+ fn exported(format: &str) -> Vec<u8> {
+     let mut kernel = Brep::new();
+     let solid = kernel.box_prim(2.0, 3.0, 4.0).expect("box");
+-    let export = export_solids_as(&mut kernel, std::slice::from_ref(&solid), format, "box").unwrap_or_else(|| panic!("{format} export"));
+-    let DslValue::String(data) = export.data else { panic!("{format}: string data") };
+-    match export.encoding.as_deref() {
+-        Some("base64") => base64_codec::base64_standard_decode(&data).expect("base64"),
+-        _ => data.into_bytes(),
+-    }
++    bytes_of(export_solids_as(&mut kernel, std::slice::from_ref(&solid), format, "box").unwrap_or_else(|| panic!("{format} export")))
+ }
+ 
+ fn extents(points: impl IntoIterator<Item = [f64; 3]>) -> [f64; 3] {
+@@ -113,6 +108,97 @@ fn ruststep_reads_the_step_exchange_with_exact_faces() {
+     assert_eq!(faces, 6, "a box keeps six exact faces in STEP");
+ }
+ 
++/// 📛️ Two part names with what a file format may not carry as it stands: a space, an umlaut and an apostrophe.
++fn two_names() -> [String; 2] {
++    ["Stütze O'Neil 1".to_string(), "Wall".to_string()]
++}
++
++/// 🧱️ The export of a column and a wall called `names`, both on `layer`.
++fn named_export(format: &str, names: &[String], layer: Option<&str>) -> CadSolidExport {
++    let styled = || CadStyling { layer: layer.map(str::to_string), ..CadStyling::default() };
++    let mut job = CadExportJob::collect(|kernel| vec![(kernel.box_prim(1.0, 1.0, 3.0).expect("box"), styled()), (kernel.box_prim(4.0, 0.3, 3.0).expect("box"), styled())], format, "named").expect("a job").named(names);
++    loop {
++        match job.step() {
++            CadExportStep::Working { .. } => {}
++            CadExportStep::Complete(export) => break export,
++            CadExportStep::Empty => panic!("nothing written"),
++        }
++    }
++}
++
++fn bytes_of(export: CadSolidExport) -> Vec<u8> {
++    let DslValue::String(data) = export.data else { panic!("string data") };
++    match export.encoding.as_deref() {
++        Some("base64") => base64_codec::base64_standard_decode(&data).expect("base64"),
++        _ => data.into_bytes(),
++    }
++}
++
++/// 🏷️ LAW: the name a reader of an OBJ or glTF export lists a part by is the object's name: the OBJ group and the glTF node.
++#[test]
++fn tobj_and_gltf_rs_list_the_parts_by_their_names() {
++    let names = two_names();
++    let bytes = bytes_of(named_export("obj", &names, None));
++    let (models, _) = tobj::load_obj_buf(&mut std::io::Cursor::new(bytes), &tobj::LoadOptions::default(), |_| Ok((Vec::new(), Default::default()))).expect("tobj");
++    assert_eq!(models.iter().map(|model| model.name.clone()).collect::<Vec<_>>(), names);
++    for format in ["gltf", "glb"] {
++        let (document, _, _) = gltf::import_slice(bytes_of(named_export(format, &names, None))).unwrap_or_else(|error| panic!("{format}: {error}"));
++        assert_eq!(document.nodes().filter(|node| node.mesh().is_some()).map(|node| node.name().map(str::to_string)).collect::<Vec<_>>(), names.clone().map(Some), "{format}: nodes");
++        assert_eq!(document.meshes().map(|mesh| mesh.name().map(str::to_string)).collect::<Vec<_>>(), names.clone().map(Some), "{format}: meshes");
++    }
++}
++
++/// 🏷️ LAW: an IFC export names each element (`IfcBuildingElementProxy.Name`) after its object, encoded as ISO 10303-21 asks.
++/// `ruststep` reads the structure.
++#[test]
++fn ruststep_reads_the_element_names_of_an_ifc_export() {
++    let names = two_names();
++    let text = String::from_utf8(bytes_of(named_export("ifc", &names, None))).expect("IFC is text");
++    println!("IFC_TEXT {}", serde_json::to_string(&text).expect("json"));
++    assert!(text.contains("'St\\X2\\00FC\\X0\\tze O''Neil 1'"), "a quote is doubled and an umlaut is a UTF-16 run");
++    let exchange: ruststep::ast::Exchange = text.replace("O''Neil", "O\\X2\\0027\\X0\\Neil").parse().expect("ruststep, which reads no doubled quote");
++    let read: Vec<String> = exchange.data.iter().flat_map(|section| &section.entities).filter_map(|entity| match entity {
++        ruststep::ast::EntityInstance::Simple { record, .. } if record.name == "IFCBUILDINGELEMENTPROXY" => match &record.parameter { ruststep::ast::Parameter::List(rows) => match &rows[2] { ruststep::ast::Parameter::String(raw) => Some(step_text(raw)), other => panic!("{other:?}") }, other => panic!("{other:?}") },
++        _ => None,
++    }).collect();
++    assert_eq!(read, names);
++}
++
++/// 🔡️ The text a STEP string literal stands for: doubled quotes and backslashes, and `\X2\…\X0\` UTF-16 code units.
++fn step_text(raw: &str) -> String {
++    let mut pieces = raw.replace("''", "'").replace("\\\\", "\\").split("\\X2\\").map(str::to_string).collect::<Vec<_>>().into_iter();
++    let mut text = pieces.next().unwrap_or_default();
++    for piece in pieces {
++        let (hex, rest) = piece.split_once("\\X0\\").expect("a closed code unit run");
++        let units: Vec<u16> = (0..hex.len()).step_by(4).map(|at| u16::from_str_radix(&hex[at..at + 4], 16).expect("hex")).collect();
++        text.push_str(&String::from_utf16(&units).expect("utf16"));
++        text.push_str(rest);
++    }
++    text
++}
++
++/// 🏷️ LAW: a STEP export names its solids and their products and files the solids on their layers, umlauts and apostrophes included. `ruststep` reads the
++/// structure here; OpenCASCADE reads the printed file (`check-exports-occt.mjs`).
++#[test]
++fn ruststep_reads_the_names_and_layers_of_a_step_export() {
++    let names = two_names();
++    let layer = "Stützen & Wände";
++    let export = named_export("step", &names, Some(layer));
++    let DslValue::String(text) = export.data else { panic!("STEP is text") };
++    println!("STEP_TEXT {}", serde_json::to_string(&text).expect("json"));
++    assert!(text.contains("MANIFOLD_SOLID_BREP('St\\X2\\00FC\\X0\\tze O''Neil 1',"), "a quote is doubled and an umlaut is a UTF-16 run");
++    let exchange: ruststep::ast::Exchange = text.replace("O''Neil", "O\\X2\\0027\\X0\\Neil").parse().expect("ruststep, which reads no doubled quote");
++    let records: Vec<(u64, &ruststep::ast::Record)> = exchange.data.iter().flat_map(|section| &section.entities).filter_map(|entity| match entity { ruststep::ast::EntityInstance::Simple { id, record } => Some((*id, record)), _ => None }).collect();
++    let parameters = |record: &ruststep::ast::Record| match &record.parameter { ruststep::ast::Parameter::List(rows) => rows.clone(), other => panic!("{other:?}") };
++    let string = |parameter: &ruststep::ast::Parameter| match parameter { ruststep::ast::Parameter::String(raw) => step_text(raw), other => panic!("{other:?}") };
++    let solids: Vec<(u64, String)> = records.iter().filter(|(_, record)| record.name == "MANIFOLD_SOLID_BREP").map(|(id, record)| (*id, string(&parameters(record)[0]))).collect();
++    assert_eq!(solids.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>(), names.iter().map(String::as_str).collect::<Vec<_>>());
++    let products: Vec<String> = records.iter().filter(|(_, record)| record.name == "PRODUCT").map(|(_, record)| string(&parameters(record)[1])).collect();
++    assert_eq!(products, names);
++    let layers: Vec<(String, usize)> = records.iter().filter(|(_, record)| record.name == "PRESENTATION_LAYER_ASSIGNMENT").map(|(_, record)| (string(&parameters(record)[0]), match &parameters(record)[2] { ruststep::ast::Parameter::List(items) => items.len(), other => panic!("{other:?}") })).collect();
++    assert_eq!(layers, [(layer.to_string(), solids.len())]);
++}
++
+ #[test]
+ fn serde_json_reads_the_document_record_and_it_round_trips() {
+     let document = semio_s_artifact_cad_cad_inferences::default_document();
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
+index 9436f26..ea5cbc4 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
+@@ -107,5 +107,5 @@
+       "#12=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',(#11),#1);"
+     ]
+   },
+-  "stepNames": {"names": ["North wall", "Stütze 'A'\\1"], "layers": ["Walls", null], "input": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#2=MANIFOLD_SOLID_BREP('',#1);\n#3=MANIFOLD_SOLID_BREP('',#1);\nENDSEC;\nEND-ISO-10303-21;\n", "output": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#2=MANIFOLD_SOLID_BREP('North wall',#1);\n#3=MANIFOLD_SOLID_BREP('St\\X2\\00FC\\X0\\tze ''A''\\\\1',#1);\n#4=PRESENTATION_LAYER_ASSIGNMENT('Walls','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n"}
++  "stepNames": {"names": ["North wall", "Stütze 'A'\\1"], "layers": ["Walls", null], "input": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#4=PRODUCT('semio_solid', 'semio_solid', '', (#9));\n#2=MANIFOLD_SOLID_BREP('',#1);\n#5=PRODUCT('semio_solid_2', 'semio_solid_2', '', (#9));\n#3=MANIFOLD_SOLID_BREP('',#1);\nENDSEC;\nEND-ISO-10303-21;\n", "output": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#4=PRODUCT('North wall', 'North wall', '', (#9));\n#2=MANIFOLD_SOLID_BREP('North wall',#1);\n#5=PRODUCT('St\\X2\\00FC\\X0\\tze ''A''\\\\1', 'St\\X2\\00FC\\X0\\tze ''A''\\\\1', '', (#9));\n#3=MANIFOLD_SOLID_BREP('St\\X2\\00FC\\X0\\tze ''A''\\\\1',#1);\n#6=PRESENTATION_LAYER_ASSIGNMENT('Walls','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n"}
+ }

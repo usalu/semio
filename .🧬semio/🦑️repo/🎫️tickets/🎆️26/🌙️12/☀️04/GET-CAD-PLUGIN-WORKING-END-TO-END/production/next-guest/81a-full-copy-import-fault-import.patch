@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs	2026-12-26 06:49:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs	2026-12-26 06:49:25
+@@ -13,7 +13,7 @@
+ use semio_framework_value::RetirementDemand;
+ use semio_framework_value::ValueError;
+ use semio_plugin_ownership::sdk_fault::plugin_sdk_fault;
+-use semio_framework::FaultFrom;
++use semio_framework::{Fault, FaultFrom};
+ use semio_framework::ActionKind;
+ use semio_plugin_decl_app::tool_contract::{ArtifactBoundedToolFault, ArtifactToolCompletionValue, TypedOperationResultLane};
+ use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;

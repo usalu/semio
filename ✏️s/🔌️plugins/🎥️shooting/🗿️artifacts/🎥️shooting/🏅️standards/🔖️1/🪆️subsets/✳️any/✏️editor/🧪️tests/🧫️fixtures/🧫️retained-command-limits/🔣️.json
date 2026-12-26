@@ -22,6 +22,7 @@
     "fileImport": {
       "maxFileBytes": 134217728,
       "maxInlineFileBytes": 193512,
+      "bundledModelBytes": 86112,
       "maxRawBytes": 4198400,
       "maxDecodedItems": 64,
       "maxWorkUnitsPerStep": 1,
@@ -152,8 +153,7 @@
     {
       "toolId": "addAsset",
       "lanes": [
-        "Artifact",
-        "Config"
+        "HostOnly"
       ]
     },
     {
@@ -515,7 +515,7 @@
       "id": "addAsset",
       "execution": "bounded",
       "admission": "Migrated",
-      "feature": "append an asset through an artifact preparation factory"
+      "feature": "open the model picker"
     },
     {
       "id": "importAsset",

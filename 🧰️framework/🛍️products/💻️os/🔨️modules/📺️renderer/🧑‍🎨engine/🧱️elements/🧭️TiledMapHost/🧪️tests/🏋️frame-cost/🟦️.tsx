@@ -63,7 +63,7 @@ async function mount(tool: string, patch: Partial<NonNullable<UiComponentSceneNo
   const pan = { x: 0 };
   const idle = () => vi.fn();
   const session = {
-    attachCanvas: vi.fn(async () => {}), attachCanvas2d: idle(), setSize: idle(), reclampCamera: idle(), renderFrame: idle(), setCamera: idle(), fitWorldCamera: idle(),
+    attachCanvas: vi.fn(async () => {}), attachCanvas2d: idle(), setSize: idle(), reclampCamera: idle(), renderFrame: idle(), setCamera: idle(), frameCamera: idle(), fitWorldCamera: idle(),
     cameraJson: () => `{"x":${pan.x},"y":0,"zoom":2}`, cameraLimitsJson: () => '{"min":0.05,"max":64}',
     pointerDownScreen: idle(), pointerMoveScreen: idle(), pointerUpScreen: idle(), syncMapJson: idle(), wheelScreen: () => { pan.x += 1; },
     visibleVectorTilesJson: () => "[]", visibleVectorTilesRevision: () => 1, prefetchVectorTilesJson: () => "[]",

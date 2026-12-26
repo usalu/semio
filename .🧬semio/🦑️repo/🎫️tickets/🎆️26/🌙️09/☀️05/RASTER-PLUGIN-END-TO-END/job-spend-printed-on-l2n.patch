@@ -1,0 +1,19 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
+@@ -214,12 +214,13 @@
+ export interface OriginalKernelReturn {readonly receipt:(receipt:OriginalOperationReceipt)=>void;readonly hold:(refusal:unknown)=>void;readonly succeed:()=>Promise<OriginalOperationAdmission>}
+ /** 🔁️ Asks the kernel for a successor below low water and admits it through the guest's paid context admission, only while no job, held output or turn is outstanding; a refusal defers the next attempt and never loses the successor. */
+ export class OriginalStockSuccession {
+- readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Set<bigint>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
++ readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Map<bigint,readonly [OriginalRetainedGrant,number]>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
+  constructor(source:OriginalOperationSource,reactor:OriginalGuestReactor,kernel:OriginalKernelReturn,held:OriginalJobOutputHold){if(typeof kernel.succeed!=="function")throw Error("original-turn.succession-unoffered: the served shard worker is older than this component bridge; run `repo run @semio-tech/framework-plugin-web:support`");this.#source=source;this.#reactor=reactor;this.#kernel=kernel;this.#held=held}
+  /** 🧾️ Why the last attempt did not renew the stock. */
+  get refusal():unknown{return this.#refusal}
+- started(job:bigint):void{this.#jobs.add(job)}
+- settled(job:bigint):void{this.#jobs.delete(job);this.#wait=0}
++ started(job:bigint):void{this.#jobs.set(job,[this.#source.retainedRemaining,this.#source.fuelRemaining])}
++ /** 🧮️ A settled job reports what it spent of each currency, so the stock a job needs can be read from the console. */
++ settled(job:bigint):void{const before=this.#jobs.get(job);this.#jobs.delete(job);this.#wait=0;if(!before)return;const [grant,fuel]=before,left=this.#source.retainedRemaining;console.debug(`[original-stock] job ${job} spent items=${grant.maximumItems-left.maximumItems} copy=${grant.maximumCopyBytes-left.maximumCopyBytes} capacity=${grant.maximumCapacityBytes-left.maximumCapacityBytes} release=${grant.maximumReleaseBytes-left.maximumReleaseBytes} fuel=${fuel-this.#source.fuelRemaining}`)}
+  /** 🥀️ Records whether the last turn answered more work yet spent nothing, sent nothing and acknowledged nothing: a guest that waits for stock it was never offered, which only a successor can fund. */
+  observeTurn(fruitless:boolean):void{this.#fruitless=fruitless?this.#fruitless+1:0}
+  /** 🥀️ Whether the guest has asked for more turns without progress for a whole starvation window. */

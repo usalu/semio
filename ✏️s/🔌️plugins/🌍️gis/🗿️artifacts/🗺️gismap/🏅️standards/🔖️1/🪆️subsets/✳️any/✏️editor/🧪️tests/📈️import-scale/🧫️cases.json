@@ -1,5 +1,17 @@
 {
-  "existingFeatures": 300,
-  "importedFeatures": 1000,
-  "maximumReturnedReadTurnsPerImport": 32
+  "documents": [
+    {
+      "existing": 0,
+      "imported": 100
+    },
+    {
+      "existing": 0,
+      "imported": 900
+    },
+    {
+      "existing": 1800,
+      "imported": 900
+    }
+  ],
+  "maximumTurnsPerReturnedRead": 8
 }

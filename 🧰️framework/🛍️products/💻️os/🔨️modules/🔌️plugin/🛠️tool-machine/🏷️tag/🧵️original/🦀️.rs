@@ -7,6 +7,13 @@ use semio_framework_value::{RetirementDemand,RetainedCloneProgress,RetainedClone
 use std::mem::{ManuallyDrop,size_of};
 #[derive(Clone,Copy,PartialEq,Eq)]
 pub enum OriginalToolTagKind{ScrubTick,ScrubCommit,ScrubAbort(ToolAbortReason),TypingEdit}
+/// 🏷️ Selects the original typing or scrub tag declared by a dispatch.
+pub fn original_tool_tag_selection(args:Option<&DslValue>)->Option<(&str,OriginalToolTagKind)>{
+ use semio_framework_tool_machine::{TypingCommit,SCRUB_GESTURE_ARG,SCRUB_COMMIT_ARG,SCRUB_ABORT_ARG,TYPING_BUFFER_ARG,TYPING_COMMIT_ARG};
+  let text=|key:&str|args.and_then(|args|args.get(key)).and_then(DslValue::as_str);
+  let buffer=text(TYPING_BUFFER_ARG).filter(|value|!value.is_empty());let commit=text(TYPING_COMMIT_ARG);
+  if let Some(value)=buffer.filter(|_|commit.is_none()){Some((value,OriginalToolTagKind::TypingEdit))}else if buffer.is_some()&&commit.and_then(TypingCommit::parse).is_some(){None}else{match text(SCRUB_GESTURE_ARG).filter(|value|!value.is_empty()){None=>None,Some(value)=>match text(SCRUB_ABORT_ARG){Some(reason)=>ToolAbortReason::parse(reason).map(|reason|(value,OriginalToolTagKind::ScrubAbort(reason))),None=>Some((value,if args.and_then(|args|args.get(SCRUB_COMMIT_ARG)).and_then(DslValue::as_bool)==Some(true){OriginalToolTagKind::ScrubCommit}else{OriginalToolTagKind::ScrubTick}))}}}
+}
 #[derive(Clone,Copy)]
 pub enum OriginalToolWindow<'a>{Global,Window(&'a str)}
 #[derive(Clone,Copy)]

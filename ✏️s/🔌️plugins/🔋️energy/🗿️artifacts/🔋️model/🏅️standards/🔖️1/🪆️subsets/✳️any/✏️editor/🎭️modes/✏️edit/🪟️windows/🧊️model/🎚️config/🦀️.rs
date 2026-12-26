@@ -1,4 +1,4 @@
-//! 🎚️ Persisted local state for ONE concrete `energy.model.3d` window: its orbit pose.
+//! 🎚️ Persisted local state for ONE concrete `energy.model.3d` window: its orbit pose and its hidden zones.
 //!
 //! 🎥️ Why a WINDOW config and not a field on `EnergyModelConfig`: two open 3d windows (a split pane,
 //! a second tab) orbit independently, and a camera must never enter the document's undo history. The
@@ -68,11 +68,20 @@ impl semio_plugin::WindowConfigApplyMutation<EnergyModelWindowConfig> for Energy
     fn exchange(self, post: &mut EnergyModelWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {
         Ok(match self {
             Self::SetCamera(SetCamera { camera }) => Self::SetCamera(SetCamera { camera: std::mem::replace(&mut post.camera, camera) }),
+            Self::SetHiddenZones(SetHiddenZones { hidden_zones }) => Self::SetHiddenZones(SetHiddenZones { hidden_zones: std::mem::replace(&mut post.hidden_zones, hidden_zones) }),
+            Self::ShowView(show) => {
+                let (camera, view) = show.applied(post);
+                Self::RestoreView(RestoreView { camera: std::mem::replace(&mut post.camera, Some(camera)), view: std::mem::replace(&mut post.view, view) })
+            }
+            Self::RestoreView(RestoreView { camera, view }) => Self::RestoreView(RestoreView { camera: std::mem::replace(&mut post.camera, camera), view: std::mem::replace(&mut post.view, view) }),
         })
     }
     fn admissible(&self) -> bool {
         match self {
-            Self::SetCamera(SetCamera { camera }) => camera.is_valid(),
+            Self::SetCamera(SetCamera { camera }) => camera.is_none_or(|pose| pose.is_valid()),
+            Self::SetHiddenZones(SetHiddenZones { hidden_zones }) => hidden_zones.len() <= 512 && hidden_zones.windows(2).all(|pair| pair[0] < pair[1]),
+            Self::ShowView(ShowView { preset, .. }) => preset.is_valid(),
+            Self::RestoreView(RestoreView { camera, view }) => [*camera, view.published, view.saved].into_iter().flatten().all(|pose| pose.is_valid()),
         }
     }
 }
@@ -82,8 +91,8 @@ pub struct EnergyModelWindowConfigOwner;
 impl semio_plugin::WindowConfigOwner for EnergyModelWindowConfigOwner {
     const WINDOW_KIND_ID: &'static str = super::WINDOW_KIND_ID;
     const SCHEMA: &'static str = "energy.model3dwindowconfig";
-    /// 📏️ A pose is seven doubles; 1 KiB is two orders of magnitude of headroom over that.
-    const MAXIMUM_PUBLICATION_BYTES: usize = 1024;
+    /// 📏️ A pose is seven doubles and at most 512 zone ids are hidden.
+    const MAXIMUM_PUBLICATION_BYTES: usize = 8192;
     type State = EnergyModelWindowConfig;
     type Mutation = EnergyModelWindowConfigMutation;
     type Edit = semio_plugin::WindowConfigApplyEdit<EnergyModelWindowConfig, EnergyModelWindowConfigMutation>;
@@ -125,10 +134,10 @@ pub fn addressed(view: &semio_plugin::ViewModel, mutation: EnergyModelWindowConf
     let window_id = view
         .window_id
         .as_deref()
-        .ok_or_else(|| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("energy.model.3d.window-required"), "a camera change requires a concrete 3d model window"))?;
+        .ok_or_else(|| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("energy.model.3d.window-required"), "this view change requires a concrete 3d model window / diese Ansichtsänderung braucht ein bestimmtes 3D-Modellfenster"))?;
     let kind = view.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
     if kind != Some(super::WINDOW_KIND_ID) {
-        return Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("energy.model.3d.window-kind"), "a camera change requires a 3d model window"));
+        return Err(semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("energy.model.3d.window-kind"), "this view change requires a 3d model window / diese Ansichtsänderung braucht ein 3D-Modellfenster"));
     }
     Ok(semio_plugin::WindowConfigMutation::of::<EnergyModelWindowConfigOwner>(window_id, mutation))
 }

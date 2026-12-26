@@ -32,6 +32,7 @@ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/�
 import type { ShellCoreAfterIdentityAndDocumentPorts } from "../../🔒️identity-document-ports/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../../⚛️react-port/🟦️.ts";
 import { notePendingEdits } from "../../../../../../🏪️store/👷️worker/📮️hub-outbox/📄️page/🟦️.ts";
+import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { documentLoadedWholeV1, documentOpeningV1, documentStepsV1 } from "../../🛟️browser-recovery/🟦️.ts";
 
 /** 🗃️ Applies a local catalog document event. */
@@ -232,6 +233,7 @@ export function handleDocumentEventMessage({ openDocumentSessionsRef, dispatch, 
           documentOpeningV1.loading(entry.documentId, { original: archiveBytes, steps: documentStepsV1(globalThis.localStorage, entry.documentId) });
           const loaded = await ports.load(value);
           if (loaded && entry.plugin.readAppDocumentArchive && !documentLoadedWholeV1(value, await entry.plugin.readAppDocumentArchive(entry.session.instanceId))) throw new Error("document-backbone.archive-incomplete");
+          if (loaded) await keptWindowConfigsV1.restore(entry.plugin, entry.session.instanceId, runtimeKey);
           return loaded;
         };
         const shownWhole = async (): Promise<void> => {

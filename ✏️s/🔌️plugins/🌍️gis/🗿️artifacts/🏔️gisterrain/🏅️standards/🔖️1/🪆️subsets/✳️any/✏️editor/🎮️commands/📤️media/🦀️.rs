@@ -1,5 +1,6 @@
 //! 📤️ Opens mesh and document files in the terrain editor and downloads the terrain as one.
 
+use crate::editor::gis3d::commands::import_elevation;
 use crate::editor::gis3d::{Gis3dCommand, Gis3dPlayApp};
 use crate::mutations::change_exaggeration::ChangeExaggeration;
 use crate::mutations::change_imported_features::ChangeImportedFeatures;
@@ -17,7 +18,9 @@ pub const REQUEST_ACTION: &str = "importTerrain";
 pub const FILE_ACTION: &str = "importTerrainFile";
 pub const EXPORT_ACTION: &str = "exportTerrainFile";
 pub const MAX_PAYLOAD_BYTES: usize = exchange::MESH_FILE_MAXIMUM_BYTES as usize / 3 * 4 + 256;
-pub(crate) const MAX_WIRE_BYTES: usize = MAX_PAYLOAD_BYTES + 8_192;
+/// 📡️ The wire bound of the terrain file job: the largest ASCII Grid with its line breaks escaped, above any mesh data URL.
+pub(crate) const MAX_WIRE_BYTES: usize = 2 * import_elevation::MAX_FILE_BYTES as usize + 8_192;
+const _: () = assert!(MAX_WIRE_BYTES > MAX_PAYLOAD_BYTES);
 const MAX_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 const IMPORT_STAGE: &str = "terrain-mesh-import";
 const EXPORT_STAGE: &str = "terrain-mesh-export";
@@ -98,9 +101,22 @@ pub(crate) fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
 }
 
 /// 🗣️ One notification per notice in the viewer's language.
-fn notify(notices: &[Notice], view: Option<&semio_plugin::ViewModel>) -> Vec<Effect> {
+pub(crate) fn notify(notices: &[Notice], view: Option<&semio_plugin::ViewModel>) -> Vec<Effect> {
     let german = view.is_some_and(|view| LocalizedLabel::native("en", "de").resolve(view.terminology, view.locale) == "de");
     notices.iter().map(|notice| Effect::Notify { message: notice.text(german) }).collect()
+}
+
+/// 🎥️ The follow-up of a surface import: the fit view action of the importing window, framing the whole new grid.
+pub(crate) fn frame_terrain() -> Effect {
+    Effect::DispatchAction { req: RequestId(0x54464954), action: "fitTerrainView".into(), args: None, delay_ms: 0 }
+}
+
+/// 📄️ The publication of a terrain document import, framed when it brought a surface.
+fn document_publication(mutations: Vec<GisTerrainMutation>) -> Emit<GisTerrainMutation, NoConfigMutation> {
+    let surface = mutations.iter().any(|mutation| matches!(mutation, GisTerrainMutation::ReplaceElevationSource(replaced) if replaced.new_elevation_source.is_some()));
+    let mut emit = Emit::mutations(mutations);
+    emit.effects.extend(surface.then(frame_terrain));
+    emit
 }
 
 pub fn handle(_: &ImportTerrain, _: &ArtifactView<'_, GisTerrainSnapshot>, _: &ConfigView<'_, NoConfig>) -> Result<Emit<GisTerrainMutation, NoConfigMutation>, Fault> {
@@ -182,13 +198,14 @@ fn finish_import(sampler: SurfaceSampler, current: &GisTerrainSnapshot, mut noti
 pub fn handle_file(file: &ImportTerrainFile, doc: &ArtifactView<'_, GisTerrainSnapshot>, _: &ConfigView<'_, NoConfig>) -> Result<Emit<GisTerrainMutation, NoConfigMutation>, Fault> {
     let (format, bytes) = file.decode().map_err(MediaFault::fault)?;
     if matches!(format, "json" | "txt") {
-        return document_import(format, &bytes, doc.snapshot).map(Emit::mutations).map_err(MediaFault::fault);
+        return document_import(format, &bytes, doc.snapshot).map(document_publication).map_err(MediaFault::fault);
     }
     let mut notices = Vec::new();
     let sampler = exchange::decode_surface(format, &bytes).and_then(|surface| SurfaceSampler::new(surface, doc.snapshot)).map_err(|error| MediaFault::Exchange(error).fault())?;
     let mutations = finish_import(sampler, doc.snapshot, |found| notices = found).map_err(MediaFault::fault)?;
     let mut emit = Emit::mutations(mutations);
     emit.effects = notify(&notices, None);
+    emit.effects.push(frame_terrain());
     Ok(emit)
 }
 
@@ -274,7 +291,7 @@ impl ArtifactCommandWork<App> for Work {
                     let (format, bytes) = file.decode().map_err(MediaFault::fault)?;
                     cx.consume_fuel(1);
                     if matches!(format, "json" | "txt") {
-                        return Ok(Step::Complete(Emit::mutations(document_import(format, &bytes, input.snapshot).map_err(MediaFault::fault)?)));
+                        return Ok(Step::Complete(document_publication(document_import(format, &bytes, input.snapshot).map_err(MediaFault::fault)?)));
                     }
                     let sampler = exchange::decode_surface(format, &bytes).and_then(|surface| SurfaceSampler::new(surface, input.snapshot)).map_err(|error| MediaFault::Exchange(error).fault())?;
                     self.sampler = Some(Box::new(sampler));
@@ -294,6 +311,7 @@ impl ArtifactCommandWork<App> for Work {
                 let mutations = finish_import(sampler, input.snapshot, |found| notices = found).map_err(MediaFault::fault)?;
                 let mut emit = Emit::mutations(mutations);
                 emit.effects = notify(&notices, view);
+                emit.effects.push(frame_terrain());
                 Ok(Step::Complete(emit))
             }
             _ => Err(semio_framework_value::ValueError::invariant("terrain file work received another command").into()),
@@ -301,11 +319,12 @@ impl ArtifactCommandWork<App> for Work {
     }
 }
 
-pub(crate) struct TerrainFileJobFactory([ToolFactoryKey; 2]);
+/// 🏭️ The job of every large terrain file: mesh and document import, ASCII Grid import and export.
+pub(crate) struct TerrainFileJobFactory([ToolFactoryKey; 3]);
 
 impl TerrainFileJobFactory {
     pub(crate) fn new(controller: &str) -> Self {
-        Self([FILE_ACTION, EXPORT_ACTION].map(|action| ToolFactoryKey::new(controller, action)))
+        Self([FILE_ACTION, EXPORT_ACTION, import_elevation::FILE_ACTION].map(|action| ToolFactoryKey::new(controller, action)))
     }
 
     pub(crate) fn proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
@@ -320,7 +339,7 @@ impl TerrainFileJobFactory {
         factory: "TerrainFileJobFactory",
         factory_type: TerrainFileJobFactory,
         contract: ToolExecutionContract::resumable(MAX_WIRE_BYTES, 32, 4096, MAX_OUTPUT_BYTES, 7_500, 64, 1),
-        tools: ["importTerrainFile", "exportTerrainFile"]
+        tools: ["importTerrainFile", "exportTerrainFile", "importElevationGridFile"]
     }
 }
 
@@ -350,10 +369,11 @@ impl ToolJobFactory for TerrainFileJobFactory {
 impl ArtifactOwnedToolJobFactory for TerrainFileJobFactory {
     type Owner = App;
 
-    const TOOL_IDS: &'static [&'static str] = &[FILE_ACTION, EXPORT_ACTION];
+    const TOOL_IDS: &'static [&'static str] = &[FILE_ACTION, EXPORT_ACTION, import_elevation::FILE_ACTION];
     const DOCUMENT_SCHEMA: &'static str = crate::GIS_3D_TERRAIN_SCHEMA;
     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
         ArtifactToolPublicationContract { tool_id: FILE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: EXPORT_ACTION, lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: import_elevation::FILE_ACTION, lanes: &[ArtifactToolPublicationLane::Artifact] },
     ];
 }

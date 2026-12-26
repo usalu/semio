@@ -41,7 +41,13 @@ fn cancel_during_staging_reaches_the_terminal_receipt() {
         }
         assert!(cancelled, "{}", row["id"]);
         assert!(guest.pending.is_none(), "{}", row["id"]);
-        assert_eq!(caller.turn(full, |cx| guest.terminal_receipt(cx)).unwrap(), Some(NaturalSourceStatus::Accepted), "{}", row["id"]);
+        assert!(guest.settled(), "{}", row["id"]);
+        assert_eq!(caller.turn(full, |cx| guest.terminal_receipt(cx)).unwrap(), None, "{}", row["id"]);
+        if slot.as_ref().is_some_and(NaturalFileSourceGuest::settled) { slot = None; }
+        assert_eq!(caller.turn(full, |cx| NaturalFileSourceGuest::prepare(live, true, declaration, extent, 10, selected, &mut slot, cx)).unwrap(), NaturalSourceStatus::Accepted, "{}", row["id"]);
+        let next = slot.as_mut().unwrap();
+        let next_control = NaturalSourceBegin { loan: next.loan(), owner: u64::from(live.instance), seq: 10, kind: NATURAL_SOURCE_COMMAND_KIND, extent };
+        assert_eq!(caller.turn(full, |cx| next.cancel(next_control, live, true, cx)).unwrap(), NaturalSourceStatus::Accepted);
         caller.retire(full);
     }
 }

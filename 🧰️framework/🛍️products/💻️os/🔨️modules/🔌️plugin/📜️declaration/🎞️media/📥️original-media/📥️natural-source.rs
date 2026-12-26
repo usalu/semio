@@ -295,11 +295,10 @@ impl<const N: usize> NaturalSourceGuest<N> {
         if self.authenticated(control, current, true, cx)?.is_none() || matches!(self.stage, Stage::Published | Stage::Failed) {
             return Ok(Stale);
         }
-        if self.stage == Stage::Cancelled { return Ok(Accepted); }
-        if !self.retire(format_closed, cx)? {
+        if self.stage != Stage::Cancelled && !self.retire(format_closed, cx)? {
             return Ok(if self.stage == Stage::Closing { Pending } else { Retry });
         }
-        Ok(Accepted)
+        if self.settled() || self.terminal_receipt(cx)?.is_some() { Ok(Accepted) } else { Ok(Pending) }
     }
 
     /// ♻️ Joins instance teardown only after the app's format resources are terminal.

@@ -394,5 +394,19 @@
    ],
    "value": 5.0
   }
- ]
+ ],
+ "layerLocks": {
+  "layerId": "locked-layer",
+  "annotationId": "locked-annotation",
+  "planeId": "locked-plane",
+  "annotationEdits": [
+   { "field": "text", "value": "changed" },
+   { "field": "offset.x", "value": "2" },
+   { "field": "layer", "value": "unlocked-layer" }
+  ],
+  "planeEdits": [
+   { "field": "label", "value": "Changed plane" },
+   { "field": "layer", "value": "unlocked-layer" }
+  ]
+ }
 }

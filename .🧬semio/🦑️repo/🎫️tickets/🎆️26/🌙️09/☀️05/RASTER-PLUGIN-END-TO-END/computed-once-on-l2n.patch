@@ -1,0 +1,532 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	2026-12-24 22:20:26
+@@ -6,6 +6,7 @@
+ /// 🖼️ The image a repaint (a stroke, a region fill) paints into and where it sits: the source image (decoded, so its
+ /// profile and metadata ride along), its asset key, and the layer's mask
+ /// when the target is one.
++#[derive(Clone, PartialEq)]
+ pub struct Canvas {
+     pub source: SemioImageSnapshot,
+     pub previous: Option<String>,
+@@ -136,10 +137,32 @@
+ }
+ 
+ /// 🎨️ What one repaint did: the canvas it painted, the painted image as an asset, and the key it is filed under.
++#[derive(Clone)]
+ pub struct Painted {
+     pub canvas: Canvas,
+     pub asset: SemioImageSnapshot,
+     pub key: String,
++}
++
++/// 🧮️ The most pixel bytes one held repaint may keep; a larger one is computed again instead.
++pub const HELD_REPAINT_BYTES: usize = 128 << 20;
++
++/// ♻️ The repaint `payload` makes on `canvas`, computed once for the two that ask for it within one mutation step: an
++/// edit's diff leaves the result and its inverse takes it. The step releases what nobody took.
++pub fn computed_once<P: Clone + PartialEq + 'static>(payload: &P, canvas: Canvas, compute: impl FnOnce(Canvas) -> Result<Option<Painted>, Refusal>) -> Result<Option<Painted>, Refusal> {
++    if let Some(Ok(held)) = protocol::take_held().map(|held| held.downcast::<(P, Painted)>()) {
++        if held.0 == *payload && held.1.canvas == canvas {
++            return Ok(Some(held.1));
++        }
++    }
++    let painted = compute(canvas)?;
++    if let Some(result) = &painted {
++        let pixels = |image: &SemioImageSnapshot| image.frames.iter().map(|frame| frame.rgba8.len()).sum::<usize>();
++        if pixels(&result.canvas.source) + pixels(&result.asset) <= HELD_REPAINT_BYTES {
++            protocol::hold_for_step(Box::new((payload.clone(), result.clone())));
++        }
++    }
++    Ok(painted)
+ }
+ 
+ /// 🗄️ Files `pixels` repainted on `canvas` as a new content-addressed asset of `layer_id` in the lossless carrier.
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs	2026-12-24 22:18:09
+@@ -7,7 +7,7 @@
+ //! released once nothing else shows it). Geometry that changes the image's extent (rotate, resize, crop) is not a filter.
+ //! Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
+ 
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, painted_diff, Painted, Refusal};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, painted_diff, Painted, Refusal};
+ use crate::paint_stroke::{painted_inverse, refused, selection_mask};
+ use crate::kernel_job::{RasterKernelIntent, RasterKernelJob};
+ use semio_s_artifact_raster_raster_model::{adjustment_parameter_names, effect_from_lookup, Effect, RasterSelectionSpans};
+@@ -169,21 +169,22 @@
+ 
+ /// 🌈️ Runs `payload` on `base`'s target image through the pixel engine; `Ok(None)` when no pixel changes.
+ fn filter(payload: &ApplyFilter, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, FILTER_TARGET, base)?;
+-    if canvas.alpha_locked && moves_alpha(&payload.filter) {
+-        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
+-    }
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+-    let selection = match &payload.selection {
+-        Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
+-        None => None,
+-    };
+-    let filtered = filtered_pixels(payload, image, selection)?;
+-    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == filtered) {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, filtered, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, FILTER_TARGET, base)?, |canvas| {
++        if canvas.alpha_locked && moves_alpha(&payload.filter) {
++            return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
++        }
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
++        let selection = match &payload.selection {
++            Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
++            None => None,
++        };
++        let filtered = filtered_pixels(payload, image, selection)?;
++        if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == filtered) {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, filtered, &payload.layer_id)))
++    })
+ }
+ 
+ /// 🏷️ The filter's English and German name.
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs	2026-12-24 22:18:09
+@@ -6,7 +6,7 @@
+ 
+ use crate::kernel_job::{RasterKernelIntent, RasterKernelJob};
+ use crate::paint_stroke::{refused, repainted_diff, repainted_inverse, selection_mask, RASTER_PAINT_TARGETS};
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, RasterDiff, Refusal};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, RasterDiff, Refusal};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+ use semio_framework_pixels_adjust::{Effect, GradientStop, Kernel, Shape};
+@@ -102,19 +102,20 @@
+ 
+ /// 🏃️ Runs `payload` on `base`'s target image; `Ok(None)` when no pixel changes.
+ fn change(payload: &GradientFill, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, target(payload), base)?;
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
+-    let selection = match &payload.selection {
+-        Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
+-        None => None,
+-    };
+-    let Some(intent) = intent(payload) else { return Ok(None) };
+-    let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+-    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, changed, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, target(payload), base)?, |canvas| {
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
++        let selection = match &payload.selection {
++            Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
++            None => None,
++        };
++        let Some(intent) = intent(payload) else { return Ok(None) };
++        let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
++        if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, changed, &payload.layer_id)))
++    })
+ }
+ 
+ //#region 🔖️Diff
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs	2026-12-24 22:18:09
+@@ -6,7 +6,7 @@
+ 
+ use crate::kernel_job::{RasterKernelIntent, RasterKernelJob};
+ use crate::paint_stroke::{refused, repainted_diff, repainted_inverse, selection_mask};
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, RasterDiff, Refusal};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, RasterDiff, Refusal};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+ use semio_framework_pixels_adjust::{stroke_dabs, Retouch, Stroke, TonalRange, MAXIMUM_SIDE};
+@@ -114,19 +114,20 @@
+ 
+ /// 🏃️ Runs `payload` on `base`'s target image; `Ok(None)` when no pixel changes.
+ fn change(payload: &RetouchStroke, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, target(payload), base)?;
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
+-    let selection = match &payload.selection {
+-        Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
+-        None => None,
+-    };
+-    let Some(intent) = intent(payload) else { return Ok(None) };
+-    let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+-    if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, changed, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, target(payload), base)?, |canvas| {
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let (width, height, pixels) = (canvas.source.width, canvas.source.height, frame.rgba8.clone());
++        let selection = match &payload.selection {
++            Some(spans) => Some(selection_mask(spans, pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {width}×{height} image.")))?),
++            None => None,
++        };
++        let Some(intent) = intent(payload) else { return Ok(None) };
++        let changed = RasterKernelJob::run(&intent, width, height, pixels, selection).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
++        if canvas.source.frames.first().is_some_and(|frame| frame.rgba8 == changed) {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, changed, &payload.layer_id)))
++    })
+ }
+ 
+ //#region 🔖️Diff
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs	2026-12-24 22:18:09
+@@ -6,7 +6,7 @@
+ 
+ use crate::fill_region::RasterSeed;
+ use crate::paint_stroke::{repainted_diff, repainted_inverse, refused, selection_mask, RASTER_PAINT_TARGETS};
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, Refusal, RasterDiff};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, Refusal, RasterDiff};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+ use semio_framework_pixels::editing::similar::{erase_in_place, similar_selection};
+@@ -41,24 +41,25 @@
+ 
+ /// 🧽️ Erases `payload` on `base`; `Ok(None)` when no pixel changes (the region is already transparent).
+ fn erase(payload: &EraseSimilar, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, &payload.target, base)?;
+-    if canvas.alpha_locked {
+-        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
+-    }
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+-    if payload.seed.x >= image.width || payload.seed.y >= image.height {
+-        return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
+-    }
+-    let selection = match &payload.selection {
+-        Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
+-        None => None,
+-    };
+-    let region = similar_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, payload.contiguous, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+-    if !erase_in_place(&mut image, &region, payload.target == "mask").map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, &payload.target, base)?, |canvas| {
++        if canvas.alpha_locked {
++            return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
++        }
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
++        if payload.seed.x >= image.width || payload.seed.y >= image.height {
++            return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
++        }
++        let selection = match &payload.selection {
++            Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
++            None => None,
++        };
++        let region = similar_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, payload.contiguous, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
++        if !erase_in_place(&mut image, &region, payload.target == "mask").map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    })
+ }
+ //#endregion 🧽️Erase
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🦀️.rs	2026-12-24 22:18:09
+@@ -6,7 +6,7 @@
+ //! like a painted stroke's (`paint-stroke`'s canvas: a new content-addressed asset in the lossless image-pack carrier, the
+ //! replaced image released once nothing else shows it). Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
+ 
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, Refusal};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, Refusal};
+ use crate::paint_stroke::{channel_byte, grey_byte, repainted_diff, repainted_inverse, refused, selection_mask, RASTER_PAINT_TARGETS};
+ use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+ use semio_s_artifact_raster_raster_diff::RasterDiff;
+@@ -82,21 +82,22 @@
+ 
+ /// 🪣️ Floods and fills `payload` on `base`; `Ok(None)` when no pixel changes (already that colour).
+ fn fill(payload: &FillRegion, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, &payload.target, base)?;
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+-    if payload.seed.x >= image.width || payload.seed.y >= image.height {
+-        return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
+-    }
+-    let selection = match &payload.selection {
+-        Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
+-        None => None,
+-    };
+-    let region = flood_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
+-    if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &region).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, &payload.target, base)?, |canvas| {
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
++        if payload.seed.x >= image.width || payload.seed.y >= image.height {
++            return Err(Refusal::Error("mutation.target-mismatch", format!("The seed ({}, {}) lies outside the {}×{} image.", payload.seed.x, payload.seed.y, image.width, image.height)));
++        }
++        let selection = match &payload.selection {
++            Some(spans) => Some(selection_mask(spans, image.pixels.len() / 4).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?),
++            None => None,
++        };
++        let region = flood_selection(&image, payload.seed.x, payload.seed.y, payload.tolerance as u8, selection.as_deref()).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))?;
++        if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &region).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    })
+ }
+ //#endregion 🪣️Fill
+ 
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🦀️.rs	2026-12-24 22:18:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🦀️.rs	2026-12-24 22:18:09
+@@ -5,7 +5,7 @@
+ //! on whatever base it lands on. Design §17.2, ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING.
+ 
+ use crate::fill_region::{fill_color_invariant, fill_operation};
+-use semio_s_artifact_raster_raster_diff::{canvas, painted, Painted, Refusal};
++use semio_s_artifact_raster_raster_diff::{canvas, computed_once, painted, Painted, Refusal};
+ use crate::paint_stroke::{repainted_diff, repainted_inverse, refused, selection_mask, RASTER_PAINT_TARGETS};
+ use semio_s_artifact_raster_raster_model::RasterSelectionSpans;
+ use semio_s_artifact_raster_raster_diff::RasterDiff;
+@@ -49,18 +49,19 @@
+ 
+ /// 🫗️ Fills `payload` on `base`; `Ok(None)` when no pixel changes (already that colour, or an empty selection).
+ fn fill(payload: &FillSelection, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+-    let canvas = canvas(&payload.layer_id, &payload.target, base)?;
+-    let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+-    let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+-    let count = image.pixels.len() / 4;
+-    let coverage = match &payload.selection {
+-        Some(spans) => selection_mask(spans, count).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?,
+-        None => vec![255; count],
+-    };
+-    if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
+-        return Ok(None);
+-    }
+-    Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    computed_once(payload, canvas(&payload.layer_id, &payload.target, base)?, |canvas| {
++        let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
++        let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
++        let count = image.pixels.len() / 4;
++        let coverage = match &payload.selection {
++            Some(spans) => selection_mask(spans, count).ok_or_else(|| Refusal::Error("mutation.target-mismatch", format!("The selection reaches past the {}×{} image.", image.width, image.height)))?,
++            None => vec![255; count],
++        };
++        if !fill_in_place(&mut image, &fill_operation(&payload.target, &payload.color), &coverage).map_err(|error| Refusal::Fatal("mutation.apply.rasterize", error.to_string()))? {
++            return Ok(None);
++        }
++        Ok(Some(painted(canvas, image.pixels, &payload.layer_id)))
++    })
+ }
+ //#endregion 🫗️Fill
+ 
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/♻️step-held/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/♻️step-held/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/♻️step-held/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/♻️step-held/🦀️.rs	2026-12-24 22:20:12
+@@ -0,0 +1,67 @@
++//! ♻️ What one half of an edit computed and the other half takes: a diff and its inverse run the same computation on the
++//! same base. The store holds a [`MutationStep`] around the two calls, so a result nobody asked for twice, as in a replay
++//! that needs the diff alone, is released when that step ends and never waits for a later edit.
++
++use std::any::Any;
++use std::cell::RefCell;
++
++thread_local! {
++    static HELD: RefCell<Option<Box<dyn Any>>> = const { RefCell::new(None) };
++}
++
++/// 🧹️ Releases what the running step holds when it ends, however it ends.
++#[must_use = "the step releases its held result when this is dropped"]
++pub struct MutationStep(());
++
++impl Drop for MutationStep {
++    fn drop(&mut self) {
++        drop(take_held());
++    }
++}
++
++/// 👣️ Opens the step around the diff and inverse of one operation.
++pub fn mutation_step() -> MutationStep {
++    MutationStep(())
++}
++
++/// 📥️ Holds one result for the other half of the running step; an earlier one is released.
++pub fn hold_for_step(result: Box<dyn Any>) {
++    drop(HELD.with_borrow_mut(|held| held.replace(result)));
++}
++
++/// 📤️ Takes the held result, leaving none.
++pub fn take_held() -> Option<Box<dyn Any>> {
++    HELD.with_borrow_mut(Option::take)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::cell::Cell;
++    use std::rc::Rc;
++
++    struct Result(Rc<Cell<usize>>);
++    impl Drop for Result {
++        fn drop(&mut self) {
++            self.0.set(self.0.get() - 1);
++        }
++    }
++
++    /// 🔁️ A replay of twenty fills keeps at most one result alive, and none afterwards, whether or not the second half asks.
++    #[test]
++    fn twenty_replayed_steps_keep_at_most_one_result_and_none_afterwards() {
++        let alive = Rc::new(Cell::new(0));
++        for step in 0..20 {
++            let _step = mutation_step();
++            alive.set(alive.get() + 1);
++            hold_for_step(Box::new(Result(alive.clone())));
++            assert_eq!(alive.get(), 1);
++            if step % 2 == 0 {
++                drop(take_held());
++                assert_eq!(alive.get(), 0);
++            }
++        }
++        assert_eq!(alive.get(), 0);
++        assert!(take_held().is_none());
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs	2026-12-24 22:20:11
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs	2026-12-24 22:20:26
+@@ -18,6 +18,9 @@
+ mod byte_reference;
+ pub use byte_reference::{address_text, byte_link, byte_links, parse_address_text, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+ 
++#[path = "♻️step-held/🦀️.rs"]
++mod step_held;
++pub use step_held::{hold_for_step, mutation_step, take_held, MutationStep};
+ #[path="❄️reference/🦀️.rs"]
+ mod cold_reference;
+ pub use cold_reference::ColdMutation;
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-24 22:20:11
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-24 22:20:26
+@@ -6,7 +6,7 @@
+ 
+ pub use semio_framework_value::*;
+ 
+-pub use semio_framework_replication_mutation::{APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
++pub use semio_framework_replication_mutation::{hold_for_step, mutation_step, take_held, MutationStep, APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
+ pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
+ pub use semio_framework_replication_ids::{actor_person, ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+ pub use semio_framework_replication_edit::{ArtifactCanonicalEditAuthority, ArtifactCanonicalEditAuthorityCursor, ArtifactCanonicalEditIdentityCursor, Edit, MutationMeta, MutationOrigin, TransactionRef};
+@@ -178,7 +178,7 @@
+     pub use semio_framework_replication_mutation_messages::{FinalMessageSource, MutationMessageConcat, MutationMessageBorrowedPublication, MutationMessagePublication, MutationMessagePublicationBatch, MutationMessagePublicationJoin};
+     pub use semio_framework_replication_retained::{retained, RetainedMutation, RetainedMutationPreparation, RetainedMutationLeaf, RetainedMutationLeafPreparation, RetainedMutationOwner, RetainedMutationCloseContext, RetainedFieldPreparation, RetainedFieldChange, RetainedRecordChange, RetainedRecordChangeField, RetainedRecordFieldProjection, RetainedRecordFieldChange, RetainedRecordChangeOwner, boxed_record_field, RetainedByteSpan, RetainedKeyLookup, RetainedKeyedRow, RetainedKeyMatch, RetainedRowPatch, RetainedRowPatchFields, RetainedPatchSource, RetainedRowPatchApply, RetainedDiagnosticSpec, RetainedDiagnosticTarget, RetainedDiagnosticPreparation, RetainedDiagnosticList, RetainedDiagnosticPart, TextReadView, RetainedMutationDecisionStep, RetainedMutationInverseStep, RetainedMutationDecision, RetainedDiff, RetainedDiffFragment, RetainedDiffSequence, RetainedDiffApply, RetainedDiffOwner, RetainedDiffAdmission, RetainedDiffPreflightAdvance, RetainedDiffPreflightStep, retained_diff_birth_demand, begin_retained_diff, preflight_retained_diff_into, recover_preflight_retained_diff_into, commit_retained_diff, retained_mutation_birth_demand, begin_retained_mutation, decide_retained_mutation_into, recover_decide_retained_mutation_into, inverse_retained_mutation_into, recover_inverse_retained_mutation_into, retained_mutation_demand_fits};
+ 
+-    pub use semio_framework_replication_mutation::{APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
++    pub use semio_framework_replication_mutation::{hold_for_step, mutation_step, take_held, MutationStep, APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
+     pub use semio_framework_replication_edit::{ArtifactCanonicalEditAuthority, ArtifactCanonicalEditAuthorityCursor, ArtifactCanonicalEditIdentityCursor, Edit, MutationMeta, MutationOrigin, TransactionRef};
+     pub use semio_framework_replication_mutation_messages::{ArtifactMessageComposeCursor, ArtifactMessageComposeRefusal, ArtifactMessageFragment, ArtifactMessageSource, ArtifactReplayPrepared, ArtifactReplayRetirementFactory, EditMessageLedgerRetirement, FinalMessageSelection, MessageCopyCursor, MutationMessageLedgerRetirement, MutationMessageRetirement, OperationMessageDrain, ReplayMessageAccumulator, ReplayRetirement, registered_replay_retirement_factory,registered_replay_retirement_factory_allocation_bytes};
+     pub use semio_framework_mutation_diff::ApplyCapability;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs	2026-12-24 22:20:26
+@@ -90,6 +90,7 @@
+ 
+     pub fn derive_reference_provisional_snapshot(&self, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<Option<ArtifactDerivedSnapshot<P>>, VcsError> where P: Clone, Mutation: ColdMutation<P> {
+         self.admit_derived_source(&source.registry, source.generation, source.revision)?;
++        let _step = semio_os_spr::mutation_step();
+         let outcome = <Mutation as ColdMutation<P>>::diff(op, source.snapshot());
+         let applicable = outcome.is_applicable(protocol::MergePolicy::default());
+         let (diff, _) = outcome.into_parts();
+@@ -100,6 +101,7 @@
+ 
+     pub fn derive_reference_history_snapshot(&self, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<(Option<ArtifactDerivedSnapshot<P>>, Vec<protocol::MutationMessage>), VcsError> where P: Clone, Mutation: ColdMutation<P> {
+         self.admit_derived_source(&source.registry, source.generation, source.revision)?;
++        let _step = semio_os_spr::mutation_step();
+         let (diff, mut messages) = <Mutation as ColdMutation<P>>::diff(op, source.snapshot()).into_parts();
+         let applied = semio_os_spr::apply_diff_cold(&diff, source.snapshot());
+         <<Mutation as ColdMutation<P>>::ReferenceDiff as MutationDiff<P>>::retire_cold(diff);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs	2026-12-24 22:20:26
+@@ -431,6 +431,7 @@
+         let mut shared_tick = None;
+         for op_index in 0..forwards.len() {
+             if forwards[op_index].may_emit_foreign_steps() { unit_flags.push((op_index,  <Mutation as ColdMutation<P>>::foreign_step_source(&forwards[op_index],&snapshot, 0).map_err(VcsError::from)?.is_some())); }
++            let _step = semio_os_spr::mutation_step();
+             let mut back = forwards[op_index].inverse(&*snapshot).map_err(VcsError::InverseRefused)?;
+             back.reverse();
+             inverse.extend(back);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs	2026-12-24 22:20:26
+@@ -90,6 +90,7 @@
+     /// 🧩️ Derives a provisional member projection through this Store's own operation vocabulary and merge policy.
+     pub fn derive_provisional_snapshot(&self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<Option<ArtifactDerivedSnapshot<P>>, VcsError> where P: Clone, Mutation:protocol::ColdMutation<P> {
+         self.admit_derived_source(store_owners, store_wire, &source.registry, source.generation, source.revision)?;
++        let _step = semio_os_spr::mutation_step();
+         let outcome = <Mutation as protocol::ColdMutation<P>>::diff(op, source.snapshot());
+         let applicable = outcome.is_applicable(protocol::MergePolicy::default());
+         let (diff, _) = outcome.into_parts();
+@@ -101,6 +102,7 @@
+     /// ✏️ Derives one history preview input with the replay's keep-and-record application rule.
+     pub fn derive_history_snapshot(&self, store_owners: &StoreOwners<P, Mutation>, store_wire: &StoreWire<P, Mutation>, source: &ArtifactDerivedSnapshot<P>, op: &Mutation) -> Result<(Option<ArtifactDerivedSnapshot<P>>, Vec<protocol::MutationMessage>), VcsError> where P: Clone, Mutation:protocol::ColdMutation<P> {
+         self.admit_derived_source(store_owners, store_wire, &source.registry, source.generation, source.revision)?;
++        let _step = semio_os_spr::mutation_step();
+         let (diff, mut messages) = <Mutation as protocol::ColdMutation<P>>::diff(op, source.snapshot()).into_parts();
+         let applied = semio_os_spr::apply_diff_cold(&diff, source.snapshot());
+         <<Mutation as protocol::ColdMutation<P>>::ReferenceDiff as MutationDiff<P>>::retire_cold(diff);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs	2026-12-24 22:20:26
+@@ -226,6 +226,7 @@
+                 let mutation = self.owners.mutation.as_ref().ok_or_else(|| fault("cold mutation preparation lost its mutation owner"))?;
+                 if !receiving.prepare_work(4)?{return Ok(ArtifactStoreOneItemPreparationStep::Blocked);}
+                 coordinated=true;self.last_work+=1;
++                let _step = semio_os_spr::mutation_step();
+                 let outcome=ColdMutation::diff(mutation,base.get()).stamp_op_index(0);
+                 let(outcome,admitted)=match outcome.admit(){semio_os_spr::MutationAdmission::Admitted(outcome)=>(outcome,true),semio_os_spr::MutationAdmission::Refused(outcome)=>(outcome,false)};
+                 let(diff,messages)=outcome.into_parts();
+@@ -553,6 +554,7 @@
+         let turn = receiving.with_effect(grant, 4, |_, effect| {
+             let result = (|| -> Result<SemanticEditStep<M>, ValueError> {
+                 perform(effect, 1)?;
++                let _step = semio_os_spr::mutation_step();
+                 let outcome = ColdMutation::diff(mutation, before.get()).stamp_op_index(operation_index);
+                 let (outcome, admitted) = match outcome.admit() {
+                     semio_os_spr::MutationAdmission::Admitted(outcome) => (outcome, true),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs	2026-12-24 22:20:26
+@@ -452,6 +452,7 @@
+                 ReplayMode::Report => self.state.as_ref(),
+             }
+             .ok_or_else(|| VcsError::ValidationFailed("edit replay lost its running projection".into()))?;
++            let _step = semio_os_spr::mutation_step();
+             let (back, refused) = match operation.inverse(base) {
+                 Ok(mut back) => {
+                     back.reverse();
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-24 22:20:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-24 22:20:26
+@@ -99,7 +99,7 @@
+ };
+ #[cfg(any(test, feature = "mutation-testing"))]
+ pub use crate::command::mutation_fixture_ops;
+-pub use protocol::{MutationAdmission, MutationMessageLedgerRetirement};
++pub use protocol::{mutation_step, MutationAdmission, MutationMessageLedgerRetirement, MutationStep};
+ pub use crate::conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ReplayReport};
+ pub use crate::wire::{
+     borrow_presence_metadata, BorrowedPresenceMetadata, BorrowedPresenceInteraction, BorrowedPresenceDomain, BorrowedPresenceStrings, decode_client_frame, decode_presence_peer, decode_server_frame, encode_client_frame, encode_presence_peer, encode_server_frame, AckStage, ApplyOutcome, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, PRESENCE_PEER_WIRE_LIMITS_V1,

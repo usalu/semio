@@ -243,7 +243,7 @@ impl<P, Mutation> ArtifactEphemeralOneItemPublication<P, Mutation> {
             return nested(RetirementDemand { copy_bytes: owner.next_close_copy_byte_demand()?, capacity_bytes: owner.next_close_capacity_byte_demand(body)?, release_bytes: owner.next_close_release_byte_demand()?, depth: owner.next_close_depth_demand()? });
         }
         if let Some(owner) = self.returned_read_retirement.as_ref() { return nested(artifact_retirement_box_demands(owner, body)?); }
-        if let Some(registry) = self.returned_read_registry.as_ref().filter(|registry| registry.has_returned()) { return nested(registry.returned_admission_demands::<P>(|_| RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(), depth: 1, ..Default::default() }).map_err(SnapshotReadLeaseRefusal::into_value_error)?); }
+        if let Some(registry) = self.returned_read_registry.as_ref().filter(|registry| registry.has_returned()) { return nested(registry.returned_admission_demands::<P>(|_| RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }).map_err(SnapshotReadLeaseRefusal::into_value_error)?); }
         if let Some(owner) = self.displaced_root_retirement.as_ref() { return nested(artifact_retirement_box_demands(owner, body)?); }
         if self.returned_read_registry.is_some() { return snapshot_registry_alias_demands(&self.returned_read_registry); }
         if let Some(factory) = self.factory_retirement.iter().flatten().next() { return nested(factory.demands(body)?); }

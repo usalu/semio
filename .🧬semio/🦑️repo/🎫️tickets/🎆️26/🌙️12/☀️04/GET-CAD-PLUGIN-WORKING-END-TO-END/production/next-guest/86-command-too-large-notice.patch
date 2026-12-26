@@ -1,0 +1,82 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index ecfafec..90a3914 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,7 +7,7 @@ use semio_ui_locale::LocalizedLabel;
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 50] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 51] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+@@ -16,6 +16,7 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 50] = [
+     ("cad.command.choose-one", "There are several. Select the one you mean in the artifact panel and run this again.", "Es gibt mehrere. Wähle im Artefaktbereich das gemeinte aus und führe den Befehl erneut aus."),
+     ("cad.command.nothing-there", "There is nothing of this kind in the document yet.", "Im Dokument gibt es noch nichts dieser Art."),
+     ("cad.command.unchanged", "Nothing was changed: it is already so.", "Nichts wurde geändert: Es ist bereits so."),
++    ("cad.command.too-large", "This command names more than one command can carry ({bytes} bytes, at most {maximum}). Nothing was changed. Select the objects and run it on the selection, or name fewer.", "Dieser Befehl nennt mehr, als ein Befehl tragen kann ({bytes} Bytes, höchstens {maximum}). Nichts wurde geändert. Wähle die Objekte aus und führe ihn auf der Auswahl aus, oder nenne weniger."),
+     ("cad.edit.nothing-selected", "Nothing is selected. Select what to change first.", "Nichts ist ausgewählt. Wähle zuerst aus, was geändert werden soll."),
+     ("cad.group.not-grouped", "No selected object belongs to a group.", "Kein ausgewähltes Objekt gehört zu einer Gruppe."),
+     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+index 58b3c06..6153cf8 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🗃️ Laws of everyday edits over five hundred objects of one shared model: each publishes whole through the private child group.
+ 
+ use super::*;
++use semio_plugin::ArtifactEditor;
+ use semio_plugin::ArtifactView;
+ 
+ const HOUSE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
+@@ -84,3 +85,15 @@ async fn edits_of_a_thousand_selected_objects_name_no_ids_and_are_one_step_each(
+     close(&mut app);
+ }
+ 
++/// 📏️ LAW: a command above what its tool carries is refused with a notice in both languages that states both numbers.
++#[test]
++fn a_command_that_is_too_large_is_told_with_its_numbers() {
++    let fault = semio_s_artifact_cad_cad_kit::cad_admit_command_bytes(22_000, 8_192).expect_err("above the ceiling");
++    assert!(semio_s_artifact_cad_cad_kit::cad_admit_command_bytes(8_192, 8_192).is_ok());
++    let notices = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
++    for (locale, words) in [(semio_ui_locale::Locale::En, "Nothing was changed"), (semio_ui_locale::Locale::De, "Nichts wurde geändert")] {
++        let told = semio_framework::fault_notice_text(&notices, &fault.code.0, fault.params.as_deref(), semio_ui_locale::Terminology::Native, locale).expect("a declared notice");
++        assert!(told.contains(words) && told.contains("22000") && told.contains("8192"), "{told}");
++    }
++}
++
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index bb4e416..f24ff0e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -557,6 +557,14 @@ pub fn cad_default_name<'a>(english: &str, german: &str, axes: Option<(Terminolo
+     let taken: std::collections::HashSet<&str> = taken.collect();
+     (1..).map(|number| format!("{stem} {number}")).find(|name| !taken.contains(name.as_str())).expect("an unused number")
+ }
++/// 📏️ Refuses a command whose encoded size is above what its tool carries, with both numbers, so that a person is told and
++/// never left in silence.
++pub fn cad_admit_command_bytes(declared: usize, maximum: usize) -> Result<(), Fault> {
++    if declared <= maximum {
++        return Ok(());
++    }
++    Err(Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("cad.command.too-large"), "the command is larger than its tool carries").with_param("bytes", declared.to_string()).with_param("maximum", maximum.to_string()))
++}
+ /// 🗂️ The node `element` hangs on.
+ pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
+     cad_object_from_model_element(element).styling.node
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+index 42857e6..0218df2 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -307,6 +307,9 @@ impl ArtifactEditor for CadPlayApp {
+             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "CAD command does not match its exact retained tool registration").into());
+         }
+         let tool_id = original.command.command_id();
++        if let Some(input) = original.input.as_ref() {
++            semio_s_artifact_cad_cad_kit::cad_admit_command_bytes(input.declared_bytes(), cad_retained_raw_bytes(tool_id)).map_err(semio_plugin::__job::OriginalTurnFailure::from)?;
++        }
+         if tool_id == "addObject" {
+             return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, CadCommand::command_id, cad_retained_raw_bytes(tool_id), CAD_RETAINED_WORK_ITEMS, false, |_| CadAddObjectWork::new());
+         }

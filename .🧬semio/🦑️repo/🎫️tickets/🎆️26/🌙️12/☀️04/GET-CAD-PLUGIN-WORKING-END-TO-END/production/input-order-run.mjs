@@ -1,8 +1,9 @@
 /** usage: run.mjs <url> <perSpacing> <spacings,> [spherePerKind] */
 import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+import { anchorDrawing, drawnPoint } from "./drawn-points.mjs";
 const [url, per = "50", spacings = "10,50,120,300", spheres = "10"] = process.argv.slice(2);
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const page = anchorDrawing(await browser.newPage({ viewport: { width: 1400, height: 900 } }));
 const logs = [];
 page.on("console", m => { if (m.type() === "warning" || m.type() === "error") logs.push(m.text().slice(0, 200)); });
 page.on("pageerror", e => logs.push("pageerror " + e.message));
@@ -47,7 +48,7 @@ const undo = async (n0) => {
 };
 const trial = () => ({ ok: 0, max: 0, commit: 0, stale: [], lost: [] });
 const report = (name, total, stats) => console.log(`${name}: ${stats.ok}/${total} exactly one more object and prompt gone <= 500 ms (slowest ${stats.max} ms; object after last release <= ${stats.commit} ms), prompt stayed ${stats.stale.length}, lost ${stats.lost.length}`, [...stats.stale, ...stats.lost].slice(0, 5).join("; "));
-const box = [[90, 330], [190, 370], [190, 290]];
+const box = await Promise.all([[90, 330], [190, 370], [190, 290]].map(([x, y]) => drawnPoint(page, x, y)));
 for (const spacing of spacings.split(",").map(Number)) {
   const stats = trial();
   for (let i = 0; i < Number(per); i++) {

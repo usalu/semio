@@ -60,7 +60,7 @@ pub(super) fn text_row(suffix: &str, name: &str, dimension: Dimension, held: &st
 }
 
 /// 🌐️ The units select: a local display preference of this editor, in the reader's language.
-pub(super) fn system_rows(current: UnitSystem, locale: Locale) -> UiAssemblyResult<UiFixedList<BuiltNode>> {
+pub(super) fn system_rows(rows: &mut UiFixedList<BuiltNode>, current: UnitSystem, locale: Locale) -> UiAssemblyResult<()> {
     let row_id = format!("{ROOT}.results.units");
     let mut control = ui_id(ui::select(ui_text(current.id())?), format!("{row_id}.select"))?;
     for system in UnitSystem::ALL {
@@ -68,10 +68,9 @@ pub(super) fn system_rows(current: UnitSystem, locale: Locale) -> UiAssemblyResu
     }
     let (action, _) = energy_model_action(SET_UNIT_SYSTEM_ACTION_ID, None)?;
     let control = control.try_on(Trigger::Change, action).map_err(|_| ui_error("ui.control.binding"))?;
-    let mut rows = UiFixedList::default();
-    push(&mut rows, control_row(&row_id, say(locale, "Units", "Einheiten"), ui_build(control)?))?;
+    push(rows, control_row(&row_id, say(locale, "Units", "Einheiten"), ui_build(control)?))?;
     if let Some(notice) = current.notice(locale) {
-        push(&mut rows, read_only_row("results.units.note", say(locale, "Still SI", "Weiter in SI"), notice))?;
+        push(rows, read_only_row("results.units.note", say(locale, "Still SI", "Weiter in SI"), notice))?;
     }
-    Ok(rows)
+    Ok(())
 }

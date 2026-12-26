@@ -1,4 +1,4 @@
-use super::StallWait;
+use semio_plugin_document_media::StallWait;
 
 /// ⏳️ LAW (vectors `⏳️archive-wait`): a wait ends as expired exactly when its witness stayed unchanged for the ceiling; any witness change or clear restarts it; no clock counts one tick per observation and expires by count.
 #[test]

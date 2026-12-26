@@ -13,8 +13,7 @@ pub use part_path::CanonicalPartPathCursor;
 #[path = "🧭️revision/🦀️.rs"]
 pub mod revision;
 
-#[path = "📏️overlap/🦀️.rs"]
-pub mod rectangle_overlap;
+pub use semio_s_artifact_stdio_xlsx_base_rectangle_overlap as rectangle_overlap;
 
 #[path = "📑️sheet-metadata/🦀️.rs"]
 pub mod sheet_metadata;

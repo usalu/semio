@@ -186,3 +186,52 @@ async fn focus_feature_on_an_unknown_id_emits_nothing() {
     close(&mut app);
 }
 }
+
+mod focusing {
+use semio_framework_surface::tiled_map::projection::lonlat_to_world;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::focus_feature;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::maphost::map_host_from;
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
+use semio_s_artifact_gis_gismap_gis2d::{GisMapSnapshot, MapFeature};
+use serde_json::Value;
+
+#[semio_framework_async_macros::async_test]
+async fn focusing_follows_the_neutral_cases() {
+    let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/🎯️focus/🧫️cases.json")).expect("focus cases");
+    let mut document = GisMapSnapshot::default();
+    for row in fixture["features"].as_array().expect("features") {
+        let data = semio_framework_pack_json::parse(&row["data"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("feature data");
+        let feature = MapFeature { id: row["id"].as_str().expect("id").into(), data: semio_framework_pack_json::to_dsl_value(&data) };
+        match row["collection"].as_str().expect("collection") {
+            "positions" => document.positions.push(feature),
+            "routes" => document.routes.push(feature),
+            _ => document.regions.push(feature),
+        }
+    }
+    let number = |value: &Value| value.as_f64().expect("number");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let payload = focus_feature::FocusFeature { feature_id: case["id"].as_str().expect("id").into(), feature_kind: case["kind"].as_str().expect("kind").into() };
+        let focused = focus_feature::camera(&payload, &document);
+        let Some(camera_json) = focused else {
+            assert!(case["expected"].is_null(), "{}", case["name"]);
+            continue;
+        };
+        let at = lonlat_to_world(number(&case["at"][0]), number(&case["at"][1]));
+        let zoom = number(&case["zoom"]);
+        let mut host = map_host_from(&GisMapSnapshot::default(), &MapWindowConfig::default());
+        host.set_size(number(&fixture["viewport"][0]) as u32, number(&fixture["viewport"][1]) as u32, 1.0);
+        host.set_camera(at.x, -at.y, zoom);
+        assert!(host.apply_camera_json(&camera_json), "{}: {camera_json}", case["name"]);
+        let framed = host.camera()[2];
+        match case["expected"].as_str() {
+            Some("kept") => assert!((framed - zoom).abs() < 1e-6, "{}: {framed}", case["name"]),
+            Some("closer") => assert!(framed > zoom, "{}: {framed}", case["name"]),
+            Some("further") => assert!(framed < zoom, "{}: {framed}", case["name"]),
+            _ => panic!("{}: {camera_json}", case["name"]),
+        }
+        let wanted: Value = serde_json::from_str(&camera_json).expect("camera json");
+        let [x, y, _] = host.camera();
+        assert!((x - number(&wanted["x"])).abs() < 1e-9 && (y - number(&wanted["y"])).abs() < 1e-9, "{}: centred on {x},{y}", case["name"]);
+    }
+}
+}

@@ -4,6 +4,10 @@
   "stepMilliseconds": 1,
   "publications": 17,
   "selectedOperation": "list",
+  "synchronizationStorage": [
+    {"offline": false, "operation": "compiler"},
+    {"offline": true, "operation": "offline-workspace-lock"}
+  ],
   "refusalOperation": 16384,
   "wardenCases": [
     {

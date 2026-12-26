@@ -1,0 +1,175 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.ts
+@@ -77,19 +77,22 @@
+ /** 📝️ What the restarted page has to say: whether everything had been saved when the program stopped. */
+ export const noteRecoveryRestartV1 = (storage: RecoveryStorageV1, saved: boolean): void => storage.setItem(RESTARTED_KEY, JSON.stringify({ saved }));
+ 
+-/** 🗣️ The sentence for a restart that has happened, once; `null` when there was none. */
+-export function takeRecoveryRestartTextV1(storage: RecoveryStorageV1, locale: string): string | null {
++/** 🗣️ A restart that has happened, handed out once; `null` when there was none. */
++export function takeRecoveryRestartV1(storage: RecoveryStorageV1): Readonly<{ saved: boolean }> | null {
+   const restart = read<{ readonly saved: boolean }>(storage, RESTARTED_KEY);
+-  if (restart === null) return null;
+-  storage.removeItem(RESTARTED_KEY);
+-  return BROWSER_RECOVERY_TEXT_V1[restart.saved ? "restarted" : "restartedUnsaved"][locale.toLowerCase().startsWith("de") ? "de" : "en"];
++  if (restart !== null) storage.removeItem(RESTARTED_KEY);
++  return restart;
+ }
+ 
++/** 🏷️ What is true after that restart. */
++export const recoveryRestartLabelV1 = (restart: Readonly<{ saved: boolean }>): Readonly<Record<"en" | "de", string>> => BROWSER_RECOVERY_TEXT_V1[restart.saved ? "restarted" : "restartedUnsaved"];
++
+ /** ⌛️ After this long without an answer to a command the person is offered a restart. */
+ export const COMMAND_RESTART_OFFER_MS = 20_000;
+ 
+ export const BROWSER_RECOVERY_TEXT_V1 = {
+   keepWaiting: { en: "Keep waiting", de: "Weiter warten" },
++  close: { en: "Close", de: "Schließen" },
+   restarting: { en: "The editor is restarting…", de: "Der Editor wird neu gestartet…" },
+   restarted: { en: "The editor was restarted. Every saved change is there; please check whether the last command was carried out.", de: "Der Editor wurde neu gestartet. Alle gespeicherten Änderungen sind da; bitte prüfen Sie, ob der letzte Befehl ausgeführt wurde." },
+   restartedUnsaved: { en: "The editor was restarted. The last change had not been saved yet; please check your document.", de: "Der Editor wurde neu gestartet. Die letzte Änderung war noch nicht gespeichert; bitte prüfen Sie Ihr Dokument." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx
+@@ -1,13 +1,13 @@
+ /** 🛟️ The recovery of a shell without a server: a restart reloads the page, which opens the last saved document from the browser; a document that stops the program on every open is offered as a download, a new document or its last working copy. */
+ import * as React from "../../⚛️react-port/🟦️.ts";
+-import { Button, SharedBorderRow } from "@semio-tech/ui-react";
++import { Button, SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+ import { lastPictureShownV1, useLastPictureShownV1 } from "../../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
+ import { browserDocumentKeyV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
+ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+ import { downloadMediaExportBytes } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+-import { COMMAND_RESTART_OFFER_MS, claimAutomaticReloadV1, noteRecoveryRestartV1, recoveryRestartsItselfV1, recoveryStoppedAgainV1, takeRecoveryRestartTextV1, askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryRepeatsV1, recoveryStoppedTextV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
++import { COMMAND_RESTART_OFFER_MS, claimAutomaticReloadV1, noteRecoveryRestartV1, recoveryRestartsItselfV1, recoveryStoppedAgainV1, takeRecoveryRestartV1, recoveryRestartLabelV1, askRecoveryRestoreV1, BROWSER_RECOVERY_TEXT_V1, createDocumentOpeningV1, DOCUMENT_OPENING_TEXT_V1, documentOpeningV1, OPENING_STALL_MS, openingPhaseTextV1, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_HEALTHY_MS, recoveryDocumentV1, recoveryRepeatsV1, recoveryStoppedTextV1, recoveryRestoreV1, rememberRecoveryDocumentV1, settleRecoveryRestoreV1, type RecoveryCopiesV1 } from "./🟦️.ts";
+ 
+ const COPIES = "copies";
+ 
+@@ -45,9 +45,6 @@
+   onForget: (documentId: string) => void;
+   onRestore: (archive: File) => void;
+   copies?: RecoveryCopiesV1;
+-  /** 📣️ Where the restarted page says what happened. */
+-  notify?: (text: string) => void;
+-  noticeLocale?: () => string;
+   reload?: () => void;
+ }>;
+ 
+@@ -61,6 +58,29 @@
+ /** 🧷️ The recovery of this page's browser document, `null` in a shell that keeps its documents elsewhere. */
+ export const browserRecoveryV1 = (): Recovery | null => registered;
+ 
++/** ♻️ The lasting band of a page that restarted its editor by itself: there once the document can be edited again, until it is closed. */
++export function BrowserRestartedNoticeV1({ locale, open, opening = documentOpeningV1 }: Readonly<{ locale: string; open: boolean; opening?: ReturnType<typeof createDocumentOpeningV1> }>): React.ReactElement | null {
++  const loading = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
++  const [restart, setRestart] = React.useState<Readonly<{ saved: boolean }> | null>(null);
++  const editable = open && loading === null;
++  React.useEffect(() => {
++    if (!editable) return;
++    const taken = takeRecoveryRestartV1(globalThis.sessionStorage);
++    if (taken !== null) setRestart(taken);
++  }, [editable]);
++  if (restart === null || !editable) return null;
++  return (
++    <div role="status" data-semio-restarted="" className="flex w-full flex-wrap items-center justify-start gap-single px-single py-half text-xs">
++      <span className="font-medium">{localizedLabelTextV1(recoveryRestartLabelV1(restart), locale)}</span>
++      <SharedBorderRow className="w-fit">
++        <button type="button" {...sharedBorderlessBoxProps} className="px-single py-single hover:text-foreground" onClick={() => setRestart(null)}>
++          {localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1.close, locale)}
++        </button>
++      </SharedBorderRow>
++    </div>
++  );
++}
++
+ /** 🛟️ Keeps track of the open document while it works and provides what is shown when the program stops. */
+ export function BrowserRecoveryKeeperV1(props: BrowserRecoveryProps): null {
+   const latest = React.useRef(props);
+@@ -92,13 +112,6 @@
+       unsubscribe();
+     };
+   }, []);
+-  const opened = open !== null;
+-  React.useEffect(() => {
+-    if (!opened || !latest.current.notify) return;
+-    const text = takeRecoveryRestartTextV1(globalThis.sessionStorage, latest.current.noticeLocale?.() ?? "en");
+-    if (text !== null) latest.current.notify(text);
+-  }, [opened]);
+-
+   const savedNow = React.useRef(saved);
+   savedNow.current = saved;
+   React.useEffect(() => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🧪️tests/🟦️.test.tsx
+@@ -3,8 +3,8 @@
+ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+ import type { BrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+-import { AUTOMATIC_RELOADS_KEY, COMMAND_RESTART_OFFER_MS, claimAutomaticReloadV1, createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1, recoveryStoppedTextV1 } from "../🟦️.ts";
+-import { CommandRestartOfferV1, BrowserRecoveryKeeperV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1, RECOVERY_RESTART_DELAY_MS } from "../🟦️.tsx";
++import { createDocumentOpeningV1, AUTOMATIC_RELOADS_KEY, COMMAND_RESTART_OFFER_MS, claimAutomaticReloadV1, createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1, recoveryStoppedTextV1 } from "../🟦️.ts";
++import { CommandRestartOfferV1, BrowserRecoveryKeeperV1, BrowserRestartedNoticeV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1, RECOVERY_RESTART_DELAY_MS } from "../🟦️.tsx";
+ import stopped from "./🔣️stopped.json";
+ import { pluginActorTraps } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ 
+@@ -54,15 +54,28 @@
+ 
+   it("restarts by itself once after a stop, says so in the reader's language afterwards, and never loops", async () => {
+     vi.useFakeTimers();
+-    const reload = vi.fn(), said: string[] = [];
+-    const keeper = () => render(<BrowserRecoveryKeeperV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={{ documentId: "one", saved: true }} onForget={() => undefined} onRestore={() => undefined} copies={copies()} reload={reload} notify={(text) => said.push(text)} noticeLocale={() => "de"} />);
++    const reload = vi.fn();
++    const keeper = () => render(<BrowserRecoveryKeeperV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={{ documentId: "one", saved: true }} onForget={() => undefined} onRestore={() => undefined} copies={copies()} reload={reload} />);
+     keeper();
+     act(() => pluginActorTraps.trapped("cad#1", "boom"));
+     await act(async () => void (await vi.advanceTimersByTimeAsync(RECOVERY_RESTART_DELAY_MS)));
+     expect(reload).toHaveBeenCalledTimes(1);
+     cleanup();
+     keeper();
+-    expect(said).toEqual(["Der Editor wurde neu gestartet. Alle gespeicherten Änderungen sind da; bitte prüfen Sie, ob der letzte Befehl ausgeführt wurde."]);
++    /* said once the document can be edited again, as a status that stays until it is closed */
++    const opening = createDocumentOpeningV1(() => 0);
++    opening.loading("one");
++    const notice = render(<BrowserRestartedNoticeV1 locale="de" open opening={opening} />);
++    expect(notice.container.textContent).toBe("");
++    act(() => opening.opened("one"));
++    await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
++    expect(notice.getByRole("status").textContent).toContain("Der Editor wurde neu gestartet. Alle gespeicherten Änderungen sind da; bitte prüfen Sie, ob der letzte Befehl ausgeführt wurde.");
++    notice.rerender(<BrowserRestartedNoticeV1 locale="en" open opening={opening} />);
++    expect(notice.getByRole("status").textContent).toContain("please check whether the last command was carried out");
++    fireEvent.click(notice.getByText("Close"));
++    expect(notice.container.textContent).toBe("");
++    notice.unmount();
++    expect(render(<BrowserRestartedNoticeV1 locale="en" open opening={opening} />).container.textContent).toBe("");
+     act(() => pluginActorTraps.trapped("cad#2", "boom again"));
+     await act(async () => void (await vi.advanceTimersByTimeAsync(10 * RECOVERY_RESTART_DELAY_MS)));
+     expect(reload).toHaveBeenCalledTimes(1);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -55,7 +55,7 @@
+ import { useCoreState } from "./🔶️core/🟦️.tsx";
+ import { ShellMenuBar } from "../🍔️MenuBar/🟦️.tsx";
+ import { menuBarVisible, subscribeMenuBarVisibility } from "../🍔️MenuBar/👁️visibility/🟦️.ts";
+-import { BrowserRecoveryKeeperV1, CommandRestartOfferV1, browserRecoveryV1, DocumentOpeningGateV1 } from "./🛟️browser-recovery/🟦️.tsx";
++import { BrowserRecoveryKeeperV1, CommandRestartOfferV1, browserRecoveryV1, DocumentOpeningGateV1, BrowserRestartedNoticeV1 } from "./🛟️browser-recovery/🟦️.tsx";
+ import { noteRecoveryRestartV1 } from "./🛟️browser-recovery/🟦️.ts";
+ import { useShellHeldControlsV1 } from "./🚦️held-controls/🟦️.ts";
+ import { ImportRunningBandV1 } from "./📥️import-running/🟦️.tsx";
+@@ -246,8 +246,6 @@
+       open={browserOpen === undefined ? null : { documentId: browserOpen[1].documentId, saved: browserStatus?.persisted === true && browserStatus.pendingMutations === 0 }}
+       onForget={forgetLocalFolder}
+       onRestore={(archive) => void importDocumentArchiveFile(archive)}
+-      notify={(text) => showTransientNotice(text, "warning")}
+-      noticeLocale={() => uiLocale}
+     />
+   );
+   const pictured = useLastPictureShownV1();
+@@ -469,6 +467,7 @@
+                 !hostMode || focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments !== null ? (
+                   <div data-semio-bottom-bands="" className="flex w-full flex-col items-stretch">
+                     {hostMode ? null : <BrowserNotKeptV1 locale={uiLocale} onExport={() => void exportDocumentArchive()} />}
++                    {hostMode ? null : <BrowserRestartedNoticeV1 locale={uiLocale} open={browserOpen !== undefined} />}
+                     {browserDocuments}
+                     {folderReconnectOffer === null ? null : (
+                       <LocalFolderReconnectBand

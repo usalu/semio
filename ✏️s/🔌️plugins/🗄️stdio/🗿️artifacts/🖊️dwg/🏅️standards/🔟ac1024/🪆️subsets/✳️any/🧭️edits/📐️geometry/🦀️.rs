@@ -61,22 +61,23 @@ pub fn sweep(start: f64, end: f64) -> f64 {
     }
 }
 
-/// 〰️ A straight (`bulge == 0`) or circular piece from `a` to `b`; the bulge is `tan(sweep / 4)`, positive counter-clockwise.
+/// 〰️ A straight (`bulge == 0`) or circular piece from `a` to `b` with its drawn width at both ends; the bulge is `tan(sweep / 4)`, positive counter-clockwise.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Piece {
     pub a: Point,
     pub b: Point,
     pub bulge: f64,
+    pub width: [f64; 2],
 }
 
 impl Piece {
     pub fn line(a: Point, b: Point) -> Self {
-        Self { a, b, bulge: 0.0 }
+        Self { a, b, bulge: 0.0, width: [0.0; 2] }
     }
 
     /// 🌙️ The arc of `radius` around `center` from `start` over the signed `sweep`.
     pub fn arc(center: Point, radius: f64, start: f64, sweep: f64) -> Self {
-        Self { a: polar(center, radius, start), b: polar(center, radius, start + sweep), bulge: (sweep / 4.0).tan() }
+        Self { a: polar(center, radius, start), b: polar(center, radius, start + sweep), bulge: (sweep / 4.0).tan(), width: [0.0; 2] }
     }
 
     pub fn is_arc(&self) -> bool {
@@ -131,11 +132,12 @@ impl Piece {
             Some((_, _, _, swept)) => (swept * (to - from) / 4.0).tan(),
             None => 0.0,
         };
-        Self { a: self.point(from), b: self.point(to), bulge }
+        let [start, end] = self.width;
+        Self { a: self.point(from), b: self.point(to), bulge, width: [from, to].map(|at| start + (end - start) * at.clamp(0.0, 1.0)) }
     }
 
     pub fn reversed(&self) -> Self {
-        Self { a: self.b, b: self.a, bulge: -self.bulge }
+        Self { a: self.b, b: self.a, bulge: -self.bulge, width: [self.width[1], self.width[0]] }
     }
 
     /// 🧲️ Unit direction of travel at `t`.

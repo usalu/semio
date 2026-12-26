@@ -51,7 +51,7 @@
           "de": "Tagesprofil für jeden Tag ohne Regel, per ID."
         },
         "ref": {
-          "kind": "schedule",
+          "kind": "dailySchedule",
           "domain": "energyModel",
           "granularity": "schedule"
         },

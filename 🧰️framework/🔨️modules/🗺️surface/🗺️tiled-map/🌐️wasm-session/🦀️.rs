@@ -80,13 +80,6 @@ fn physical_size(width: u32, height: u32, dpr: f64) -> (u32, u32) {
 }
 
 #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
-fn browser_has_webgpu() -> bool {
-    js_sys::Reflect::get(&js_sys::global(), &JsValue::from_str("navigator"))
-        .and_then(|navigator| js_sys::Reflect::get(&navigator, &JsValue::from_str("gpu")))
-        .is_ok_and(|gpu| !gpu.is_null() && !gpu.is_undefined())
-}
-
-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
 #[wasm_bindgen]
 pub struct MapSession {
     state: Rc<RefCell<MapSessionInner>>,
@@ -126,7 +119,7 @@ impl MapSession {
         let dpr = dpr.max(1.0);
         let (pw, ph) = physical_size(lw, lh, dpr);
         future_to_promise(async move {
-            let admission = if browser_has_webgpu() {
+            let admission = if gpu_session::browser_has_webgpu() {
                 gpu_session::CanvasGpuSession::create_canvas_surface(canvas.clone(), pw, ph).await.ok()
             } else {
                 None
@@ -164,6 +157,11 @@ impl MapSession {
     #[wasm_bindgen(js_name = setCamera)]
     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
         self.mutate().host.set_camera(x, y, zoom);
+    }
+
+    #[wasm_bindgen(js_name = frameCamera)]
+    pub fn frame_camera(&mut self, camera_json: &str) -> bool {
+        self.mutate().host.apply_camera_json(camera_json)
     }
 
     #[wasm_bindgen(js_name = wheelScreen)]

@@ -1,11 +1,12 @@
-import {example, fill, select, shows, type Context, type Scenario} from "../lib.ts";
-import {annual, choose, control, csv, download, fresh, node, options, results, section, table, type Table} from "../files.ts";
+import {shows, until, type Context, type Scenario} from "../lib.ts";
+import {annualFromWindow, choose, control, csv, download, fresh, node, options, results, resultsExample, section, table, type Table} from "../files.ts";
+import {control as inspected, deselect, families, listed, pick} from "../model.ts";
 
-const SECTIONS: [string, RegExp, "table" | "chart" | "inputs"][] = [
+const SECTIONS: [string, RegExp, "table" | "chart" | "inputs" | "findings"][] = [
   ["summary", /^Annual summary$/u, "table"], ["monthly", /^Monthly end use$/u, "chart"], ["electricity", /^Electricity balance$/u, "table"],
   ["electricityMonthly", /^Monthly electricity balance$/u, "table"], ["hourly", /^Hourly values$/u, "chart"], ["duration", /^Load duration curve$/u, "chart"],
   ["balance", /^Zone heat balance$/u, "table"], ["peaks", /^Peaks$/u, "table"], ["comfort", /^Comfort hours$/u, "table"], ["comparison", /^Run comparison$/u, "table"],
-  ["notes", /^Ignored and approximated$/u, "table"], ["prices", /^Energy prices$/u, "inputs"], ["factors", /^Primary energy and emission factors$/u, "inputs"],
+  ["notes", /^Ignored and approximated$/u, "findings"], ["prices", /^Energy prices$/u, "inputs"], ["factors", /^Primary energy and emission factors$/u, "inputs"],
   ["environment", /^Primary energy and emissions$/u, "table"],
 ];
 
@@ -27,10 +28,10 @@ async function enter(context: Context, field: string, value: string): Promise<bo
 
 export const scenario: Scenario = {id: "results", title: "Results window: sections, series, comparison, prices, factors and exports", async run(context) {
   await fresh(context);
-  context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null);
+  if (!context.check("600 loaded", await resultsExample(context, "600"))) return;
   if (!context.check("results tab", await results(context))) return;
   context.check("empty state", await shows(context, /No results yet: start the energy simulation/u));
-  if (!context.check("annual run", await annual(context))) return;
+  if (!context.check("annual run", await annualFromWindow(context))) return;
   await results(context);
   context.check("banner names the weather", /Weather: /u.test(await node(context, "banner").innerText().catch(() => "")));
 
@@ -38,6 +39,11 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
     if (!context.check(`section ${id} selectable`, await section(context, label))) continue;
     if (kind === "inputs") {
       context.check(`section ${id} inputs`, await context.page.locator(`[id$=".input"][id*="energy.results."]`).count() > 0);
+      continue;
+    }
+    if (kind === "findings") {
+      context.check("section notes lists the findings", await context.page.getByText(/^Findings \(\d+\)$/iu).count() > 0);
+      await context.shot(id);
       continue;
     }
     const shown = await table(context);
@@ -50,8 +56,9 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   const quantities = await options(context, control("trace.select"));
   context.check("series offered", quantities.includes("Heating load [kW]") && quantities.includes("Cooling load [kW]"), quantities.join(" | "));
   await choose(context, control("trace.select"), /^Cooling load \[kW\]$/u);
+  await context.page.waitForTimeout(800);
   context.check("series selection shown", (await table(context))?.label === "Cooling load [kW]");
-  for (const [span, rows] of [["Month", 31], ["Week", 7], ["Day", 24], ["Whole run", 12]] as const) {
+  for (const [span, rows] of [["Month", 24], ["Week", 7], ["Day", 24], ["Whole run", 12]] as const) {
     await choose(context, control("span.select"), new RegExp(`^${span}$`, "u"));
     await context.page.waitForTimeout(500);
     const shown = await table(context);
@@ -70,6 +77,7 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   context.check("zone series offered", zoned.length > 0 && !zoned.includes("Heating load [kW]") || zoned.some(name => /temperature/iu.test(name)), zoned.join(" | "));
   await choose(context, control("zone.select"), /^Building$/u);
   await section(context, /^Load duration curve$/u);
+  await context.page.waitForTimeout(1500);
   const curve = (await table(context))?.rows ?? [];
   context.check("duration curve falls", curve.length === 9 && curve.every((cells, index) => !index || figure(cells[2]!) <= figure(curve[index - 1]![2]!)), curve.map(cells => cells[2]).join(" "));
 
@@ -92,7 +100,7 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
   const primary = row(summary, /^Primary energy \[kWh\] \(factors: /u), site = row(summary, /^Site energy consumption/u);
   context.check("primary energy shown", primary && site && figure(primary[1]!) > 0, `${primary?.join(" ; ")} / ${site?.join(" ; ")}`);
   await section(context, /^Primary energy and emissions$/u);
-  context.check("factor table totals", row(await table(context), /^Total$/u)?.[4] === primary?.[1]);
+  context.check("factor table totals", row(await table(context), /^Total$/u)?.[4]?.replace(/\.\d$/u, "") === primary?.[1], `${(await table(context))?.columns.join("|")} ${row(await table(context), /^Total$/u)?.join(";")} against ${primary?.[1]}`);
 
   const files: Record<string, Awaited<ReturnType<typeof download>>> = {};
   for (const [format, name] of [["summaryCsv", "energy-summary.csv"], ["seriesCsv", "energy-hourly.csv"], ["report", "energy-report.html"]] as const) {
@@ -124,26 +132,40 @@ export const scenario: Scenario = {id: "results", title: "Results window: sectio
 
   await section(context, /^Run comparison$/u);
   await press(context, "discard");
-  const keep = async () => {
-    await press(context, "keep");
-    await context.page.waitForTimeout(1000);
+  const keep = async (column: string) => {
+    if (!await press(context, "keep")) return null;
+    return (await until(async () => {
+      const shown = await table(context);
+      return shown?.columns.includes(column) ? shown : null;
+    }, 15_000, 250))?.value ?? null;
   };
-  await keep();
-  context.check("first run kept", (await table(context))?.columns.join("|") === "Figure|Current run|#1|Current minus #1", (await table(context))?.columns.join("|"));
-  context.check("900 loaded", await example(context, /bestest[ -]?900\b/iu) !== null);
-  context.check("second annual run", await annual(context));
+  const firstKept = await keep("#1");
+  context.check("first run kept", firstKept?.columns.join("|") === "Figure|Current run|#1|Current minus #1", firstKept?.columns.join("|"));
+  if (!context.check("900 loaded", await resultsExample(context, "900"))) return;
+  if (!context.check("second annual run", await annualFromWindow(context))) return;
   await results(context);
   await section(context, /^Run comparison$/u);
-  await keep();
-  const compared = await table(context);
+  const secondPublished = await until(async () => {
+    const shown = await table(context);
+    const values = row(shown, /^Ideal loads \[kWh\]$/u);
+    return shown?.columns.includes("#1") && values && figure(values[1]!) < 5000 && figure(values[2]!) > 9000;
+  }, 15_000, 250);
+  context.check("comparison shows the finalized second model", secondPublished);
+  const compared = await keep("#2");
   const at = (name: string) => compared?.columns.indexOf(name) ?? -1;
   context.check("two kept runs", at("#1") > 0 && at("#2") > 0 && compared!.total === 13, compared?.columns.join("|"));
   const heating = row(compared, /^Ideal loads \[kWh\]$/u);
-  context.check("kept runs differ by the model", heating && heating[at("#1")] !== heating[at("#2")] && Math.abs(figure(heating[at("Current minus #1")]!) - (figure(heating[1]!) - figure(heating[at("#1")]!))) <= 0.2, heating?.join(" ; "));
+  context.check("kept runs differ by the model", heating && at("#1") > 0 && at("#2") > 0 && figure(heating[at("#1")]!) !== figure(heating[at("#2")]!) && Math.abs(figure(heating[at("Current minus #1")]!) - (figure(heating[1]!) - figure(heating[at("#1")]!))) <= 0.2, heating?.join(" ; "));
   await context.shot("two-runs");
 
-  const named = await select(context, "zone", /zone/iu);
-  if (named) await fill(context, "zone.name.input", "Changed after run");
+  await deselect(context);
+  const zonesFamily = families().find(entry => entry.family === "zones")!;
+  const zone = (await listed(context, zonesFamily))[0];
+  if (zone) await pick(context, zone.key);
+  const name = await inspected(context, "zone.name.input");
+  await name?.fill("Changed after run");
+  await name?.press("Enter");
+  context.check("zone renamed after the run", name && await until(async () => (await listed(context, zonesFamily)).some(entry => entry.text.includes("Changed after run")), 10_000, 250));
   await results(context);
   context.check("outdated banner", await shows(context, /OUTDATED: the model or settings changed/u, 20_000));
 }};

@@ -39,7 +39,7 @@ fn advance_registry_birth(
     let body = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
     let mut outcome = None;
     let mut advanced = None;
-    if cx.with_native_receiving_quoted(&mut outcome, (body, 1), |control, actual| {
+    if cx.with_native_receiving_exact(&mut outcome, (body, 1), |control, actual| {
         advanced = Some(birth.advance(actual, control));
         Ok(())
     })? {

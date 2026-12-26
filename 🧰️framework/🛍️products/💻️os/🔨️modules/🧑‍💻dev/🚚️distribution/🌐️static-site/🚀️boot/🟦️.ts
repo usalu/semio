@@ -1,5 +1,5 @@
 /** 🚀️ The first page code of a static site: checks what the browser offers, fetches the split program with visible progress and a retry, then starts the application. */
-import { STATIC_SITE_PARTS_CACHE, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
+import { STATIC_SITE_PARTS_CACHE, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
 import texts from "./🔣️.json" with { type: "json" };
 import { showBootFailureV1 } from "./🚨️failure/🟦️.ts";
 
@@ -20,20 +20,28 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   function panel(): Panel {
     const root = document.createElement("div"), label = document.createElement("div"), bar = document.createElement("progress");
     root.id = "semio-loader";
-    root.setAttribute("role", "status");
+    label.setAttribute("role", "status");
+    bar.setAttribute("aria-label", text("load"));
     root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;font:16px system-ui,sans-serif;background:light-dark(#f7f3e3,#001117);color:light-dark(#001117,#f7f3e3);color-scheme:light dark;padding:24px;text-align:center";
     bar.style.cssText = "width:min(320px,80vw);accent-color:#ff344f";
     root.append(label, bar);
     document.body.append(root);
-    return { root, bar, say: value => { label.textContent = value; } };
+    let spoken = "";
+    return { root, bar, say: value => {
+      if (value === spoken) return;
+      spoken = value;
+      label.textContent = value;
+    } };
   }
 
-  function button(parent: HTMLElement, label: string, run: (element: HTMLButtonElement) => void): void {
+  function button(parent: HTMLElement, label: string, run: (element: HTMLButtonElement) => void): HTMLButtonElement {
     const element = document.createElement("button");
+    element.type = "button";
     element.textContent = label;
-    element.style.cssText = "font:inherit;padding:8px 16px";
+    element.style.cssText = "font:inherit;padding:8px 16px;min-height:44px";
     element.onclick = () => run(element);
     parent.append(element);
+    return element;
   }
 
   /** 🔬️ The first missing requirement of this browser: stack switching, the gzip decoder and writable storage. */
@@ -47,21 +55,45 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   }
 
   /** 📥️ Fetches every part that is not yet cached and reports the bytes as they arrive. */
-  async function download(view: Panel): Promise<void> {
-    const parts = site.files.flatMap(file => file.parts), total = parts.reduce((sum, row) => sum + row.bytes, 0);
-    const cache = await globalThis.caches?.open(STATIC_SITE_PARTS_CACHE).catch(() => undefined);
-    const wanted = new Set(parts.map(row => row.path));
-    for (const request of (await cache?.keys()) ?? []) if (!wanted.has(new URL(request.url).pathname)) await cache!.delete(request);
-    let received = 0;
-    const show = (): void => { view.bar.max = total; view.bar.value = received; view.say(`${text("load")}: ${megabytes(received)} ${text("of")} ${megabytes(total)}`); };
-    for (const row of parts) {
-      if (await cache?.match(row.path)) { received += row.bytes; show(); continue; }
-      const response = await fetch(row.path);
-      if (!response.ok) throw new Error(`${response.status} ${row.path}`);
-      const reader = response.body!.getReader(), chunks: BlobPart[] = [];
-      for (let step = await reader.read(); !step.done; step = await reader.read()) { chunks.push(step.value as BlobPart); received += step.value.length; show(); }
-      await cache?.put(row.path, new Response(new Blob(chunks), { headers: { "content-type": "application/gzip" } })).catch(() => undefined);
+  async function download(view: Panel, controller: AbortController): Promise<void> {
+    const parts = [...new Map(site.files.flatMap(file => file.parts.map(part => [part.path, part] as const))).values()];
+    const total = parts.reduce((sum, row) => sum + row.bytes, 0), { signal } = controller;
+    const first = parts[0];
+    if (!first) return;
+    const cacheName = staticSitePartCacheV1(first.path).name;
+    const cache = await globalThis.caches?.open(cacheName).catch(() => undefined);
+    if (cacheName === STATIC_SITE_PARTS_CACHE) {
+      const wanted = new Set(parts.map(row => row.path));
+      for (const request of (await cache?.keys().catch(() => [])) ?? []) {
+        signal.throwIfAborted();
+        if (!wanted.has(new URL(request.url).pathname)) await cache?.delete(request).catch(() => false);
+      }
     }
+    let received = 0;
+    view.bar.max = total;
+    const show = (): void => { view.bar.value = received; view.say(`${text("load")}: ${megabytes(received)} ${text("of")} ${megabytes(total)}`); };
+    const queue = parts.values();
+    const worker = async (): Promise<void> => {
+      try {
+        for (const row of queue) {
+          signal.throwIfAborted();
+          const { key } = staticSitePartCacheV1(row.path);
+          const cached = await cache?.match(key).catch(() => undefined);
+          signal.throwIfAborted();
+          if (cached) { received += row.bytes; show(); continue; }
+          const payload = await readStaticSitePartV1(row, await fetch(row.path, { signal }), bytes => {
+            signal.throwIfAborted();
+            received += bytes;
+            show();
+          });
+          signal.throwIfAborted();
+          await cache?.put(key, new Response(payload, { headers: { "content-type": "application/gzip" } })).catch(() => undefined);
+        }
+      } catch (error) { controller.abort(error); }
+    };
+    show();
+    await Promise.all([worker(), worker()]);
+    signal.throwIfAborted();
   }
 
   /** 👥️ Says when another tab holds the same site, without covering the application. */
@@ -69,8 +101,9 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     const locks = navigator.locks;
     if (!locks) return;
     const name = "semio-static-site";
-    const others = (await locks.query()).held?.some(lock => lock.name === name);
-    void locks.request(name, { mode: "shared" }, () => new Promise<never>(() => undefined));
+    const state = await locks.query().catch(() => undefined);
+    const others = state?.held?.some(lock => lock.name === name);
+    void locks.request(name, { mode: "shared" }, () => new Promise<never>(() => undefined)).catch(() => undefined);
     if (!others) return;
     const notice = document.createElement("div");
     notice.id = "semio-second-tab";
@@ -84,8 +117,24 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
   async function load(view: Panel): Promise<void> {
     try {
       view.say(text("start"));
-      await navigator.storage?.persist?.().catch(() => false);
-      await download(view);
+      if (site.files.some(file => file.parts.length)) {
+        const controller = new AbortController(), paused = new DOMException("Download paused", "AbortError");
+        const cancel = button(view.root, text("pause"), () => controller.abort(paused));
+        try {
+          await download(view, controller);
+        } catch (error) {
+          if (error !== paused) throw error;
+          view.bar.hidden = true;
+          view.say(text("paused"));
+          const resume = button(view.root, text("resume"), element => {
+            element.remove();
+            view.bar.hidden = false;
+            void load(view);
+          });
+          resume.focus();
+          return;
+        } finally { cancel.remove(); }
+      }
       view.bar.removeAttribute("value");
       view.say(text("start"));
       const since = performance.now(), tick = setInterval(() => view.say(`${text("start")} … ${Math.round((performance.now() - since) / 1000)} s`), 1000);
@@ -98,15 +147,19 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
       await announceSecondTab();
     } catch (error) {
       console.error(error);
-      showBootFailureV1(view.root, error, { text, saved: document.documentElement.hasAttribute("data-semio-os-saved"), reload: () => location.reload(), storage: sessionStorage, copy: (value) => navigator.clipboard.writeText(value) });
+      showBootFailureV1(view.root, error, { text, saved: document.documentElement.hasAttribute("data-semio-os-saved"), reload: () => location.reload(), storage: { setItem: (key, value) => sessionStorage.setItem(key, value) }, copy: (value) => navigator.clipboard.writeText(value) });
     }
   }
 
   return (async () => {
     const view = panel(), lack = await missing();
     if (lack) { view.bar.remove(); return view.say(text(lack)); }
-    if (!((navigator as { deviceMemory?: number }).deviceMemory! < 4)) return load(view);
+    const begin = () => {
+      void Promise.resolve().then(() => navigator.storage?.persist?.()).catch(() => undefined);
+      return load(view);
+    };
+    if (!((navigator as { deviceMemory?: number }).deviceMemory! < 4)) return begin();
     view.say(text("memory"));
-    button(view.root, text("anyway"), element => { element.remove(); void load(view); });
+    button(view.root, text("anyway"), element => { element.remove(); void begin(); });
   })();
 }

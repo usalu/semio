@@ -11370,6 +11370,7 @@ dependencies = [
  "semio-framework-pixels",
  "semio-framework-pixels-adjust",
  "semio-framework-pixels-resample",
+ "semio-framework-surface-paint-model",
  "semio-framework-surface-paint-pixel-keys",
  "semio-framework-surface-paint-rulers",
  "semio-framework-surface-paint-snapping",
@@ -11380,6 +11381,19 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-framework-surface-paint-model"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-canvas",
+ "semio-framework-pixels",
+ "semio-framework-pixels-adjust",
+ "semio-framework-surface-paint-pixel-keys",
+ "semio-framework-value",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -24249,6 +24263,7 @@ dependencies = [
  "semio-plugin-decl-registry",
  "semio-plugin-decl-surface",
  "semio-plugin-decl-tool-contract",
+ "semio-plugin-decl-tool-records",
  "semio-plugin-decl-views",
  "semio-plugin-document-media",
  "semio-plugin-extension",
@@ -24261,6 +24276,7 @@ dependencies = [
  "semio-plugin-reactor-app",
  "semio-plugin-reactor-lifecycle",
  "semio-plugin-reactor-turn",
+ "semio-plugin-retained-command",
  "semio-plugin-retained-work",
  "semio-plugin-runtime-instances",
  "semio-plugin-store-lifecycle",

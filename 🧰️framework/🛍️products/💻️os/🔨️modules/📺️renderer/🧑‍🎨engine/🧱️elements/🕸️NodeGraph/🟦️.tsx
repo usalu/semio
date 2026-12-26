@@ -9,6 +9,7 @@
 import { decodeDagSelectionJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import type { DagSelectionDomains } from "@semio-tech/framework/infinite/board/schema/dag-input";
 import * as React from "../⚛️react-port/🟦️.ts";
+import { ownWheel } from "../🛞️own-wheel/🟦️.ts";
 import {
   useCallback,
   useEffect,
@@ -17,6 +18,7 @@ import {
   useState
 } from "../⚛️react-port/🟦️.ts";
 import {
+  Button,
   CanvasPickMenu,
   ContextMenuController,
   DiagramLiveRegion,
@@ -277,7 +279,10 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
   const keyboardPortRef = useRef<GraphKeyboardPort | null>(null);
   const [keyboardAnnouncement, setKeyboardAnnouncement] = useState("");
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const liveKeyboardFocusedNodeId = keyboardFocusedNodeId !== null && parsedNodes.some((record) => record.id === keyboardFocusedNodeId) ? keyboardFocusedNodeId : null;
+  const presentNodeId = (id: string | null): string | null => (id !== null && parsedNodes.some((record) => record.id === id) ? id : null);
+  const liveKeyboardFocusedNodeId = presentNodeId(keyboardFocusedNodeId);
+  const pressedFocusRef = useRef(keyboardFocusedNodeId);
+  pressedFocusRef.current = keyboardFocusedNodeId;
 
   const dispatch = useCallback(
     (action: string, args?: Record<string, unknown>) => {
@@ -355,7 +360,8 @@ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContext
           levels.show(levels.crumbs.length - 1);
           return;
         }
-        handleGraphKeyboard(event, editable, scene, liveKeyboardFocusedNodeId, keyboardPortRef.current, dispatch, (focusedId, announcement) => {
+        handleGraphKeyboard(event, editable, scene, presentNodeId(pressedFocusRef.current), keyboardPortRef.current, dispatch, (focusedId, announcement) => {
+          pressedFocusRef.current = focusedId;
           setKeyboardFocusedNodeId(focusedId);
           setKeyboardAnnouncement(announcement);
         }, diagramTranslate);
@@ -411,7 +417,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
     cameraOnlyGestureEndRef, endGesture, publishCameraRef, wheelGesture, handleGesturePointerDown, sliderLane,
     gestureRecognizer, pinchLogScaleRef, paintOverlays, renderFlow, contextMenuRequestRef, handleGesturePointerUp,
     emitInteractionState, pickInteraction, clearGhostPreview, closeSpotlight, previewSpotlightItem, commitSpotlightItem,
-    onDragOverCanvas, onDrop, onCanvasDoubleClick, applyWheel, sceneRef, scene
+    onDragOverCanvas, onDrop, onCanvasDoubleClick, applyWheel, sceneRef, scene, sessionUnavailable, retrySession
   } = core;
   const { exactEntry, noteEntry, closeNoteEntry } = useFlowKeys(core);
   const appCatalogue = useAppCatalogue();
@@ -420,6 +426,8 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
   const noteLabel = useLabel("ui.nodeGraph.noteText");
   const clusterNameLabel = useLabel("ui.nodeGraph.clusterName");
   const provisionalLabel = useLabel("ui.nodeGraph.provisional");
+  const canvasUnavailableLabel = useLabel("ui.host.canvasUnavailable");
+  const retryLabel = useLabel("ui.common.retry");
   const additions = useCanvasAdditions({
     scene, catalogue: appCatalogue, language, camera: parseCanvasLabelFrame(labelStateJson).camera, size: containerSize, editable, dispatch,
     onWheel: (event) => {
@@ -511,6 +519,12 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
       }}
     >
       <canvas key={flowSurfaceCanvasKey(surfaceId, canvasGeneration)} ref={gpuCanvasRef} className="absolute inset-0 block h-full w-full" />
+      {sessionUnavailable && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-background p-2 text-center">
+          <p role="alert" className="text-sm text-muted-foreground">{canvasUnavailableLabel}</p>
+          <Button icon="rotate-ccw" text={retryLabel} onClick={retrySession} />
+        </div>
+      )}
       {additions.layers}
       <canvas ref={labelCanvasRef} className="pointer-events-none absolute inset-0 z-40" />
       <GraphSliderOverlays
@@ -537,7 +551,7 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
       {selectionBounds ? (
         <>
           <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: selectionBounds.x, top: selectionBounds.y, width: selectionBounds.width, height: selectionBounds.height }} />
-          {editable ? (
+          {editable && (scene.selection?.length ?? 0) > 1 ? (
             <SelectionAlignChrome
               bounds={selectionBounds}
               onAlign={(mode) => {
@@ -668,8 +682,8 @@ export function FlowGraphCanvasHost(props: FlowGraphCanvasHostProps) {
           pickInteraction.onCanvasPointerLeave();
         }}
         onDoubleClick={onCanvasDoubleClick}
+        ref={ownWheel}
         onWheel={(event) => {
-          event.preventDefault();
           const rect = event.currentTarget.getBoundingClientRect();
           const { deltaX, deltaY, deltaMode, ctrlKey, metaKey, timeStamp } = event;
           applyWheel({ deltaX, deltaY, deltaMode, ctrlKey, metaKey, timeStamp, wheelDeltaY: (event.nativeEvent as { readonly wheelDeltaY?: number }).wheelDeltaY }, { x: event.clientX - rect.left, y: event.clientY - rect.top });

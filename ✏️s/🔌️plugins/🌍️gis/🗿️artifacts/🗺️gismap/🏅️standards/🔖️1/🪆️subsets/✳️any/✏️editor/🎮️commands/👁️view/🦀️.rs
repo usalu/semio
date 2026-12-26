@@ -4,7 +4,7 @@
 use crate::standards::v1::subsets::any::schema::mutations::GisMapMutation;
 use crate::GisMapSnapshot;
 use crate::editor::gis2d::geometry::{collection_members, vertices};
-use crate::editor::gis2d::maphost::framed_camera;
+use crate::editor::gis2d::maphost::{focused_camera, framed_camera};
 use crate::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, NoConfig, NoConfigMutation};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -26,6 +26,21 @@ pub mod toggle_layer_visibility {
     }
 }
 //#endregion 🔖️ToggleLayerVisibility
+
+//#region 🔖️ToggleSnapping
+pub mod toggle_snapping {
+    use super::*;
+
+    /// 🧲️ Switches vertex snapping of the exact map window on or off.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "toggle-snapping")]
+    pub struct ToggleSnapping {}
+
+    pub fn handle(_payload: &ToggleSnapping, _doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        Ok(Emit::default())
+    }
+}
+//#endregion 🔖️ToggleSnapping
 
 //#region 🔖️FitWorld
 pub mod fit_world {
@@ -129,6 +144,12 @@ pub mod focus_feature {
 
     pub fn handle(_payload: &FocusFeature, _doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
         Ok(Emit::default())
+    }
+
+    /// 🎥️ The camera focusing the feature `payload` names, `None` when the document has no such feature with a vertex.
+    pub fn camera(payload: &FocusFeature, document: &GisMapSnapshot) -> Option<String> {
+        let (collection, feature) = collection_members(document).find(|(collection, feature)| feature.id == payload.feature_id && collection.strip_suffix('s') == Some(payload.feature_kind.as_str()))?;
+        focused_camera(&vertices(collection, &feature.data))
     }
 }
 //#endregion 🔖️FocusFeature
@@ -234,8 +255,8 @@ pub mod go_to {
     }
 
     /// 🎥️ The camera framing what `payload` names.
-    pub fn camera(payload: &GoTo, document: &GisMapSnapshot, config: &MapWindowConfig) -> Option<String> {
-        framed_camera(document, config, &targets(&payload.query, document)?)
+    pub fn camera(payload: &GoTo, document: &GisMapSnapshot) -> Option<String> {
+        framed_camera(&targets(&payload.query, document)?, false)
     }
 }
 //#endregion 🔖️GoTo
@@ -244,20 +265,35 @@ pub mod go_to {
 pub mod fit_selection {
     use super::*;
 
-    /// 🖼️ Frames the selected features, every feature when none is selected.
+    /// 🖼️ Frames the selected features, every feature when none is selected. A non-empty `area`
+    /// (`"<west>,<south>,<east>,<north>"`, what an import added) is framed instead, unless it is already in view at a
+    /// useful size.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "fit-selection")]
-    pub struct FitSelection {}
+    pub struct FitSelection {
+        pub area: String,
+    }
 
     pub fn handle(_payload: &FitSelection, _doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
         Ok(Emit::default())
     }
 
-    /// 🎥️ The camera framing the features named by `selected`, or all features.
-    pub fn camera(document: &GisMapSnapshot, config: &MapWindowConfig, selected: &[String]) -> Option<String> {
+    /// 📐️ The south-west and north-east corners an `area` names.
+    fn corners(area: &str) -> Option<[[f64; 2]; 2]> {
+        let edges = area.split(',').map(str::parse).collect::<Result<Vec<f64>, _>>().ok()?;
+        let [west, south, east, north] = edges.as_slice() else { return None };
+        Some([[*west, *south], [*east, *north]])
+    }
+
+    /// 🎥️ The camera framing the command's `area` (kept while the window already shows it usefully), or else the features
+    /// named by `selected`, or else all features.
+    pub fn camera(payload: &FitSelection, document: &GisMapSnapshot, selected: &[String]) -> Option<String> {
+        if !payload.area.is_empty() {
+            return framed_camera(&corners(&payload.area)?, true);
+        }
         let any = collection_members(document).any(|(_, feature)| selected.contains(&feature.id));
         let points: Vec<[f64; 2]> = collection_members(document).filter(|(_, feature)| !any || selected.contains(&feature.id)).flat_map(|(collection, feature)| vertices(collection, &feature.data)).collect();
-        framed_camera(document, config, &points)
+        framed_camera(&points, false)
     }
 }
 //#endregion 🔖️FitSelection

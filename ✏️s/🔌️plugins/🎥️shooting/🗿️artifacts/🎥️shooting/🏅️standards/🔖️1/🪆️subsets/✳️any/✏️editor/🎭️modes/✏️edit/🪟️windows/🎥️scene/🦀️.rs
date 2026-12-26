@@ -244,10 +244,10 @@ fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> Str
 }
 
 /// 🗂️ A model entry carries `layersToken` while the transient does not hold its source layers, which asks the scene host to report them once.
-fn world_meshes_json(snapshot: &ShootingSnapshot, transient: &ShootingTransient) -> String {
+fn world_meshes_json(snapshot: &ShootingSnapshot, selected: &[String], transient: &ShootingTransient) -> String {
     let mut meshes = vec![json!({"id": SHOOTING_FALLBACK_MESH_KIND, "kind": SHOOTING_FALLBACK_MESH_KIND})];
     let mut seen = HashSet::new();
-    for asset in &snapshot.assets {
+    for asset in shown_assets(snapshot, selected) {
         if asset.url.is_empty() { continue; }
         let id = asset_mesh_id(asset);
         if seen.insert(id.clone()) {
@@ -323,7 +323,7 @@ pub fn render(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, active_utility:
             domain_id: Some(SHOOTING_INTERACTION_DOMAIN.into()),
             domain_granularity_id: Some(SHOOTING_ASSET_GRANULARITY.into()),
             modelling_options: crate::active_shot(snapshot).and_then(section_options),
-            ..world3d_scene(camera_json(&cfg.camera), world_meshes_json(snapshot, transient), world_instances_json(snapshot, selected_assets), world_selection_json(snapshot, active_utility, selected_assets, &transient.models), &WorldSunConfig::default())
+            ..world3d_scene(camera_json(&cfg.camera), world_meshes_json(snapshot, selected_assets, transient), world_instances_json(snapshot, selected_assets), world_selection_json(snapshot, active_utility, selected_assets, &transient.models), &WorldSunConfig::default())
         },
         semio_plugin::surface_name(locale, "Scene", "Szene"),
         None,

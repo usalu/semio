@@ -16,9 +16,9 @@ const vote = new Database(":memory:").query(`
     WHEN editable AND entry AND key='Tab' AND (running OR cycle) AND NOT modified AND bound IS NOT NULL THEN 'dispatch:' || bound
     WHEN editable AND NOT (running AND entry AND key='Escape') THEN 'native'
     WHEN running AND NOT modified AND length(key)=1 AND instr('0123456789.,-', key) > 0 THEN 'native'
-    WHEN key='Escape' AND NOT modified AND esc AND running THEN 'dispatch:canvasEscape'
-    WHEN key='Escape' AND NOT modified AND esc AND utility NOT IN ('','select') THEN 'cancel-then-disarm:canvasEscape'
-    WHEN key='Escape' AND NOT modified AND esc AND cycle THEN 'dispatch:canvasEscape'
+    WHEN key='Escape' AND NOT modified AND (esc OR bound IS NOT NULL) AND running THEN 'dispatch:' || iif(esc, 'canvasEscape', bound)
+    WHEN key='Escape' AND NOT modified AND (esc OR bound IS NOT NULL) AND utility NOT IN ('','select') THEN 'cancel-then-disarm:' || iif(esc, 'canvasEscape', bound)
+    WHEN key='Escape' AND NOT modified AND (esc OR bound IS NOT NULL) AND cycle THEN 'dispatch:' || iif(esc, 'canvasEscape', bound)
     WHEN key='Backspace' AND running AND NOT modified AND back THEN 'dispatch:gestureBack'
     WHEN key IN ('Backspace','Delete') AND running AND NOT modified THEN 'swallow'
     WHEN key='Tab' AND surface AND modified THEN 'native'

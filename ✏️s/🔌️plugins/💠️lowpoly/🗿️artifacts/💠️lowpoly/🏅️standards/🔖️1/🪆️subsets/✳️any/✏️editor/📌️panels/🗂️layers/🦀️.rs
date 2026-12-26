@@ -186,7 +186,10 @@ fn swatch_row(key: &str, label: &str, colors: &[[u8; 3]], labels: &LowpolyLabels
 
 /// 🖼️ The colours the document's textures show besides the default swatches.
 fn document_colors(objects: &[LowpolyObject]) -> Vec<[u8; 3]> {
-    let textures: Vec<_> = objects.iter().filter_map(|object| cached_texture(object).ok().map(|texture| (texture, object.texture_side()))).collect();
+    let textures: Vec<_> = objects.iter()
+        .filter(|object| object.paint_layers.iter().any(|layer| layer.visible && layer.opacity > 0.0 && !layer.pixels.is_empty()))
+        .filter_map(|object| cached_texture(object).ok().map(|texture| (texture, object.texture_side())))
+        .collect();
     used_paint_colors(textures.iter().map(|(texture, side)| (texture.composite.as_slice(), *side)), DOCUMENT_COLOR_LIMIT)
 }
 

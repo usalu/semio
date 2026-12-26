@@ -4,7 +4,6 @@
   "title": "EnergyModelWindowConfig",
   "type": "object",
   "additionalProperties": false,
-  "required": ["camera"],
   "properties": {
     "camera": {
       "type": "object",
@@ -17,6 +16,8 @@
       },
       "x-semio-state": "config",
       "x-semio-owner": "window"
-    }
+    },
+    "hiddenZones": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "maxItems": 512, "uniqueItems": true, "x-semio-state": "config", "x-semio-owner": "window" },
+    "view": { "type": "object", "additionalProperties": false, "properties": { "plan": { "type": "boolean" }, "framed": { "type": "boolean" }, "revision": { "type": "integer", "minimum": 0 }, "published": { "type": "object", "additionalProperties": false, "required": ["position", "target", "zoom"], "properties": { "position": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "target": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "zoom": { "type": "number", "exclusiveMinimum": 0 } } }, "saved": { "type": "object", "additionalProperties": false, "required": ["position", "target", "zoom"], "properties": { "position": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "target": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "zoom": { "type": "number", "exclusiveMinimum": 0 } } } }, "x-semio-state": "config", "x-semio-owner": "window" }
   }
 }

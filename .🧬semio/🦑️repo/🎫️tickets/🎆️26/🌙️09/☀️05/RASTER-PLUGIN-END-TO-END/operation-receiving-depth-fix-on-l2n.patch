@@ -1,0 +1,34 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+index 6624658..2377fb4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+@@ -116,7 +116,8 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
+    }
+   }
+  }
+-/// ⏩️ Whether the next actions may repeat under one scope: record reading, or binding steps that move
++/// ⏩️ Whether the next actions may repeat under one scope; a batch that moves nothing is followed by one
++ /// single step, so a wrong estimate costs speed and never the load. Batched are record reading, or binding steps that move
+  /// their own bytes; nested bindings, phase changes and closing stay single steps.
+  fn batches(&self,body:usize,work:u64)->bool{
+   if self.failed||self.closing!=0||work<RetainedRecordReceiving::action_work_ceiling(){return false}
+@@ -141,7 +142,7 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
+    let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
+    if binding.is_ready(){break}
+    let OwnedAdvanceSelection::Local{work}=binding.select_advance(&self.generic.value,body,remaining)? else{break};
+-   let mut next=binding.demands(&self.generic.value,body)?;next.depth+=2;
++   let mut next=binding.demands(&self.generic.value,body)?;next.depth+=1;
+    if work>remaining||!funded(left,next){break}
+    let step=unpoll(binding.advance_local(&mut self.generic.value,body,&mut effect.nested_within(grant_child(left),remaining))).result?;
+    if step==RetainedCloneProgress::default(){break}
+@@ -234,8 +235,8 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
+  fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+   if !self.batches(body,maximum_work_units){return self.step(source,native,body,grant)}
+   match native.with_effect(grant,maximum_work_units.min(OPERATION_BATCH_WORK),|control,effect|{let result=self.batch(source,control,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}}){
+-   Ok(Some(turn))=>turn,
+-   Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},
++   Ok(Some(turn)) if !matches!(&turn.result,Ok(progress) if *progress==RetainedCloneProgress::default())=>turn,
++   Ok(_)=>self.step(source,native,body,grant),
+    Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0},
+   }
+  }

@@ -1,8 +1,8 @@
 /** 🛟️ What a shell without a server does when its program stops: which document was open, whether that document stops the program again and again, the last copy that worked, and the en + de copy. */
 
 export type RecoveryDocumentV1 = Readonly<{ key: string; path: string; documentId: string }>;
-/** 💥️ One stop of the program: when, and how long after the page had started. */
-export type RecoveryStopV1 = Readonly<{ atMs: number; pageMs: number }>;
+/** 💥️ One stop of the program: when, how long after the page had started, and whether the document was still on its way in. */
+export type RecoveryStopV1 = Readonly<{ atMs: number; pageMs: number; opening: boolean }>;
 export type RecoveryStorageV1 = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 /** 🧺️ The last copy of each document that was open and healthy. */
 export type RecoveryCopiesV1 = Readonly<{
@@ -47,12 +47,25 @@ export function recoveryRepeatsV1(storage: RecoveryStorageV1, nowMs: number): bo
 export const BROWSER_RECOVERY_TEXT_V1 = {
   title: { en: "The editor stopped", de: "Der Editor wurde beendet" },
   once: { en: "Everything that was reported as saved is kept in this browser. Restart to open it again.", de: "Alles, was als gespeichert gemeldet wurde, ist in diesem Browser erhalten. Starten Sie neu, um es wieder zu öffnen." },
-  repeats: { en: "Opening this document stops the editor again and again. Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.", de: "Beim Öffnen dieses Dokuments wird der Editor immer wieder beendet. Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand." },
+  stoppedOpening: { en: "Opening this document stops the editor.", de: "Beim Öffnen dieses Dokuments wird der Editor beendet." },
+  stoppedTwice: { en: "The editor stopped twice within a few minutes.", de: "Der Editor wurde innerhalb weniger Minuten zweimal beendet." },
+  stoppedSeveral: { en: "The editor stopped several times within a few minutes.", de: "Der Editor wurde innerhalb weniger Minuten mehrmals beendet." },
+  kept: { en: "Your saved document stays unchanged. You can restart, download it or start a new document.", de: "Ihr gespeichertes Dokument bleibt unverändert. Sie können neu starten, es herunterladen oder ein neues Dokument beginnen." },
+  keptRestorable: { en: "Your saved document stays unchanged. Download it, start a new document, or open the last state that worked.", de: "Ihr gespeichertes Dokument bleibt unverändert. Laden Sie es herunter, beginnen Sie ein neues Dokument oder öffnen Sie den letzten funktionierenden Stand." },
   restart: { en: "Restart", de: "Neu starten" },
   restore: { en: "Open last working state", de: "Letzten funktionierenden Stand öffnen" },
   backup: { en: "Download backup", de: "Sicherung herunterladen" },
   create: { en: "New document", de: "Neues Dokument" },
 } as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
+
+/** 🪧️ What the panel of a stopped program says: opening is blamed only when the last two recent stops both came while opening. */
+export function recoveryStoppedTextV1(storage: RecoveryStorageV1, nowMs: number, restorable: boolean, locale: string): string {
+  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
+  const recent = (read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []).filter((stop) => nowMs - stop.atMs <= RECOVERY_WINDOW_MS);
+  if (recent.length < 2) return BROWSER_RECOVERY_TEXT_V1.once[language];
+  const lead = recent.slice(-2).every((stop) => stop.opening) ? "stoppedOpening" : recent.length === 2 ? "stoppedTwice" : "stoppedSeveral";
+  return `${BROWSER_RECOVERY_TEXT_V1[lead][language]} ${BROWSER_RECOVERY_TEXT_V1[restorable ? "keptRestorable" : "kept"][language]}`;
+}
 
 /** 🧭️ What opening is busy with: reading the saved records, rebuilding the model from them, or drawing it. */
 export type OpeningPhaseV1 = "reading" | "rebuilding" | "drawing";

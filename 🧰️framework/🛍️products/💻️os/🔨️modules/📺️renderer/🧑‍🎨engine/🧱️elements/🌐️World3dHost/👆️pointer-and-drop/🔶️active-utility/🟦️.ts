@@ -13,10 +13,11 @@ import { touchAddsToSelectionV1 } from "../../../🎛️gesture-bar/🟦️.tsx"
 import { registerGestureProbeV1 } from "../../../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
 import { raycastWorkingPlane, world3dPointerRay, world3dEngagedEverywhere, world3dPressEngages, world3dPressHitsModel, type World3dPlanePick } from "../../📐️working-plane/🟦️.ts";
 import { createSendLaneV1 } from "../../../🚦️input-order/🟦️.ts";
+import { registerGestureLaneV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 type EngagementPointer = Pick<World3dPlanePick, "unitsPerPixel"> & { readonly position: readonly number[]; readonly rayOrigin?: readonly number[]; readonly rayDirection?: readonly number[]; readonly revision: number; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean; readonly camera: ReturnType<typeof world3dPointerCamera> };
 
-/** 🌫️ Watches one open marquee for the window facts that end it without a trace — the host losing focus (the OS window or focus moving outside it), the pointer capture taken away before the release (`lostpointercapture` with no `pointerup`/`pointercancel` first, as the shell's `hostEvent` classifies them) and Escape — and calls `abort` once. Returns the disposer; the owner runs it when the marquee ends on its own. */
+/** 🌫️ Watches one open marquee for the window facts that end it without a trace — the host losing focus (the OS window or focus moving outside it), the host's own pointer capture taken away before the release (`lostpointercapture` with no `pointerup`/`pointercancel` first, as the shell's `hostEvent` classifies them) and Escape — and calls `abort` once. Returns the disposer; the owner runs it when the marquee ends on its own. */
 export function watchWorldMarqueeAbort(host: HTMLElement, abort: () => void): () => void {
   let released = false;
   let ended = false;
@@ -27,7 +28,7 @@ export function watchWorldMarqueeAbort(host: HTMLElement, abort: () => void): ()
   };
   const onRelease = (): void => { released = true; };
   const onFocusOut = (event: FocusEvent): void => { if (!(event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) end(); };
-  const onLostCapture = (): void => { if (!released) end(); };
+  const onLostCapture = (event: Event): void => { if (!released && event.target === host) end(); };
   const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") end(); };
   window.addEventListener("pointerup", onRelease, true);
   window.addEventListener("pointercancel", onRelease, true);
@@ -85,6 +86,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
   const engagementOrbit = useRef(false);
   const engagementHeld = useRef<EngagementPointer | null>(null);
   const sendInOrder = useMemo(createSendLaneV1, []);
+  useEffect(() => registerGestureLaneV1(sendInOrder), [sendInOrder]);
   const pressHeldEngagement = useCallback((): void => {
     const held = engagementHeld.current;
     engagementHeld.current = null;

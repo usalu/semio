@@ -13,7 +13,7 @@ import refreshEffectSchema from "./🧫️fixtures/📐️effects.json";
 import refreshEffectCases from "./🧫️fixtures/🔣️effects.json";
 import { type UtilityNode } from "@semio-tech/framework";
 import { InterpretedUiNode, UiDocumentStore, applyUiRefreshResponseToCache, buildActiveUtilityByWindowId, buildUiRefreshRequest, groupUtilityNodesByCategory, mergeRecordPreservingIdentity, preserveJsonIdentity, createLatestAsyncDispatcher, createDirectionalAsyncDispatcher, createInFlightSkippingInterval, createCoalescingActionDispatcher, type UiRefreshCache, SyncAttachCard } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
-import { createUiRefreshCoalescerV1, mergeUiDirtyScopeV1, withUiRefreshEffectsV1 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { UI_REFRESH_FIRST_IN_A_ROW, createUiRefreshCoalescerV1, mergeUiDirtyScopeV1, withUiRefreshEffectsV1 } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { buildContractSnapshot, computeAccessibleName, noopAction } from "../🧰️engine-contract-helpers/🟦️.ts";
 
 it("keeps the interpreted canvas visible beneath expanded Actions chrome", () => {
@@ -466,6 +466,59 @@ describe("ui refresh coalescing lane", () => {
     await settle();
     expect(coalescer.passes()).toBe(2);
     expect(coalescer.owedScope()).toBeNull();
+  });
+
+  it("runs a publication's continuation before the follow-up that was already owed, also when it is asked after the pass ended", async () => {
+    const taken: LaneRequest[] = [];
+    let finish: (() => void) | null = null;
+    let turn: (() => void) | null = null;
+    const coalescer = createUiRefreshCoalescerV1<LaneRequest>(
+      (request) => {
+        taken.push(request);
+        return new Promise<void>((resolve) => (finish = resolve));
+      },
+      mergeLane,
+      undefined,
+      undefined,
+      () => new Promise<void>((resolve) => (turn = resolve)),
+    );
+    const flush = async () => {
+      for (let step = 0; step < 6; step += 1) await Promise.resolve();
+    };
+    void coalescer.request({ scope: partial(["world"]), utilities: {}, replaceBodies: false });
+    let fullSettled = false;
+    void coalescer.request({ scope: { kind: "full" }, utilities: {}, replaceBodies: false }).then(() => (fullSettled = true));
+    finish!();
+    await flush();
+    expect(taken, "the owed follow-up waits for the screen to take the publication").toHaveLength(1);
+    void coalescer.request({ scope: partial(["world"]), utilities: {}, replaceBodies: false }, true);
+    let publishedSettled = false;
+    void coalescer.published().then(() => (publishedSettled = true));
+    turn!();
+    await flush();
+    expect(taken.map((request) => request.scope.kind)).toEqual(["partial", "partial"]);
+    finish!();
+    await flush();
+    turn!();
+    await flush();
+    expect(taken.map((request) => request.scope.kind)).toEqual(["partial", "partial", "full"]);
+    expect(publishedSettled, "`published` waits for everything asked before it, the overtaken follow-up included").toBe(false);
+    finish!();
+    await flush();
+    expect(fullSettled).toBe(true);
+    expect(publishedSettled).toBe(true);
+    expect(coalescer.busy()).toBe(false);
+  });
+
+  it("lets an endless row of continuations overtake the owed follow-up only a bounded number of times", async () => {
+    const { coalescer, taken, settle } = lane();
+    void coalescer.request({ scope: partial(["world"]), utilities: {}, replaceBodies: false });
+    void coalescer.request({ scope: { kind: "full" }, utilities: {}, replaceBodies: false });
+    for (let index = 0; index <= UI_REFRESH_FIRST_IN_A_ROW; index += 1) {
+      void coalescer.request({ scope: partial(["world"]), utilities: {}, replaceBodies: false }, true);
+      await settle();
+    }
+    expect(taken.map((request) => request.scope.kind)).toEqual(["partial", ...Array(UI_REFRESH_FIRST_IN_A_ROW).fill("partial"), "full"]);
   });
 
   it("runs the owed follow-up after a pass that REJECTED, and rejects only the requests that pass covered", async () => {

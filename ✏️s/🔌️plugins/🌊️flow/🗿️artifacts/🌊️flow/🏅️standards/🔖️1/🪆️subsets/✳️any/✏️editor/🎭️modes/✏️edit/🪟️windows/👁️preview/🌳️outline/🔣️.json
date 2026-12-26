@@ -1,0 +1,88 @@
+{
+  "names": [
+    [
+      "alpha",
+      "Rectangle"
+    ],
+    [
+      "beta",
+      "Circle"
+    ],
+    [
+      "hidden",
+      "Hidden"
+    ]
+  ],
+  "layers": [
+    {
+      "pickId": "flow-play-document.widget.alpha"
+    },
+    {
+      "pickId": "flow-play-document.widget.alpha"
+    },
+    {
+      "pickId": "flow-play-document.widget.beta"
+    }
+  ],
+  "selection": [
+    "beta"
+  ],
+  "expected": {
+    "en": {
+      "label": "Drawing preview objects",
+      "hint": "Use arrow keys to navigate, Space to toggle selection, and Enter to select.",
+      "summary": "1 selected"
+    },
+    "de": {
+      "label": "Objekte der Zeichnungsvorschau",
+      "hint": "Mit den Pfeiltasten navigieren, mit der Leertaste die Auswahl umschalten und mit Enter auswählen.",
+      "summary": "1 ausgewählt"
+    }
+  },
+  "rows": [
+    {
+      "id": "flow-play-document.widget.alpha",
+      "label": "Rectangle",
+      "selected": false
+    },
+    {
+      "id": "flow-play-document.widget.beta",
+      "label": "Circle",
+      "selected": true
+    }
+  ],
+  "emptyLayers": [
+    [],
+    [
+      {
+        "id": "loading-note"
+      }
+    ],
+    [
+      {
+        "pickId": "unknown"
+      }
+    ]
+  ],
+  "world": {
+    "instances": [
+      {
+        "id": "solid",
+        "interactionId": "flow-play-document.widget.alpha"
+      },
+      {
+        "id": "duplicate",
+        "interactionId": "flow-play-document.widget.alpha"
+      },
+      {
+        "id": "anonymous"
+      }
+    ],
+    "planes": [
+      {
+        "id": "text",
+        "interactionId": "flow-play-document.widget.beta"
+      }
+    ]
+  }
+}

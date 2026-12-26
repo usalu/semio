@@ -70,7 +70,7 @@
           "de": "Tagesprofil für jeden Tag ohne Regel, per ID."
         },
         "ref": {
-          "kind": "schedule",
+          "kind": "dailySchedule",
           "domain": "energyModel",
           "granularity": "schedule"
         },
@@ -96,7 +96,7 @@
           "de": "Tagesprofil der Feiertage, per ID; leer bedeutet keiner."
         },
         "ref": {
-          "kind": "schedule",
+          "kind": "dailySchedule",
           "domain": "energyModel",
           "granularity": "schedule"
         },

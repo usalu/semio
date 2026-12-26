@@ -103,6 +103,15 @@ pub fn archive_digest(bytes: &[u8]) -> u64 {
     hasher.finish()
 }
 
+/// 📥️ Writes the archive of an explicit program instance without attaching it to the shell session.
+#[cfg(any(target_arch = "wasm32", any(test, feature = "testkit")))]
+pub async fn write_instance_host_route_archive(program: &semio_renderer_wgpu_program_bridge::ProgramBridgeEntry, instance: u32, uri: &str, document_id: &str, schema: &str) -> Result<u64, String> {
+    let archive = program.read_app_document_archive(instance).await.map_err(|error| error.to_string())?;
+    let bytes = protocol::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
+    backbone_folder_write_answer(&backbone_folder_call(&backbone_folder_request(BackboneFolderVerb::Write, uri, document_id, Some(schema)), Some(&bytes)).await?)?;
+    Ok(archive_digest(&bytes))
+}
+
 //#endregion 🔖️HostRouteFolder
 impl DocumentState {
     /// 🪪️ The document identity the session's program holds, as its own store stamps it — `None` until the program
@@ -140,10 +149,7 @@ impl DocumentState {
     pub async fn write_host_route_archive(&self, uri: &str, document_id: &str, schema: &str, plugins: &PluginState) -> Result<u64, String> {
         let session = self.session.as_ref().ok_or("session missing")?;
         let plugin = plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id).ok_or("plugin missing")?;
-        let archive = plugin.read_app_document_archive(session.instance_id).await.map_err(|error| error.to_string())?;
-        let bytes = protocol::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
-        backbone_folder_write_answer(&backbone_folder_call(&backbone_folder_request(BackboneFolderVerb::Write, uri, document_id, Some(schema)), Some(&bytes)).await?)?;
-        Ok(archive_digest(&bytes))
+        write_instance_host_route_archive(plugin, session.instance_id, uri, document_id, schema).await
     }
 }
 

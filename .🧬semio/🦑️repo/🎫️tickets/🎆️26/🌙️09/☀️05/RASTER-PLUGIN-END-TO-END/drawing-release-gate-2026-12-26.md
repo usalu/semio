@@ -1,0 +1,7 @@
+# Raster direct drawing release gate
+
+The standalone `site/raster-drawing-gate.ts` exports `verifyRasterDrawing(page, { emptyExample, exportPixels, menu, waitForImport }, key)`, where key is `Enter` or `Space`. Integrate it as two separate fresh-page release scenarios using the existing helpers and acceptance harness. The export helper independently decodes PNG with Sharp.
+
+Each scenario imports a nonconstant image, selects the layer, settles the eraser, sends Brush shortcut immediately followed by the chosen key, and witnesses the editor target and rendered utility/transition attributes at the key. It checks pending or stale transition preserves the prior pixels, and an apparently accepted Brush key changes pixels without erasing alpha. It then moves the pixel cursor, paints with the settled Brush, draws a separate pointer stroke, and verifies byte-exact Undo and Redo for that stroke.
+
+The observation is the rendered DOM witness, not a direct read of the host's internal utility generation. A rapid transition can settle between DOM render and input handling; a failing immediate-key classification needs investigation against the actual transition state, not a conclusion by itself. The helper is syntax-checked only (run 20261226T164816890Z-24092-xufzv4). The candidate release was unavailable at authoring, so the real browser scenario, selectors, gesture placement and timing remain unverified. No runner or production file was changed.

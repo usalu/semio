@@ -160,7 +160,9 @@ export type ShellForwardSlots = {
     showDocuments: () => void;
     renameCurrentDocument: () => Promise<void>;
     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
-    openNaturalFile: (dropped?: File) => Promise<void>;
+    openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
+    openKeptFile: (document: import("../🗂️local-catalog/🟦️.ts").LocalDocument, signal: AbortSignal, show?: boolean) => Promise<void>;
+    returnToProgram: (program: ActiveSession | null) => void;
     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
     notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
   }>;
@@ -526,6 +528,8 @@ export function useShellCoreState({
   const sessionWorkRef = useRef(createSessionWorkLedgerV1());
   /** ⏳️ The whole-document loads running per instance and the inputs parked behind them (`⏳️document-load-gate`). */
   const documentLoadGateRef = useRef(createDocumentLoadGateV1());
+  /** ⌛️ The browser's state of the saved document and how often its opening was cancelled; a dropped file waits on both. */
+  const browserOpeningRef = useRef<{ shown: string | null; cancellations: number }>({ shown: null, cancellations: 0 });
   const [operationDocumentLoads] = useState(createOperationDocumentLoadsV1);
   /** 🪦️ Instances a switch has sealed. Read by every path that would otherwise address a retired
    * instance, so a late action/effect resolves to ONE {@link sealedInstanceDropTextV1} line instead of
@@ -581,7 +585,7 @@ export function useShellCoreState({
   const treeWindowSchedulerRef = useRef<TreeWindowSchedulerV1 | null>(null);
   /** 🔁️ `refreshUi` is declared far below (it closes over the whole refresh lane); the scheduler's own
    * refresh closure is created here, on the first render, so it reaches it through this ref. */
-  const refreshUiRef = useRef<((nextSession: ActiveSession, scopeArg?: UiDirtyScope) => Promise<unknown>) | null>(null);
+  const refreshUiRef = useRef<((nextSession: ActiveSession, scopeArg?: UiDirtyScope, extraInstances?: undefined, replaceBodies?: boolean, hostInputs?: boolean, first?: boolean) => Promise<unknown>) | null>(null);
   /** 🌲️ Per-tab `TreePanelConfig` reuse — see {@link PanelTreeConfigCacheV1}. Reset with the scheduler. */
   const panelTreeConfigCacheRef = useRef<PanelTreeConfigCacheV1>(new Map());
   /** 🪟️ Bumped by an OPEN toggle so the panel-tab memos re-run for it. A window report needs no bump:
@@ -589,7 +593,7 @@ export function useShellCoreState({
   const [treeWindowGeneration, setTreeWindowGeneration] = useState(0);
   if (!treeWindowSchedulerRef.current) {
     treeWindowSchedulerRef.current = createTreeWindowSchedulerV1({
-      refresh: (bodyKey) => {
+      refresh: (bodyKey, continuation) => {
         const live = sessionRef.current;
         const refresh = refreshUiRef.current;
         const spawnedApps = core.spawnedAppsRef?.current ?? [];
@@ -610,7 +614,7 @@ export function useShellCoreState({
           return;
         }
         const windowBody = live.app.windowKinds.some((kind) => kind.bodyKey === bodyKey);
-        void refresh(live, windowBody ? { kind: "partial", windowBodies: [bodyKey] } : { kind: "partial", panelBodies: [bodyKey] })
+        void refresh(live, windowBody ? { kind: "partial", windowBodies: [bodyKey] } : { kind: "partial", panelBodies: [bodyKey] }, undefined, false, true, continuation)
           .catch(logUnlessRetiredV1("[os-shell] tree window refresh failed"))
           .finally(() => treeWindowSchedulerRef.current?.settled(bodyKey));
       },
@@ -709,7 +713,7 @@ export function useShellCoreState({
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
     spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef, layoutCarryRef,
     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
-    awaitOperationSettle, sessionWorkRef, documentLoadGateRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
+    awaitOperationSettle, sessionWorkRef, documentLoadGateRef, browserOpeningRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,
     uiRefreshCacheRef, spawnedRefreshLedgerRef, openSpaceIdRef, openSpaceEpochRef, openSpaceId, rememberOpenSpaceId,
     openInstanceIdRef, sessionRef, treeWindowSchedulerRef, refreshUiRef, panelTreeConfigCacheRef, treeWindowGeneration,

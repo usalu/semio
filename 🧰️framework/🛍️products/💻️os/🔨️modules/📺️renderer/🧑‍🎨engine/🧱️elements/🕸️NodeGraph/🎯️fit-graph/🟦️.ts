@@ -4,6 +4,9 @@
 import { dagContentBounds, dagFitCamera, type DagCameraState } from "../🖼️dag-overlays/🟦️.tsx";
 import type { NodeGraphNodeRecord } from "@semio-tech/framework";
 
+/** 📏️ Room a visible node keeps to the edge, for its frame and badge. */
+const VISIBLE_MARGIN_PX = 18;
+
 /** 🔲️ The camera that frames every node of a scene in a `width` × `height` viewport, or `null` for a graph with nothing to frame. */
 export function fitGraphCameraV1(nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
   const content = dagContentBounds(nodes);
@@ -16,6 +19,23 @@ export function openingGraphCameraV1(stored: DagCameraState | null | undefined, 
   if (stored && (stored.x !== 0 || stored.y !== 0 || stored.zoom !== 1) || width < 8 || height < 8) return null;
   const fitted = fitGraphCameraV1(nodes, width, height);
   return fitted && { ...fitted, zoom: Math.min(fitted.zoom, 1) };
+}
+
+/** 🎥️ The camera a surface moves on to when its graph or its size changed: while the view is still where the last framing `framed` left it and
+ * something slipped out of sight, the whole graph again. `null` once the user moved the view, and as long as everything is visible. */
+export function followingGraphCameraV1(framed: DagCameraState | null, shown: DagCameraState | null | undefined, nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
+  if (!framed || !shown || !sameGraphCameraV1(framed, shown)) return null;
+  const content = dagContentBounds(nodes);
+  if (!content || width < 8 || height < 8) return null;
+  const halfW = Math.max(width / 2 - VISIBLE_MARGIN_PX, 1) / shown.zoom, halfH = Math.max(height / 2 - VISIBLE_MARGIN_PX, 1) / shown.zoom;
+  if (content.minX >= shown.x - halfW && content.maxX <= shown.x + halfW && content.minY >= shown.y - halfH && content.maxY <= shown.y + halfH) return null;
+  const next = openingGraphCameraV1(null, nodes, width, height);
+  return next && !sameGraphCameraV1(next, shown) ? next : null;
+}
+
+/** 🟰️ Whether two cameras show the same view, rounding aside. */
+export function sameGraphCameraV1(left: DagCameraState, right: DagCameraState): boolean {
+  return Math.abs(left.x - right.x) < 1e-3 && Math.abs(left.y - right.y) < 1e-3 && Math.abs(left.zoom - right.zoom) < 1e-6;
 }
 
 /** 🔲️ Fits one mounted graph surface and persists the camera; answers whether it did. */

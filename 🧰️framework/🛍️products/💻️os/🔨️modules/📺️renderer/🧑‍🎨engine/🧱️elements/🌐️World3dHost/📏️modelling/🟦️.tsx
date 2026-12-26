@@ -66,6 +66,11 @@ export function world3dToneColorExpression(tone: World3dTone): string {
 export function resolveWorld3dToneHex(tone: World3dTone): string {
   return resolveColorHex(world3dToneColorExpression(tone));
 }
+
+/** ✒️ The CSS colour expression text takes in a tone, readable on glass: the status tones have their own ink, the other tones are their colour. */
+export function world3dToneInkExpression(tone: World3dTone): string {
+  return tone === "success" || tone === "warning" || tone === "info" ? `var(--${tone}-ink)` : tone === "danger" ? "var(--destructive-foreground)" : world3dToneColorExpression(tone);
+}
 //#endregion 🎨️Tone
 
 //#region 🔒️StableLane
@@ -440,7 +445,7 @@ export function World3dAnnotationOverlay({ layer, store, locale, toneHex = resol
             data-slot="world-annotation-label"
             data-annotation-id={item.id}
             data-level={labelLevel} data-glass-chip="" className="ui-glass absolute whitespace-nowrap px-1 text-xs"
-            style={{ left: 0, top: 0, transform: `translate(${label.x}px, ${label.y}px) translate(${shift}, -50%)`, color: item.color ?? toneHex(item.tone) }}
+            style={{ left: 0, top: 0, transform: `translate(${label.x}px, ${label.y}px) translate(${shift}, -50%)`, color: item.color ?? world3dToneInkExpression(item.tone) }}
           >
             {resolveWorld3dText(item.text, language)}
           </span>

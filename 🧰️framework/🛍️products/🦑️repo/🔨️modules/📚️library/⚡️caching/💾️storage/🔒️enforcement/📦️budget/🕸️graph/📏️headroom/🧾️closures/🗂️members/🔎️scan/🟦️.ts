@@ -618,38 +618,43 @@ export async function retireBuildGraphSelectionsLruV1(root:string,port:Selection
 }
 /** 📉️ What one pass over the owner checkpoint generations did: the generations found, retired (their bytes and files, a dry run counts no files), busy (their writer is taken) and kept (current, held, recently written, busy or empty). */
 export type SupersededProgressReportV1=Readonly<{scopes:number;retiredScopes:number;retiredFiles:number;retiredBytes:number;busy:number;kept:number;cancelled:boolean}>;
-type ProgressScopeV1=Readonly<{identity:string;directory:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none";files:readonly string[];directories:readonly string[]}>;
+type ProgressStampV1=Readonly<{path:string;dev:number;ino:number;mode:number;size:number;mtimeMs:number;ctimeMs:number}>;
+type ProgressScopeV1=Readonly<{identity:string;directory:string;bytes:number;newestMs:number;holder:"live"|"dead"|"unknown"|"none";files:readonly ProgressStampV1[];directories:readonly ProgressStampV1[]}>;
 
-/** 📝️ Whether the holder record of a generation parses as the holder list, so a record that holds nobody alive is `dead` and a torn one `unknown`. */
-function recordedHoldersV1(directory:string):boolean{try{return Array.isArray((JSON.parse(readFileSync(join(directory,"holder.json"),"utf8"))as{holders?:unknown}).holders);}catch{return false;}}
+/** 📝️ Whether the holder record is complete enough to prove every recorded process has exited. */
+function recordedHoldersV1(directory:string):boolean{try{const row=JSON.parse(readFileSync(join(directory,"holder.json"),"utf8")) as {version?:unknown;holders?:unknown};return row.version===1&&Array.isArray(row.holders)&&row.holders.length>0&&row.holders.every(holder=>holder&&Number.isSafeInteger(holder.pid)&&holder.pid>0&&Number.isSafeInteger(holder.startMs)&&holder.startMs>0);}catch{return false;}}
 
-/** 🧺️ Inventories one owner checkpoint generation: every file with its bytes, the newest write and whether a living process holds it (`dead` a record without a living holder, `none` no record). */
-async function progressScopeV1(directory:string,identity:string,control:MemberScanControlV1):Promise<ProgressScopeV1|undefined>{
- const files:string[]=[],directories:string[]=[],pending=[directory];let bytes=0,newest=0,scanned=0;
+/** 🧺️ Inventories one checkpoint scope without following foreign or uncertain filesystem entries. */
+async function progressScopeV1(directory:string,identity:string,device:number,control:MemberScanControlV1):Promise<ProgressScopeV1|undefined>{
+ const files:ProgressStampV1[]=[],directories:ProgressStampV1[]=[],pending=[directory];let bytes=0,newest=0,scanned=0;
+ const uncertain=()=>Object.freeze({identity,directory,bytes:0,newestMs:0,holder:"unknown" as const,files:[],directories:[]});
  while(pending.length){
   if(control.cancelled())return undefined;
-  const at=pending.pop()!;let entries;try{entries=readdirSync(at,{withFileTypes:true});}catch(error){if(absent(error))continue;throw error;}
-  directories.push(at);
+  const at=pending.pop()!;let entries,dir;try{dir=lstatSync(at);if(!dir.isDirectory()||dir.isSymbolicLink()||dir.dev!==device)return uncertain();entries=readdirSync(at,{withFileTypes:true});}catch(error){if(absent(error))return uncertain();throw error;}
+  directories.push({path:at,dev:dir.dev,ino:dir.ino,mode:dir.mode,size:dir.size,mtimeMs:dir.mtimeMs,ctimeMs:dir.ctimeMs});
   for(const entry of entries){
-   if(++scanned%256===0){await turn();if(control.cancelled())return undefined;}
-   const path=join(at,entry.name);
-   if(entry.isDirectory()){pending.push(path);continue;}
-   let row;try{row=lstatSync(path);}catch(error){if(absent(error))continue;throw error;}
-   files.push(path);bytes+=row.size;newest=Math.max(newest,row.mtimeMs);
+   if(++scanned>S.maximumUnitFiles)return uncertain();
+   if(scanned%256===0){await turn();if(control.cancelled())return undefined;}
+   const path=join(at,entry.name);let row;try{row=lstatSync(path);}catch(error){if(absent(error))return uncertain();throw error;}
+   if(row.isSymbolicLink()||row.dev!==device)return uncertain();
+   if(row.isDirectory()){pending.push(path);continue;}
+   if(!row.isFile()||row.nlink!==1)return uncertain();
+   files.push({path,dev:row.dev,ino:row.ino,mode:row.mode,size:row.size,mtimeMs:row.mtimeMs,ctimeMs:row.ctimeMs});bytes+=row.size;newest=Math.max(newest,row.mtimeMs);
   }
  }
- const holder=scopeHeldV1(directory)?"live":!files.includes(join(directory,"holder.json"))?"none":recordedHoldersV1(directory)?"dead":"unknown";
+ const holder=scopeHeldV1(directory)?"live":!files.some(row=>row.path===join(directory,"holder.json"))?"none":recordedHoldersV1(directory)?"dead":"unknown";
  return Object.freeze({identity,directory,bytes,newestMs:Math.floor(newest),holder,files,directories});
 }
 
-/** ♻️ Retires the superseded owner checkpoint generations (`inference/progress/<identity>`) whatever the quota, the pins and the retirement plans: the generation a living holder or the caller (`exclude`) names stays, or the newest written when none lives; a busy writer is skipped, never waited for, and a generation written within the protected idle time stays. Selections are never touched. A dry run only plans.
+/** ♻️ Retires the superseded owner checkpoint generations (`inference/progress/<identity>`) whatever the quota, the pins and the retirement plans: only confirmed-dead holder scopes are eligible; the newest when none lives, the caller (`exclude`), unknown or missing holders, busy writers and recently written scopes stay. Selections are never touched. A dry run only plans.
  * @see ./🧪️tests/♻️superseded-progress/🟦️.ts */
 export async function retireSupersededBuildGraphProgressV1(root:string,port:SelectionHoldPortV1,control:MemberScanControlV1,{dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now()}:Readonly<{dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number}>={}):Promise<SupersededProgressReportV1>{
- const base=join(root,...S.progress.split("/")),scopes:ProgressScopeV1[]=[];let names:string[]=[];
- try{names=readdirSync(base).filter(name=>selectionIdentityV1.test(name)).sort();}catch(error){if(!absent(error))throw error;}
+ const base=join(root,...S.progress.split("/")),scopes:ProgressScopeV1[]=[],ancestry:{path:string;dev:number;ino:number;mode:number}[]=[];let names:string[]=[],device:number;
+ try{const source=lstatSync(root);if(!source.isDirectory()||source.isSymbolicLink())throw Error("Original graph root required");device=source.dev;ancestry.push({path:root,dev:source.dev,ino:source.ino,mode:source.mode});let at=root;for(const part of S.progress.split("/")){at=join(at,part);const row=lstatSync(at);if(!row.isDirectory()||row.isSymbolicLink()||row.dev!==device)throw Error("Original progress directory required");ancestry.push({path:at,dev:row.dev,ino:row.ino,mode:row.mode});}names=readdirSync(base).filter(name=>selectionIdentityV1.test(name)).sort();}catch(error){if(!absent(error))throw error;return Object.freeze({scopes:0,retiredScopes:0,retiredFiles:0,retiredBytes:0,busy:0,kept:0,cancelled:false});}
+ const checkAncestry=()=>{for(const dir of ancestry){const current=lstatSync(dir.path);if(!current.isDirectory()||current.isSymbolicLink()||current.dev!==dir.dev||current.ino!==dir.ino||current.mode!==dir.mode)throw Error("Original progress ancestor changed");}};
  if(names.length>S.maximumUnits)throw refuseCachingV1("invalid","storage.bounded-selection-retirement-units-required");
  const report=(more:Partial<Mutable<SupersededProgressReportV1>>):SupersededProgressReportV1=>Object.freeze({scopes:scopes.length,retiredScopes:0,retiredFiles:0,retiredBytes:0,busy:0,kept:scopes.length,cancelled:false,...more});
- for(const name of names){const scope=await progressScopeV1(join(base,name),name,control);if(!scope)return report({cancelled:true});scopes.push(scope);}
+ for(const name of names){const scope=await progressScopeV1(join(base,name),name,device,control);if(!scope)return report({cancelled:true});scopes.push(scope);}
  const named=(scope:ProgressScopeV1)=>scope.holder==="live"||exclude.includes("selections/"+scope.identity),
   plan=planSupersededProgressRetirementV1({nowMs:now,protectedMs:protectedMilliseconds,scopes:scopes.map(scope=>({identity:scope.identity,bytes:scope.bytes,newestMs:scope.newestMs,holder:named(scope)?"live":scope.holder}))});
  let retired=0,retiredFiles=0,retiredBytes=0,busy=0;
@@ -658,16 +663,18 @@ export async function retireSupersededBuildGraphProgressV1(root:string,port:Sele
   const scope=scopes.find(row=>row.identity===identity)!;await control.progress(identity,retired,plan.length);await turn();
   if(dryRun){retired++;retiredBytes+=scope.bytes;continue;}
   const held=await port.hold("selection",identity,async()=>{
-   const fresh=await progressScopeV1(scope.directory,identity,control);
+   checkAncestry();const fresh=await progressScopeV1(scope.directory,identity,device,control);
    if(!fresh)return{state:"cancelled"as const,files:0,bytes:0};
-   if(fresh.holder==="live"||memberGroupProtectedV1(fresh.newestMs,now,protectedMilliseconds))return{state:"kept"as const,files:0,bytes:0};
+   if(fresh.holder!=="dead"||memberGroupProtectedV1(fresh.newestMs,now,protectedMilliseconds))return{state:"kept"as const,files:0,bytes:0};
    let files=0,bytes=0;
-   for(const path of fresh.files){
+   for(const row of fresh.files){
     if(files%256===255){await turn();if(control.cancelled())return{state:"cancelled"as const,files,bytes};}
-    let size;try{size=lstatSync(path).size;unlinkSync(path);}catch(error){if(absent(error))continue;throw error;}
-    files++;bytes+=size;
+    checkAncestry();for(const dir of fresh.directories){const current=lstatSync(dir.path);if(!current.isDirectory()||current.isSymbolicLink()||current.dev!==dir.dev||current.ino!==dir.ino||current.mode!==dir.mode)throw Error("Original progress directory changed");}
+    let current;try{current=lstatSync(row.path);}catch(error){if(absent(error))continue;throw error;}
+    if(!current.isFile()||current.isSymbolicLink()||current.nlink!==1||current.dev!==row.dev||current.ino!==row.ino||current.mode!==row.mode||current.size!==row.size||current.mtimeMs!==row.mtimeMs||current.ctimeMs!==row.ctimeMs)throw Error("Original progress file changed");
+    unlinkSync(row.path);files++;bytes+=row.size;
    }
-   for(const directory of[...fresh.directories].sort((left,right)=>right.length-left.length))try{rmdirSync(directory);}catch(error){const code=(error as NodeJS.ErrnoException)?.code;if(code!=="ENOENT"&&code!=="ENOTEMPTY")throw error;}
+   checkAncestry();for(const directory of[...fresh.directories].sort((left,right)=>right.path.length-left.path.length))try{const current=lstatSync(directory.path);if(!current.isDirectory()||current.isSymbolicLink()||current.dev!==directory.dev||current.ino!==directory.ino||current.mode!==directory.mode)throw Error("Original progress directory changed");rmdirSync(directory.path);}catch(error){const code=(error as NodeJS.ErrnoException)?.code;if(code!=="ENOENT"&&code!=="ENOTEMPTY")throw error;}
    return{state:"retired"as const,files,bytes};
   });
   if(!held.held){busy++;continue;}

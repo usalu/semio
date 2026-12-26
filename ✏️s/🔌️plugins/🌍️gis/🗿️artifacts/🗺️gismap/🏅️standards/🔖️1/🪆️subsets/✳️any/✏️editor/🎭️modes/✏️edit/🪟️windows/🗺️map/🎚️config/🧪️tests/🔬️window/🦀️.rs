@@ -219,34 +219,39 @@ fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows
                 if render(&mut app, &left, scope.cx()).await?.camera_json == camera_before_example { return Err("GIS Map example camera was not captured by its caller window".into()); }
                 let mut reopened = Box::new(artifact_app_laws::new_app_with_registry_and_members::<EditorApp<Gis2dPlayApp>, GisMapMembers>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await);
                 reopened.bind_instance_id(87).await;
-                for pack in packs { semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?; }
-                let reopened_payloads = reopened
-                    .window_config_packs()
-                    .await
-                    .map_err(|error| format!("{error:?}"))?
-                    .into_iter()
-                    .map(|pack| pack.source.pair().map(|(pack_bytes, spr)| (pack.window_id.clone(), pack.window_kind_id.clone(), pack_bytes.to_vec(), spr.to_vec())).map_err(|error| format!("{error:?}")))
-                    .collect::<Result<Vec<_>, _>>()?;
-                let reopened_left_config = artifact_app_laws::capture_fixture_window_config::<MapWindowConfigOwner, _, _>(&mut *reopened, &left)
-                    .await
-                    .map_err(|error| format!("{error:?}"))?
-                    .ok_or_else(|| "GIS Map reopened left config is absent".to_string())?;
-                let reopened_right_config = artifact_app_laws::capture_fixture_window_config::<MapWindowConfigOwner, _, _>(&mut *reopened, &right)
-                    .await
-                    .map_err(|error| format!("{error:?}"))?
-                    .ok_or_else(|| "GIS Map reopened right config is absent".to_string())?;
-                let reopened_left = render(&mut *reopened, &left, scope.cx()).await?;
-                let reopened_right = render(&mut *reopened, &right, scope.cx()).await?;
+                let reopened_outcome: Result<(), String> = async {
+                    for pack in packs { semio_plugin::restore_fixture_window_config(&mut *reopened, pack, scope.cx()).await.map_err(|error| format!("{error:?}"))?; }
+                    let reopened_payloads = reopened
+                        .window_config_packs()
+                        .await
+                        .map_err(|error| format!("{error:?}"))?
+                        .into_iter()
+                        .map(|pack| pack.source.pair().map(|(pack_bytes, spr)| (pack.window_id.clone(), pack.window_kind_id.clone(), pack_bytes.to_vec(), spr.to_vec())).map_err(|error| format!("{error:?}")))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let reopened_left_config = artifact_app_laws::capture_fixture_window_config::<MapWindowConfigOwner, _, _>(&mut *reopened, &left)
+                        .await
+                        .map_err(|error| format!("{error:?}"))?
+                        .ok_or_else(|| "GIS Map reopened left config is absent".to_string())?;
+                    let reopened_right_config = artifact_app_laws::capture_fixture_window_config::<MapWindowConfigOwner, _, _>(&mut *reopened, &right)
+                        .await
+                        .map_err(|error| format!("{error:?}"))?
+                        .ok_or_else(|| "GIS Map reopened right config is absent".to_string())?;
+                    let reopened_left = render(&mut *reopened, &left, scope.cx()).await?;
+                    let reopened_right = render(&mut *reopened, &right, scope.cx()).await?;
+                    if reopened_payloads != persisted_payloads
+                        || reopened_left_config != persisted_left
+                        || reopened_right_config != persisted_right
+                        || !same_window_config(&reopened_left, &left_render)
+                        || !same_window_config(&reopened_right, &right_render)
+                    {
+                        return Err("GIS Map persisted exact-window config changed during reopen".into());
+                    }
+                    Ok(())
+                }
+                .await;
                 begin_close_event(scope.cx());
                 artifact_app_laws::close_registered_fixture_app(&mut *reopened, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).expect("original caller paid app close");
-                if reopened_payloads != persisted_payloads
-                    || reopened_left_config != persisted_left
-                    || reopened_right_config != persisted_right
-                    || !same_window_config(&reopened_left, &left_render)
-                    || !same_window_config(&reopened_right, &right_render)
-                {
-                    return Err("GIS Map persisted exact-window config changed during reopen".into());
-                }
+                reopened_outcome?;
                 let stale = ViewModel { window_id: Some("gis-map-missing".into()), window_instances: view.window_instances.clone(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
                 if addressed(&stale, MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: "{}".into() })).is_ok() { return Err("GIS Map accepted stale window identity".into()); }
                 let wrong = view.for_window_instance("gis-map-other").unwrap();

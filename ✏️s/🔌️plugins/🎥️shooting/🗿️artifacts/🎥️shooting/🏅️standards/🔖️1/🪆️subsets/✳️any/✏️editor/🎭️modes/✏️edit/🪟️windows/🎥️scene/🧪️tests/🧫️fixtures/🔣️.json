@@ -1,0 +1,13 @@
+{
+  "assets": [
+    { "id": "a", "url": "a.glb" },
+    { "id": "b", "url": "b.glb" },
+    { "id": "c", "url": "b.glb" },
+    { "id": "d", "url": "d.glb" }
+  ],
+  "cases": [
+    { "selected": [], "urls": ["a.glb"] },
+    { "selected": ["b", "c"], "urls": ["a.glb", "b.glb"] },
+    { "selected": ["d"], "urls": ["a.glb", "d.glb"] }
+  ]
+}

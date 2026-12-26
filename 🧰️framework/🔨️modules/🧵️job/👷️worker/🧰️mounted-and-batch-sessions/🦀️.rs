@@ -20,17 +20,34 @@ impl<J: InteractiveJob + 'static> MountedWorkerJobSession<J> {
     }
 
     /// 🏃️ Executes the admitted business producer on the same original caller without renewing any budget.
+    /// A refused turn keeps nothing from its caller: the next call offers its outcome again, charged nothing.
     pub fn pump_one_for_interactive_turn(&mut self,cx:&mut StepContext<'_>)->Result<WorkerJobPoll,OriginalTurnFailure>{
+        if self.ticket.take().is_some(){if let Some(owner)=self.checked_out.as_mut(){return Ok(owner.reissue_refused_turn(cx.retained_grant()))}}
         if self.checked_out.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original worker outcome must be returned before another callback").into())}
+        let lent=cx.loan_deadline_us.map(|_|u128::from(cx.original_turn_fuel_remaining()));
+        let (work,reserved)=(cx.original_work_units_spent(),cx.reserved_return_work());
         let before=cx.retained_progress();let held=cx.reserved_return_progress();
         let granted=cx.retained_grant();
         let Some((ticket,poll))=self.session.try_step_on_original_caller(cx)?else{return Ok(WorkerJobPoll::Idle)};
         if poll==WorkerJobPoll::Idle{cx.note_silent_gate("pump:job-idle",Some(ticket.step_sequence));return Ok(poll)}
         let owner=if poll==WorkerJobPoll::Terminal{self.session.take_terminal()}else{self.session.take_outcome(ticket)};
         self.checked_out=Some(owner.map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback lost its exact checked-out producer"))?);
-        let (issued,progress)=self.checked_out_retained_step_receipt().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback omitted its physical receipt"))?;
-        if *issued!=granted||!progress.fits(granted)||semio_framework_job_worker_authority::original_worker_current_progress(before,cx.retained_progress(),held,cx.reserved_return_progress())?!=*progress{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback receipt differs from its issued authority or posted effects").into())}
+        let spent=(cx.original_work_units_spent()-work).saturating_sub(u128::from(cx.reserved_return_work()-reserved));
+        if let Err(refusal)=self.accept_original_turn(cx,granted,before,held,lent.is_some_and(|lent|spent>lent)){
+            if let Some(owner)=self.checked_out.as_mut(){owner.refuse_original_turn()}
+            self.ticket=Some(ticket);
+            return Err(refusal.into())
+        }
         Ok(poll)
+    }
+
+    /// ⚖️ Refuses a turn whose receipt differs from its issued authority or whose callback outspent its lent work.
+    fn accept_original_turn(&self,cx:&StepContext<'_>,granted:RetainedCloneGrant,before:RetainedCloneProgress,held:RetainedCloneProgress,overspent:bool)->Result<(),ValueError>{
+        let refusal=|message|ValueError::literal(ValueRefusalKind::InvariantViolated,message);
+        let (issued,progress)=self.checked_out_retained_step_receipt().ok_or_else(||refusal("original callback omitted its physical receipt"))?;
+        if *issued!=granted||!progress.fits(granted)||semio_framework_job_worker_authority::original_worker_current_progress(before,cx.retained_progress(),held,cx.reserved_return_progress())?!=*progress{return Err(refusal("original callback receipt differs from its issued authority or posted effects"))}
+        if overspent{return Err(refusal("original callback outspent its lent work units"))}
+        Ok(())
     }
 
     /// 📥️ Returns the original effective grant and actual physical receipt once before semantic custody advances.

@@ -662,6 +662,28 @@ pub async fn next_selection(spec: &SelectionSpec, current: &DomainSelection, top
     DomainSelection { granularity, ids, anchor_id: Some(last_target_id) }
 }
 
+/// 🙋️ The granularity a pick names to reach one member of a closed group instead of the whole group.
+pub const MEMBER_GRANULARITY: &str = "member";
+
+/// 🫂️ The targets of a pick over closed groups (`groups`: id → group key; an id that is not listed stands alone): a picked
+/// member stands for its whole group, the picked id last so it stays the anchor. Range and member picks are taken as they
+/// are. An inverting pick turns a group as one: it takes the members whose selection state is the picked one's.
+pub fn closed_group_targets(groups: &std::collections::BTreeMap<String, String>, current: &[String], input: &SelectionInput) -> Vec<InteractionTarget> {
+    if groups.is_empty() || input.merge == MergeMode::Range {
+        return input.targets.clone();
+    }
+    let selected: HashSet<&str> = current.iter().map(String::as_str).collect();
+    let mut out = Vec::new();
+    for target in &input.targets {
+        if let Some(key) = groups.get(&target.id).filter(|_| target.granularity != MEMBER_GRANULARITY) {
+            let turns = |id: &str| input.merge != MergeMode::Invertive || selected.contains(id) == selected.contains(target.id.as_str());
+            out.extend(groups.iter().filter(|(id, held)| *held == key && **id != target.id && turns(id)).map(|(id, _)| InteractionTarget { granularity: target.granularity.clone(), id: id.clone() }));
+        }
+        out.push(target.clone());
+    }
+    out
+}
+
 async fn dedup_preserving_order(ids: Vec<String>) -> Vec<String> {
     let mut out: Vec<String> = Vec::with_capacity(ids.len());
     let mut seen = HashSet::new();

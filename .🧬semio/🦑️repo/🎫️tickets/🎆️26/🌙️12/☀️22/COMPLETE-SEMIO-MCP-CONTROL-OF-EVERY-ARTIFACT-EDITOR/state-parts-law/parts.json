@@ -1,0 +1,4 @@
+{
+  "note": "Every state part a gateway asks a guest for by `ReadState` or `ReadDecodedState`. The gateway law: it asks for exactly these. The guest law: it answers each of them.",
+  "parts": ["children", "config", "document", "draft", "dsl", "files", "head", "pack", "records", "revision", "sessions", "targets", "windowConfigs"]
+}

@@ -1,17 +1,24 @@
 /** 🚢️ The production bundle of the energy editor from a private copy of one sealed source snapshot with its staged component (after BIM's site/build.mjs).
- * usage: bun bundle.mjs <copy of the snapshot> <output folder>; export the result with play/🔨️modules/🌐️static-site. */
+ * usage: bun bundle.mjs <copy of the snapshot> <output folder> [live shell source path …]; export the result with play/🔨️modules/🌐️static-site. */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { snapshotPin } from "../../../../🌙️11/☀️26/GET-BIM-PLUGIN-WORKING-END-TO-END/media-route-1222/pin-snapshot.mjs";
 
-const [root, out] = process.argv.slice(2);
-if (!root || !out) throw new Error("usage: bun build.mjs <copy of the snapshot> <output folder>");
+const [snapshot, destination, ...shellFiles] = process.argv.slice(2);
+if (!snapshot || !destination) throw new Error("usage: bun bundle.mjs <copy of the snapshot> <output folder> [live shell source path …]");
+const root = resolve(snapshot), out = resolve(destination);
 const port = "6106", react = "production";
 Object.assign(process.env, { SEMIO_PLUGIN: "energy", VITE_SEMIO_DEFAULT_EXAMPLE: "demo", SEMIO_RENDERER: "react", SEMIO_VITE_HMR: "0", SEMIO_BUILD_MODE: "prototype", S_OS_PORT: port, NODE_ENV: react, SEMIO_VITE_CACHE_DIRECTORY: join(root, react === "production" ? ".cache/b/p/m/vite-production" : ".cache/b/p/m/vite"), S_DATA_DIR: join(dirname(root), "data") });
 /** 📌️ The dependency links of the copy lead into the live tree, also for what Bun itself loads to read the Vite config; those files are read from the copy, so a half arrived change in the live tree cannot stop the start. */
 const live = decodeURIComponent(new URL("../", import.meta.url).pathname).split("/.🧬semio/")[0];
+const shellSources = new Map(shellFiles.map(file => [join(root, file), readFileSync(join(live, file), "utf8")]));
+const shellOverlay = { name: "semio-local:shell-overlay", enforce: "pre", resolveId(source, importer) {
+  if (!importer || !source.startsWith("./")) return null;
+  const file = resolve(dirname(importer), source);
+  return shellSources.has(file) ? file : null;
+}, load(id) { return shellSources.get(id) ?? null; } };
 Bun.plugin({ name: "snapshot-pin-native", setup(build) {
   build.onLoad({ filter: /\.tsx?$/ }, ({ path }) => {
     const inside = path.startsWith(`${live}/`) ? path.slice(live.length + 1) : "";
@@ -34,6 +41,6 @@ const absent = new Set(), absentEngines = { name: "semio-local:absent-engines", 
   absent.add(file.slice(root.length + 1));
   return `const refuse = () => { throw new Error(${JSON.stringify(`This site does not contain the engine ${file.split("/").pop()}`)}); };\nexport default refuse;\n`;
 } };
-await build({ ...config, configFile: false, mode: "prototype", plugins: [absentEngines, snapshotPin(root), ...config.plugins], worker: { ...config.worker, rollupOptions: { output }, plugins: () => [absentEngines, snapshotPin(root), ...config.worker.plugins()] }, build: { ...config.build, rollupOptions: { ...config.build.rollupOptions, output }, outDir: out, emptyOutDir: true, sourcemap: false, minify: "esbuild", reportCompressedSize: false } });
+await build({ ...config, configFile: false, mode: "prototype", plugins: [shellOverlay, absentEngines, snapshotPin(root), ...config.plugins], worker: { ...config.worker, rollupOptions: { output }, plugins: () => [shellOverlay, absentEngines, snapshotPin(root), ...config.worker.plugins()] }, build: { ...config.build, rollupOptions: { ...config.build.rollupOptions, output }, outDir: out, emptyOutDir: true, sourcemap: false, minify: "esbuild", reportCompressedSize: false } });
 for (const name of absent) console.log(`[site] stand-in for ${name}`);
 console.log(`[site] built ${out}`);

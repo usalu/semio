@@ -7,7 +7,7 @@ use crate::editor::forms::support::{forms_action, ui_admit, ui_label, ui_text_va
 use crate::editor::forms::terminology::{forms_play_labels, FormsLabels};
 use crate::schema::response::report::{answer_text, column_index, definition_columns, readable_timestamp, report, QuestionSummary, ReportColumn, ReportQuery, ReportWords, ResponseReport};
 use crate::schema::response::report::scoring::score;
-use crate::schema::response::{FormsAnswer, FormsResponse};
+use crate::schema::response::FormsAnswer;
 use crate::FormsSnapshot;
 use semio_plugin::app::{row_action, row_target, table_window_row, TableWindowKit};
 use semio_plugin::tree_window_item;
@@ -23,7 +23,7 @@ use semio_plugin::WindowOptions;
 use semio_ui_contract as ui;
 use semio_ui_locale::{Locale, LocalizedLabel};
 use transient::FormsResultsWindowTransient;
-use ui::{Buildable, HasBase, HasChildren};
+use ui::{Buildable, HasBase, HasChildren, HasStackLayout};
 
 pub const WINDOW: &str = "forms-responses";
 pub const BODY: &str = "forms.play.responses";
@@ -37,7 +37,7 @@ pub const TABLE_COLUMNS_SHOWN: usize = 8;
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
-        id: WINDOW.into(), label: LocalizedLabel::native("Responses", "Antworten"), body_key: BODY.into(), surface_kind: SurfaceKind::Canvas2d,
+        id: WINDOW.into(), label: LocalizedLabel::native("Responses", "Antworten"), body_key: BODY.into(), surface_kind: SurfaceKind::Table,
         icon_id: "list-checks".into(), options: WindowOptions::default(), actions: Vec::new(), utilities: Vec::new(),
         params_schema: None, artifact_snapshot_schema: None, input_event_schema: None, output_schema: None, capabilities: Vec::new(), interactions: Vec::new(),
     }
@@ -55,27 +55,46 @@ fn view_of(state: &FormsResultsWindowTransient) -> &str {
     if state.view.is_empty() { "summary" } else { &state.view }
 }
 
-/// 🪪️ Names what a stored report was computed from, without reading every response.
-pub fn stamp(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, locale: Locale) -> String {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    for column in definition_columns(&spec.definition) { (column.id, column.label, column.kind, column.options, column.rows).hash(&mut hasher); }
-    let edge = |response: Option<&FormsResponse>| response.map(|response| response.id.clone()).unwrap_or_default();
-    format!("{}|{}|{}|{:x}|{}|{}|{}|{:?}", spec.responses.len(), edge(spec.responses.first()), edge(spec.responses.last()), hasher.finish(), state.search, state.sort, state.oldest_first, locale)
+/// 🪪️ Identifies the committed document and query that produced the report.
+fn stamp(revision: &[u8; 32], state: &FormsResultsWindowTransient, locale: Locale) -> String {
+    format!("{revision:02x?}|{:?}|{:?}|{}|{locale:?}", state.search, state.sort, state.oldest_first)
 }
 
 pub fn fits_inline(spec: &FormsSnapshot) -> bool {
     spec.responses.len().saturating_mul(spec.definition.steps.iter().map(|step| step.blocks.len()).sum::<usize>().max(1)) <= INLINE_CELL_BUDGET
 }
 
+static CHRONOLOGY: std::sync::Mutex<Vec<([u8; 32], bool, bool)>> = std::sync::Mutex::new(Vec::new());
+
+fn needs_order(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, revision: Option<&[u8; 32]>) -> bool {
+    if !state.search.is_empty() || !state.sort.is_empty() { return true; }
+    if let Some(revision) = revision {
+        if let Some((_, ascending, strict)) = CHRONOLOGY.lock().unwrap_or_else(|error| error.into_inner()).iter().find(|(key, _, _)| key == revision) {
+            return if state.oldest_first { !ascending } else { !strict };
+        }
+    }
+    let mut ascending = true;
+    let mut strict = true;
+    for pair in spec.responses.windows(2) {
+        ascending &= pair[0].submitted_at <= pair[1].submitted_at;
+        strict &= pair[0].submitted_at < pair[1].submitted_at;
+        if !ascending { break; }
+    }
+    if let Some(revision) = revision {
+        let mut cache = CHRONOLOGY.lock().unwrap_or_else(|error| error.into_inner());
+        if cache.len() >= 16 { cache.remove(0); }
+        cache.push((*revision, ascending, strict));
+    }
+    if state.oldest_first { !ascending } else { !strict }
+}
+
 /// ❔️ Whether this view cannot be drawn without statistics that are not computed yet.
-pub fn needs_report(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, locale: Locale) -> bool {
-    let ordered = !state.search.is_empty() || !state.sort.is_empty();
-    !fits_inline(spec) && (view_of(state) == "summary" || ordered) && state.stamp != stamp(spec, state, locale)
+pub fn needs_report(spec: &FormsSnapshot, revision: &[u8; 32], state: &FormsResultsWindowTransient, locale: Locale) -> bool {
+    !fits_inline(spec) && state.stamp != stamp(revision, state, locale) && (view_of(state) == "summary" || needs_order(spec, state, Some(revision)))
 }
 
 /// 🎛️ Applies one control change. An unknown field leaves the state as it is.
-pub fn change(spec: &FormsSnapshot, mut state: FormsResultsWindowTransient, field: Option<&str>, value: Option<&str>, id: Option<&str>, locale: Locale) -> FormsResultsWindowTransient {
+pub fn change(spec: &FormsSnapshot, revision: &[u8; 32], mut state: FormsResultsWindowTransient, field: Option<&str>, value: Option<&str>, id: Option<&str>, locale: Locale) -> FormsResultsWindowTransient {
     let value = value.unwrap_or_default();
     match field.unwrap_or_default() {
         "view" if matches!(value, "summary" | "table" | "single") => state.view = value.into(),
@@ -86,15 +105,18 @@ pub fn change(spec: &FormsSnapshot, mut state: FormsResultsWindowTransient, fiel
         "column" => state.column = value.parse().unwrap_or(state.column),
         "open" => {
             if let Some(position) = id.and_then(|id| spec.responses.iter().position(|response| response.id == id)) {
-                let ordered = !state.search.is_empty() || !state.sort.is_empty();
-                let listed = Some(state.matched.as_str()).filter(|_| ordered && state.stamp == stamp(spec, &state, locale));
+                let cached = state.stamp == stamp(revision, &state, locale) && !state.report.is_empty();
+                let ordered = cached || needs_order(spec, &state, Some(revision));
+                let listed = Some(state.matched.as_str()).filter(|_| cached && ordered && !fits_inline(spec));
                 let at = match listed {
                     Some(matched) => (0..matched.len() / POSITION_DIGITS).find(|at| position_at(matched, *at) == position),
-                    None if state.search.is_empty() && state.sort.is_empty() => Some(if state.oldest_first { position } else { spec.responses.len() - 1 - position }),
+                    None if !ordered => Some(if state.oldest_first { position } else { spec.responses.len() - 1 - position }),
                     None => computed(spec, &state, locale).and_then(|report| report.matched.iter().position(|item| *item as usize == position)),
                 };
-                state.index = at.unwrap_or(0) as u32;
-                state.view = "single".into();
+                if let Some(at) = at {
+                    state.index = at as u32;
+                    state.view = "single".into();
+                }
             }
         }
         _ => {}
@@ -123,8 +145,8 @@ fn position_at(matched: &str, at: usize) -> usize {
 }
 
 /// 📥️ Keeps a finished report for the state it was computed from; the matched positions are kept apart from the summaries.
-pub fn keep(spec: &FormsSnapshot, mut state: FormsResultsWindowTransient, report: &ResponseReport, locale: Locale) -> FormsResultsWindowTransient {
-    state.stamp = stamp(spec, &state, locale);
+pub fn keep(revision: &[u8; 32], mut state: FormsResultsWindowTransient, report: &ResponseReport, locale: Locale) -> FormsResultsWindowTransient {
+    state.stamp = stamp(revision, &state, locale);
     state.matched = encoded(&report.matched);
     state.report = semio_framework_pack_json::to_json_string(&ResponseReport { total: report.total, matched: Vec::new(), questions: report.questions.clone() });
     state
@@ -138,8 +160,7 @@ struct Order<'a> {
 }
 
 impl<'a> Order<'a> {
-    fn new(spec: &FormsSnapshot, state: &'a FormsResultsWindowTransient, current: Option<&ResponseReport>) -> Self {
-        let ordered = !state.search.is_empty() || !state.sort.is_empty();
+    fn new(spec: &FormsSnapshot, state: &'a FormsResultsWindowTransient, current: Option<&ResponseReport>, ordered: bool) -> Self {
         let listed = current.filter(|_| ordered).map(|report| if fits_inline(spec) { std::borrow::Cow::Owned(encoded(&report.matched)) } else { std::borrow::Cow::Borrowed(state.matched.as_str()) });
         let total = listed.as_ref().map_or(if ordered { 0 } else { spec.responses.len() }, |listed| listed.len() / POSITION_DIGITS);
         Self { listed, total, oldest_first: state.oldest_first }
@@ -191,7 +212,7 @@ fn text(key: &str, value: &str, emphasize: bool) -> UiAssemblyResult<BuiltNode> 
 }
 
 fn stack(key: &str, axis: ui::Axis, children: Vec<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
-    let mut node = ui_admit(ui_admit(ui::stack(axis).try_children(children))?.try_build())?;
+    let mut node = ui_admit(ui_admit(ui::stack(axis).wrap(axis == ui::Axis::Horizontal).try_children(children))?.try_build())?;
     node.key = ui_text_value(key)?;
     Ok(node)
 }
@@ -259,7 +280,7 @@ fn summary(current: &ResponseReport, matched: usize, labels: &FormsLabels, windo
         .window_section_or_placeholder(windows, QUESTIONS, Some(ui_label(format!("{}: {}", labels.responses.as_str(), matched))?), true, &current.questions, |question| {
             let mut rows = Vec::new();
             if let Some(number) = &question.number {
-                rows.push(SummaryRow::Note(format!("{}: {} · {}: {} · {}: {} – {}", labels.average.as_str(), decimal(number.average), labels.median.as_str(), decimal(number.median), labels.range.as_str(), decimal(number.min), decimal(number.max))));
+                rows.push(SummaryRow::Note(format!("{}: {} · {}: {} · {}: {} – {}", labels.average.as_str(), decimal(number.average), labels.median.as_str(), decimal(number.median), labels.range.as_str(), if number.min_text.is_empty() { decimal(number.min) } else { number.min_text.clone() }, if number.max_text.is_empty() { decimal(number.max) } else { number.max_text.clone() })));
             }
             rows.extend(question.bars.iter().map(|bar| SummaryRow::Bar(bar.label.clone(), bar.count)));
             rows.extend(question.latest.iter().map(|latest| SummaryRow::Note(latest.clone())));
@@ -330,22 +351,23 @@ fn single(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, order: &Ord
     Ok(vec![text(&format!("{ROOT}.position"), &heading, true)?, navigation, answers])
 }
 
-pub fn render(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, labels: &FormsLabels, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
+pub fn render(spec: &FormsSnapshot, revision: Option<&[u8; 32]>, state: &FormsResultsWindowTransient, labels: &FormsLabels, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let windows = TreeWindows::for_body(view, BODY);
     let controls = Controls { view };
     let words = report_words(labels, view.locale);
     let columns = definition_columns(&spec.definition);
     let shown = view_of(state);
-    let ordered = !state.search.is_empty() || !state.sort.is_empty();
+    let cached = revision.is_some_and(|revision| state.stamp == stamp(revision, state, view.locale)) && !state.report.is_empty();
+    let ordered = cached || needs_order(spec, state, revision);
     let current = if !(shown == "summary" || ordered) {
         None
     } else if fits_inline(spec) {
         Some(report(&spec.definition, &spec.responses, query_of(state), &words))
     } else {
-        stored(state).filter(|_| state.stamp == stamp(spec, state, view.locale))
+        revision.filter(|revision| state.stamp == stamp(revision, state, view.locale)).and_then(|_| stored(state))
     };
     let mut children = vec![toolbar(spec, state, labels, &controls, &columns)?];
-    let order = Order::new(spec, state, current.as_ref());
+    let order = Order::new(spec, state, current.as_ref(), ordered);
     if spec.responses.is_empty() {
         children.push(text(&format!("{ROOT}.empty"), labels.no_responses.as_str(), false)?);
         children.push(controls.bind(ui::button(ui_label(labels.window_try.as_str())?).icon(ui_text_value("play")?).into(), &format!("{ROOT}.fill"), ui::Trigger::Activate, "openFill", ui_value_map([])?)?);

@@ -132,7 +132,7 @@ async fn the_args_bridge_canonicalizes_the_hosts_camera_and_refuses_a_foreign_ac
     for raw in ["{\"surfaceId\":\"gis2d.view.composite\",\"camera\":{\"x\":12.0,\"y\":-4.5,\"zoom\":2.0}}", "{\"camera\":\"{\\\"x\\\":12.0,\\\"y\\\":-4.5,\\\"zoom\\\":2.0}\"}"] {
         let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(raw, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("args");
         let command = command_from_action(map::SET_CAMERA_ACTION_ID, Some(&args)).expect("the bridge accepts the host's camera");
-        assert_eq!(command, GisMapViewCommand::SetCamera { camera: map::config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0 }.scene_camera_json() });
+        assert_eq!(command, GisMapViewCommand::SetCamera { camera: map::config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0, ..Default::default() }.scene_camera_json() });
         assert_eq!(GisMapViewer::command_id(&command), map::SET_CAMERA_ACTION_ID);
     }
     assert!(command_from_action("addFeature", None).is_err(), "the viewer has no document verb to bridge to");
@@ -159,7 +159,7 @@ async fn a_dispatched_pan_is_retained_by_its_window_and_rendered_back() {
     semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the pan settles");
     let projection = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, map::BODY_KEY, &view, app.1.cx()).await.expect("projection");
     let scene = semio_plugin::artifact_app_laws::decode_fixture_scene::<semio_plugin::TiledMapScene>(&projection).expect("tiled map scene");
-    assert_eq!(scene.camera_json, map::config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0 }.scene_camera_json());
+    assert_eq!(scene.camera_json, map::config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0, ..Default::default() }.scene_camera_json());
     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }
 //#endregion 🧭️ViewerCamera

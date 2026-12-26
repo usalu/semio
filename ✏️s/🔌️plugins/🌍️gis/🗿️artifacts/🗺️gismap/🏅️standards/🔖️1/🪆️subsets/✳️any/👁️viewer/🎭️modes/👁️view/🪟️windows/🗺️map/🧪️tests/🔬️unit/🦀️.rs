@@ -52,7 +52,7 @@ async fn render_publishes_the_default_camera_until_the_window_retains_one() {
     let document = GisMapSnapshot::default();
     let unpanned = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, None, &Marks::default(), semio_plugin::Locale::En).expect("render")).expect("tiled map scene");
     assert_eq!(unpanned.camera_json, GIS_MAP_VIEW_DEFAULT_CAMERA_JSON);
-    let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0 }, ..Default::default() };
+    let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 12.0, y: -4.5, zoom: 2.0, ..Default::default() }, ..Default::default() };
     let panned = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, Some(&window), &Marks::default(), semio_plugin::Locale::En).expect("render")).expect("tiled map scene");
     assert_eq!(panned.camera_json, window.camera.scene_camera_json());
 }
@@ -69,7 +69,7 @@ async fn the_viewer_map_scene_matches_geojson_and_marks_nothing_without_an_inter
     let reference = geojson::Geometry::new_point(coordinates.clone());
     let expected_coordinates = serde_json::to_value(reference).unwrap()["coordinates"].clone();
     document.positions.push(semio_s_artifact_gis_gismap_snapshot::MapFeature { id: id.into(), data: semio_framework_value::DslValue::from(serde_json::json!({ "id": id, "label": label, "lon": coordinates[0], "lat": coordinates[1] })) });
-    let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 1.0, y: 2.0, zoom: 3.0 }, ..Default::default() };
+    let window = config::GisMapViewerWindowConfig { camera: config::GisMapViewerCamera { x: 1.0, y: 2.0, zoom: 3.0, ..Default::default() }, ..Default::default() };
     for retained in [None, Some(&window)] {
         let scene = semio_plugin::artifact_app_laws::built_surface_scene::<TiledMapScene>(&render(&document, retained, &Marks::default(), semio_plugin::Locale::En).expect("render")).expect("tiled map scene");
         let descriptor: serde_json::Value = serde_json::from_str(&scene.map_descriptor_json).expect("valid map descriptor");
@@ -98,7 +98,9 @@ async fn render_publishes_layers_modes_selection_and_hover() {
     assert_eq!((visibility["roads"].as_bool(), visibility["water"].as_bool()), (Some(false), Some(true)));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.selection_json).unwrap()["positions"], serde_json::json!([id]));
     assert_eq!(serde_json::from_str::<serde_json::Value>(&scene.hover_json).unwrap(), serde_json::json!({ "kind": "position", "id": id }));
-    let focused = focus_camera(&document, world_camera(), &id).expect("a position is focusable");
-    assert!(focused.is_valid() && focused.zoom > world_camera().zoom);
-    assert!(focus_camera(&document, world_camera(), "absent").is_none());
+    let focused = focus_camera(&document, &id).expect("a position is focusable");
+    assert!(focused.is_valid() && focused.framed && focused.focus && (focused.span_x, focused.span_y) == (0.0, 0.0));
+    let world = world_camera();
+    assert!(world.is_valid() && world.framed && !world.focus && world.span_x > 0.0);
+    assert!(focus_camera(&document, "absent").is_none());
 }

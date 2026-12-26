@@ -256,8 +256,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
             return None;
         }
         if example_id.is_empty() {
-            let codec=<E::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec()?;
-            let birth=E::reference_birth()?;let print=codec.print_dsl?;return Some(birth().map(|initial|print(&initial)));
+            let print = <E::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec()?.print_dsl?;
+            let birth = E::empty_example_birth()?;
+            return Some(birth().map(|snapshot| print(&snapshot)));
         }
         Some(catalogue_example_by_id(examples, example_id))
     }
@@ -327,8 +328,14 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         E::interaction_topology(doc, cfg)
     }
-    fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
-        E::interaction_select_all(snapshot, domain_id, selected)
+    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        E::interaction_select_all(doc, view, domain_id, selected)
+    }
+    fn interaction_closed_groups(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
+        E::interaction_closed_groups(doc, domain_id)
+    }
+    fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
+        E::interaction_live_ids(doc, domain_id, ids)
     }
     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
     fn snapshot_interaction_topology() -> Option<fn(&Self::Snapshot) -> Result<protocol::InteractionTopology, ValueError>> {

@@ -1,0 +1,14 @@
+[
+  {
+    "languages": ["en"],
+    "clipboard": "unavailable",
+    "copy": "Select and copy the error code manually.",
+    "storage": "The browser blocked starting without the saved form."
+  },
+  {
+    "languages": ["de"],
+    "clipboard": "denied",
+    "copy": "Wählen Sie den Fehlercode aus und kopieren Sie ihn manuell.",
+    "storage": "Der Browser hat den Start ohne das gespeicherte Formular blockiert."
+  }
+]

@@ -95,6 +95,16 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
         Ok(())
     }
 
+    /// 🔀️ Moves one child to the alternative its document is on, so an alternative holds its own version of the embedded documents too: a
+    /// child branches when the document first shows the alternative, at the position the document's checkpoint pinned for it.
+    async fn follow_child_line<A: ArtifactApp>(&mut self, stores: &InstanceStores<A>, key: MemberKeyRef<'_>, line: Option<&str>, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+        let generation = self.admit_child_content_publication()?;
+        let entry = self.children.member_mut(key).ok_or_else(|| plugin_sdk_fault("followed child authority changed during bounded publication"))?;
+        let pin = stores.store.current_checkpoint_id().and_then(|id| stores.store.envelope().vcs.checkpoints.iter().find(|checkpoint| checkpoint.id == id)).and_then(|checkpoint| checkpoint.composition_pins.iter().find(|pin| pin.child_ref.artifact_id == entry.reference.artifact_id)).map(|pin| pin.checkpoint_id.as_str());
+        entry.member.follow_line(line, pin, identity).await.map_err(|error| error.into_fault())?;
+        self.publish_member_content(generation, key).await
+    }
+
     /// 🪆️ Derivable composed children follow their coordinate. A content-addressed child is minted from the
     /// parent's own content, so a parent-lane change can re-point a declared coordinate at a child id no store
     /// holds (P8 `composedChildOrphaned`). This opens every declared child no store holds that
@@ -142,7 +152,12 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
                 }
             }
         }
-        let publications = retire.len() + genesis.len();
+        let line = stores.store.envelope().active_alternative_id.clone().filter(|line| *line != stores.store.trunk_alternative_id());
+        let mut astray: Vec<MemberKey> = self.children.keyed_entries().filter(|(member, entry)| !entry.member.is_on_line(line.as_deref()) && !retire.iter().any(|(slot, child_id)| member.owner.is_empty() && *slot == member.slot && *child_id == member.child_id)).map(|(member, _)| member.to_key()).collect();
+        let room = ARTIFACT_LIVE_OUTPUT_SLOTS.saturating_sub(retire.len() + genesis.len());
+        deferred |= astray.len() > room;
+        astray.truncate(room);
+        let publications = retire.len() + genesis.len() + astray.len();
         if !self.reclaim_child_retirements(publications.min(ARTIFACT_LIVE_OUTPUT_SLOTS), publications.min(ARTIFACT_LIVE_OUTPUT_SLOTS))? {
             self.child_follow_awaits_retirement = true;
             return Ok(());
@@ -158,6 +173,9 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
             let envelope_pack = store::os_store::text_format::genesis_member_envelope_pack(schema, &expected, &owner, &initial_pack).await.map_err(|error| plugin_sdk_fault(format!("followed child {slot}/{child_id} envelope: {error}")))?;
             self.forget_member_events(stores, &slot, &child_id);
             self.open_child(stores, slot, child_id, dialect, &envelope_pack, identity).await?;
+        }
+        for key in astray {
+            self.follow_child_line(stores, key.borrowed(), line.as_deref(), identity).await?;
         }
         self.apply_member_events(stores).await?;
         if !deferred {

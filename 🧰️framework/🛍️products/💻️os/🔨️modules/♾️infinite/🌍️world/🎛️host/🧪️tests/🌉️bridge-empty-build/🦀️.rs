@@ -61,6 +61,8 @@ fn scene_with_selection_and_domain(selection_json: &str, domain: Option<(&str, &
             attractions_json: None,
             target_volumes_json: None,
             references_json: None,
+            drawing_planes_json: None,
+            selection_outline_json: None,
             brush_preview_json: None,
             interaction_json: None,
             engagement_preview_json: None,

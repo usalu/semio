@@ -20,18 +20,18 @@ use semio_plugin::MediaType;
 use semio_plugin::WindowMeasure;
 use pack::snapshot::ArtifactPack;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::example::set_active_example;
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{add_feature, delete_feature, delete_selection, draw_feature, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::features::{add_feature, delete_feature, delete_selection, draw_feature, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style, add_feature_property, remove_feature_property, split_route, join_routes};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::inference::propose_bounds_region;
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::transfer::{export_map_file, import_map_file, import_map_file_content};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::shell::open_source;
-use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, move_layer};
+use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::commands::view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, move_layer, toggle_snapping};
 use semio_s_artifact_gis_gismap_gis2d::editor::gis2d::*;
 use semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::{default_document, empty_gis_map_snapshot};
 
 #[path = "context.rs"]
 pub mod context;
 
-use crate::unit_tests::context::{app, close, gis2d_app_manifest_for_tests, render, Gis2dApp, Gis2dTestApp};
+use crate::unit_tests::context::{app, close, dispatch, gis2d_app_manifest_for_tests, render, Gis2dApp, Gis2dTestApp};
 use semio_plugin::{ContextMenuRequest, PluginApp, VcsArtifactApp};
 
 #[test]
@@ -59,6 +59,24 @@ fn gis_map_durable_three_store_factory_builders_are_exact_role_ports() {
 
 #[semio_framework_async_macros::async_test]
 async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_once() {
+    let outcome = publish_one_gis_map_mutation(GisMapMutation::CreatePosition(semio_s_artifact_gis_gismap_gis2d::mutations::create_position::CreatePosition {
+        index: 0,
+        item: semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "preparation-law".into(), data: semio_framework_value::DslValue::from(&serde_json::json!({ "id": "preparation-law", "lon": 5.57, "lat": 50.6 })) },
+    }))
+    .await;
+    assert_eq!(outcome, Ok(1), "one create publishes one position after its one-item preparation");
+}
+
+/// 🚫️ LAW: a mutation the diff refuses never becomes a candidate — nothing publishes and the document keeps its features.
+#[semio_framework_async_macros::async_test]
+async fn gis_map_window_ownership_one_item_preparation_refuses_a_rejected_mutation() {
+    let outcome = publish_one_gis_map_mutation(GisMapMutation::DeletePosition(semio_s_artifact_gis_gismap_gis2d::mutations::delete_position::DeletePosition { id: "absent".into() })).await;
+    assert!(outcome.as_ref().is_err_and(|fault| fault.contains("refused a rejected mutation")), "{outcome:?}");
+}
+
+/// 📬️ Drives `mutation` through the parent's one-item preparation into an empty map store and closes both; `Ok` carries the
+/// published position count, `Err` the publication's own refusal.
+async fn publish_one_gis_map_mutation(mutation: GisMapMutation) -> Result<usize, String> {
     let snapshot = empty_gis_map_snapshot();
     let envelope = store::os_store::document_materialize::create_document_envelope(semio_s_artifact_gis_gismap_gis2d::GIS_MAP_SCHEMA, "gis-map-preparation-law", snapshot, None, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
     let mut store = store::ArtifactStore::new::<::semio_os_kernel::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()))
@@ -69,10 +87,6 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
         panic!("GIS store refused its exact owner catalog: {error}");
     }
     let factory = gis_map_parent_one_item_preparation_factory();
-    let mutation = GisMapMutation::CreatePosition(semio_s_artifact_gis_gismap_gis2d::mutations::create_position::CreatePosition {
-        index: 0,
-        item: semio_s_artifact_gis_gismap_gis2d::MapFeature { id: "preparation-law".into(), data: semio_framework_value::DslValue::from(&serde_json::json!({ "id": "preparation-law", "lon": 5.57, "lat": 50.6 })) },
-    });
     let mut publication = store
         .begin_apply_batch(
             semio_framework_job::OperationId(991),
@@ -85,33 +99,41 @@ async fn gis_map_window_ownership_one_item_preparation_transfers_its_candidate_o
             None,
         )
         .expect("GIS Map one-item publication admits its exact factory");
-    let close = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let close = semio_framework_value::RetainedCloneGrant { maximum_copy_bytes: 16_384, ..semio_framework_value::testing::physical_test_close_grant() };
     let mut receiving_fixture = semio_os_store_testing_prelude::FixtureStoreReceiving::new(close);
     let grant = store::os_store::one_item::ArtifactStoreOneItemGrant { maximum_items: 1, maximum_copy_bytes: 16_384, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 262_144, maximum_depth: 4096 };
-    let mut published = false;
-    for _ in 0..64 {
+    let mut outcome = Err("GIS Map one-item publication never settled".to_string());
+    for _ in 0..1_048_576 {
         match receiving_fixture.receive_with_work(|control| store.advance_apply_batch(&mut publication, close.maximum_copy_bytes, grant, control)).expect("GIS Map candidate transfer turn") {
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(..) => {
-                published = true;
+                assert!(publication.acknowledge());
+                outcome = Ok(store.snapshot().expect("published GIS Map snapshot").positions.len());
+                break;
+            }
+            store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused => {
+                outcome = Err(publication.fault().unwrap_or_default().to_string());
                 break;
             }
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Blocked => panic!("GIS Map one-item preparation blocked after admitting its exact candidate"),
-            store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused => panic!("GIS Map one-item preparation refused its exact candidate: {:?}", publication.fault()),
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Progress(_) | store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(..) => {}
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::AwaitingAck(_) => panic!("GIS Map one-item preparation reached ACK without exposing its exact publication receipt"),
             store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Complete => panic!("GIS Map one-item preparation completed before publishing its exact candidate"),
         }
     }
-    assert!(published, "GIS Map one-item preparation must publish after one semantic-candidate turn and one exact transfer turn");
-    assert!(publication.acknowledge());
-    for _ in 0..4096 {
-        if matches!(semio_framework_value::AuthoringWallet::new(close, 4096).run(close, 4096, |effect| publication.close_step(effect)).expect("GIS Map publication close wallet").expect("GIS Map publication close work quote").output, Ok(semio_framework_value::RetainedCloneStep::Complete(_))) {
+    for _ in 0..4_194_304 {
+        let step = if publication.holds_store_custody() {
+            semio_os_store_testing_doubles::store::closed_with(close, |effect| store.prepare_apply_batch_close(&mut publication, effect).map(|progress| semio_framework_value::RetainedCloneStep::Progress(progress.unwrap_or_default())).map_err(Into::into))
+        } else {
+            semio_os_store_testing_doubles::store::closed_with(close, |effect| publication.close_step(effect))
+        };
+        if matches!(step.expect("GIS Map publication closes"), semio_framework_value::RetainedCloneStep::Complete(_)) {
             break;
         }
     }
-    assert!(publication.terminal_is_empty());
+    assert!(publication.terminal_is_empty(), "the publication keeps an owner after close: phase {:?}, store custody {}, outcome {outcome:?}", publication.phase(), publication.holds_store_custody());
     drop(publication);
     semio_os_store_testing_doubles::close_test_store(&mut store);
+    outcome
 }
 
 /// 🧾️ LAW: every parent snapshot this crate can hand a live document replacement projects into the
@@ -285,15 +307,20 @@ fn every_command() -> Vec<Gis2dCommand> {
         Gis2dCommand::SetFeatureStyle(set_feature_style::SetFeatureStyle { collection: "routes".into(), feature_id: "r1".into(), key: "color".into(), value: "#ff0000".into() }),
         Gis2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
         Gis2dCommand::GoTo(go_to::GoTo { query: "p1".into() }),
-        Gis2dCommand::FitSelection(fit_selection::FitSelection {}),
+        Gis2dCommand::FitSelection(fit_selection::FitSelection { area: "8,47,8.1,47.1".into() }),
         Gis2dCommand::MoveLayer(move_layer::MoveLayer { layer_id: "water".into(), direction: "up".into() }),
+        Gis2dCommand::AddFeatureProperty(add_feature_property::AddFeatureProperty { collection: "positions".into(), feature_id: "p1".into(), key: "height".into(), kind: "number".into(), value: "4".into() }),
+        Gis2dCommand::RemoveFeatureProperty(remove_feature_property::RemoveFeatureProperty { collection: "positions".into(), feature_id: "p1".into(), key: "height".into() }),
+        Gis2dCommand::SplitRoute(split_route::SplitRoute { feature_id: "r1".into(), vertex: 2, place: "1,2".into() }),
+        Gis2dCommand::JoinRoutes(join_routes::JoinRoutes {}),
+        Gis2dCommand::ToggleSnapping(toggle_snapping::ToggleSnapping {}),
     ]
 }
 
 /// 🏷️ The wire keyword each row prints under — the kebab `as` literal, independent of the camelCase
 /// manifest action id. Pinned so a reordered/renamed row is caught here, not in production.
 const WIRE_KEYWORDS: &[&str] =
-    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region", "add-feature", "move-feature", "rename-feature", "delete-feature", "delete-selection", "set-feature-property", "import-map-file", "import-map-file-content", "export-map-file", "draw-feature", "edit-vertex", "set-feature-style", "duplicate-selection", "go-to", "fit-selection", "move-layer"];
+    &["active-example", "patch-positions", "patch-routes", "patch-route", "toggle-layer-visibility", "fit-world", "camera", "render-mode", "vector-style", "lod-mode", "focus-feature", "layer-stroke-scale", "open-source", "propose-bounds-region", "add-feature", "move-feature", "rename-feature", "delete-feature", "delete-selection", "set-feature-property", "import-map-file", "import-map-file-content", "export-map-file", "draw-feature", "edit-vertex", "set-feature-style", "duplicate-selection", "go-to", "fit-selection", "move-layer", "add-feature-property", "remove-feature-property", "split-route", "join-routes", "toggle-snapping"];
 
 #[semio_framework_async_macros::async_test]
 async fn command_ids_are_unique_and_cover_every_row() {
@@ -303,7 +330,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 30, "every Gis2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 35, "every Gis2dCommand row must be covered by every_command()");
 }
 
 #[test]
@@ -380,24 +407,19 @@ async fn export_media_map_out_produces_a_2d_map_structured_payload() {
     close(&mut app);
 }
 
-/// ⏱️ Turn budget of the bundled map export: the structured export projects one JSON node per host turn. It bounds
-/// termination, not speed.
-const GIS_MAP_EXPORT_TURN_BUDGET: usize = 4_000_000;
-
 #[semio_framework_async_macros::async_test]
 async fn registered_map_out_exports_the_mounted_snapshot() {
-    use semio_plugin::PluginApp as _;
+    use semio_plugin::artifact_app_laws::export_fixture_media;
     let mut app = app().await;
     let snapshot = app.snapshot().expect("map projection");
     let close_loan = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close;
-    let mut turns = 0usize;
-    let media = loop {
-        if let Some(media) = app.0.export_media("map:out", app.1.cx()).await.expect("registered map export") {
-            break media;
+    let media = match export_fixture_media(&mut app.0, "map:out", app.1.cx(), close_loan).await {
+        Ok(media) => media,
+        Err(failure) => {
+            let cx = app.1.cx();
+            let load = semio_plugin::artifact_app_laws::fixture_document_load_diagnostic(&app.0, cx);
+            panic!("registered map export: {failure:?}; stage {}, last receipt {:?}, operations [{}], {load}", cx.stage(), cx.retained_progress(), app.0.typed_operation_diagnostic())
         }
-        app.0.maintenance_step(app.1.cx(), close_loan).expect("one export maintenance turn");
-        turns += 1;
-        assert!(turns < GIS_MAP_EXPORT_TURN_BUDGET, "the registered map export did not answer");
     };
     let MediaPayload::Structured { schema, json } = media.payload else { panic!("expected the registered structured map output") };
     assert_eq!(schema, "2d.map");
@@ -496,6 +518,27 @@ async fn mounted_map_export_preserves_the_original_document_descriptor() {
 }
 //#endregion 🔖️Media
 
+//#region 🔖️ImportFit
+/// 🎥️ An import asks for a fit of its area that leaves a window already showing it usefully where it is (the window decides:
+/// the map surface's framing law); the import itself writes no window config.
+#[test]
+fn imported_features_are_framed_as_the_neutral_fixture_states() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🎥️import-fit/🧫️cases.json")).expect("import fit cases");
+    let document = GisMapSnapshot::default();
+    for case in fixture["imports"].as_array().expect("imports") {
+        let fit = fit_selection::camera(&fit_selection::FitSelection { area: case["area"].as_str().expect("area").into() }, &document, &[]).expect("a framing request");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&fit).expect("camera json")["keep"], true, "{}", case["name"]);
+    }
+    for case in fixture["imports"].as_array().expect("imports") {
+        let file = import_map_file_content::ImportMapFileContent { name: case["name"].as_str().expect("name").into(), payload: case["source"].as_str().expect("source").into() };
+        let emit = transfer::import_emit(&document, &file, None).expect("import");
+        assert!(emit.window_config_mutations.is_empty(), "{}", case["name"]);
+        let [semio_plugin::Effect::DispatchAction { action, args, .. }] = emit.effects.as_slice() else { panic!("{}: one follow-up, got {:?}", case["name"], emit.effects) };
+        assert_eq!((action.as_str(), args.as_ref().and_then(|args| args.get("area")).and_then(semio_framework_value::DslValue::as_str)), ("fitSelection", case["area"].as_str()), "{}", case["name"]);
+    }
+}
+//#endregion 🔖️ImportFit
+
 //#region 🔖️ContextMenu
 /// 🖱️ Grouped disclosure: the empty-canvas context menu (no feature under the pointer) stays
 /// within the row budget and keeps the known destructive `clearSelection` last, matching the
@@ -526,6 +569,87 @@ async fn context_menu_offers_adding_at_the_reported_coordinate() {
     assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["addPositionHere", "addRouteHere", "addRegionHere"]);
     assert!(rows.iter().all(|row| row.action.as_deref() == Some("addFeature")), "every row dispatches addFeature: {rows:?}");
     drop(menu);
+    close(&mut app);
+}
+
+/// 🧫️ The neutral context menu cases.
+fn context_menu_cases() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🖱️context-menu/🧫️cases.json")).expect("context menu cases")
+}
+
+/// 🗺️ A fixture app holding two new three-vertex routes and one new position, under the names the cases use.
+async fn context_menu_app() -> (crate::unit_tests::context::Gis2dTestApp, std::collections::HashMap<&'static str, String>) {
+    let mut app = app().await;
+    let mut names = std::collections::HashMap::new();
+    for (name, collection, coordinates) in [("routeA", "routes", "[[8.0,47.0],[8.1,47.0],[8.2,47.0]]"), ("routeB", "routes", "[[8.3,47.0],[8.4,47.0],[8.5,47.0]]"), ("position", "positions", "[[8.6,47.0]]")] {
+        dispatch(&mut app, Gis2dCommand::DrawFeature(draw_feature::DrawFeature { collection: collection.into(), coordinates: coordinates.into(), label: String::new() })).await;
+        let document = app.snapshot().expect("projection");
+        let features = if collection == "routes" { &document.routes } else { &document.positions };
+        names.insert(name, features.last().expect("the drawn feature").id.clone());
+    }
+    (app, names)
+}
+
+/// 🕹️ Picks the case's features in the map's own interaction domain, as the host does.
+async fn select_case_features(app: &mut crate::unit_tests::context::Gis2dTestApp, names: &std::collections::HashMap<&'static str, String>, case: &serde_json::Value) {
+    let targets: Vec<serde_json::Value> = case["selected"].as_array().expect("selected").iter().map(|name| serde_json::json!({ "granularity": GIS2D_FEATURE_GRANULARITY, "id": names[name.as_str().expect("name")] })).collect();
+    if targets.is_empty() {
+        return;
+    }
+    let args = semio_framework_value::DslValue::from(&serde_json::json!({ "domainId": GIS2D_INTERACTION_DOMAIN, "targets": serde_json::Value::Array(targets).to_string(), "merge": "replace" }));
+    let mut meta = semio_plugin::artifact_app_laws::meta("local");
+    meta.view_state = Some(semio_plugin::artifact_app_laws::receive_view_fixture(crate::unit_tests::context::main_window_view(), semio_plugin::artifact_app_laws::OriginalWorkFixture::stock()));
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "interactionSelect", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("interactionSelect admission");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect commit");
+}
+
+/// 🖱️ Checks that the menu of one case holds every row the case names and none it excludes.
+async fn assert_context_menu(app: &mut crate::unit_tests::context::Gis2dTestApp, names: &std::collections::HashMap<&'static str, String>, coordinate: &str, case: &serde_json::Value) {
+    let mut hits = Vec::new();
+    if let Some(hit) = case["hit"].as_object() {
+        hits.push(semio_plugin::ContextMenuHit { domain: hit["domain"].as_str().expect("domain").into(), id: names[hit["feature"].as_str().expect("feature")].clone(), label: None });
+    }
+    if case["coordinate"].as_bool().expect("coordinate") {
+        hits.push(semio_plugin::ContextMenuHit { domain: "coordinate".into(), id: coordinate.into(), label: None });
+    }
+    let surface = semio_plugin::ContextMenuSurfaceTarget { surface_id: "map".into(), kind: "tiledMap".into(), hits, selection: Vec::new(), text: None };
+    let request = ContextMenuRequest { menu: semio_plugin::UiMenuRef { id: "gis2dMap".into(), args: None }, surface: Some(surface), window_instance_id: None, point: None };
+    let menu = app.context_menu(&request, &crate::unit_tests::context::main_window_view()).await;
+    let mut rows = Vec::new();
+    let mut pending: Vec<&semio_plugin::ContextMenuItemSpec> = menu.iter().collect();
+    while let Some(item) = pending.pop() {
+        rows.push(item.id.as_str());
+        pending.extend(item.children.iter().flatten());
+    }
+    for row in case["present"].as_array().expect("present") {
+        assert!(rows.contains(&row.as_str().expect("row")), "{}: {row} is missing from {rows:?}", case["name"]);
+    }
+    for row in case["absent"].as_array().expect("absent") {
+        assert!(!rows.contains(&row.as_str().expect("row")), "{}: {row} must not be in {rows:?}", case["name"]);
+    }
+}
+
+/// 🖱️ Every selection shape offers exactly its verbs; a verb declared under the wrong menu builder would be missing here.
+#[semio_framework_async_macros::async_test]
+async fn context_menu_rows_follow_the_neutral_fixture() {
+    let fixture = context_menu_cases();
+    for case in fixture["cases"].as_array().expect("cases") {
+        let (mut app, names) = context_menu_app().await;
+        select_case_features(&mut app, &names, case).await;
+        assert_context_menu(&mut app, &names, fixture["surfaceCoordinate"].as_str().expect("coordinate"), case).await;
+        close(&mut app);
+    }
+}
+
+/// 🪦️ A joined-away route leaves the selection, so the menu addresses the one route that stays.
+#[semio_framework_async_macros::async_test]
+async fn a_removed_feature_leaves_the_selection() {
+    let fixture = context_menu_cases();
+    let case = &fixture["joined"];
+    let (mut app, names) = context_menu_app().await;
+    select_case_features(&mut app, &names, case).await;
+    dispatch(&mut app, Gis2dCommand::JoinRoutes(join_routes::JoinRoutes {})).await;
+    assert_context_menu(&mut app, &names, fixture["surfaceCoordinate"].as_str().expect("coordinate"), case).await;
     close(&mut app);
 }
 //#endregion 🔖️ContextMenu

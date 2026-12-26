@@ -56,3 +56,12 @@ async fn the_section_pick_answers_front_to_back() {
         }
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn unfilled_openings_are_clipped_to_the_view_plane() {
+    for case in rows(&table(), "clipping") {
+        let actual = super::clip_span(numbers(&case["span"]), case["length"].as_f64().unwrap());
+        let expected = case["expected"].as_array().map(|_| numbers(&case["expected"]));
+        assert_eq!(actual, expected, "{}", case["name"]);
+    }
+}

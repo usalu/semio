@@ -13,7 +13,7 @@ export interface ReportColumn { id: string; label: string; kind: string; options
 export interface ReportQuery { search: string; sort: string; descending: boolean }
 export interface ReportResponse { id: string; submittedAt: number; answers: { questionId: string; label: string; kind: string; value: unknown }[] }
 export interface ReportDefinition { steps: { id?: string; blocks: { id: string; label: string; kind: string; options?: { value: string; label: string }[]; rows?: { value: string; label: string }[]; min?: number; max?: number }[] }[] }
-export interface QuestionSummary { id: string; label: string; kind: string; answered: number; bars: { label: string; count: number }[]; number: { average: number; median: number; min: number; max: number } | null; latest: string[] }
+export interface QuestionSummary { id: string; label: string; kind: string; answered: number; bars: { label: string; count: number }[]; number: { average: number; median: number; min: number; max: number; minText: string; maxText: string } | null; latest: string[] }
 export interface ResponseReport { total: number; matched: number[]; questions: QuestionSummary[] }
 
 const NUMERIC = new Set(["number", "slider", "rating", "scale", "calculated"]);
@@ -55,6 +55,7 @@ export function answerText(column: ReportColumn, value: unknown, words: ReportWo
   if (typeof value === "boolean") return value ? words.yes : words.no;
   if (typeof value === "string") return column.kind === "date" || column.kind === "dateTime" ? dateText(value, words.dayFirst) : lookup(column.options, value);
   if (typeof value === "number") return column.kind === "calculated" ? formsNumberText(value) : String(value);
+  if (typeof value === "bigint") return column.kind === "calculated" ? formsNumberText(Number(value)) : String(value);
   if (Array.isArray(value)) return value.map(item => answerText(column, item, words)).filter(Boolean).join(column.kind === "ranking" ? " > " : column.kind === "vector" ? ", " : "; ");
   const entry = value as Record<string, unknown>;
   const pairs = () => Object.entries(entry).map(([row, choice]) => `${lookup(column.rows, row)}: ${answerText(column, choice, words)}`).join("; ");
@@ -74,18 +75,52 @@ export function readableTimestamp(milliseconds: number, dayFirst: boolean): stri
   return `${dateText(isoTimestamp(milliseconds).slice(0, 16), dayFirst)} UTC`;
 }
 
-interface Tally { answered: number; bars: { label: string; count: number }[]; numbers: number[]; latest: [number, string][]; months: Map<string, number>; dayFirst: boolean }
+type Numeric = number | bigint;
+interface Tally { answered: number; bars: { label: string; count: number }[]; numbers: Numeric[]; latest: [number, string][]; months: Map<string, number>; dayFirst: boolean }
 
-const rounded = (value: number): string => String(Math.floor(value * 100 + 0.5) / 100);
+const rounded = (value: number): number => Math.abs(value) > Number.MAX_VALUE / 100 ? value : Math.floor(value * 100 + 0.5) / 100;
+const numberLabel = (value: number, precise: boolean): string => {
+  const shown = precise ? value : rounded(value), magnitude = Math.abs(shown);
+  return magnitude >= 1e21 || (precise && magnitude > 0 && magnitude < 0.01) ? shown.toExponential().replace("e+", "e") : String(shown);
+};
 
 /** 📶️ One bar per distinct number while there are few, else equal-width intervals; `sorted` is ascending. */
 function histogram(sorted: readonly number[]): { label: string; count: number }[] {
   if (!sorted.length) return [];
   const low = sorted[0]!, high = sorted[sorted.length - 1]!, distinct = [...new Set(sorted)];
-  if (distinct.length <= HISTOGRAM_BINS) return distinct.map(value => ({ label: rounded(value), count: sorted.filter(number => number === value).length }));
-  const width = (high - low) / HISTOGRAM_BINS, counts = Array.from({ length: HISTOGRAM_BINS }, () => 0);
-  for (const value of sorted) counts[Math.min(HISTOGRAM_BINS - 1, Math.floor((value - low) / width))]!++;
-  return counts.map((count, bin) => ({ label: `${rounded(low + width * bin)} – ${rounded(low + width * (bin + 1))}`, count }));
+  if (distinct.length <= HISTOGRAM_BINS) {
+    const precise = new Set(distinct.map(value => numberLabel(value, false))).size !== distinct.length;
+    return distinct.map(value => ({ label: numberLabel(value, precise), count: sorted.filter(number => number === value).length }));
+  }
+  const scale = Number.isFinite(high - low) ? 1 : 2, start = low / scale, end = high / scale;
+  const width = (end - start) / HISTOGRAM_BINS, counts = Array.from({ length: HISTOGRAM_BINS }, () => 0);
+  for (const value of sorted) counts[Math.min(HISTOGRAM_BINS - 1, Math.floor((value / scale - start) / width))]!++;
+  const boundary = (bin: number) => bin === 0 ? low : bin === HISTOGRAM_BINS ? high : scale === 1 ? low + width * bin : (start + width * bin) * scale;
+  const boundaries = Array.from({ length: HISTOGRAM_BINS + 1 }, (_, bin) => boundary(bin));
+  const precise = boundaries.some((value, bin) => bin > 0 && numberLabel(value, false) === numberLabel(boundaries[bin - 1]!, false));
+  return counts.map((count, bin) => ({ label: `${numberLabel(boundaries[bin]!, precise)} – ${numberLabel(boundaries[bin + 1]!, precise)}`, count }));
+}
+
+const wide = (value: Numeric) => typeof value === "bigint" && (value > BigInt(Number.MAX_SAFE_INTEGER) || value < -BigInt(Number.MAX_SAFE_INTEGER));
+const exactLabel = (value: Numeric) => typeof value === "bigint" ? String(value) : numberLabel(value, true);
+function eighths(value: bigint): string {
+  const magnitude = value < 0n ? -value : value, sign = value < 0n ? "-" : "", integer = magnitude / 8n, remainder = magnitude % 8n;
+  return remainder === 0n ? `${sign}${integer}` : `${sign}${integer}.${String(remainder * 125n).padStart(3, "0").replace(/0+$/, "")}`;
+}
+function wideHistogram(sorted: readonly Numeric[]): { label: string; count: number }[] | undefined {
+  if (!sorted.some(wide)) return undefined;
+  const groups: { value: Numeric; count: number }[] = [];
+  for (const value of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && !(last.value < value) && !(last.value > value)) last.count++;
+    else groups.push({ value, count: 1 });
+    if (groups.length > HISTOGRAM_BINS) break;
+  }
+  if (groups.length <= HISTOGRAM_BINS) return groups.map(({ value, count }) => ({ label: exactLabel(value), count }));
+  if (!sorted.every(value => typeof value === "bigint" || Number.isInteger(value) && value >= -(2 ** 63) && value <= 2 ** 64)) return undefined;
+  const values = sorted.map(BigInt), low = values[0]!, high = values[values.length - 1]!, range = high - low, counts = Array.from({ length: HISTOGRAM_BINS }, () => 0);
+  for (const value of values) counts[Math.min(HISTOGRAM_BINS - 1, Number((value - low) * 8n / range))]!++;
+  return counts.map((count, bin) => ({ label: `${eighths(low * 8n + range * BigInt(bin))} – ${eighths(low * 8n + range * BigInt(bin + 1))}`, count }));
 }
 
 function seeded(column: ReportColumn, words: ReportWords): Tally {
@@ -110,7 +145,7 @@ function count(tally: Tally, label: string): void {
 function add(tally: Tally, column: ReportColumn, value: unknown, text: string, submittedAt: number, words: ReportWords): void {
   if (!text) return;
   tally.answered++;
-  if (NUMERIC.has(column.kind) && typeof value === "number") tally.numbers.push(value);
+  if (NUMERIC.has(column.kind) && (typeof value === "number" || typeof value === "bigint")) tally.numbers.push(value);
   if ((column.kind === "date" || column.kind === "dateTime") && typeof value === "string" && value.length >= 7) tally.months.set(value.slice(0, 7), (tally.months.get(value.slice(0, 7)) ?? 0) + 1);
   const kind = column.kind;
   if (kind === "single" || kind === "boolean" || kind === "rating" || kind === "scale") count(tally, text);
@@ -127,18 +162,26 @@ function add(tally: Tally, column: ReportColumn, value: unknown, text: string, s
 }
 
 function summary(tally: Tally, column: ReportColumn): QuestionSummary {
-  const numbers = tally.numbers.sort((left, right) => left - right), size = numbers.length;
-  const number = size ? { average: numbers.reduce((sum, value) => sum + value, 0) / size, median: (numbers[Math.floor((size - 1) / 2)]! + numbers[Math.floor(size / 2)]!) / 2, min: numbers[0]!, max: numbers[size - 1]! } : null;
-  let bars = column.kind === "number" || column.kind === "slider" ? histogram(numbers) : tally.bars;
+  const exact = tally.numbers.sort((left, right) => left < right ? -1 : left > right ? 1 : 0), numbers = exact.map(Number), size = numbers.length;
+  const hasWide = exact.some(wide);
+  const sum = numbers.reduce((sum, value) => sum + value, 0);
+  const middleLow = numbers[Math.floor((size - 1) / 2)]!, middleHigh = numbers[Math.floor(size / 2)]!;
+  const scale = size ? Math.max(Math.abs(numbers[0]!), Math.abs(numbers[size - 1]!)) : 0;
+  let scaledMean = 0;
+  if (!Number.isFinite(sum)) for (let i = 0; i < Math.floor(size / 2); i++) scaledMean += (numbers[i]! / scale + numbers[size - 1 - i]! / scale) / size;
+  if (!Number.isFinite(sum) && size % 2) scaledMean += middleHigh / scale / size;
+  const number = size ? { average: Number.isFinite(sum) ? sum / size : Math.max(-1, Math.min(1, scaledMean)) * scale, median: Number.isFinite(middleLow + middleHigh) ? (middleLow + middleHigh) / 2 : middleLow / 2 + middleHigh / 2, min: numbers[0]!, max: numbers[size - 1]!, minText: hasWide && Math.abs(numbers[0]!) > Number.MAX_SAFE_INTEGER ? exactLabel(exact[0]!) : "", maxText: hasWide && Math.abs(numbers[size - 1]!) > Number.MAX_SAFE_INTEGER ? exactLabel(exact[size - 1]!) : "" } : null;
+  let bars = column.kind === "number" || column.kind === "slider" ? wideHistogram(exact) ?? histogram(numbers) : tally.bars;
   if (tally.months.size) bars = [...tally.months].sort(([left], [right]) => (left < right ? -1 : 1)).slice(-BAR_LIMIT).map(([month, count]) => ({ label: tally.dayFirst ? month.split("-").reverse().join(".") : month, count }));
   return { id: column.id, label: column.label, kind: column.kind, answered: tally.answered, bars, number, latest: tally.latest.map(item => item[1]) };
 }
 
-type SortKey = number | string | undefined;
+type SortKey = number | bigint | string | undefined;
 
 function compareKeys(left: SortKey, right: SortKey, descending: boolean): number {
   if (left === undefined || right === undefined) return left === right ? 0 : left === undefined ? 1 : -1;
-  const ordered = typeof left !== typeof right ? (typeof left === "number" ? -1 : 1) : left < right ? -1 : left > right ? 1 : 0;
+  const leftNumeric = typeof left !== "string", rightNumeric = typeof right !== "string";
+  const ordered = leftNumeric !== rightNumeric ? (leftNumeric ? -1 : 1) : left < right ? -1 : left > right ? 1 : 0;
   return descending ? -ordered : ordered;
 }
 
@@ -156,7 +199,7 @@ export function* reportSteps(definition: ReportDefinition, responses: readonly R
       if (query.sort) {
         const found = texts.find(item => columns[item.position]!.id === query.sort && item.text);
         const kind = found && columns[found.position]!.kind;
-        key = !found ? undefined : typeof found.value === "number" ? found.value : (kind === "date" || kind === "dateTime") && typeof found.value === "string" ? found.value : found.text.toLowerCase();
+        key = !found ? undefined : typeof found.value === "number" || typeof found.value === "bigint" ? found.value : (kind === "date" || kind === "dateTime") && typeof found.value === "string" ? found.value : found.text.toLowerCase();
       }
       order.push([key, cursor]);
       for (const item of texts) add(tallies[item.position]!, columns[item.position]!, item.value, item.text, response.submittedAt, words);

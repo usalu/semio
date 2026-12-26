@@ -1,0 +1,11 @@
+{
+  "variant": "stdio-dwg-ac1024",
+  "plugin": "stdio-cad",
+  "app": "s.stdio.dwg@ac1024/*#editor",
+  "reactPort": 6244,
+  "wgpuPort": 6344,
+  "dependsOn": ["stdio"],
+  "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🛠️cad/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "contribution": "✏️s/🧑‍💻dev/🎭️variants/🖊️stdio-dwg/🧬️schema/🔣️.json",
+  "siblings": ["stdio-dwg-ac1018"]
+}

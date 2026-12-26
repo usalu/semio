@@ -2,82 +2,8 @@
 
 use super::*;
 use semio_framework_pixels::{editing::PixelProgress,PngScanlineDecoder,PngScanlineStep,RasterImage as PixelImage};
-use std::collections::VecDeque;
 
-// #region 🔖️Upload
-/// 🧮️ One unit is one compressed or inflated byte; a finished scanline is charged twice its raw bytes.
-pub(super) const FRAME_UPLOAD_UNITS:usize=65536;
-/// 🎞️ The slice a scene build advances itself.
-pub(super) const SCENE_UPLOAD_UNITS:usize=32768;
-
-/// 🧵️ One queued decode and every key that receives its image.
-struct PendingUpload {keys:Vec<String>,tag:Option<String>,decoder:PngScanlineDecoder,image:PixelImage,rows:u32,started:bool}
-
-#[derive(Default)]
-pub(super) struct UploadQueue {pending:VecDeque<PendingUpload>,generation:u64}
-
-impl UploadQueue {
-    fn changed(&mut self){self.generation=self.generation.checked_add(1).expect("upload generation exhausted");}
-    pub fn is_empty(&self)->bool{self.pending.is_empty()}
-    pub fn contains(&self,key:&str)->bool{self.pending.iter().any(|upload|upload.keys.iter().any(|held|held==key))}
-    /// ✂️ Takes `key` out of the queue; a decode that no other key waits for is dropped.
-    pub fn remove(&mut self,key:&str){
-        if !self.contains(key){return;}
-        for upload in &mut self.pending{upload.keys.retain(|held|held!=key);}
-        self.pending.retain(|upload|!upload.keys.is_empty());
-        self.changed();
-    }
-    /// ⏩️ Takes `key` out of every decode that has not begun, because a newer image for it is coming. The decode under way
-    /// stays, so a key that keeps changing still receives pictures.
-    fn skip_outdated(&mut self,key:&str){
-        for (index,upload) in self.pending.iter_mut().enumerate(){if index>0||!upload.started{upload.keys.retain(|held|held!=key);}}
-        self.pending.retain(|upload|!upload.keys.is_empty());
-    }
-    /// 🫂️ Lets `key` receive every image still being decoded for `source`; answers `false` when nothing is queued for it.
-    pub fn follow(&mut self,source:&str,key:&str)->bool{
-        if !self.contains(source){return false;}
-        if source!=key{
-            self.remove(key);
-            for upload in &mut self.pending{if upload.keys.iter().any(|held|held==source){upload.keys.push(key.to_owned());}}
-            self.changed();
-        }
-        true
-    }
-    pub fn cancel(&mut self){if !self.pending.is_empty(){self.pending.clear();self.changed();}}
-    pub fn close_step(&mut self)->bool{if self.pending.pop_front().is_some(){self.changed();false}else{true}}
-    pub fn begin(&mut self,key:&str,tag:Option<String>,bytes:&[u8])->Result<(),FrameworkSurfacePaintError>{
-        if bytes.len()>67108864{return Err(semio_framework_pixels::RasterError::Codec("PNG byte limit exceeded".into()).into());}
-        let decoder=PngScanlineDecoder::new(bytes)?;
-        let (width,height)=(decoder.width(),decoder.height());
-        let extent=(width as usize).checked_mul(height as usize).filter(|pixels|*pixels<=16777216).and_then(|pixels|pixels.checked_mul(4)).ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG pixel limit exceeded".into()))?;
-        self.skip_outdated(key);
-        self.pending.push_back(PendingUpload {keys:vec![key.to_owned()],tag,decoder,image:PixelImage {width,height,pixels:Vec::with_capacity(extent)},rows:0,started:false});
-        self.changed();
-        Ok(())
-    }
-    pub fn progress(&self)->PixelProgress{
-        let (completed,total)=self.pending.iter().fold((0,0),|(completed,total),upload|(completed+upload.rows as usize,total+upload.image.height as usize));
-        PixelProgress {completed,total,done:self.pending.is_empty()}
-    }
-    /// ⏭️ Decodes the front upload for at most `units`; a failed upload is dropped and leaves every installed image untouched.
-    pub fn advance(&mut self,units:usize)->Result<Option<(Vec<String>,Option<String>,PixelImage)>,FrameworkSurfacePaintError>{
-        let Some(upload)=self.pending.front_mut() else{return Ok(None)};
-        upload.started=true;
-        let row_units=upload.image.width as usize*8+2;let mut left=units;
-        let result:Result<bool,semio_framework_pixels::RasterError>=(||{while left>0{match upload.decoder.step(left)?{
-            PngScanlineStep::Pending=>return Ok(false),
-            PngScanlineStep::Row(row)=>{upload.image.pixels.extend_from_slice(&row);upload.rows+=1;left=left.saturating_sub(row_units);}
-            PngScanlineStep::Done=>return Ok(true),
-        }}Ok(false)})();
-        match result{
-            Ok(true)=>{let upload=self.pending.pop_front().ok_or_else(||semio_framework_pixels::RasterError::Codec("PNG upload lost".into()))?;self.changed();
-                if upload.image.pixels.len()!=upload.image.width as usize*upload.image.height as usize*4{return Err(semio_framework_pixels::RasterError::Codec("PNG decoded extent mismatch".into()).into());}
-                Ok(Some((upload.keys,upload.tag,upload.image)))}
-            Ok(false)=>Ok(None),
-            Err(error)=>{self.pending.pop_front();self.changed();Err(error.into())}
-        }
-    }
-}
+pub(super) use semio_framework_surface_paint_model::{UploadQueue, FRAME_UPLOAD_UNITS, SCENE_UPLOAD_UNITS};
 
 impl RasterHost {
     /// 📥️ Queues a PNG for budgeted decoding under `key`, refusing a malformed header at once; a pending upload of the same
@@ -98,7 +24,7 @@ impl RasterHost {
     /// 🪪️ Names the picture `key` shows now; it changes exactly when another picture is installed.
     pub fn image_key_identity(&self,key:&str)->Option<usize>{self.picture_of(key).map(|image|Arc::as_ptr(image) as usize)}
     /// 🔢️ Identifies admissions, replacements and removals in the upload queue.
-    pub fn upload_generation(&self)->u64{self.uploads.generation}
+    pub fn upload_generation(&self)->u64{self.uploads.generation()}
     /// 🛑️ Drops every queued upload; the installed images stay as they are.
     pub fn cancel_uploads(&mut self){self.uploads.cancel();}
     pub fn upload_progress_json(&self)->String{let progress=self.uploads.progress();serde_json::json!({"pending":!progress.done,"completed":progress.completed,"total":progress.total,"error":self.upload_error}).to_string()}

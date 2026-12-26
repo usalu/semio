@@ -1,4 +1,5 @@
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
+import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
 import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
@@ -33,7 +34,9 @@ import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
 import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
 import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { createKeyChainV1 } from "../../⛓️key-chain/🟦️.ts";
-import { installNaturalFileDropV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
+import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { currentDocumentNameV1 } from "../../🗂️local-documents/🟦️.ts";
 import { shellInputBarrierV1 } from "../../../🚦️input-order/🟦️.ts";
@@ -46,30 +49,31 @@ const entrySteps = createEntryStepsV1();
 
 
 /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
-export function useDocumentTransferRefState({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
+export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "openKeptFile" | "returnToProgram" | "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
   const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
   const showDocuments = (): void => setDocumentsView({ renaming: null });
   const renameCurrentDocument = async (): Promise<void> => {
     const documentId = await saveDocument();
     if (documentId !== null) setDocumentsView({ renaming: documentId });
   };
-  const documentTransferRef = useRef({ exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
+  const documentTransferRef = useRef({ openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer });
   core.documentTransferRef = documentTransferRef;
-  documentTransferRef.current = { exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
+  documentTransferRef.current = { openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer };
   const importDroppedFiles = (files: readonly File[], target: EventTarget | null): Promise<void> | undefined => {
-    const windowId = (target as Partial<Element> | null)?.closest?.("[data-slot=\"window\"]")?.id;
+    const windowId = droppedWindowV1(document, target, activeWindowIdRef.current)?.element.id;
     if (!session || !windowId) return undefined;
     const { app } = resolveDispatchTarget({ ...core, panel, session, action: { controllerId: session.app.controllerId, action: "", args: { windowId } } }).targetSession;
     return importDroppedFilesV1(app, windowId, files, { open: (file) => documentTransferRef.current.openNaturalFile(file), dispatch: async (action) => void (await onAction(action)) });
   };
   const placeDroppedFilesRef = useRef<NaturalFilePlacementV1>(() => undefined);
   placeDroppedFilesRef.current = (files, target, client) => {
-    const surface = (target as Partial<Element> | null)?.closest?.("[data-drawing-surface]");
+    const found = droppedWindowV1(document, target, activeWindowIdRef.current);
+    const surface = found?.under === false ? found.element.querySelector("[data-drawing-surface]") : (target as Partial<Element> | null)?.closest?.("[data-drawing-surface]");
     const app = focusedApp ?? session?.app;
     const ports = mediaClipboardPortsV1(app);
     if (!surface || !app || ports.length === 0 || files.length === 0) return importDroppedFiles(files, target);
     const windowId = surface.getAttribute("data-window-instance-id") ?? undefined;
-    const point = surfacePointV1(surface, client.x, client.y);
+    const point = found?.under === false ? undefined : surfacePointV1(surface, client.x, client.y);
     return (async () => {
       const routed = await routeMediaFilesV1(ports, files);
       for (const { file, maximumBytes } of routed.refused) showTransientNotice(documentTransferNoticeTextV1("import-size-limit", file.name, uiLocale, maximumBytes), "warning", MEDIA_SIZE_REFUSED_CODE_V1);
@@ -87,7 +91,22 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
       for (const file of routed.unrouted) await (importDroppedFiles([file], target) ?? documentTransferRef.current.openNaturalFile(file));
     })();
   };
-  useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file), (files, target, client) => placeDroppedFilesRef.current(files, target, client)), []);
+  const droppedDocumentSignals = (): DroppedDocumentSignalsV1 => {
+    const focused = core.sessionRef.current;
+    return { opening: documentOpeningV1.get()?.kind ?? null, ...core.browserOpeningRef.current, loading: focused !== null && core.documentLoadGateRef.current.loading(focused.pluginId, focused.instanceId) };
+  };
+  const holdDroppedRef = useRef<NaturalFileHoldV1>(() => undefined);
+  holdDroppedRef.current = (files, client) => {
+    if (!droppedFilesHeldV1(droppedDocumentSignals())) return undefined;
+    const names = files.map((file) => file.name).join(", ");
+    const tell = (notice: "waiting" | "not-opened") => showTransientNotice(droppedOpeningTextV1(notice, names, uiLocale), notice === "waiting" ? "info" : "warning", droppedOpeningCodeV1(notice));
+    return holdDroppedFilesV1(droppedDocumentSignals, () => tell("waiting"), () => new Promise((resolve) => setTimeout(resolve, DROP_OPENING_POLL_MS_V1))).then((outcome) => {
+      if (outcome !== "not-opened") return document.elementFromPoint?.(client.x, client.y) ?? document.body;
+      tell("not-opened");
+      return null;
+    });
+  };
+  useEffect(() => installNaturalFileDropV1(window, (file) => documentTransferRef.current.openNaturalFile(file), (files, target, client) => placeDroppedFilesRef.current(files, target, client), (files, client) => holdDroppedRef.current(files, client)), []);
   //#endregion 📤️DocumentTransfer
   /** ⛩️ An approval request has ONE affordance: its row in the agent conversation. Revealing the chat panel
    * is what makes it visible; `focus` additionally moves keyboard focus onto it (the footer notice's
@@ -347,6 +366,10 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
   const focusedProgram = core.focusedProgram;
   const currentDocumentRuntimeKey = focusedProgram ? resolveRuntimeKeyV1(openDocumentSessionsRef.current, focusedProgram) : null;
   const currentDocumentEntry = currentDocumentRuntimeKey === null ? undefined : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey);
+  useEffect(() => {
+    const program = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === focusedProgram?.pluginId)?.handle;
+    if (program && focusedProgram) keptWindowConfigsV1.named(program, focusedProgram.instanceId, () => resolveRuntimeKeyV1(openDocumentSessionsRef.current, focusedProgram));
+  }, [currentDocumentRuntimeKey]);
   const currentLocalDocumentOwnerIdentity = !focusedProgram
     ? null
     : localDocumentOwnerIdentityForSessionV1(

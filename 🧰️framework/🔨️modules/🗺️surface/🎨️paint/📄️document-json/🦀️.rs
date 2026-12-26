@@ -1,12 +1,16 @@
 //! 📄️ Document records of surface paint: the layer, transform, mask and document wire records, the layer node and mask state and the document parser. See [`super`].
 
-use super::*;
+use crate::{compositing, FrameworkSurfacePaintError};
+use canvas::{Affine, BlendMode};
+use semio_framework_pixels::compositing::layers::RasterStackLayer;
+use serde::Deserialize;
+use std::sync::Arc;
 
 // #region 🔖️Document
 #[derive(Clone, Debug, Deserialize, semio_framework_value::FromValue)]
 #[serde(tag = "kind")]
 #[value(tag = "kind")]
-pub(super) enum LayerNodeJson {
+pub enum LayerNodeJson {
     #[serde(rename = "pixel", rename_all = "camelCase")]
     #[value(rename = "pixel", rename_all = "camelCase")]
     Pixel {
@@ -92,27 +96,27 @@ fn default_opacity() -> f32 {
 #[derive(Clone, Debug, PartialEq, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
-pub(super) struct TransformJson {pub(super) x:f64,pub(super) y:f64,pub(super) a:f64,pub(super) b:f64,pub(super) c:f64,pub(super) d:f64}
+pub struct TransformJson {pub x:f64,pub y:f64,pub a:f64,pub b:f64,pub c:f64,pub d:f64}
 
 #[derive(Clone, Debug, PartialEq, Deserialize, semio_framework_value::ToValue, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
-pub(super) struct MaskJson {
+pub struct MaskJson {
     #[serde(default = "default_true")]
     #[value(default = "default_true")]
-    pub(super) enabled: bool,
+    pub enabled: bool,
     #[serde(default)]
     #[value(default)]
-    pub(super) invert: bool,
+    pub invert: bool,
     #[serde(default = "default_true")]
     #[value(default = "default_true")]
-    pub(super) linked: bool,
-    pub(super) image_key: Option<String>,
+    pub linked: bool,
+    pub image_key: Option<String>,
     #[serde(default = "default_transform")]
     #[value(default = "default_transform")]
-    pub(super) transform: TransformJson,
-    pub(super) width: Option<u32>,
-    pub(super) height: Option<u32>,
+    pub transform: TransformJson,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
 }
 
 fn default_transform()->TransformJson {TransformJson {x:0.0,y:0.0,a:1.0,b:0.0,c:0.0,d:1.0}}
@@ -120,40 +124,40 @@ fn default_transform()->TransformJson {TransformJson {x:0.0,y:0.0,a:1.0,b:0.0,c:
 #[derive(Clone, Debug, Default, Deserialize, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
-pub(super) struct AdjustmentParamsJson {
-    pub(super) brightness: Option<f32>,
-    pub(super) contrast: Option<f32>,
+pub struct AdjustmentParamsJson {
+    pub brightness: Option<f32>,
+    pub contrast: Option<f32>,
 }
 
 #[derive(Clone, Debug, Deserialize, semio_framework_value::FromValue)]
 #[serde(rename_all = "camelCase")]
 #[value(rename_all = "camelCase")]
 struct DocumentJson {
-    pub(super) schema: String,
-    pub(super) layers: Vec<LayerNodeJson>,
+    pub schema: String,
+    pub layers: Vec<LayerNodeJson>,
 }
 
 #[derive(Clone)]
-pub(super) enum LayerNode {
+pub enum LayerNode {
     Pixel { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, width: u32, height: u32, image_key: Option<String>, mask: Option<MaskState> },
     Group { id: String, visible: bool, locked: bool, opacity: f32, blend: BlendMode, transform: Affine, children: Vec<LayerNode>, mask: Option<MaskState> },
     Adjustment,
 }
 
 #[derive(Clone)]
-pub(super) struct MaskState {
-    pub(super) descriptor: MaskJson,
-    pub(super) width: u32,
-    pub(super) height: u32,
+pub struct MaskState {
+    pub descriptor: MaskJson,
+    pub width: u32,
+    pub height: u32,
 }
 
 #[derive(Clone)]
-pub(super) struct RasterDocument {
-    pub(super) layers: Vec<LayerNode>,
-    pub(super) stack: Arc<Vec<RasterStackLayer>>,
+pub struct RasterDocument {
+    pub layers: Vec<LayerNode>,
+    pub stack: Arc<Vec<RasterStackLayer>>,
 }
 
-pub(super) fn blend_from_str(raw: &str) -> BlendMode {
+pub fn blend_from_str(raw: &str) -> BlendMode {
     match raw {
         "multiply" => BlendMode::Multiply,
         "screen" => BlendMode::Screen,
@@ -174,7 +178,7 @@ pub(super) fn blend_from_str(raw: &str) -> BlendMode {
     }
 }
 
-pub(super) fn affine_from_json(t: &TransformJson) -> Affine {
+pub fn affine_from_json(t: &TransformJson) -> Affine {
     Affine::new([t.a,t.b,t.c,t.d,t.x,t.y])
 }
 
@@ -203,7 +207,7 @@ fn parse_layer(raw: LayerNodeJson) -> LayerNode {
     }
 }
 
-pub(super) fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurfacePaintError> {
+pub fn parse_document(json: &str) -> Result<RasterDocument, FrameworkSurfacePaintError> {
     let doc: DocumentJson = serde_json::from_str(json)?;
     if doc.schema != "raster.document" {
         return Err(FrameworkSurfacePaintError::UnsupportedSchema(doc.schema));

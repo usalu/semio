@@ -11,8 +11,8 @@ type FrozenText = { readonly en: string; readonly de: string };
 
 const TITLE: FrozenText = { en: "No graphics device available", de: "Kein Grafikgerät verfügbar" };
 const ADVICE: FrozenText = {
-  en: "This view needs WebGPU. Use a browser with WebGPU support or switch on hardware acceleration in its settings.",
-  de: "Diese Ansicht benötigt WebGPU. Verwende einen Browser mit WebGPU-Unterstützung oder schalte die Hardwarebeschleunigung in dessen Einstellungen ein.",
+  en: "This view needs the graphics card (WebGPU or WebGL). Switch on hardware acceleration in the browser's settings, or use another browser. Your document is not affected: the document tree and the export still work.",
+  de: "Diese Ansicht benötigt die Grafikkarte (WebGPU oder WebGL). Schalte die Hardwarebeschleunigung in den Browsereinstellungen ein oder verwende einen anderen Browser. Dein Dokument ist nicht betroffen: Dokumentbaum und Export funktionieren weiterhin.",
 };
 
 /** 🌐️ Title and advice in `locale`; while no language is selected both languages are shown, none is assumed. */

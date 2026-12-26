@@ -1,21 +1,24 @@
 //! 🧩️ Retained document composites shared by browser and native raster surfaces.
-use super::*;
+use crate::document::{LayerNodeJson, MaskJson, TransformJson};
+use crate::layer_pixel_buffer_key;
+use canvas::RasterImage;
+use std::sync::Arc;
 use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use semio_framework_value::{work::RetainedWorkLedger,RetainedCloneGrant};
 
 const TURN_WORK:u64=1_000_000_000;
 
 /// 🧮️ One composite step is one pixel of one compositing command inside a tile it covers (one layer node, mask chunk or compared pixel run while planning); a frame advances at most this many.
-pub(super) const FRAME_COMPOSITE_STEPS:usize=1<<19;
+pub const FRAME_COMPOSITE_STEPS:usize=1<<19;
 /// 🎞️ The slice a scene build advances itself.
-pub(super) const SCENE_COMPOSITE_STEPS:usize=1<<18;
+pub const SCENE_COMPOSITE_STEPS:usize=1<<18;
 
 const STOCK:RetainedCloneGrant=RetainedCloneGrant {maximum_items:1<<22,maximum_copy_bytes:1<<28,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:256};
 
 fn transform(value:&TransformJson)->RasterStackTransform {RasterStackTransform {x:value.x,y:value.y,a:value.a,b:value.b,c:value.c,d:value.d}}
 fn mask(value:&Option<MaskJson>)->Option<RasterStackMask>{value.as_ref().map(|m|RasterStackMask {enabled:m.enabled,linked:m.linked,invert:m.invert,width:m.width,height:m.height,image_key:m.image_key.clone(),transform:transform(&m.transform)})}
-pub(super) fn layers(source:&[LayerNodeJson])->Result<Vec<RasterStackLayer>,String>{
+pub fn layers(source:&[LayerNodeJson])->Result<Vec<RasterStackLayer>,String>{
     fn visit(source:&[LayerNodeJson],depth:usize,nodes:&mut usize)->Result<Vec<RasterStackLayer>,String>{
         if depth>32{return Err("Layer nesting exceeds compositor budget".into());}
         source.iter().map(|layer|{
@@ -46,7 +49,7 @@ fn same_content(a:&RasterStackContent,b:&RasterStackContent)->bool{match (a,b){
     _=>false,
 }}
 /// 🟰️ Whether two layer trees composite to the same pixels, field by field.
-pub(super) fn same_layers(a:&[RasterStackLayer],b:&[RasterStackLayer])->bool{
+pub fn same_layers(a:&[RasterStackLayer],b:&[RasterStackLayer])->bool{
     a.len()==b.len()&&a.iter().zip(b).all(|(a,b)|a.id==b.id&&a.clipping==b.clipping&&a.visible==b.visible&&a.opacity==b.opacity&&a.blend_mode==b.blend_mode&&same_transform(&a.transform,&b.transform)&&same_mask(&a.mask,&b.mask)&&same_content(&a.content,&b.content))
 }
 
@@ -54,7 +57,7 @@ fn referenced(layers:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>
     for layer in layers{
         if let Some(image)=layer.mask.as_ref().and_then(|mask|mask.image_key.as_ref()).and_then(|key|buffers.get(key).map(|image|(key,image))){images.insert(image.0.clone(),Arc::clone(image.1));}
         match &layer.content{
-            RasterStackContent::Pixel {image_key,..}=>{let key=image_key.clone().unwrap_or_else(||RasterHost::layer_pixel_buffer_key(&layer.id));if let Some(image)=buffers.get(&key){images.insert(key,Arc::clone(image));}}
+            RasterStackContent::Pixel {image_key,..}=>{let key=image_key.clone().unwrap_or_else(||layer_pixel_buffer_key(&layer.id));if let Some(image)=buffers.get(&key){images.insert(key,Arc::clone(image));}}
             RasterStackContent::Group(children)=>referenced(children,buffers,images),
             RasterStackContent::BrightnessContrast {..}|RasterStackContent::Effect(_)=>{}
         }
@@ -62,10 +65,10 @@ fn referenced(layers:&[RasterStackLayer],buffers:&HashMap<String,Arc<PixelImage>
 }
 
 #[derive(Clone,PartialEq,Eq,Default)]
-pub(super) enum View {#[default] Composite,Layer(String),Mask(String)}
+pub enum View {#[default] Composite,Layer(String),Mask(String)}
 
 /// 🔖️ Everything a composite reads: the view, the layer tree and the very image buffers it references; equal revisions composite to equal pixels.
-pub(super) struct Revision {view:View,stack:Arc<Vec<RasterStackLayer>>,images:Vec<(String,Arc<PixelImage>)>}
+pub struct Revision {view:View,stack:Arc<Vec<RasterStackLayer>>,images:Vec<(String,Arc<PixelImage>)>}
 impl PartialEq for Revision {
     fn eq(&self,other:&Self)->bool{
         self.view==other.view&&(Arc::ptr_eq(&self.stack,&other.stack)||same_layers(&self.stack,&other.stack))&&self.images.len()==other.images.len()&&self.images.iter().zip(&other.images).all(|(a,b)|a.0==b.0&&Arc::ptr_eq(&a.1,&b.1))
@@ -73,13 +76,13 @@ impl PartialEq for Revision {
 }
 
 /// 🖼️ A finished composite whose pixels are shared, never copied, with the scene image drawn from them.
-pub(super) struct CompositeOutput {pub width:u32,pub height:u32,pub origin:[f64;2],pub pixels:Arc<Vec<u8>>}
+pub struct CompositeOutput {pub width:u32,pub height:u32,pub origin:[f64;2],pub pixels:Arc<Vec<u8>>}
 
 /// 🧾️ What the shown pixels are: every tile outside `stale` equals the composite of `plan`.
 struct Base {plan:CompositePlan,stale:Vec<u32>}
 
 #[derive(Default)]
-pub(super) struct RetainedComposite {
+pub struct RetainedComposite {
     pub output:Option<CompositeOutput>,
     pub image:Option<Arc<RasterImage>>,
     pub pending:bool,
@@ -162,7 +165,7 @@ impl RetainedComposite {
                 if let Some(mask)=&layer.mask{if mask.enabled{if let Some(key)=&mask.image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>layer.mask=None}}}}
                 match &mut layer.content{
                     RasterStackContent::Pixel {image_key,..}=>{
-                        if image_key.is_none(){let key=RasterHost::layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
+                        if image_key.is_none(){let key=layer_pixel_buffer_key(&layer.id);if buffers.contains_key(&key){*image_key=Some(key);}}
                         if let Some(key)=image_key{match buffers.get(key){Some(image)=>{images.insert(key.clone(),semio_framework_pixels::retirement::RasterSourceLease::Contiguous(semio_framework_pixels::retirement::RasterLease(Arc::clone(image))));}None=>if !images.contains_key(key){*image_key=None}}}
                     }
                     RasterStackContent::Group(children)=>collect(children,buffers,images),

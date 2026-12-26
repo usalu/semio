@@ -1,0 +1,3 @@
+Round 12, copy of live-next 24 December 18:05: wfc, cad, norm
+Complete logs: .cache/f/remote-operations/day/crates-r12-batch/cargo.log
+

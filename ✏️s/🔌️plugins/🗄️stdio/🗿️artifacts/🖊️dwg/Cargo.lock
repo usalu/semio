@@ -9432,6 +9432,8 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-dwg-editor-export",
+ "semio-s-artifact-stdio-dwg-editor-support",
  "semio-s-artifact-stdio-dwg-edits",
  "semio-s-artifact-stdio-dwg-examples",
  "semio-s-artifact-stdio-dwg-geometry",
@@ -9444,6 +9446,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects",
  "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "semio-s-artifact-stdio-dwg-viewer",
  "semio-s-artifact-stdio-dwg-write",
  "semio-ui-locale",
  "ttf-parser",
@@ -9477,6 +9480,51 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-dwg-edit-foundation"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-stdio-dwg-mutations",
+ "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-dwg-editor-export"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-engine",
+ "semio-framework-2d-text-font",
+ "semio-framework-2d-text-font-catalog",
+ "semio-framework-2d-text-font-run",
+ "semio-framework-2d-text-font-shape-unicode",
+ "semio-framework-job",
+ "semio-framework-pack-json",
+ "semio-framework-pixels",
+ "semio-framework-value",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-dwg-edits",
+ "semio-s-artifact-stdio-dwg-examples",
+ "semio-s-artifact-stdio-dwg-scene",
+ "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "semio-s-artifact-stdio-dwg-viewer",
+ "ttf-parser",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-dwg-editor-support"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-s-artifact-stdio-dwg-edits",
+ "semio-s-artifact-stdio-dwg-scene",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-dwg-edits"
 version = "0.1.0"
 dependencies = [
@@ -9486,6 +9534,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-stdio-dwg-diff",
+ "semio-s-artifact-stdio-dwg-edit-foundation",
  "semio-s-artifact-stdio-dwg-geometry",
  "semio-s-artifact-stdio-dwg-mutations",
  "semio-s-artifact-stdio-dwg-read",
@@ -9497,7 +9546,6 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
  "semio-s-artifact-stdio-dwg-write",
- "semio-ui-locale",
  "serde_json",
 ]
 
@@ -9994,6 +10042,28 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot-objects-blocks",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-dwg-viewer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-async-macros",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-stdio-contract",
+ "semio-s-artifact-stdio-dwg-mutations",
+ "semio-s-artifact-stdio-dwg-read",
+ "semio-s-artifact-stdio-dwg-scene",
+ "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
+ "semio-ui-locale",
 ]
 
 [[package]]

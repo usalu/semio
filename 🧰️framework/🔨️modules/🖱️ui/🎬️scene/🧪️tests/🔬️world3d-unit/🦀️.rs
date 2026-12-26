@@ -34,6 +34,19 @@ fn world3d_scene_from_json(value: &Value) -> World3dScene {
 }
 
 #[test]
+fn world3d_drawing_planes_split_and_reassemble() {
+    let payload = r#"[{"id":"text","interactionId":"node","origin":[0,0,0],"axisX":[1,0,0],"axisY":[0,1,0],"layers":[]}]"#;
+    let mut scene = World3dScene::base("{}".into(), "[]".into(), "[]".into(), "{}".into());
+    scene.drawing_planes_json = Some(payload.into());
+    let (mut spine, lanes) = scene.split_lanes();
+    assert!(spine.drawing_planes_json.is_none());
+    let lane = lanes.iter().find(|lane| lane.key == "framework.scene.world3d.drawingPlanes").unwrap();
+    assert_eq!(lane.payload, payload);
+    assert!(spine.merge_lane(lane.key, lane.payload.clone()));
+    assert_eq!(spine.drawing_planes_json.as_deref(), Some(payload));
+}
+
+#[test]
 fn world3d_scene_lanes_mirror_the_language_neutral_declaration() {
     let contract = world3d_lane_contract();
     assert_eq!(contract["schema"].as_str(), Some(World3dScene::SCHEMA));

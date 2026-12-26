@@ -64,20 +64,36 @@ for path in files:
         html = re.sub(r"<script\b[^>]*>.*?</script>", lambda m: m.group(0).split(">")[0] + ">", read(path).decode("utf-8", "replace"), flags=re.S)
         for reference in re.findall(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']""", html):
             expect(path, reference)
-    elif path.startswith("assets/") and path.endswith((".js", ".mjs")):
+    elif "/assets/" in "/" + path and path.endswith((".js", ".mjs")):
         text = read(path).decode("utf-8", "replace")
         for reference in re.findall(r"""(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}/[^"'\n]+\.m?js)["']""", text):
             expect(path, reference)
-        for reference in re.findall(r"""["'`](/assets/[A-Za-z0-9_.-]+\.(?:js|mjs|css|wasm|woff2?|ttf))["'`]""", text):
+        for reference in re.findall(r"""["'`]((?:/r/[0-9a-f]{12})?/assets/[A-Za-z0-9_.-]+\.(?:js|mjs|css|wasm|woff2?|ttf))["'`]""", text):
             expect(path, reference)
     elif path.endswith(".css"):
         for reference in re.findall(r"""url\(\s*["']?([^"')]+)["']?\s*\)""", read(path).decode("utf-8", "replace")):
             expect(path, reference)
 
+# 🏷️ Releases: the start page names one release folder, and neither it nor that folder names a file of the root by a name the next release would reuse
+start = read("index.html").decode("utf-8", "replace") if "index.html" in files else ""
+releases = sorted(set(re.findall(r"/r/([0-9a-f]{12})/", start)))
+if len(releases) != 1:
+    problems.append(f"the start page names {len(releases)} release folders, not one")
+reused = re.compile(r"""["'`(=]/(?:assets|🔌️plugin-modules|🧩️extension-modules|renderer-modules|🖼️assets)(?=[/"'`)?#])|["'`(=]assets/[A-Za-z0-9_-]+\.(?:m?js|css)\b|["']🧾️packed\.json["']|\["(?:🔌️plugin-modules|🧩️extension-modules)/""")
+for path in files:
+    if path in ("index.html", "404.html") or (releases and path.startswith(f"r/{releases[0]}/") and path.endswith((".js", ".mjs", ".css", ".html", ".json"))):
+        found = reused.search(read(path).decode("utf-8", "replace"))
+        if found:
+            problems.append(f"{path} names a file a later release would reuse the name of: {found.group(0)}")
+if "<!--recovery-->" not in start:
+    problems.append("the start page cannot recover from a missing file")
+
 packed = {}
-if "🧾️packed.json" in files:
-    manifest = json.loads(read("🧾️packed.json"))
-    for entry in manifest["files"]:
+listed = set()
+manifests = [path for path in files if posixpath.basename(path) == "🧾️packed.json"]
+for name in manifests:
+    for entry in json.loads(read(name))["files"]:
+        listed |= {part["path"] for part in entry["parts"]}
         parts = []
         for part in entry["parts"]:
             if part["path"] not in files:
@@ -95,8 +111,8 @@ if "🧾️packed.json" in files:
         if len(whole) != entry["bytes"] or hashlib.sha256(whole).hexdigest() != entry["sha256"]:
             problems.append(f"packed file differs from the manifest: {entry['path']}")
         packed[entry["path"]] = whole
-    listed = {part["path"] for entry in manifest["files"] for part in entry["parts"]}
-    problems += [f"packed part not in the manifest: {p}" for p in files if re.search(r"\.gz\.\d+$", p) and p not in listed]
+if manifests:
+    problems += [f"packed part not in a manifest: {p}" for p in files if re.search(r"\.gz\.\d+$", p) and p not in listed]
 else:
     notes.append("no packed manifest")
 for path in files:

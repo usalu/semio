@@ -6,7 +6,9 @@
       "domain": "GISMAP",
       "kind": "s.stdio.txt",
       "standard": "utf-8",
-      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs"
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🪪️artifact-declaration/🦀️.rs",
+      "catalog": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs",
+      "catalogSymbol": "export_stdio_kinds"
     },
     {
       "name": "terrain",
@@ -14,7 +16,9 @@
       "domain": "GISTERRAIN",
       "kind": "s.stdio.txt",
       "standard": "utf-8",
-      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs"
+      "definition": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🦀️.rs",
+      "catalog": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+      "catalogSymbol": "GISTERRAIN_EXPORT_STDIO_KINDS"
     }
   ]
 }

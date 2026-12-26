@@ -368,22 +368,29 @@ async fn forest_transformation_uses_live_shape_pane() {
     );
 }
 
+/// 📤️ LAW: "Export Selected" downloads the selected objects of the addressed pane and nothing else; with nothing selected it
+/// is refused by a declared notice and downloads nothing.
 #[semio_framework_async_macros::async_test]
 async fn save_selected_emits_download_effect() {
-    let app = CadPlayApp::default();
     let scene = semio_s_artifact_cad_cad_inferences::forest_play_scene();
-    let config = CadConfig::default();
-    let emit = drive_in_window(&app, &scene, "saveSelected", None, &config, "cad-shape-secondary", shape::WINDOW_KIND_ID).expect("addressed CAD window export");
-    assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
-    assert_eq!(emit.effects.len(), 1);
-    match &emit.effects[0] {
-        Effect::DownloadMediaExport { filename, data, .. } => {
-            assert_eq!(filename, "cad.selected.spatial.json");
-            assert!(!data.contains("activeModelDefinitionId"));
-            assert!(data.contains("spatial.shape"));
+    let selected = semio_s_artifact_cad_cad_editor::forest_working_scene().objects.first().expect("the shape pane holds objects").id.clone();
+    let download = |ids: Vec<String>| {
+        let emit = drive_selected_in_window(&scene, "saveSelected", "cad-shape-secondary", shape::WINDOW_KIND_ID, ids).expect("addressed CAD window export");
+        assert!(emit.artifact_mutations.is_empty(), "export must not mutate the document");
+        match emit.effects.as_slice() {
+            [Effect::DownloadMediaExport { filename, data, .. }] => {
+                assert_eq!(filename, "cad.selected.spatial.json");
+                assert!(!data.contains("activeModelDefinitionId"));
+                data.clone()
+            }
+            other => panic!("expected one DownloadMediaExport, got {other:?}"),
         }
-        other => panic!("expected DownloadMediaExport, got {other:?}"),
-    }
+    };
+    let data = download(vec![selected.clone()]);
+    assert!(data.contains("spatial.shape") && data.contains(&selected), "{data}");
+    let refused = drive_selected_in_window(&scene, "saveSelected", "cad-shape-secondary", shape::WINDOW_KIND_ID, Vec::new()).err().expect("nothing selected is refused");
+    assert_eq!(refused.code.0, "cad.export.empty-selection");
+    assert!(<CadPlayApp as ArtifactEditor>::fault_notices().iter().any(|(code, _)| *code == refused.code.0), "the refusal has its notice");
 }
 
 /// 📤️ Every format the shared export table holds is offered by `saveCurrent` in the table's order with its own labels, and the command downloads the pane's real solids under that format's extension and media type, binary formats as base64 and text formats as text.
@@ -420,7 +427,7 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
         if format.id == "json" {
             let document: serde_json::Value = serde_json::from_str(data).expect("serde_json reads the model-space export");
             assert_eq!(document["schema"].as_str(), Some("spatial.modelspace"));
-            assert_eq!(document["models"].as_array().map(Vec::len), Some(1), "the current pane's model");
+            assert!(document["models"].as_array().is_some_and(|models| models.len() > 1), "every pane's model: the JSON export is the whole document");
         }
     }
     let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");

@@ -14,7 +14,7 @@ export type RuntimeComponentClosureRootV1 = string | { readonly id: string; read
 /** 🕸️ Resolves a deterministic transitive runtime component closure. */
 export function runtimeComponentClosure(components: readonly RuntimeComponentClosureRowV1[], roots: readonly RuntimeComponentClosureRootV1[]): string[];
 
-/** 🤝️ The component a playground row boots, and the guests a hosted row adds to it. */
+/** 🤝️ The component a playground row boots and its explicitly included guests. */
 export function hostedPlaygroundOwnerV1(row: Readonly<Record<string, unknown>>, declaringPluginId: string): { readonly pluginId: string; readonly guests?: readonly string[] };
 
 /** 🌱️ The closure roots of one playground row at boot or full scope. */

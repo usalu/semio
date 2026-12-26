@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "actions": {
+    "flowEval": "reply verb of the flow evaluation the shell runs; an agent does not call it",
+    "flowDrawText": "reply verb of the shell's text measurement; an agent does not call it",
+    "flowTessellate": "reply verb of the shell's tessellation; an agent does not call it"
+  },
+  "fields": {
+    "payload": "the content of a picked file; declared by the file argument of the file-picking actions",
+    "nowMs": "clock reading the host stamps",
+    "timestampMs": "clock reading the host stamps"
+  },
+  "bridged": {
+    "comment": "payload field : the declared argument the editor's args bridge reads it from",
+    "writesJson": [
+      "writes"
+    ],
+    "idsJson": [
+      "ids"
+    ],
+    "clipJson": [
+      "clip"
+    ],
+    "valueJson": [
+      "value"
+    ],
+    "patchJson": [
+      "patch"
+    ],
+    "sceneJson": [
+      "scene"
+    ],
+    "exaggeration": [
+      "value"
+    ],
+    "heightMillimetres": [
+      "height"
+    ],
+    "elevationStepMillimetres": [
+      "elevationStep"
+    ],
+    "unit": [
+      "json"
+    ],
+    "unitCount": [
+      "json"
+    ]
+  },
+  "optional": {
+    "comment": "app action field : the args bridge fills it when absent",
+    "sequence addStep": [
+      "x",
+      "y"
+    ],
+    "writer textSelect": [
+      "start",
+      "end",
+      "splice"
+    ],
+    "lowpoly importMeshFile": [
+      "name"
+    ],
+    "layout importFile": [
+      "name"
+    ],
+    "cad importCadFile": [
+      "name"
+    ],
+    "program importProgram": [
+      "name"
+    ],
+    "model duplicateSelection": [
+      "ids"
+    ]
+  }
+}

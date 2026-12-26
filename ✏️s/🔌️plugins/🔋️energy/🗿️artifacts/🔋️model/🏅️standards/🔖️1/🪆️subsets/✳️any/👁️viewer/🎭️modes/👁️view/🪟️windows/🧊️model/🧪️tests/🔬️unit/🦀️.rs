@@ -59,3 +59,25 @@ async fn an_empty_model_renders_without_faulting() {
     assert_eq!(scene.meshes_json, "[]");
     assert_eq!(scene.instances_json, "[]");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn large_models_report_the_number_of_omitted_parts_in_each_language() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("notice.json")).unwrap();
+    let mut model = crate::examples::bestest_600::model();
+    let surfaces = model.surfaces.clone();
+    for _ in 0..fixture["copies"].as_u64().unwrap() {
+        model.surfaces.extend(surfaces.iter().cloned());
+    }
+    let (_, original) = crate::scene::energy_model_scene_parts(&model, &EnergySceneStyle::default());
+    let total = serde_json::from_str::<Vec<serde_json::Value>>(&original).unwrap().len();
+    for (locale, key) in [(semio_plugin::Locale::En, "en"), (semio_plugin::Locale::De, "de")] {
+        let node = render(&model, locale).unwrap();
+        let scene = scene_of(&node.children[1].children[0]);
+        let kept = serde_json::from_str::<Vec<serde_json::Value>>(&scene.instances_json).unwrap().len();
+        let omitted = total - kept;
+        assert!(omitted > 0);
+        let semio_plugin::Component::Text(label) = &node.children[0].component else { panic!("the omission must be visible") };
+        assert_eq!(label.value.to_string(), fixture[key].as_str().unwrap().replace("{count}", &omitted.to_string()));
+        assert_ne!(node.children[0].key, node.children[1].key);
+    }
+}

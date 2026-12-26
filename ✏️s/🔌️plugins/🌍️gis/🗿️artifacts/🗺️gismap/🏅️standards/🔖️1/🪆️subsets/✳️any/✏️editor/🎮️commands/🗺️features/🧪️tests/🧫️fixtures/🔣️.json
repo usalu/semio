@@ -21,6 +21,355 @@
     { "id": "positions-not-json", "command": "patchPositions", "args": { "positionsJson": "not json" }, "fault": "app.command.invalid-args" },
     { "id": "positions-not-a-list", "command": "patchPositions", "args": { "positionsJson": "{}" }, "fault": "app.command.invalid-args" },
     { "id": "route-unknown", "command": "patchRoute", "args": { "routeId": "absent", "field": "label", "value": "x" }, "fault": "mutation.target-missing" },
-    { "id": "route-without-field", "command": "patchRoute", "args": { "routeId": "r", "value": "x" }, "fault": "app.command.invalid-args" }
-  ]
+    { "id": "route-without-field", "command": "patchRoute", "args": { "routeId": "r", "value": "x" }, "fault": "app.command.invalid-args" },
+    {"id": "add-text", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "owner", "value": "Ada"}, "mutations": 1},
+    {"id": "add-number", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "height", "kind": "number", "value": "4.5"}, "mutations": 1},
+    {"id": "add-yes-no", "command": "addFeatureProperty", "args": {"collection": "routes", "featureId": "r", "key": "paved", "kind": "boolean", "value": "ja"}, "mutations": 1},
+    {"id": "add-empty-key", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "  ", "value": "x"}, "fault": "gis.map.attribute-key-empty"},
+    {"id": "add-duplicate-key", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "floors", "value": "x"}, "fault": "gis.map.attribute-key-duplicate"},
+    {"id": "add-reserved-key", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "Lat", "value": "x"}, "fault": "gis.map.attribute-key-reserved"},
+    {"id": "add-long-key", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk", "value": "x"}, "fault": "gis.map.attribute-key-long"},
+    {"id": "add-wrong-number", "command": "addFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "height", "kind": "number", "value": "tall"}, "fault": "gis.map.attribute-value-invalid"},
+    {"id": "remove", "command": "removeFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "floors"}, "mutations": 1},
+    {"id": "remove-reserved", "command": "removeFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "lon"}, "fault": "gis.map.attribute-key-reserved"},
+    {"id": "remove-absent", "command": "removeFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "none"}, "fault": "gis.map.property-not-editable"},
+    {"id": "property-yes-no-in-german", "command": "setFeatureProperty", "args": {"collection": "positions", "featureId": "p", "key": "open", "value": "Nein"}, "mutations": 1}
+  ],
+  "attributeValues": [
+    {
+      "kind": "",
+      "text": "yes",
+      "value": true
+    },
+    {
+      "kind": "",
+      "text": "Nein",
+      "value": false
+    },
+    {
+      "kind": "",
+      "text": "12",
+      "value": 12
+    },
+    {
+      "kind": "",
+      "text": "-3.5",
+      "value": -3.5
+    },
+    {
+      "kind": "",
+      "text": "08000",
+      "value": "08000"
+    },
+    {
+      "kind": "",
+      "text": "1e3",
+      "value": "1e3"
+    },
+    {
+      "kind": "text",
+      "text": "12",
+      "value": "12"
+    },
+    {
+      "kind": "number",
+      "text": "007",
+      "value": 7
+    }
+  ],
+  "attributeEntries": [
+    {
+      "input": "height = 12",
+      "key": "height",
+      "value": "12"
+    },
+    {
+      "input": "note=a=b",
+      "key": "note",
+      "value": "a=b"
+    },
+    {
+      "input": "owner",
+      "key": "owner",
+      "value": ""
+    }
+  ],
+  "routeEdits": {
+    "document": {
+      "positions": [],
+      "routes": [
+        {
+          "id": "a",
+          "label": "A",
+          "color": "#ff0000",
+          "surface": "gravel",
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "points": [
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "points": [
+            [
+              -1,
+              0
+            ],
+            [
+              -2,
+              0
+            ]
+          ]
+        }
+      ],
+      "regions": []
+    },
+    "split": [
+      {
+        "id": "at-vertex",
+        "featureId": "a",
+        "vertex": 3,
+        "first": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "second": [
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "at-place",
+        "featureId": "a",
+        "place": "1.1,0.2",
+        "first": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "second": [
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "selected",
+        "selected": [
+          "a"
+        ],
+        "vertex": 2,
+        "first": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "second": [
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "at-an-end",
+        "featureId": "a",
+        "vertex": 4,
+        "fault": "gis.map.route-split-invalid"
+      },
+      {
+        "id": "too-short",
+        "featureId": "b",
+        "vertex": 1,
+        "fault": "gis.map.route-split-invalid"
+      },
+      {
+        "id": "nothing-selected",
+        "selected": [],
+        "vertex": 2,
+        "fault": "gis.map.route-split-invalid"
+      }
+    ],
+    "join": [
+      {
+        "id": "end-to-end",
+        "selected": [
+          "a",
+          "b"
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "first-selected-leads",
+        "selected": [
+          "b",
+          "a"
+        ],
+        "points": [
+          [
+            4,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "at-the-start",
+        "selected": [
+          "a",
+          "c"
+        ],
+        "points": [
+          [
+            -2,
+            0
+          ],
+          [
+            -1,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            3,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "one-route",
+        "selected": [
+          "a"
+        ],
+        "fault": "gis.map.route-join-invalid"
+      },
+      {
+        "id": "three-routes",
+        "selected": [
+          "a",
+          "b",
+          "c"
+        ],
+        "fault": "gis.map.route-join-invalid"
+      }
+    ]
+  }
 }

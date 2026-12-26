@@ -245,3 +245,171 @@ Untested: all of it. Paste between two windows and after a reload is not covered
 
 - JSON import, measured (a61a, `the_house_export_archives_and_names_its_copy_sites`): the archive producer did not finish in 1,000,000 turns at about 16 copied bytes a turn, so the staged decoder makes no progress; the browser's counter overflow is the same spin. `19-spatial-archive-producer.patch` (on 15–18) replaces the producer's stages by one parse and `modelspace_archive`; the staged modules it used are now unused and should be removed. Parse check only.
 - 19 compiled and both producer tests pass (a61a); spatial-archive lib 11 pass, 11 fail, none from these patches. Six of the failures loop in staged modules that are mostly unused after 19; removing them is open.
+
+## Round 10: JSON model space import (`next-guest/30-json-import.patch`, apply after 28 and 29; no framework file)
+
+Cause, traced natively over the real picker route: the picked job copied a model-space file's pages with `SpatialPagedVecPreparation`; after the last byte `OriginalContiguousJobBytes::take_into` never settles its source loan inside a plain job step (consumes nothing, turn after turn). STEP and OBJ read through `CadImportRun` and never touched it.
+
+Fix: JSON reads like every other format and lands like paste: each object in the pane the file names, one commit, undo and redo. The import now **inserts**; it no longer replaces the document (a full `CadSnapshot` scene file still does). The export carries no layer definitions, groups, planes or annotations (patch 33). A job that takes 16,384 turns without its own progress ends with `cad.import.stalled` (en/de).
+
+Measured (debug, native): house 13.7 KB 140 turns, 0.2 s; 200 objects 179 KB 422 turns, 3.6 s, longest turn 555 ms (the one-step parse); longest healthy idle streak seen 20 turns.
+
+Open: `take_into` in the framework (patch 31; other user: wgpu native-io); the archive chain behind `spatial:in` is unused by the picker (patch 34); a second pick on one mounted instance is refused in the native law (`original picker was already issued`), the browser not checked; the inline `importCadFile` command refuses payloads near 50 to 65 KB (`native command admission lost …`, then `command-wire-exceeds-maximum`); not checked: browser, 500 objects, wasm build, `cad_mounted_runtime`.
+
+Full native run of 30 (25.12. 17:02, `~/.sbct/s`, 1 job): editor lib 1/0, `commands_engagement` 85/0 (13 ignored), `import_progress` 25/1, `json_import` 3/0, spatial lib 5/0. The one failure is `a_file_of_many_objects_imports_in_one_commit_and_reopens` (the settle loop stops after 25,651 turns, the same message as before 30). v17 in real Chrome holds (house and difference document, box, undo, redo, reload).
+
+`next-guest/32-empty-file.patch` (page, against `~/.sbc/w`, TypeScript): a picked file of 0 bytes says it is empty (en, de) instead of "exceeds the limit". Law `original-media-extent.test.ts` (0, 1, limit, limit+1; 17 pass under `bun test`, no `tsc`). Its three files are also copied into `~/.sbct/s`.
+
+Patch 33: design only, `export-design.md`.
+
+## Round 11: what the geometry exports drop, and whether the user is told (25.12., by reading, nothing run)
+
+Scope: the menu export writes the current pane; "Save In Play" writes all panes as STEP (JSON when no object has a solid). Only shown objects are written.
+
+| Part of the document | STEP | IFC | glTF / GLB | OBJ, STL, PLY, DXF, DWG |
+| --- | --- | --- | --- | --- |
+| other panes (menu export) | dropped | dropped | dropped | dropped |
+| hidden objects and objects on hidden layers | dropped | dropped | dropped | dropped |
+| exact surfaces | kept | triangles | triangles | triangles |
+| parametric objects (a box stays a box) | exact faces only | dropped | dropped | dropped |
+| curves | kept | dropped | dropped | dropped |
+| object names, typologies, attributes, locked | dropped | dropped | dropped | dropped |
+| colour | kept | kept | kept (colour, material) | dropped |
+| material | colour only | colour only | kept | dropped |
+| layers (names) | dropped | kept | dropped | dropped |
+| layer settings (hidden, locked) | dropped | dropped | dropped | dropped |
+| groups, construction planes, annotations, references, drawings | dropped | dropped | dropped | dropped |
+| unit | metres | metres | metres | none stated |
+
+| Told | STEP | IFC | glTF / GLB | OBJ, STL, PLY, DXF, DWG |
+| --- | --- | --- | --- | --- |
+| triangulation | n/a | yes | yes | yes |
+| curves left out, with count | n/a | yes | yes | yes |
+| no unit | n/a | n/a | n/a | yes |
+| typologies and properties not written | no | yes | no | no |
+| hidden objects, other panes, colours, layers, groups, planes, annotations, references, drawings, names | no | no | no | no |
+
+So a STEP export says nothing at all (its fidelity is "exact"), and "Save In Play" is silent in every case. PNG and SVG say that they hold no geometry. The JSON export is the only copy of the document. To do (no code yet): one notice with counts after every geometry export, and "Save In Play" through the same notices.
+
+## Round 12: the JSON export is a full copy (`next-guest/33-complete-export.patch`, against `~/.sbc/s`; no framework file)
+
+File: `spatial.modelspace`, revision 2: models (objects with their settings and psets, the models' spatial nodes and relations), breps, drawings, layers, nodes, constructionPlanes, annotations, references. No views, cameras or undo history (the document holds no saved or named view). Old revision 1 files are refused by the version notice.
+
+- Menu JSON export: the whole document (it wrote one pane before). "Export Selection (partial file)": the selected objects with the layers, groups and annotations they name; no planes, references or drawings.
+- Import: one step, nothing that exists changes. Free or new ids, same-name layer joined, groups new, anchors and layer references follow, references appended, drawings born with their content, an object without a name keeps the name it had.
+- One notice with counts (en, de): joined layers with other settings, annotation points that lost their object, references to a layer or group missing from the file, spatial containers or relations (not carried). A file of another revision: `cad.import.unknown-version`; a file without any part: `cad.import.nothing`.
+- A geometry taken from the file always becomes a topology child of its own, so the import counts against 512 per step and 1,000 per document. An object that names pane topology keeps sharing it only where the document holds the identical topology.
+
+Run in `~/.sbct/s` (with 43, 40 and the 500-object work in progress in the same tree), 1 job: import_progress 30/1 (`many_objects`, red before), commands_operations 18/0, commands_engagement 87/0 (13 ignored), editor lib 1/0, commands lib 9/0, cad-io lib 42/0, kit lib 5/0, spatial lib 5/0, spatial TypeScript law (ajv + SQLite) 3/0, format law 8/0. json_import: the tests of this route pass; `many_boxes_import_from_obj_in_one_step` (500-object work) panics and stops that binary. Third-party readers of the written export: `check-modelspace.mjs` (ajv against the schema) and `check-modelspace.py` (`json`, field by field against the fixture): valid, all parts found. The dry run of the patch on `~/.sbc/s` is clean.
+
+Not run: a compile of `~/.sbc/s` plus the patch alone, wasm build, browser, `cad_mounted_runtime`, the spatial-media integration tests, view_model, view_scene, panes, history suites, commands_lanes. The inline `importCadFile` command refuses a file of about 50 KB and more (the picker does not); `a_model_space_export_imports...` now empties the building pane first so that its export stays below that.
+
+## Round 13: exports say what they leave out (38) and a dropped file takes the chooser's route (39)
+
+### 38: what a format could hold and we do not write
+
+Done with 38 (CAD crates only): object names in STEP (solid item names), IFC, glTF/GLB and OBJ; layer names in STEP (presentation layers), DXF and DWG; vertex colours in PLY.
+
+| Format | Could hold, not written | Effort |
+| --- | --- | --- |
+| STEP | materials by name and density | medium: material and property entities per solid |
+| STEP | groups (as an assembly or group entity) | medium |
+| STEP | construction planes and annotations (PMI) | large: AP242 |
+| IFC | typed elements (wall, slab, column) instead of proxies | medium: one entity per typology, with its placement |
+| IFC | attributes as property sets | medium |
+| IFC | material names | small to medium |
+| IFC | storeys | nothing to write: a CAD document holds no storeys |
+| IFC | groups (IfcGroup) | small to medium |
+| glTF | layers and groups as a node tree or `extras` | small in the CAD serializer, needs a change in the stdio glTF writer |
+| OBJ | groups as `g`, colours through an `.mtl` file | `g` small (stdio writer); `.mtl` needs a second file |
+| DXF, DWG | object colours | medium: stdio writers |
+
+### 39: who uses the inline `importCadFile`
+
+Command wire: 49,152 bytes, about 36 KB of file as a data URL. Users of the command: agents (MCP invoke), tests, and until 39 **drag and drop onto a window** (the page read the file into chunks and dispatched `importCadFile`; the assembled command is held to the same wire). So a person met it: a dropped file above about 36 KB (read in the code; browser check asked of a6d026a51b2c2ca5f, result open).
+
+39: the drop is declared on `loadRawRequest` with `fileDropPick`; the page dispatches that command and the dropped file answers the chooser it asks for (same paged original-media route as the picker). Page part `next-page/39-dropped-file-picker.patch` (against `~/.sbc/w`; vitest of the file drop port 7/7, no `tsc`), guest part `next-guest/39-drop-picker.patch`. Agents keep the 36 KB limit; the command's description says so. Several files dropped at once: each is held for the chooser of its own `loadRawRequest`; not tried what the guest does with a second request while the first runs.
+
+38 and 39 verified (25.12., 23:30): `cargo check` of the CAD editor on a tree equal to `~/.sbc/s` plus 38 and 39 alone is clean; `cargo check --all-targets` of the commands and kit crates too (cad-io's test target does not compile on `~/.sbc/s`: a stale law there names `CadImportRefusal::OPEN_MESH_CODE`; not from these patches). Laws in `~/.sbct/s`: commands lib 9/0, cad-io lib 42/0, kit lib 5/0, commands_operations 18/0, commands_engagement 87/0 (13 ignored), import_progress 31/1 (`many_objects`, red before). a6d in Chrome (v17c): the drop of a 64 KB OBJ fails without 39. Not checked: browser with 39, wasm, `tsc`, object and layer names of the written STEP by a third-party reader (our own fixture only).
+
+## Round 14: names an outside reader shows, and what is drafted
+
+Part names "Stütze O'Neil 1" and "Wall" as read by outside programs:
+
+| Format | Reader | Name shown from |
+|---|---|---|
+| STEP | OpenCASCADE (`check-exports-occt.mjs --names`) | `PRODUCT` (patch 38a; before it `semio_solid`); layers on the right solids |
+| OBJ | tobj | `o`/`g` group |
+| glTF, GLB | gltf crate | node name and mesh name |
+| IFC | no IFC reader installed; ruststep reads the structure | `IfcBuildingElementProxy.Name` |
+
+`ruststep` 0.4.0 reads no doubled quote inside a STEP string, so the apostrophe is proven by OpenCASCADE. cad-io library laws: 45/45 in `~/.sbct/s`.
+
+Drafted, never compiled, in `drafts/`:
+- 52 (guest): counted default names for layers, groups and construction planes; two "new plane" rows in the plane pick list; older/newer file-version notice over the picker route; delete rows as buttons. Page half: `next-page/52-search-names.patch` (7/7 vitest in a scratch copy).
+- 52 aliases ("work plane", "construction plane"): not written. A search row carries no aliases; it needs a `words` field on `WindowEngagementPossible` (about 25 construction sites in the framework and four plugins).
+- 55 (against `~/.sbc/s` + 38 + 39): commands that ran empty and silent. `edit.py <tree>` applies it to a tree that holds other notices (it counts the table itself).
+
+Decided after round 14: no search-alias field and no 52b. The two tools are named "Construction Plane from Three Points" / "Konstruktionsebene aus drei Punkten" and "Construction Plane from Face" / "Konstruktionsebene aus einer Fläche" (`drafts/52-plane-tool-names.draft.patch`, two interaction assets and the README, patch dry run clean on `~/.sbc/s`, not built). The 55 draft law now runs every offered edit with one box, nothing and an annotation selected (not compiled); that the notice is shown is for the browser check.
+
+## Import route: what is known (25./26.12., last section; `…` = `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin`)
+
+### Route
+Shell file chooser → `applyRequestFileOpenEffect` (ShellHost `📥️document-load-effects`) → `sendOriginalMedia` (4 KiB pages, begin/page/complete) → `…/⚛️reactor/…/🎞️raw-media` → editor `📂️picked-import-job` (`CadPickedImportWork`: `CadImportRun` reads the pages into one `Vec`; OBJ/STEP/mesh: plan, then one part per turn; JSON: parsed whole in one turn) → `cad_import_objects_emit` or `import_modelspace_emit` → `CadChildEditWork` qualifies → one `Emit` → framework publication.
+
+### Child stores one import makes
+- OBJ, STL, PLY, glTF, DXF, DWG, STEP, IFC, N objects: N elements in ONE edit of the pane's model member, **N new `brep` member stores** (genesis, `ChildEmitPreparation::with_genesis`), N `CreateBrep` parent mutations, plus `CreateLayer` rows (`cad_model_entries_emit`, transform tool).
+- Model-space JSON: the paste route (`cad_modelspace_paste`/`land`). Elements without their own topology only edit the model member; an element with primitives or a solid gets its own `brep` member.
+
+### The 4,096 units
+`TYPED_OPERATION_STALL_FAULT_CEILING` (`…/👷️job`), counted in `…/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance`: a streak of attempted publication units whose witness (stage, ownership flags, `publication_progress`, press settlement) did not change. It ends the operation with `interactive-job.publication-stalled` (CAD has no notice for that code).
+**Why the ladder does not move is not established.** The message carried no `waiting on …` suffix, so the waiting path notes nothing; that fits `publish_mounted_owned_child_operation_unit` / `advance_private_child_group` (`…/🪆️child-group`), which bumps `publication_progress` only for a non-empty step and has several returns with empty progress when the turn grant is below the next unit, and gates after completion (graph, witness, copy grant). `[TRACE] typed-operation … advanced N units with no change` prints stage, flags and grant natively and is the thing to read. Real guest (main, 26.12.): 200 arrive in 101 s, 300 in 203 s, 400 not within 300 s, 500/600 end with this fault; time grows quadratically (`many-imports.md`).
+
+### Limits, and where
+| Limit | Value | Where |
+| --- | --- | --- |
+| file bytes over the picker | 8 MiB | `CAD_IMPORT_MAXIMUM_BYTES` = `RAW_MEDIA_BYTES` = `COMMAND_MAXIMUM_BYTES` = `GUEST_HOST_ANSWER_CEILING_BYTES` (trace/memory) |
+| solids with own topology per step / document | 512 / 1,000 | `CAD_OBJECTS_PER_COMMIT`, `CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT` (transform tool); patch 35 asks before converting |
+| shells one welded mesh splits into | 512 | `CAD_IMPORT_MAXIMUM_OBJECTS` (before 35 also: more parts merged silently into one object) |
+| children per private group | 1,024 | `PRIVATE_CHILD_GROUP_MAXIMUM_CHILDREN` |
+| job turns without its own progress | 16,384 | `CAD_IMPORT_IDLE_TURNS` |
+| memory | file bytes × factor vs refusal ceiling, at admission only | `cad_import_memory_admits`; no publication step checks memory; about 1 MB per OBJ object was kept (v9) |
+| inline `importCadFile` command | about 65 KB wire | patch 39 (af140) |
+
+### Native law (`cad_editor_json_import`)
+Drives the real picker. The law's shell must acknowledge result pages (`semio.typed-operation-ack.v1` message), take a fresh event stock per turn, and uses one mounted instance per pick (no custody exchange, a second pick is refused). Its caller's lifetime stock cannot pay several hundred objects: give it the host's 2 GB per event. Seen once at 500 natively, not reproduced on the next run: turn failure `original publication full receipt is smaller than its already received effects` (19 items, 2,899 B copied, 82,584 B capacity more than the bound family reports; reactor `🩹️reconcile-drive`).
+
+### Patch 36 (`../36-refused-publication.patch`)
+Refused publication retires itself in `Drop`, a second refusal no longer asserts. Compiled; its law never ran. It does not contain the refusal: the turn still fails. Not to be shipped alone; a93f483273e171ef9 (patch 50) builds on it.
+
+55, still open after a6d026a51b2c2ca5f's 247 entries on v18c (one box selected). The draft covers the layer verbs and Delete Annotation, and its central notice covers Show All, Unlock Selected and Unlock All. Not covered, to do before 55 is built:
+- End Isolation, Shaded / Shaded with Edges and Pick everything when already so: view commands, outside the draft's rule.
+- Paste with an empty clipboard: the framework's clipboard route.
+- Section commands: not proven either way.
+- Add Node acts at once without asking a name (it gets a counted name from 52).
+
+**26.12., a3ba57b's run with 35:** 4 of 5 `cad_editor_json_import` laws pass (house, 200, cancel, 513/1,001 refused). Red: `one_body_of_many_separate_parts_stays_one_object` (600 boxes as ONE object): turn failure `original publication full receipt is smaller than its already received effects` (56 items, 752,991 B copied, 249,864 B capacity). A file with one part takes the same path with and without 35, so the failure is not from 35's change (by reading; not run without 35). It is the failure seen once at 500 objects: **one large object is enough**, so it depends on size, not on object count. Log: `fx/jsn-35-red.log` in the scratchpad.
+
+56b (`next-page/56b-older-newer-file.patch`): an older file is no longer told to update the application. The page tells older and newer apart by the file's format number against the 2 the CAD editor reads (`versionReasonV1`). When 52 brings `cad.import.older-version` / `newer-version` into the guest: use these two texts there (the 52 draft still has the earlier ones) and remove `READ_REVISIONS` and the two sentences from the page.
+
+## Round 15: the 500-object copy that does not import (patch 81)
+
+v19b: 100 objects import, 500 end in `interactive-job.publication-stalled`, "typed operation 'import-media' advanced 4096 publication units without moving its ladder", no "waiting on". By reading: the private child group answers zero progress when a piece exceeds the turn grant (16 MiB capacity, 64 MiB release, copy covering about 700 KB) and records no wait. Which demand is not yet measured.
+
+Zero progress without a name because demand > grant (paths under `🔌️plugin/` in `~/.sbc/s`, for v20). Not scanned: the store lanes behind `advance_lane` and `plugin_grant_funds(..)` returns.
+- `🧩️composition/📬️publication/🤝️group/🦀️.rs:149` copy
+- `…/🤝️group/📦️owner/🦀️.rs`: 154 release, 432 463 498 537 650 capacity, 493 495 copy, 546 release
+- `…/🤝️group/🪟️mounted/🪪️identity/🦀️.rs:59` capacity; `📚️members/🦀️.rs:87` capacity
+- `…/🪟️mounted/🧾️receipt/🦀️.rs`: 70 365 377 capacity, 83 244 279 458 460 release
+- `…/🧾️receipt/📦️group/🦀️.rs:126`, `📚️command/🦀️.rs:49`, `📄️entry/🦀️.rs:78`, `👤️member/🦀️.rs:141` capacity, `👤️member/🦀️.rs:146` release
+- `🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs:108` capacity, 146 (`plugin_grant_funds`), 169 copy
+
+81 written (`next-guest/81-full-copy-import.patch`, never compiled): `piece_grant` (mounted owner) on 59's `covering_grant`; the private child group names its step and demand, is granted alone, and faults at once when a whole turn cannot pay. Edge on v19b: 450 objects import, 500 fail. If the piece exceeds what the host grants a turn, 500 still fails, now with a named demand, and the piece has to be split.
+
+    S/w59/t.sh 81-owner '🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/📦️packages/🦀️rust' --lib piece
+    S/w59/t.sh 81-copy  '✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust' --test cad_editor_json_import a_full_copy
+    S/w59/t.sh 81-edits '✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust' --test cad_editor_import_progress move_property
+
+## Round 16: the gumball shows on selection (84)
+
+Chosen: the gumball is a view setting of a window, not a utility. `next-guest/84-gumball-on-selection.patch` (on v19c + 80, 81, 81a–c, 82; not built) removes the Dislocate utility, shows the gumball on movable selected objects where no tool runs, and switches it with the command "Gumball" or the window option "Show gumball" (off = both handle groups off, kept in the window's `dislocateOptions` as before; switching on brings both back). `next-page/84-gumball-drag-threshold.patch`: a press on a handle moves nothing until it travels 4 px (one law, passed). Already in the page: drag only from a handle, a still click dispatches nothing, Escape cancels, one drag one undo step. Browser check open.

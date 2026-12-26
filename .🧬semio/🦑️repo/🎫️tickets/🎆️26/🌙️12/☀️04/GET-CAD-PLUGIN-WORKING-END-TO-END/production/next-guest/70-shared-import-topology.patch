@@ -1,0 +1,1093 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -88,6 +88,8 @@
+     Create { pane: CadPaneId, element: SemioModelElement },
+     /// 🧊️ An element whose geometry is exact owned topology computed by an edit: it lands with a topology child of its own.
+     CreateDerived { pane: CadPaneId, element: SemioModelElement, geometry: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot },
++    /// 🧩️ Elements whose exact topologies share one topology child, each naming its part there.
++    CreateParts { pane: CadPaneId, elements: Vec<SemioModelElement>, geometry: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot },
+     /// ♻️ A standing element an edit reshapes in place: its placement, property sets and geometry are set on the same
+     /// element, with a topology child of its own when the new geometry is exact owned topology.
+     Reshape { pane: CadPaneId, element: SemioModelElement, geometry: Option<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot> },
+@@ -299,6 +301,7 @@
+                 .collect(),
+             CadToolEntry::Transform(_) | CadToolEntry::MovePrimitives { .. } | CadToolEntry::BrepLeaves { .. } | CadToolEntry::Annotate(_) | CadToolEntry::Plane(_) => Vec::new(),
+             CadToolEntry::Create { pane, element } | CadToolEntry::CreateDerived { pane, element, .. } => vec![(format!("create:{index}"), *pane, SemioModelMutation::InsertElement(InsertElement { element: element.clone(), at: None }))],
++            CadToolEntry::CreateParts { pane, elements, .. } => elements.iter().enumerate().map(|(part, element)| (format!("create:{index}:{part}"), *pane, SemioModelMutation::InsertElement(InsertElement { element: element.clone(), at: None }))).collect(),
+             CadToolEntry::Reshape { pane, element, .. } => vec![(format!("reshape:{index}"), *pane, SemioModelMutation::SetElement(SetElement { id: element.id.clone(), class: None, placement: Some(element.placement.clone()), geometry: Some(element.geometry.clone()), spatial_id: None, psets: Some(element.psets.clone()) }))],
+             CadToolEntry::Remove { id } => states.iter().find(|(_, state)| state.elements.iter().any(|element| element.id == *id)).map(|(pane, _)| vec![(format!("remove:{index}"), *pane, SemioModelMutation::RemoveElement(RemoveElement { id: id.clone() }))]).unwrap_or_default(),
+         };
+@@ -354,7 +357,11 @@
+ fn cad_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>, counted: bool) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+     let held = cad_pane_models(doc.snapshot, &doc.children);
+-    if entries.iter().any(|entry| matches!(entry, CadToolEntry::Create { element, .. } | CadToolEntry::CreateDerived { element, .. } if held.pane_of(&element.id).is_some())) {
++    if entries.iter().any(|entry| match entry {
++        CadToolEntry::Create { element, .. } | CadToolEntry::CreateDerived { element, .. } => held.pane_of(&element.id).is_some(),
++        CadToolEntry::CreateParts { elements, .. } => elements.iter().any(|element| held.pane_of(&element.id).is_some()),
++        _ => false,
++    }) {
+         return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("app.command.rejected"), "mutation.duplicate-id: an element of this id already exists".to_string()));
+     }
+     let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
+@@ -395,13 +402,15 @@
+ /// 🔢️ The most topology children of its own objects a document holds after such an import, for now; drawn primitives have none.
+ pub const CAD_FOREIGN_DOCUMENT_OBJECTS: usize = 200;
+ 
+-/// 🧮️ The topology children `snapshot` holds for single objects: every child but the panes' own topologies.
+-pub fn cad_owned_topologies(snapshot: &CadSnapshot) -> usize {
++/// 🧮️ The imported or edited solids `snapshot` holds, every part of a shared topology child counted, deleted ones it still carries
++/// included; the panes' own topologies and drawn primitives are not counted.
++pub fn cad_owned_solids(snapshot: &CadSnapshot, children: &semio_plugin::ChildContentView) -> usize {
+     let panes: Vec<String> = CadPaneId::all().into_iter().filter_map(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, pane)).map(|model| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model.child_id)).collect();
+-    snapshot.breps.iter().filter(|child| !panes.contains(&child.child_id)).count()
++    let parts = |child_id: &str| children.typed_read::<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>("breps", child_id).map_or(1, |content| semio_s_artifact_cad_cad_model::geometry::cad_part_count(&content));
++    snapshot.breps.iter().filter(|child| !panes.contains(&child.child_id)).map(|child| parts(&child.child_id)).sum()
+ }
+ 
+-/// 📥️ Whether a foreign file of `parts` objects may be imported into a document that holds `held` ([`cad_owned_topologies`]);
++/// 📥️ Whether a foreign file of `parts` objects may be imported into a document that holds `held` ([`cad_owned_solids`]);
+ /// the refusal says how many fit, so it is asked before anything is converted or written.
+ pub fn cad_admit_import_topologies(held: usize, parts: usize) -> Result<(), Fault> {
+     if parts <= CAD_FOREIGN_IMPORT_OBJECTS && held + parts <= CAD_FOREIGN_DOCUMENT_OBJECTS {
+@@ -423,30 +432,42 @@
+ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>, counted: bool) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+-    if !entries.iter().any(|entry| matches!(entry, CadToolEntry::CreateDerived { .. } | CadToolEntry::Reshape { geometry: Some(_), .. })) {
++    if !entries.iter().any(|entry| matches!(entry, CadToolEntry::CreateDerived { .. } | CadToolEntry::CreateParts { .. } | CadToolEntry::Reshape { geometry: Some(_), .. })) {
+         return Ok(cad_transform_tool_emit(doc, verb, entries));
+     }
+     let refused = |message: &str| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.derived-object-refused"), message.to_string());
+     let mut births: Vec<(String, SemioBrepSnapshot)> = Vec::new();
+-    let mut own_topology = |element: &mut SemioModelElement, geometry: SemioBrepSnapshot| {
++    let mut topology_of = |elements: &mut [SemioModelElement], geometry: SemioBrepSnapshot| {
+         let child_id = next_cad_id("brep");
+-        element.geometry = GeometryRef::Brep { brep_id: child_id.clone() };
++        elements.iter_mut().for_each(|element| element.geometry = GeometryRef::Brep { brep_id: child_id.clone() });
+         births.push((child_id, geometry));
+     };
+-    let entries: Vec<CadToolEntry> = entries
+-        .into_iter()
+-        .map(|entry| match entry {
++    let without_part = |element: &mut SemioModelElement| {
++        if let Some(part) = semio_s_artifact_cad_cad_model::geometry::cad_element_part(element).map(semio_s_artifact_cad_cad_model::geometry::cad_part_set) {
++            element.psets.retain(|set| *set != part);
++        }
++    };
++    let mut expanded = Vec::with_capacity(entries.len());
++    for entry in entries {
++        match entry {
+             CadToolEntry::CreateDerived { pane, mut element, geometry } => {
+-                own_topology(&mut element, geometry);
+-                CadToolEntry::Create { pane, element }
++                without_part(&mut element);
++                topology_of(std::slice::from_mut(&mut element), geometry);
++                expanded.push(CadToolEntry::Create { pane, element });
+             }
+             CadToolEntry::Reshape { pane, mut element, geometry: Some(geometry) } => {
+-                own_topology(&mut element, geometry);
+-                CadToolEntry::Reshape { pane, element, geometry: None }
++                without_part(&mut element);
++                topology_of(std::slice::from_mut(&mut element), geometry);
++                expanded.push(CadToolEntry::Reshape { pane, element, geometry: None });
+             }
+-            other => other,
+-        })
+-        .collect();
++            CadToolEntry::CreateParts { pane, mut elements, geometry } => {
++                topology_of(&mut elements, geometry);
++                expanded.extend(elements.into_iter().map(|element| CadToolEntry::Create { pane, element }));
++            }
++            other => expanded.push(other),
++        }
++    }
++    let entries = expanded;
+     if births.iter().any(|(child_id, _)| doc.snapshot.breps.iter().any(|child| child.child_id == *child_id)) {
+         return Err(refused("a derived solid requires a fresh topology identity"));
+     }
+@@ -468,14 +489,37 @@
+     Ok(emit)
+ }
+ 
++/// 🔢️ The most imported solids one topology child holds.
++pub const CAD_PARTS_PER_TOPOLOGY: usize = 256;
++
++/// 🧩️ The entries that land `objects` with their topologies joined, [`CAD_PARTS_PER_TOPOLOGY`] to a child; a lone object keeps a
++/// child of its own.
++pub fn cad_shared_entries(pane: CadPaneId, objects: Vec<(SemioModelElement, semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot)>) -> Vec<CadToolEntry> {
++    let mut entries = Vec::new();
++    let mut objects = objects.into_iter().peekable();
++    while objects.peek().is_some() {
++        let (mut elements, mut parts): (Vec<_>, Vec<_>) = objects.by_ref().take(CAD_PARTS_PER_TOPOLOGY).unzip();
++        if elements.len() == 1 {
++            entries.extend(elements.pop().zip(parts.pop()).map(|(element, geometry)| CadToolEntry::CreateDerived { pane, element, geometry }));
++            continue;
++        }
++        let (geometry, names) = semio_s_artifact_cad_cad_model::geometry::cad_join_parts(parts);
++        for (element, name) in elements.iter_mut().zip(names) {
++            element.psets.push(semio_s_artifact_cad_cad_model::geometry::cad_part_set(&name));
++        }
++        entries.push(CadToolEntry::CreateParts { pane, elements, geometry });
++    }
++    entries
++}
++
+ /// 🧊️ Publishes every imported object's topology and model reference in one exact tool transaction, creating the layers the file names that the document lacks.
+ pub fn cad_import_objects_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPaneId, verb: &str, imported: Vec<semio_s_artifact_cad_cad_io::CadImportedObject>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
+     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
+     let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
+-    cad_admit_import_topologies(cad_owned_topologies(doc.snapshot), imported.len())?;
++    cad_admit_import_topologies(cad_owned_solids(doc.snapshot, &doc.children), imported.len())?;
+     let mut births = Vec::new();
+-    let entries: Vec<CadToolEntry> = imported
++    let objects: Vec<(SemioModelElement, semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot)> = imported
+         .into_iter()
+         .map(|mut object| {
+             object.element.id = next_cad_id("object");
+@@ -495,9 +539,10 @@
+                     None => object.element.psets.push(PropertySet { name: semio_s_artifact_cad_cad_model::geometry::CAD_OBJECT_PSET.into(), properties: vec![property] }),
+                 }
+             }
+-            CadToolEntry::CreateDerived { pane, element: object.element, geometry: object.geometry }
++            (object.element, object.geometry)
+         })
+         .collect();
++    let entries = cad_shared_entries(pane, objects);
+     let mut emit = cad_model_entries_emit(doc, verb, entries, true).map_err(|_| refused("geometry import requires an available composed model and fresh topology identities"))?;
+     for layer in births {
+         emit.artifact_mutations.push(CadMutation::CreateLayer(semio_s_artifact_cad_cad_mut_layers::create_layer::CreateLayer { layer, index: None }));
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color, cad_material, cad_pane_model_slot, CadLayer, CadNode, CadSnapshot, CAD_DRAWINGS_SLOT};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+-use semio_s_artifact_cad_cad_transform::{cad_copy_entries_emit, cad_owned_topologies, cad_pane_models, CAD_FOREIGN_DOCUMENT_OBJECTS};
++use semio_s_artifact_cad_cad_transform::{cad_copy_entries_emit, cad_owned_solids, cad_pane_models, CadToolEntry, CAD_FOREIGN_DOCUMENT_OBJECTS};
+ use semio_s_artifact_stdio_semio_drawing::schema::{mutations::SemioDrawingMutation, snapshot::SemioDrawingSnapshot};
+ use semio_ui_locale::{LocalizedLabel, Locale, Terminology};
+ use std::collections::{HashMap, HashSet};
+@@ -142,9 +142,10 @@
+         semio_framework::kernel::ClipboardError::Refused(_) => refused("cad.import.object-refused", "an addressed pane composes no model child"),
+         _ => unreadable(),
+     })?;
++    let born: usize = paste.entries.iter().map(|entry| match entry { CadToolEntry::CreateDerived { .. } => 1, CadToolEntry::CreateParts { elements, .. } => elements.len(), _ => 0 }).sum();
+     let object_ids: HashMap<String, String> = old_ids.into_iter().zip(paste.ids).collect();
+     let mut emit = if paste.entries.is_empty() { Emit::default() } else { cad_copy_entries_emit(doc, "importCadFile", paste.entries)? };
+-    let held = cad_owned_topologies(document) + emit.artifact_mutations.iter().filter(|mutation| matches!(mutation, CadMutation::CreateBrep(_))).count();
++    let held = cad_owned_solids(document, &doc.children) + born;
+     leftovers.slow_to_open = if held > CAD_FOREIGN_DOCUMENT_OBJECTS { held } else { 0 };
+     if !object_ids.is_empty() && emit.child_preparations.is_empty() {
+         return Err(refused("cad.import.object-refused", "an addressed pane composes no model child"));
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+@@ -130,7 +130,7 @@
+             if let Some((format, bytes)) = self.ready.take_if(|(format, _)| *format != CadImportFormat::Scene) {
+                 cx.set_stage("cad-import-decode");
+                 let plan = plan_cad_import_objects(format, &semio_framework_value::DslValue::Bytes(bytes)).map_err(|refusal| refusal.fault())?;
+-                semio_s_artifact_cad_cad_transform::cad_admit_import_topologies(semio_s_artifact_cad_cad_transform::cad_owned_topologies(&request.snapshot), plan.progress().1)?;
++                semio_s_artifact_cad_cad_transform::cad_admit_import_topologies(semio_s_artifact_cad_cad_transform::cad_owned_solids(&request.snapshot, &request.children), plan.progress().1)?;
+                 self.converting = Some((format, plan));
+                 cx.consume_fuel(1);
+                 return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -546,13 +546,13 @@
+ /// lands, one more object is refused and nothing changes.
+ #[semio_framework_async_macros::async_test]
+ async fn an_import_is_held_to_its_own_and_the_documents_limit_and_drawn_objects_do_not_count() {
+-    use semio_s_artifact_cad_cad_transform::{cad_owned_topologies, CAD_FOREIGN_DOCUMENT_OBJECTS, CAD_FOREIGN_IMPORT_OBJECTS};
++    use semio_s_artifact_cad_cad_transform::{cad_owned_solids, CAD_FOREIGN_DOCUMENT_OBJECTS, CAD_FOREIGN_IMPORT_OBJECTS};
+     let mut app = new_app().await;
+     for _ in 0..fixture()["partLimits"]["drawn"].as_u64().unwrap() {
+         dispatch_original_fixture_command(&mut app.0, &command_from_action("addObject", None), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a drawn box");
+         settle(&mut app).await;
+     }
+-    let owned = |app: &CadFixtureApp| cad_owned_topologies(&app.snapshot().expect("snapshot"));
++    let owned = |app: &CadFixtureApp| cad_owned_solids(&app.snapshot().expect("snapshot"), &app.test_child_content_view());
+     assert_eq!(owned(&app), 0, "drawn objects have no topology of their own");
+     for (count, accepted) in [(CAD_FOREIGN_IMPORT_OBJECTS + 1, false), (CAD_FOREIGN_IMPORT_OBJECTS, true), (CAD_FOREIGN_DOCUMENT_OBJECTS - CAD_FOREIGN_IMPORT_OBJECTS - 1, true), (2, false), (1, true), (1, false)] {
+         let held = (owned(&app), pane_objects(&app, CadPaneId::Shape).await.len());
+@@ -852,12 +852,448 @@
+     close(&mut reopened);
+ }
+ 
+-/// 🛬️ LAW: a dropped CAD file takes the route of the file chooser, so no file is held to what a command carries: the command that asks for the chooser declares the drop, and the inline import command declares none.
+-#[test]
+-fn a_dropped_file_is_taken_by_the_command_that_asks_for_the_chooser() {
+-    let definition = create_cad_app();
+-    let commands: Vec<_> = definition.commands.iter().chain(definition.modes.iter().flat_map(|mode| mode.commands.iter())).collect();
+-    let dropped = |id: &str| commands.iter().filter(|command| command.id == id).flat_map(|command| command.args.iter()).map(|arg| arg.id.as_str()).filter(|arg| arg.starts_with("fileDrop")).collect::<Vec<_>>();
+-    assert_eq!(dropped("loadRawRequest"), ["fileDrop", "fileDropBytes", "fileDropPick"]);
+-    assert!(dropped("importCadFile").is_empty());
++/// 🧩️ LAW: the solids of one import share topology children, [`CAD_PARTS_PER_TOPOLOGY`] to a child, and each object still shows its
++/// own solid: after the import, after a reopen, after a delete and its undo, and in another document that imports the export.
++#[semio_framework_async_macros::async_test]
++async fn imported_solids_share_a_topology_and_each_object_keeps_its_own_solid() {
++    use semio_s_artifact_cad_cad_transform::CAD_PARTS_PER_TOPOLOGY;
++    const OBJECTS: usize = semio_s_artifact_cad_cad_transform::CAD_FOREIGN_IMPORT_OBJECTS;
++    let obj: String = (0..OBJECTS)
++        .map(|at| {
++            let (x, first) = (3 * at, 4 * at + 1);
++            format!("o part{at}\nv {x} 0 0\nv {} 0 0\nv {x} 1 0\nv {x} 0 1\nf {first} {} {}\nf {first} {} {}\nf {first} {} {}\nf {} {} {}\n", x + 1, first + 2, first + 1, first + 1, first + 3, first + 3, first + 2, first + 1, first + 2, first + 3)
++        })
++        .collect();
++    let mut app = new_app().await;
++    let before = pane_objects(&app, CadPaneId::Shape).await.len();
++    let topologies = app.snapshot().expect("snapshot").breps.len();
++    let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&obj));
++    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.expect("the import publishes");
++    assert_eq!(app.snapshot().expect("snapshot").breps.len(), topologies + OBJECTS.div_ceil(CAD_PARTS_PER_TOPOLOGY));
++    let own_solids = |app: &CadFixtureApp| {
++        let snapshot = app.snapshot().expect("snapshot");
++        let children = app.test_child_content_view();
++        let panes = semio_s_artifact_cad_cad_play::CadComposedPanes::compose(&snapshot, &children);
++        let pane = panes.pane(CadPaneId::Shape);
++        pane.objects
++            .iter()
++            .skip(before)
++            .map(|object| {
++                let mesh = object_mesh_data(object, pane.geometry(CadPaneId::Shape));
++                let low = mesh.positions.chunks_exact(3).map(|point| point[0]).fold(f32::MAX, f32::min);
++                let high = mesh.positions.chunks_exact(3).map(|point| point[0]).fold(f32::MIN, f32::max);
++                assert_eq!(mesh.indices.len() / 3, 4, "{} shows its own four triangles", object.id);
++                assert!((high - low - 1.0).abs() < 1e-3, "{}: {low}..{high}", object.id);
++                (low + object.origin[0] as f32).round() as i64
++            })
++            .collect::<std::collections::BTreeSet<_>>()
++    };
++    let places = own_solids(&app);
++    assert_eq!(places.len(), OBJECTS);
++    let archive = app.0.document_archive().await.expect("export the archive");
++    let mut reopened = new_app().await;
++    admit_document_archive_load(&mut reopened.0, 1, archive, reopened.1.cx()).expect("admit the archive");
++    settle_document_archive_load(&mut reopened.0, 1, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await;
++    assert_eq!(own_solids(&reopened), places);
++    let first = pane_objects(&app, CadPaneId::Shape).await[before].id.clone();
++    dispatch_original_fixture_command(&mut app.0, &command_from_action("deleteObject", Some(&json!({ "objectId": first }))), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("delete");
++    settle(&mut app).await;
++    assert_eq!(own_solids(&app).len(), OBJECTS - 1);
++    settle_history_verb(&mut app.0, "undo", TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
++    assert_eq!(own_solids(&app), places);
++    let file: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(&exported(&app), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the export reads");
++    let space = semio_s_artifact_cad_cad_io::spatial::decode_modelspace(&file).expect("the export decodes");
++    let mut other = new_app().await;
++    let pasted = semio_s_artifact_cad_cad_kit::clipboard::cad_modelspace_paste(&other.snapshot().expect("snapshot"), &other.test_child_content_view(), &space, Vec::new()).expect("the export lands");
++    let shared: Vec<usize> = pasted.entries.iter().filter_map(|entry| match entry { semio_s_artifact_cad_cad_transform::CadToolEntry::CreateParts { elements, .. } => Some(elements.len()), _ => None }).collect();
++    assert!(shared.contains(&OBJECTS), "an export keeps the sharing: {shared:?}");
++    close(&mut app);
++    close(&mut reopened);
++    close(&mut other);
++}
++
++/// 🧩️ Laws of the solids an import joins into one topology child, and of documents written when each had a child of its own.
++mod shared_topology {
++    use super::*;
++    use semio_framework_3d_brep_engine::{Brep, BrepKernel};
++    use semio_s_artifact_cad_cad_io::export_solids_as;
++    use semio_s_artifact_cad_cad_kit::cad_commit_scene;
++
++    /// 🗄️ What the shipped guest v18 stored after importing three separate unit boxes at x = 0, 3 and 6.
++    const V18_BOXES: &[u8] = include_bytes!("../../../🧪️tests/🧫️fixtures/🗄️v18-imported-boxes.bin");
++    const IMPORTED: &str = "spatial.shape.imported";
++    const SHAPE_WINDOW: &str = "cad-window-shape";
++
++    /// 🧊️ One closed unit box per entry of `at`, its low corner there on the x axis.
++    fn unit_boxes(at: &[f64]) -> String {
++        at.iter()
++            .enumerate()
++            .map(|(index, x)| {
++                let mut text = format!("o box{index}\n");
++                for corner in 0..8 {
++                    text.push_str(&format!("v {} {} {}\n", x + f64::from(corner & 1), (corner >> 1) & 1, (corner >> 2) & 1));
++                }
++                for face in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] {
++                    let first = 8 * index + 1;
++                    text.push_str(&format!("f {} {} {} {}\n", first + face[0], first + face[1], first + face[2], first + face[3]));
++                }
++                text
++            })
++            .collect()
++    }
++
++    /// 🧹️ Deletes every object that no import brought, so that the document's export stays small enough for the inline command.
++    async fn only_imported(app: &mut CadFixtureApp) {
++        for pane in CadPaneId::all() {
++            for object in pane_objects(app, pane).await.into_iter().filter(|object| object.typology != IMPORTED) {
++                dispatch_original_fixture_command(&mut app.0, &command_from_action("deleteObject", Some(&json!({ "objectId": object.id }))), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the object is deleted");
++                settle(app).await;
++            }
++        }
++    }
++
++    async fn act(app: &mut CadFixtureApp, action: &str, args: semio_framework_pack_json::Value) {
++        let command = command_from_action(action, Some(&args));
++        dispatch_original_fixture_command(&mut app.0, &command, &window_meta(SHAPE_WINDOW, shape::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
++        settle(app).await;
++    }
++
++    async fn history(app: &mut CadFixtureApp, verb: &str) {
++        settle_history_verb(&mut app.0, verb, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
++    }
++
++    async fn import_obj(app: &mut CadFixtureApp, text: &str) -> usize {
++        let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(text));
++        dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "boxes.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the import is admitted");
++        semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 22).await.expect("the import publishes").1
++    }
++
++    async fn opened(archive: protocol::DocumentArchivePack) -> CadFixtureApp {
++        let mut app = new_app().await;
++        admit_document_archive_load(&mut app.0, 1, archive, app.1.cx()).expect("admit the archive");
++        settle_document_archive_load(&mut app.0, 1, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
++        app
++    }
++
++    async fn saved_and_opened(app: &CadFixtureApp) -> CadFixtureApp {
++        opened(app.0.document_archive().await.expect("save the document")).await
++    }
++
++    fn topologies(app: &CadFixtureApp) -> usize {
++        app.snapshot().expect("snapshot").breps.len()
++    }
++
++    async fn imported(app: &CadFixtureApp) -> Vec<CadObject> {
++        pane_objects(app, CadPaneId::Shape).await.into_iter().filter(|object| object.typology == IMPORTED).collect()
++    }
++
++    /// 📐️ Every imported object with the volume and the low x of the one solid it places.
++    async fn solids(app: &CadFixtureApp) -> std::collections::BTreeMap<String, (f64, f64)> {
++        let objects = imported(app).await;
++        let snapshot = app.snapshot().expect("snapshot");
++        let children = app.test_child_content_view();
++        let scene = cad_commit_scene(&snapshot, &children, CadPaneId::Shape);
++        let panes = semio_s_artifact_cad_cad_play::CadComposedPanes::compose(&snapshot, &children);
++        let geometry = panes.pane(CadPaneId::Shape).geometry(CadPaneId::Shape);
++        let mut kernel = Brep::new();
++        objects
++            .into_iter()
++            .map(|object| {
++                let placed = scene.solids(&mut kernel, &object.id);
++                assert_eq!(placed.len(), 1, "{} is one solid", object.id);
++                let low = object_mesh_data(&object, geometry).positions.chunks_exact(3).map(|point| point[0]).fold(f32::MAX, f32::min);
++                let volume = kernel.volume(&placed[0]).expect("volume");
++                (object.id.clone(), (volume, ((f64::from(low) + object.origin[0]) * 100.0).round() / 100.0))
++            })
++            .collect()
++    }
++
++    /// ⚖️ The volumes and places, without identities.
++    fn shapes(solids: &std::collections::BTreeMap<String, (f64, f64)>) -> Vec<(i64, i64)> {
++        let mut all: Vec<_> = solids.values().map(|(volume, low)| ((volume * 1e4).round() as i64, (low * 100.0).round() as i64)).collect();
++        all.sort();
++        all
++    }
++
++    /// 🗄️ The shipped guest's document with one child per solid opens, takes an edit, is saved and opens again with that edit; the
++    /// untouched solids and children are as they were.
++    #[semio_framework_async_macros::async_test]
++    async fn a_document_with_a_child_per_solid_opens_is_edited_saved_and_opened() {
++        let archive = protocol::decode_document_archive_bytes(V18_BOXES).await.expect("the shipped archive decodes");
++        let mut app = opened(archive).await;
++        let before = solids(&app).await;
++        assert_eq!(shapes(&before), [(10_000, 0), (10_000, 300), (10_000, 600)]);
++        let held = topologies(&app);
++        assert!(held >= 3, "each shipped solid has its own child");
++        let moved = before.keys().next().expect("a box").clone();
++        act(&mut app, "translateSelection", json!({ "objectIds": [moved.clone()], "dx": 0.5, "dy": 0.0, "dz": 0.0 })).await;
++        let after = solids(&app).await;
++        assert!((after[&moved].1 - before[&moved].1 - 0.5).abs() < 1e-6);
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(solids(&reopened).await, after);
++        assert_eq!(topologies(&reopened), held, "a move births no topology");
++        let mut app = app;
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn a_copy_of_one_of_many_refers_to_the_same_solid_until_its_shape_is_edited() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 3.0, 6.0, 9.0])).await;
++        let held = topologies(&app);
++        let original = solids(&app).await;
++        let source = original.keys().next().expect("a box").clone();
++        act(&mut app, "duplicateObject", json!({ "objectId": source.clone() })).await;
++        let copied = solids(&app).await;
++        assert_eq!((copied.len(), topologies(&app)), (5, held), "a copy shares its original's solid");
++        let copy = copied.keys().find(|id| !original.contains_key(*id)).expect("the copy").clone();
++        blend(&mut app, &copy).await;
++        let edited = solids(&app).await;
++        assert!(edited[&copy].0 < 1.0 - 1e-3, "the copy is rounded: {}", edited[&copy].0);
++        for (id, held) in &original {
++            assert_eq!(&edited[id], held, "{id} keeps its shape");
++        }
++        assert_eq!(topologies(&app), held + 1, "the edited copy owns a child");
++        history(&mut app, "undo").await;
++        assert_eq!(solids(&app).await, copied);
++        close(&mut app);
++    }
++
++    /// 🔵️ Rounds one edge of `id` with the shipped fillet tool.
++    async fn blend(app: &mut CadFixtureApp, id: &str) {
++        act(app, "engagementPossibleSelect", json!({ "possibleId": "edit.fillet" })).await;
++        act(app, "worldToolPick", json!({ "pane": "shape", "id": format!("{id}.edge.0") })).await;
++        act(app, "engagementPossibleSelect", json!({ "possibleId": "confirm" })).await;
++        act(app, "engagementInput", json!({ "value": "SetRadius0.1" })).await;
++        act(app, "engagementSubmit", json!({})).await;
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn fillet_and_union_of_objects_among_many_leave_the_others_as_they_are() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 0.5, 3.0, 6.0, 9.0])).await;
++        let original = solids(&app).await;
++        let at = |low: f64| original.iter().find(|(_, held)| held.1 == low).map(|(id, _)| id.clone()).expect("a box at that place");
++        blend(&mut app, &at(3.0)).await;
++        let rounded = solids(&app).await;
++        assert!(rounded[&at(3.0)].0 < 1.0 - 1e-3);
++        act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "solid.union" })).await;
++        for low in [0.0, 0.5] {
++            act(&mut app, "worldToolPick", json!({ "pane": "shape", "id": at(low) })).await;
++        }
++        act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "confirm" })).await;
++        let united = solids(&app).await;
++        assert_eq!(shapes(&united).iter().filter(|shape| shape.0 == 15_000).count(), 1, "{:?}", shapes(&united));
++        for low in [6.0, 9.0] {
++            assert_eq!(united[&at(low)], original[&at(low)]);
++        }
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(solids(&reopened).await, united);
++        history(&mut app, "undo").await;
++        assert_eq!(solids(&app).await, rounded);
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn a_group_of_shared_solids_moves_hides_and_takes_a_colour_without_new_topology() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 3.0, 6.0, 9.0])).await;
++        let held = topologies(&app);
++        let original = solids(&app).await;
++        let group: Vec<String> = original.keys().take(2).cloned().collect();
++        act(&mut app, "groupSelection", json!({ "objectIds": group })).await;
++        act(&mut app, "translateSelection", json!({ "objectIds": group, "dx": 0.0, "dy": 2.0, "dz": 0.0 })).await;
++        for object in imported(&app).await {
++            assert_eq!(object.origin[1] != 0.0, group.contains(&object.id), "{} moved with its group only", object.id);
++            assert_eq!(object.styling.node.is_some(), group.contains(&object.id));
++        }
++        act(&mut app, "patchSelection", json!({ "objectIds": group, "field": "color", "value": "#ff0000" })).await;
++        act(&mut app, "patchSelection", json!({ "objectIds": [group[0].clone()], "field": "hidden", "value": "true" })).await;
++        let shown = imported(&app).await;
++        assert!(shown.iter().all(|object| (object.styling.color.as_deref() == Some("#ff0000")) == group.contains(&object.id)));
++        assert!(shown.iter().all(|object| object.visible != (object.id == group[0])));
++        assert_eq!(topologies(&app), held);
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(imported(&reopened).await, shown);
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn every_shared_solid_deleted_one_by_one_comes_back_by_undo() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 3.0, 6.0])).await;
++        let held = topologies(&app);
++        let original = solids(&app).await;
++        for id in original.keys() {
++            act(&mut app, "deleteObject", json!({ "objectId": id })).await;
++        }
++        assert!(imported(&app).await.is_empty());
++        assert_eq!(topologies(&app), held, "a delete keeps the child");
++        for _ in original.keys() {
++            history(&mut app, "undo").await;
++        }
++        assert_eq!(solids(&app).await, original);
++        close(&mut app);
++    }
++
++    /// 📤️ Old solids with a child of their own and new ones that share a child leave as STEP and as the whole document, and come
++    /// back with their volumes and places.
++    #[semio_framework_async_macros::async_test]
++    async fn a_mixture_of_own_and_shared_children_survives_step_and_two_json_round_trips() {
++        let archive = protocol::decode_document_archive_bytes(V18_BOXES).await.expect("the shipped archive decodes");
++        let mut app = opened(archive).await;
++        let old = topologies(&app);
++        import_obj(&mut app, &unit_boxes(&[12.0, 15.0, 18.0])).await;
++        assert_eq!(topologies(&app), old + 1);
++        let mixed = solids(&app).await;
++        assert_eq!(mixed.len(), 6);
++
++        let scene = cad_commit_scene(&app.snapshot().expect("snapshot"), &app.test_child_content_view(), CadPaneId::Shape);
++        let mut kernel = Brep::new();
++        let placed: Vec<_> = mixed.keys().flat_map(|id| scene.solids(&mut kernel, id)).collect();
++        let step = export_solids_as(&mut kernel, &placed, "step", "mixture").expect("STEP export");
++        if let Ok(directory) = std::env::var("SEMIO_CAD_STEP_OUT") {
++            std::fs::write(std::path::Path::new(&directory).join("mixture.step"), step.data.as_str().expect("STEP text")).expect("the STEP file for the OpenCASCADE check");
++        }
++        let read = semio_s_artifact_cad_cad_io::import::deserializers::artifacts::step::v_ap214::any::deserialize_objects(step.data.as_str().expect("STEP text")).expect("STEP import");
++        assert_eq!(read.len(), 6);
++        for object in &read {
++            let mut kernel = Brep::new();
++            let body = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::body_from_snapshot(&object.geometry).expect("topology decodes");
++            let solid = kernel.merge_representation(body).remove(0);
++            assert!((kernel.volume(&solid).expect("volume") - 1.0).abs() < 1e-4);
++        }
++
++        only_imported(&mut app).await;
++        let mut second = new_app().await;
++        only_imported(&mut second).await;
++        import_model_space(&mut second, "the mixture", exported(&app)).await;
++        assert_eq!(shapes(&solids(&second).await), shapes(&mixed));
++        let mut third = new_app().await;
++        only_imported(&mut third).await;
++        import_model_space(&mut third, "its export", exported(&second)).await;
++        assert_eq!(shapes(&solids(&third).await), shapes(&mixed));
++        assert_eq!(topologies(&third), topologies(&second));
++        close(&mut app);
++        close(&mut second);
++        close(&mut third);
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn a_difference_between_two_of_many_cuts_only_those_two() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 0.5, 3.0, 6.0])).await;
++        let original = solids(&app).await;
++        let at = |low: f64| original.iter().find(|(_, held)| held.1 == low).map(|(id, _)| id.clone()).expect("a box at that place");
++        act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "solid.difference" })).await;
++        for low in [0.0, 0.5] {
++            act(&mut app, "worldToolPick", json!({ "pane": "shape", "id": at(low) })).await;
++            act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "confirm" })).await;
++        }
++        let cut = solids(&app).await;
++        assert_eq!(shapes(&cut), [(5_000, 0), (10_000, 300), (10_000, 600)]);
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(solids(&reopened).await, cut);
++        history(&mut app, "undo").await;
++        assert_eq!(solids(&app).await, original);
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn a_linear_array_of_one_of_many_adds_copies_and_keeps_the_originals() {
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 3.0, 6.0])).await;
++        let original = solids(&app).await;
++        let source = original.iter().find(|(_, held)| held.1 == 0.0).map(|(id, _)| id.clone()).expect("the first box");
++        act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "transform.arrayLinear" })).await;
++        act(&mut app, "worldToolPick", json!({ "pane": "shape", "id": source })).await;
++        act(&mut app, "engagementPossibleSelect", json!({ "possibleId": "confirm" })).await;
++        act(&mut app, "worldPointerDown", json!({ "position": [0.0, 0.0, 0.0] })).await;
++        act(&mut app, "worldPointerDown", json!({ "position": [20.0, 0.0, 0.0] })).await;
++        let arrayed = solids(&app).await;
++        let copies: Vec<_> = arrayed.iter().filter(|(id, _)| !original.contains_key(*id)).map(|(_, held)| *held).collect();
++        assert!(!copies.is_empty() && copies.iter().all(|(volume, low)| (volume - 1.0).abs() < 1e-4 && *low >= 20.0), "{copies:?}");
++        for (id, held) in &original {
++            assert_eq!(&arrayed[id], held, "{id} stays");
++        }
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(solids(&reopened).await, arrayed);
++        history(&mut app, "undo").await;
++        assert_eq!(solids(&app).await, original);
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    /// 📋️ A paste into another document brings one child per source child, holding only the copied solids.
++    #[semio_framework_async_macros::async_test]
++    async fn a_paste_into_another_document_carries_only_the_copied_solids_in_one_child() {
++        use semio_framework::kernel::PastePlacement;
++        use semio_s_artifact_cad_cad_kit::clipboard::{cad_clipboard_fragment, cad_clipboard_paste};
++        use semio_s_artifact_cad_cad_transform::CadToolEntry;
++        let mut app = new_app().await;
++        import_obj(&mut app, &unit_boxes(&[0.0, 3.0, 6.0, 9.0])).await;
++        let ids: Vec<String> = solids(&app).await.keys().take(2).cloned().collect();
++        let (snapshot, children) = (app.snapshot().expect("snapshot"), app.test_child_content_view());
++        let copied = cad_clipboard_fragment(&snapshot, &children, &ids, false).expect("copy");
++        let mut other = new_app().await;
++        let (elsewhere, held) = (other.snapshot().expect("snapshot"), other.test_child_content_view());
++        let pasted = cad_clipboard_paste(&elsewhere, &held, &copied, &PastePlacement::default(), None, "seed").expect("paste into another document");
++        assert_eq!(pasted.ids.len(), 2);
++        let [CadToolEntry::CreateParts { elements, geometry, .. }] = pasted.entries.as_slice() else { panic!("one shared topology: {:?}", pasted.entries) };
++        assert_eq!((elements.len(), geometry.solids.len(), geometry.vertices.len()), (2, 2, 16));
++        assert!(elements.iter().all(|element| semio_s_artifact_cad_cad_model::geometry::cad_element_part(element).is_some_and(|part| geometry.solids.iter().any(|solid| solid.id.starts_with(part)))));
++        close(&mut other);
++        close(&mut app);
++    }
++
++    /// 🗂️ One edit with more operations than any declared-field bound, which a joined import no longer is, still opens again: the
++    /// full copy of 150 groups.
++    #[semio_framework_async_macros::async_test]
++    async fn a_full_copy_of_more_groups_than_any_field_bound_lands_in_one_edit_and_reopens() {
++        let mut source = new_app().await;
++        only_imported(&mut source).await;
++        let mut file: Value = serde_json::from_str(&exported(&source)).expect("the export is JSON");
++        file["nodes"] = (0..150).map(|at| serde_json::json!({ "id": format!("node-{at}"), "label": format!("Group {at}"), "kind": "group" })).collect();
++        close(&mut source);
++        let mut app = new_app().await;
++        only_imported(&mut app).await;
++        let held = app.snapshot().expect("snapshot").nodes.len();
++        import_model_space(&mut app, "150 groups", file.to_string()).await;
++        assert_eq!(app.snapshot().expect("snapshot").nodes.len(), held + 150);
++        let reopened = saved_and_opened(&app).await;
++        assert_eq!(reopened.snapshot().expect("snapshot").nodes.len(), held + 150);
++        close(&mut app);
++        let mut reopened = reopened;
++        close(&mut reopened);
++    }
++
++    /// ⏱️ Admission and publication take turns in proportion to the solids: four times the solids stay within 4.6 times the turns, so
++    /// nothing that grows with the square of an import returns unseen. The objects share four corners to keep the file small.
++    #[semio_framework_async_macros::async_test]
++    async fn an_import_publishes_in_turns_that_grow_with_its_solids() {
++        let file = |count: usize| {
++            let mut text = String::from("v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n");
++            (0..count).for_each(|at| text.push_str(&format!("o p{at}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")));
++            text
++        };
++        let mut turns = Vec::new();
++        for count in [25, 100] {
++            let mut app = new_app().await;
++            turns.push(import_obj(&mut app, &file(count)).await);
++            assert_eq!(imported(&app).await.len(), count);
++            close(&mut app);
++        }
++        println!("turns for 25 and 100 solids: {turns:?}");
++        assert!(turns[1] * 10 <= turns[0] * 46, "{turns:?}");
++    }
+ }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
+@@ -4,6 +4,7 @@
+ use super::*;
+ use semio_framework::kernel::{ClipboardError, ClipboardFragment, PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
++use semio_s_artifact_cad_cad_model::geometry::{cad_element_part, cad_part_set};
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_model, cad_pane_topology_child_id, CadLayer, CadNode};
+ use semio_s_artifact_cad_cad_io::spatial::SpatialModelspace;
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+@@ -139,6 +140,7 @@
+     });
+     let owned = |id: &str| snapshot.breps.iter().any(|child| child.child_id == id);
+     let mut paste = CadPaste { entries: Vec::new(), ids: Vec::new(), groups: Vec::new() };
++    let mut joined: Vec<(CadPaneId, String, Vec<SemioModelElement>)> = Vec::new();
+     for (pane, child_id, raw, portable) in items {
+         let Some(handle) = cad_pane_model(snapshot, pane).filter(|_| models.model(pane).is_some()) else {
+             return Err(refused("cad.clipboard.uncomposed", "the addressed pane holds no model"));
+@@ -149,8 +151,14 @@
+                 GeometryRef::Brep { brep_id } => !breps.contains_key(brep_id) || (placement.is_some() && owned(brep_id)),
+                 _ => placement.is_some() || stands_on_the_same_topology(children, &raw, &cad_pane_topology_child_id(&child_id), breps),
+             };
++        let shared = match (&portable.geometry, cad_element_part(&portable)) {
++            (GeometryRef::Brep { brep_id }, Some(_)) if !reusable && !(placement.is_some() && owned(brep_id)) && breps.contains_key(brep_id) => Some(brep_id.clone()),
++            _ => None,
++        };
+         let (mut element, geometry) = if reusable {
+             (raw, None)
++        } else if shared.is_some() {
++            (portable, None)
+         } else {
+             let geometry = match &portable.geometry {
+                 GeometryRef::Brep { brep_id } if placement.is_some() && owned(brep_id) => None,
+@@ -166,8 +174,10 @@
+             };
+             (portable, geometry)
+         };
+-        if geometry.is_some() {
++        if geometry.is_some() || shared.is_some() {
++            let part = shared.as_ref().and_then(|_| cad_element_part(&element)).map(cad_part_set);
+             element.psets.retain(|set| set.name != CAD_PRIMITIVE_PSET);
++            element.psets.extend(part);
+         }
+         if !same_pane && placement.is_some() {
+             element.spatial_id = None;
+@@ -184,11 +194,20 @@
+         element.placement.translation.y += offset[1];
+         element.placement.translation.z += offset[2];
+         paste.ids.push(element.id.clone());
+-        paste.entries.push(match geometry {
+-            Some(geometry) => CadToolEntry::CreateDerived { pane, element, geometry },
+-            None => CadToolEntry::Create { pane, element },
+-        });
++        match (shared, geometry) {
++            (Some(source), _) => match joined.iter_mut().find(|(held, child, _)| *held == pane && *child == source) {
++                Some((.., elements)) => elements.push(element),
++                None => joined.push((pane, source, vec![element])),
++            },
++            (None, Some(geometry)) => paste.entries.push(CadToolEntry::CreateDerived { pane, element, geometry }),
++            (None, None) => paste.entries.push(CadToolEntry::Create { pane, element }),
++        }
+     }
++    for (pane, source, elements) in joined {
++        let wanted = elements.iter().filter_map(cad_element_part).collect();
++        let geometry = cad_kept_parts(breps.get(&source).ok_or_else(unportable)?, &wanted);
++        paste.entries.push(CadToolEntry::CreateParts { pane, elements, geometry });
++    }
+     if paste.entries.is_empty() && placement.is_some() {
+         return Err(ClipboardError::EmptySelection);
+     }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -637,7 +637,7 @@
+     let outcome = apply_transformation(&spec, &state.objects, state.geometry(source).unwrap_or(&empty), &CadFaceFields::new());
+     let derived = spec.derive.is_some();
+     let removals = cad_model_objects(&models, target).into_iter().map(|object| CadToolEntry::Remove { id: object.id });
+-    let topology = state.objects.iter().find_map(|object| object.solid_handle.clone()).or_else(|| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, source).map(|child| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&child.child_id))).filter(|handle| snapshot.breps.iter().any(|child| child.child_id == *handle));
++    let topology = state.objects.iter().find_map(|object| object.solid_handle.clone()).or_else(|| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, source).map(|child| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&child.child_id))).filter(|handle| snapshot.breps.iter().any(|child| child.child_id == semio_s_artifact_cad_cad_model::geometry::cad_split_handle(handle).0));
+     let creations = outcome.objects.into_iter().map(|object| create_object_entry(target, &CadObject { id: if derived { object.id } else { format!("{}.{}", spec.id, object.id) }, solid_handle: object.solid_handle.or_else(|| topology.clone()), ..object }));
+     removals.chain(creations).collect()
+ }
+@@ -669,7 +669,7 @@
+     }
+     let breps: Vec<(String, SemioBrepSnapshot)> = snapshot.breps.iter().filter_map(|child| children.typed_read::<SemioBrepSnapshot>("breps", &child.child_id).ok().map(|content| (child.child_id.clone(), (*content).clone()))).collect();
+     let composed = CadComposedPanes::compose(snapshot, children);
+-    let label_of = |child_id: &str| CadPaneId::all().into_iter().find(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, *pane).is_some_and(|model| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model.child_id) == child_id) || composed.pane(*pane).objects.iter().any(|object| object.solid_handle.as_deref() == Some(child_id))).map_or_else(|| child_id.to_string(), |pane| pane.model_definition_id().to_string());
++    let label_of = |child_id: &str| CadPaneId::all().into_iter().find(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, *pane).is_some_and(|model| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model.child_id) == child_id) || composed.pane(*pane).objects.iter().any(|object| object.solid_handle.as_deref().is_some_and(|handle| semio_s_artifact_cad_cad_model::geometry::cad_split_handle(handle).0 == child_id))).map_or_else(|| child_id.to_string(), |pane| pane.model_definition_id().to_string());
+     let mut resolved: Vec<CadToolEntry> = Vec::new();
+     let mut events: Vec<semio_framework::kernel::AppEvent> = Vec::new();
+     for entry in entries {
+@@ -684,27 +684,14 @@
+     }
+     Ok((resolved, events))
+ }
+-/// 📦️ One solid of a pane as an export writes it: with the look it is shown in, and the id and name of its object.
+-pub struct CadExportPart {
+-    pub solid: GeometryHandle,
+-    pub styling: CadStyling,
+-    pub object_id: String,
+-    pub name: String,
+-}
+-
++/// 📦️ The pane's visible objects as world-space kernel solids, read from the composed pane ([`CadComposedPanes`]) and
+ /// 📦️ The pane's shown objects as world-space kernel solids, read from the composed pane ([`CadComposedPanes`]) under the
+-/// document's layers, each with the colour and material it is shown in and named as a viewer with `axes` reads it.
+-pub fn collect_export_parts(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId, axes: Option<(Terminology, Locale)>) -> Vec<CadExportPart> {
++/// document's layers, each with the colour and material it is shown in.
++pub fn collect_styled_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<(GeometryHandle, CadStyling)> {
+     let composed = envelope.panes.pane(pane);
+     let shown = cad_presented_objects(&composed.objects, &envelope.document.layers);
+-    semio_s_artifact_cad_cad_inferences::pane_world_solids_of(kernel, &shown, composed.geometry(pane))
+-        .into_iter()
+-        .map(|(index, solid)| CadExportPart { solid, styling: shown[index].styling.clone(), object_id: shown[index].id.clone(), name: editor::cad::terminology::object_name(&shown[index], axes) })
+-        .collect()
++    semio_s_artifact_cad_cad_inferences::pane_world_solids_of(kernel, &shown, composed.geometry(pane)).into_iter().map(|(index, solid)| (solid, shown[index].styling.clone())).collect()
+ }
+-pub fn collect_styled_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<(GeometryHandle, CadStyling)> {
+-    collect_export_parts(kernel, envelope, pane, None).into_iter().map(|part| (part.solid, part.styling)).collect()
+-}
+ pub fn collect_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<GeometryHandle> {
+     collect_styled_pane_solids(kernel, envelope, pane).into_iter().map(|(solid, _)| solid).collect()
+ }
+@@ -762,6 +749,7 @@
+     let pane_of_selection = panes[0];
+     let mut models = Vec::new();
+     let mut breps = BTreeMap::new();
++    let mut written_parts: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+     for pane in panes {
+         let Some(handle) = cad_pane_model(&envelope.document, pane) else { continue; };
+         let composed = envelope.panes.pane(pane);
+@@ -778,6 +766,9 @@
+         let topology_id = cad_pane_topology_child_id(&handle.child_id);
+         let mut roots = HashSet::new();
+         for element in &mut model.elements {
++            if let (GeometryRef::Brep { brep_id }, Some(part)) = (&element.geometry, semio_s_artifact_cad_cad_model::geometry::cad_element_part(element)) {
++                written_parts.entry(brep_id.clone()).or_default().insert(part.to_owned());
++            }
+             if let GeometryRef::Brep { brep_id } = &element.geometry {
+                 if envelope.document.breps.iter().any(|child| child.child_id == *brep_id) {
+                     if !breps.contains_key(brep_id) {
+@@ -817,6 +808,13 @@
+             ("semioModel".into(), model.to_value()),
+         ]));
+     }
++    if mode == "selected" {
++        for (child_id, parts) in &written_parts {
++            let shared = children.typed_read::<SemioBrepSnapshot>("breps", child_id).map_err(|_| fault("An owned CAD boundary representation is unavailable for export."))?;
++            let wanted: HashSet<&str> = parts.iter().map(String::as_str).collect();
++            breps.insert(child_id.clone(), cad_kept_parts(&shared, &wanted).to_value());
++        }
++    }
+     let member = |child_id: String, snapshot: DslValue| DslValue::object([("childId".into(), DslValue::String(child_id)), ("snapshot".into(), snapshot)]);
+     let members = breps.into_iter().map(|(child_id, snapshot)| member(child_id, snapshot)).collect();
+     let document = &envelope.document;
+@@ -891,6 +889,22 @@
+     model.relations.retain(|relation| retained(&relation.from) && retained(&relation.to));
+ }
+ 
++pub(crate) fn cad_kept_parts(shared: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, wanted: &std::collections::HashSet<&str>) -> semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot {
++    let mut kept = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot { schema: shared.schema.clone(), next_label: shared.next_label, ..Default::default() };
++    let parts = semio_s_artifact_cad_cad_model::geometry::cad_split_parts(shared, wanted);
++    let mut ordered: Vec<_> = parts.into_iter().collect();
++    ordered.sort_by(|left, right| left.0.cmp(&right.0));
++    for (_, mut part) in ordered {
++        kept.vertices.append(&mut part.vertices);
++        kept.edges.append(&mut part.edges);
++        kept.loops.append(&mut part.loops);
++        kept.coedges.append(&mut part.coedges);
++        kept.faces.append(&mut part.faces);
++        kept.shells.append(&mut part.shells);
++        kept.solids.append(&mut part.solids);
++    }
++    kept
++}
+ pub(crate) fn selected_spatial_topology(
+     mut topology: semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot,
+     roots: &std::collections::HashSet<String>,
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️geometry-import/🦀️.rs
+@@ -388,7 +388,15 @@
+             CadChildRead::Absent => genesis.as_deref().map(|scene| cad_scene_pane_objects(scene, pane).to_vec()).unwrap_or_default(),
+             CadChildRead::Unreadable => return unreadable(cad_pane_model_slot(pane), &handle.child_id),
+         };
+-        let handles: std::collections::HashSet<&str> = objects.iter().filter_map(|object| object.solid_handle.as_deref()).collect();
++        use semio_s_artifact_cad_cad_model::geometry::{cad_part_handle, cad_split_handle, cad_split_parts};
++        let mut handles: std::collections::HashSet<&str> = std::collections::HashSet::new();
++        let mut shared: std::collections::HashMap<&str, std::collections::HashSet<&str>> = std::collections::HashMap::new();
++        for (child_id, part) in objects.iter().filter_map(|object| object.solid_handle.as_deref()).map(cad_split_handle) {
++            handles.insert(child_id);
++            if let Some(part) = part {
++                shared.entry(child_id).or_default().insert(part);
++            }
++        }
+         let bound: Vec<_> = snapshot.breps.iter().filter(|child| handles.contains(child.child_id.as_str())).collect();
+         let topology_id = semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&handle.child_id);
+         let mut edited_topology = None;
+@@ -407,6 +415,53 @@
+             for child in &bound {
+                 let id = &child.child_id;
+                 let revision = revision_of(id);
++                if let Some(wanted) = shared.get(id.as_str()) {
++                    let former = previous.and_then(|previous| previous.owned_geometry.as_ref());
++                    let mut fresh = std::collections::HashSet::new();
++                    for part in wanted {
++                        let handle = cad_part_handle(id, part);
++                        if let Some(revision) = revision {
++                            brep_revisions.insert(handle.clone(), revision);
++                        }
++                        let unchanged = revision.is_some() && previous.and_then(|previous| previous.brep_revisions.get(&handle)) == revision.as_ref();
++                        match former.filter(|_| unchanged).and_then(|held| Some((held.owned_breps.get(&handle)?.clone(), held.owned_meshes.get(&handle)?.clone()))) {
++                            Some((brep, mesh)) => {
++                                geometry.owned_breps.insert(handle.clone(), brep);
++                                geometry.owned_meshes.insert(handle, mesh);
++                            }
++                            None => {
++                                fresh.insert(*part);
++                            }
++                        }
++                    }
++                    if fresh.is_empty() {
++                        continue;
++                    }
++                    let content = match topology(id) {
++                        CadChildRead::Content(content) => Some(content),
++                        CadChildRead::Absent => None,
++                        CadChildRead::Unreadable => return unreadable("breps", id),
++                    };
++                    let mut parts = content.map(|content| cad_split_parts(&content, &fresh)).unwrap_or_default();
++                    for part in fresh {
++                        let handle = cad_part_handle(id, part);
++                        let held = former.and_then(|held| Some((held.owned_breps.get(&handle)?.clone(), held.owned_meshes.get(&handle)?.clone())));
++                        let Some(solid) = parts.remove(part) else {
++                            geometry.owned_meshes.insert(handle, semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(semio_plugin::MeshData::default())));
++                            continue;
++                        };
++                        if let Some((brep, mesh)) = held.filter(|(brep, _)| brep.0.as_deref() == Some(&solid)) {
++                            geometry.owned_breps.insert(handle.clone(), brep);
++                            geometry.owned_meshes.insert(handle, mesh);
++                            continue;
++                        }
++                        pane_cache::count_tessellated_brep();
++                        let mesh = semio_s_artifact_cad_cad_model::geometry::mesh_from_owned_brep(&solid).unwrap_or_default();
++                        geometry.owned_meshes.insert(handle.clone(), semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(mesh)));
++                        geometry.owned_breps.insert(handle, semio_framework_value::retirement::arc_custody::ArcLease::new(std::sync::Arc::new(solid)));
++                    }
++                    continue;
++                }
+                 if let Some(revision) = revision {
+                     brep_revisions.insert(id.clone(), revision);
+                     let held = previous.filter(|previous| previous.brep_revisions.get(id) == Some(&revision)).and_then(|previous| previous.owned_geometry.as_ref());
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️geometry/🦀️.rs
+@@ -868,8 +868,120 @@
+         bytes = bytes.checked_add(3usize.checked_mul(std::mem::size_of::<Property>())?)?.checked_add(CAD_PRIMITIVE_PSET.len())?.checked_add("slot".len() + "primitiveId".len() + "kind".len())?.checked_add(primitive.slot.len())?.checked_add(primitive.primitive_id.len())?.checked_add(primitive.kind.len())?;
+     }
+     Some(bytes)
++}
++
++/// 🧩️ The primitive slot under which an element names its part of a topology child that several elements share.
++pub const CAD_PART_SLOT: &str = "part";
++
++/// 🔗️ What parts the topology child from the part in the handle of one shared solid.
++const CAD_PART_SEPARATOR: char = '#';
++
++/// 🏷️ The handle under which the composed geometry holds `part` of the topology child `child_id`.
++pub fn cad_part_handle(child_id: &str, part: &str) -> String {
++    format!("{child_id}{CAD_PART_SEPARATOR}{part}")
++}
++
++/// ✂️ The topology child a solid handle reads, and its part there when several elements share the child.
++pub fn cad_split_handle(handle: &str) -> (&str, Option<&str>) {
++    handle.split_once(CAD_PART_SEPARATOR).map_or((handle, None), |(child_id, part)| (child_id, Some(part)))
++}
++
++/// 🧩️ The property set that names an element's part.
++pub fn cad_part_set(part: &str) -> semio_s_artifact_stdio_semio_model::schema::snapshot::PropertySet {
++    use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
++    let text = |key: &str, value: &str| Property { key: key.into(), value: PsetValue::Text { value: value.into() } };
++    PropertySet { name: CAD_PRIMITIVE_PSET.into(), properties: vec![text("slot", CAD_PART_SLOT), text("primitiveId", part), text("kind", "solid")] }
++}
++
++/// 🔎️ The part `element` names in its shared topology child.
++pub fn cad_element_part(element: &SemioModelElement) -> Option<&str> {
++    authored_cad_primitive_slots(element).find(|(slot, ..)| *slot == CAD_PART_SLOT).map(|(_, part, _)| part)
++}
++
++/// 🪢️ The one topology several parts share: every record of the `n`-th part is renamed `n~…`, so no two parts share an id
++/// and each part is known by its prefix.
++pub fn cad_join_parts(parts: Vec<semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot>) -> (semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, Vec<String>) {
++    let mut joined = semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot::default();
++    let mut names = Vec::with_capacity(parts.len());
++    for (at, mut part) in parts.into_iter().enumerate() {
++        let name = format!("{at}~");
++        let rename = |id: &mut String| id.insert_str(0, &name);
++        for vertex in &mut part.vertices {
++            rename(&mut vertex.id);
++        }
++        for edge in &mut part.edges {
++            rename(&mut edge.id);
++            rename(&mut edge.start_vertex);
++            rename(&mut edge.end_vertex);
++        }
++        for path in &mut part.loops {
++            rename(&mut path.id);
++            path.edges.iter_mut().for_each(|member| rename(&mut member.edge));
++        }
++        for coedge in &mut part.coedges {
++            rename(&mut coedge.id);
++            rename(&mut coedge.edge);
++            rename(&mut coedge.loop_id);
++            rename(&mut coedge.next);
++            rename(&mut coedge.prev);
++        }
++        for face in &mut part.faces {
++            rename(&mut face.id);
++            rename(&mut face.outer_loop);
++            face.inner_loops.iter_mut().for_each(rename);
++        }
++        for shell in &mut part.shells {
++            rename(&mut shell.id);
++            shell.faces.iter_mut().for_each(|member| rename(&mut member.face));
++        }
++        for solid in &mut part.solids {
++            rename(&mut solid.id);
++            solid.shells.iter_mut().for_each(|member| rename(&mut member.shell));
++        }
++        joined.schema = part.schema;
++        joined.next_label = joined.next_label.max(part.next_label);
++        joined.vertices.append(&mut part.vertices);
++        joined.edges.append(&mut part.edges);
++        joined.loops.append(&mut part.loops);
++        joined.coedges.append(&mut part.coedges);
++        joined.faces.append(&mut part.faces);
++        joined.shells.append(&mut part.shells);
++        joined.solids.append(&mut part.solids);
++        names.push(name);
++    }
++    (joined, names)
+ }
+ 
++/// 🔢️ How many parts a topology holds: those [`cad_join_parts`] named, else one.
++pub fn cad_part_count(snapshot: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot) -> usize {
++    snapshot.vertices.iter().filter_map(|vertex| vertex.id.split_once('~').map(|(part, _)| part)).collect::<std::collections::HashSet<_>>().len().max(1)
++}
++
++/// 🍰️ The parts of a shared topology that `wanted` names, each on its own, in one pass over the records.
++pub fn cad_split_parts(shared: &semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, wanted: &std::collections::HashSet<&str>) -> std::collections::HashMap<String, semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot> {
++    let mut parts: std::collections::HashMap<String, semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot> = wanted
++        .iter()
++        .map(|part| (part.to_string(), semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot { schema: shared.schema.clone(), next_label: shared.next_label, ..Default::default() }))
++        .collect();
++    macro_rules! deal {
++        ($field:ident) => {
++            for record in &shared.$field {
++                if let Some(part) = record.id.split_inclusive('~').next().and_then(|name| parts.get_mut(name)) {
++                    part.$field.push(record.clone());
++                }
++            }
++        };
++    }
++    deal!(vertices);
++    deal!(edges);
++    deal!(loops);
++    deal!(coedges);
++    deal!(faces);
++    deal!(shells);
++    deal!(solids);
++    parts
++}
++
+ /// 🌉️ WRITE direction: one `CadObject` → one `SemioModelElement`, exactly invertible by
+ /// [`cad_object_from_model_element`]. `typology` rides `ElementClass::Other{name}`, `origin`/`orientation`/`scale` the
+ /// placement, `solid_handle` `GeometryRef::Brep`, and every authoring field the [`CAD_OBJECT_PSET`] property set.
+@@ -890,7 +1002,15 @@
+     properties.extend(object.extent.into_iter().flat_map(|[x, y, z]| [number("extentX", x), number("extentY", y), number("extentZ", z)]));
+     let mut psets = Vec::with_capacity(1 + object.primitives.len());
+     psets.push(PropertySet { name: CAD_OBJECT_PSET.into(), properties });
+-    psets.extend(object.primitives.iter().map(|primitive| PropertySet { name: CAD_PRIMITIVE_PSET.into(), properties: vec![text("slot", &primitive.slot),text("primitiveId", &primitive.primitive_id),text("kind", &primitive.kind)] }));
++    let shared = object.solid_handle.as_deref().map(cad_split_handle);
++    psets.extend(object.primitives.iter().map(|primitive| {
++        let primitive_id = match shared {
++            Some((child_id, Some(_))) if object.solid_handle.as_deref() == Some(primitive.primitive_id.as_str()) => child_id,
++            _ => primitive.primitive_id.as_str(),
++        };
++        PropertySet { name: CAD_PRIMITIVE_PSET.into(), properties: vec![text("slot", &primitive.slot), text("primitiveId", primitive_id), text("kind", &primitive.kind)] }
++    }));
++    psets.extend(shared.and_then(|(_, part)| part).map(cad_part_set));
+     SemioModelElement {
+         id: object.id.clone(),
+         class: ElementClass::Other { name: object.typology.clone() },
+@@ -899,7 +1019,7 @@
+             rotation: SemioQuaternion { x: orientation[0], y: orientation[1], z: orientation[2], w: orientation[3] },
+             scale: SemioPoint3 { x: scale[0], y: scale[1], z: scale[2] },
+         },
+-        geometry: object.solid_handle.clone().map_or(GeometryRef::None, |brep_id| GeometryRef::Brep { brep_id }),
++        geometry: shared.map_or(GeometryRef::None, |(child_id, _)| GeometryRef::Brep { brep_id: child_id.into() }),
+         spatial_id: None,
+         psets,
+     }
+@@ -941,8 +1061,9 @@
+         ElementClass::Stair => "building.building.stair".into(),
+         ElementClass::Furniture => "building.building.furniture".into(),
+     };
++    let part = cad_element_part(element);
+     let solid_handle = match &element.geometry {
+-        GeometryRef::Brep { brep_id } => Some(brep_id.clone()),
++        GeometryRef::Brep { brep_id } => Some(part.map_or_else(|| brep_id.clone(), |part| cad_part_handle(brep_id, part))),
+         GeometryRef::Mesh { mesh_id } => Some(mesh_id.clone()),
+         GeometryRef::None => None,
+     };
+@@ -964,7 +1085,12 @@
+     let rotation = [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w];
+     let scale = [t.scale.x, t.scale.y, t.scale.z];
+     let mut primitives: Vec<CadPrimitiveSlot> = authored_cad_primitive_slots(element)
+-        .map(|(slot, primitive_id, kind)| CadPrimitiveSlot { slot: slot.into(), primitive_id: primitive_id.into(), kind: kind.into() })
++        .filter(|(slot, ..)| *slot != CAD_PART_SLOT)
++        .map(|(slot, primitive_id, kind)| {
++            let shares = part.is_some() && matches!(&element.geometry, GeometryRef::Brep { brep_id } if brep_id == primitive_id);
++            let primitive_id = solid_handle.as_ref().filter(|_| shares).map_or_else(|| primitive_id.into(), Clone::clone);
++            CadPrimitiveSlot { slot: slot.into(), primitive_id, kind: kind.into() }
++        })
+         .collect();
+     if primitives.is_empty() { primitives = solid_handle.clone().map(|primitive_id| vec![CadPrimitiveSlot { slot: "solid".into(), primitive_id, kind: "solid".into() }]).unwrap_or_default(); }
+     CadObject {

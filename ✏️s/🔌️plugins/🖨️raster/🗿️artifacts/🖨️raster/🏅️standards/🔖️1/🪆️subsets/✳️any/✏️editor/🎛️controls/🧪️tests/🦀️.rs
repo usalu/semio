@@ -73,6 +73,15 @@ fn list_entries_are_edited_as_the_fixture_states() {
 }
 
 #[test]
+fn percentage_input_converts_to_normalized_parameter_values() {
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️fixtures/percentage-edits.json")).unwrap();
+    for row in rows {
+        let edited = parameter_value(row["kind"].as_str().unwrap(), None, row["path"].as_str().unwrap(), dsl(&row["value"]));
+        assert_eq!(edited.as_ref().and_then(DslValue::as_f64), row["expected"].as_f64(), "{row}");
+    }
+}
+
+#[test]
 fn preview_proxies_match_the_fixture() {
     let fixture = fixture();
     for row in cases(&fixture, "previewFactors") {

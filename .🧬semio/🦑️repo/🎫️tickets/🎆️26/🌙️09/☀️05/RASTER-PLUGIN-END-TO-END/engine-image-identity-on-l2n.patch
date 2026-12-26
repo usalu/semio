@@ -1,0 +1,106 @@
+diff -ruN a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs	2026-12-25 05:30:52
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs	2026-12-25 05:30:52
+@@ -123,24 +123,35 @@
+ /// `peniko::ImageData` wrapper, so `wasm32-wasip2` never needs `peniko` to build/measure/
+ /// dispose one. `to_peniko` (host-only, below) rebuilds a real `peniko::ImageData` (format
+ /// `Rgba8`, alpha type `Alpha` — the only combination `rgba8` ever produces) only at
+-/// rasterization time.
+-#[derive(Clone, Debug, PartialEq)]
++/// rasterization time. Its `id` is what the rasterizer knows it by: an image and its clones keep one, so its pixels are
++/// uploaded once and not on every frame that draws it.
++#[derive(Clone, Debug)]
+ pub struct RasterImage {
+     pub(super) width: u32,
+     pub(super) height: u32,
+     pub(super) data: SharedArc<Vec<u8>>,
++    pub(super) id: u64,
+ }
+ 
++/// 🪪️ Image identities of this process, in the upper half so that they never meet the rasterizer's own.
++static NEXT_RASTER_IMAGE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1 << 63);
++
++impl PartialEq for RasterImage {
++    fn eq(&self, other: &Self) -> bool {
++        self.width == other.width && self.height == other.height && self.data == other.data
++    }
++}
++
+ impl semio_framework_value::retirement::RetireOwned for RasterImage {
+     type RetirementCursor=semio_framework_value::retirement_fields_type!(u32,u32,semio_framework_value::retirement::arc_custody::ArcLease<Vec<u8>>);
+-    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
++    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data,id:_}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
+     fn controlled_retirement_supported()->bool{true}
+ }
+ 
+ impl RasterImage {
+     /// 🖍️ Builds an RGBA8 raster image for scene drawing.
+     pub fn rgba8(width: u32, height: u32, data: SharedArc<Vec<u8>>) -> Self {
+-        Self { width, height, data }
++        Self { width, height, data, id: NEXT_RASTER_IMAGE.fetch_add(1, std::sync::atomic::Ordering::Relaxed) }
+     }
+     pub(super) fn retirement_step(&mut self) -> bool {
+         SharedArc::get_mut(&mut self.data).is_none_or(|data| data.pop().is_none())
+@@ -153,7 +164,7 @@
+         }
+     }
+     pub fn clone_data(&self) -> Self {
+-        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data) }
++        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data), id: self.id }
+     }
+     pub fn width(&self) -> u32 {
+         self.width
+@@ -175,6 +186,6 @@
+     /// ☁️ Host/browser-only: rebuilds a real `peniko::ImageData`, only ever needed at the
+     /// `SceneCommand::replay_into` rasterization boundary.
+     pub(crate) fn to_peniko(&self) -> peniko::ImageData {
+-        peniko::ImageData { data: peniko::Blob::new(self.data.clone()), format: peniko::ImageFormat::Rgba8, alpha_type: peniko::ImageAlphaType::Alpha, width: self.width, height: self.height }
++        peniko::ImageData { data: peniko::Blob::from_raw_parts(self.data.clone(), self.id), format: peniko::ImageFormat::Rgba8, alpha_type: peniko::ImageAlphaType::Alpha, width: self.width, height: self.height }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🔬️renderer-opaque-scene-retirement/🦀️.rs b/🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🔬️renderer-opaque-scene-retirement/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🔬️renderer-opaque-scene-retirement/🦀️.rs	2026-12-25 05:31:02
++++ b/🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🔬️renderer-opaque-scene-retirement/🦀️.rs	2026-12-25 05:31:02
+@@ -74,3 +74,19 @@
+         },
+     );
+ }
++
++/// 🪪️ One picture keeps one rasterizer identity across frames and clones; another picture gets its own.
++#[cfg(test)]
++#[test]
++fn an_image_keeps_its_identity_until_it_is_another_picture() {
++    let pixels = SharedArc::new(vec![0u8; 16]);
++    let image = RasterImage::rgba8(2, 2, SharedArc::clone(&pixels));
++    let drawn = image.to_peniko().data.id();
++    assert_eq!(image.to_peniko().data.id(), drawn, "the next frame uploads nothing");
++    assert_eq!(image.clone().to_peniko().data.id(), drawn);
++    assert_eq!(image.clone_data().to_peniko().data.id(), drawn);
++    let next = RasterImage::rgba8(2, 2, pixels);
++    assert_ne!(next.to_peniko().data.id(), drawn, "a new picture is uploaded even where its bytes look alike");
++    assert_eq!(next, image);
++}
++
+diff -ruN a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	2026-12-25 05:30:52
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	2026-12-25 05:31:02
+@@ -6,6 +6,9 @@
+ /// ⏱️ The share of one animation frame spent decoding queued images.
+ #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+ const FRAME_DECODE_MILLIS: f64 = 8.0;
++/// 🧮️ The composite steps asked for between two looks at the frame's clock.
++#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
++const FRAME_COMPOSITE_SLICE: usize = 1 << 16;
+ 
+ #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+ struct RasterSessionInner {
+@@ -31,6 +34,9 @@
+         let started = js_sys::Date::now();
+         while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+             let _ = host.advance_uploads(image_upload::FRAME_UPLOAD_UNITS);
++        }
++        while host.composite_pending() && !host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
++            if host.advance_composite(FRAME_COMPOSITE_SLICE).is_err() { break; }
+         }
+         gate.frame(pending, |revision| {
+             let scene = scenes.get_or_build(revision, || match view_mode.as_str() {

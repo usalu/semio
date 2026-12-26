@@ -3,7 +3,7 @@ use super::*;
 use semio_plugin::UiValue;
 use semio_s_artifact_raster_raster_editor_session::{ui_value_bool, ui_value_number};
 use semio_s_artifact_raster_raster_editor_session::config::filter_draft_active;
-use semio_s_artifact_raster_raster_editor_controls::PREVIEW_PIXELS_MAXIMUM;
+use semio_s_artifact_raster_raster_editor_controls::{parameter_uses_percent, PREVIEW_PIXELS_MAXIMUM};
 
 fn action(key: &str, command: &str, label: LabelText, id: &str, enabled: bool, mut args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<BuiltNode> {
     args.push(("layerId", ui_value_text(id)?));
@@ -46,10 +46,17 @@ pub(super) fn filter(document: &RasterDocument, config: &RasterConfig, layer: &R
         raster_action("setFilterParameter", Some(ui_value_map(args)?))
     };
     if let Some(Some((min, max))) = crate::config::filter_range(kind) {
-        let (command, args) = bind("amount", None)?;
-        let step = if matches!(kind, "blur") { 1.0 } else { 0.01 };
+        let percent = parameter_uses_percent(kind, "amount");
+        let (command, args) = bind(if percent { "amount.percent" } else { "amount" }, None)?;
         let amount = config.filter_params().get("amount").and_then(semio_framework_value::DslValue::as_f64).unwrap_or(0.0);
-        rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&amount.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(labels.filter_amount.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
+        let (value, min, max, step) = if percent {
+            ((amount * 10_000.0).round() / 100.0, min * 100.0, max * 100.0, 1.0)
+        } else {
+            (amount, min, max, if kind == "blur" { 1.0 } else { 0.01 })
+        };
+        let label = labels.filter_amount.as_str();
+        let input_label = if percent { format!("{label} (%)") } else { label.to_owned() };
+        rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&value.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(input_label.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
     } else {
         let stated = |name: &str| config.filter_params().get(name).cloned();
         let prefix = format!("{ROOT}.filter");

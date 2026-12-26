@@ -6,7 +6,8 @@ async fn ingest_remote_count(app: &mut ToyApp, probe: &mut MemoryBackbone, chann
     let mut remote = artifact_app_laws::new_registered_app::<ToyRunApp, _>(toy_manifest(), protocol::ActorId("remote".into()), caller.policy, &mut caller.identity).await;
     let mut remote_probe = attach_probe(&mut remote, channel).await;
     assert_eq!(remote.stores.store.local_actor_id(), &protocol::ActorId("remote".into()));
-    remote.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![SetCount { value: count as i32 }.into()], transaction: None }, &mut caller.identity).await.expect("remote edit");
+    let apply = ArtifactCommand::Apply { mutations: vec![SetCount { value: count as i32 }.into()], transaction: None };
+    semio_plugin_testing_laws::with_authoring_identity!(|identity| remote.stores.store.dispatch(apply, &mut identity).await).expect("remote edit");
     for message in remote_probe.receive().await.expect("remote outbox").into_iter().filter(|message| matches!(message, BackboneMessage::Mutations { .. })) {
         probe.send(message).await.expect("forward remote edit");
     }
@@ -36,17 +37,17 @@ async fn tool_run_base_change_rebinds_the_running_job_so_ticks_never_carry_a_sta
         let mut probe = attach_probe(&mut app, &format!("tool-run-rebind-{tool_id}")).await;
         start(&mut app, tool_id, &mut caller).await;
         pump_until(&mut app, "first checkpointed unit", |app| {
-            app.tool_runs.provisional().len() as u64 >= number(&expected["unitsBeforeRebase"]) * number(&fixture["opsPerUnit"]) && app.tool_runs.checkpoint().is_some() && app.tool_runs.state() == Some(ToolRunState::Running)
+            computed_ops(&app) >= number(&expected["unitsBeforeRebase"]) * number(&fixture["opsPerUnit"]) && app.tool_runs.checkpoint().is_some() && app.tool_runs.state() == Some(ToolRunState::Running)
         }, &mut caller)
         .await;
         ingest_remote_count(&mut app, &mut probe, &format!("tool-run-rebind-remote-{tool_id}"), number(&expected["remoteCount"]), &mut caller).await;
         pump_until(&mut app, "rebase observed", |app| app.tool_runs.slot().is_some_and(|slot| u64::from(slot.generation) == number(&expected["generationAfterRebase"])), &mut caller).await;
         let identity = app.tool_runs.identity().expect("identity");
-        let after_rebase = app.tool_runs.provisional().len();
-        pump_until(&mut app, "the run appends after the rebase", |app| app.tool_runs.provisional().len() > after_rebase + 2 * number(&fixture["opsPerUnit"]) as usize, &mut caller).await;
+        let after_rebase = computed_ops(&app);
+        pump_until(&mut app, "the run appends after the rebase", |app| computed_ops(app) > after_rebase + 2 * number(&fixture["opsPerUnit"]), &mut caller).await;
         assert_eq!(app.tool_runs.identity(), Some(identity), "{tool_id}: appending never moved the identity again");
         let resumed_from = app.tool_runs.progress().expect("progress").counters.first().map_or(0, |counter| counter.value);
-        println!("[STATS] rebind {tool_id}: provisional {after_rebase} -> {} resumedFrom={resumed_from}", app.tool_runs.provisional().len());
+        println!("[STATS] rebind {tool_id}: provisional {after_rebase} -> {} resumedFrom={resumed_from}", computed_ops(&app));
         assert_eq!(resumed_from > 0, rebuilt, "{tool_id}: a plain job is rebuilt from its checkpoint, a retargetable job keeps running");
         drop(probe);
         abort_and_close(&mut app, &mut caller).await;
@@ -110,7 +111,7 @@ async fn tool_run_settings_changed_fires_only_for_the_declared_settings_reads() 
         let declared = tool_id == text(&fixture["toolId"]);
         let mut app = toy_app(number(&expected["target"]), &mut caller).await;
         start(&mut app, tool_id, &mut caller).await;
-        pump_until(&mut app, "running with provisional units", |app| app.tool_runs.state() == Some(ToolRunState::Running) && !app.tool_runs.provisional().is_empty(), &mut caller).await;
+        pump_until(&mut app, "running with provisional units", |app| app.tool_runs.state() == Some(ToolRunState::Running) && computed_ops(app) > 0, &mut caller).await;
         let config_generation = app.stores.config_store.generation();
         set_target(&mut app, number(&expected["target"]), &mut caller).await;
         assert!(app.stores.config_store.generation() > config_generation, "{tool_id}: the republished target is a real config publication");
@@ -153,18 +154,18 @@ async fn tool_run_reconfigure_resume_retargets_a_retargetable_job_in_place() {
     pump_until(&mut app, "initial target completes and its resident job is no work", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && !app.tool_runs.has_pending_work(), &mut caller).await;
     let run = app.tool_runs.slot().expect("slot").run;
     set_target(&mut app, number(&expected["raisedTarget"]), &mut caller).await;
-    pump_until(&mut app, "raised target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&expected["raisedTarget"]) * ops_per_unit, &mut caller).await;
+    pump_until(&mut app, "raised target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&expected["raisedTarget"]) * ops_per_unit, &mut caller).await;
     let slot = app.tool_runs.slot().expect("slot");
     assert_eq!((slot.run, u64::from(slot.generation)), (run, number(&expected["generationAfterRaise"])));
     assert_eq!(app.tool_runs.progress().expect("progress").counters.first().map(|counter| counter.value), Some(number(&expected["resumedFrom"])), "the raise retargeted the resident job, no rebuild replayed a checkpoint");
     set_target(&mut app, number(&expected["loweredTarget"]), &mut caller).await;
-    pump_until(&mut app, "lowered target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&expected["loweredTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
+    pump_until(&mut app, "lowered target completes", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&expected["loweredTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(u64::from(app.tool_runs.slot().expect("slot").generation), number(&expected["generationAfterLower"]));
     assert!(render_text(&mut app, "main", &mut caller).await.contains(&format!("count={}", number(&expected["loweredTarget"]))), "the retracted tail leaves the overlay");
     assert_eq!(app.tool_runs.progress().expect("progress").counters.first().map(|counter| counter.value), Some(number(&expected["resumedFrom"])));
     ingest_remote_count(&mut app, &mut probe, "tool-run-retarget-remote", number(&expected["remoteCount"]), &mut caller).await;
     set_target(&mut app, number(&expected["raisedTarget"]), &mut caller).await;
-    pump_until(&mut app, "rebased and raised", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && app.tool_runs.provisional().len() as u64 == number(&expected["raisedTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
+    pump_until(&mut app, "rebased and raised", |app| app.tool_runs.state() == Some(ToolRunState::Complete) && computed_ops(app) == number(&expected["raisedTarget"]) * ops_per_unit && !app.tool_runs.is_refolding(), &mut caller).await;
     assert_eq!(app.tool_runs.progress().expect("progress").counters.first().map(|counter| counter.value), Some(number(&expected["resumedFrom"])), "the rebased run was rebound and retargeted in place");
     assert_eq!(app.snapshot().expect("committed").count, number(&expected["remoteCount"]) as i32, "reconfigure never commits");
     drop(probe);
@@ -190,7 +191,7 @@ async fn tool_run_retract_keeps_the_previous_overlay_until_the_job_reaches_its_c
     start(&mut app, text(&expected["toolId"]), &mut caller).await;
     let counts: Vec<u64> = expected["compactCounts"].as_array().expect("counts").iter().map(number).collect();
     for (index, _) in counts.iter().enumerate() {
-        pump_until(&mut app, "a compaction page landed and was folded", |app| app.tool_runs.port().is_some_and(ToolRunJobPort::is_waiting) && app.tool_runs.provisional().len() == index + 1 && !app.tool_runs.has_pending_work(), &mut caller).await;
+        pump_until(&mut app, "a compaction page landed and was folded", |app| app.tool_runs.port().is_some_and(ToolRunJobPort::is_waiting) && computed_ops(app) == index as u64 + 1 && !app.tool_runs.has_pending_work(), &mut caller).await;
         let body = render_text(&mut app, "main", &mut caller).await;
         println!("[STATS] compact page {index}: rendered {body}");
         assert!(app.tool_runs.is_refolding(), "page {index}: the retract refold waits for its boundary");

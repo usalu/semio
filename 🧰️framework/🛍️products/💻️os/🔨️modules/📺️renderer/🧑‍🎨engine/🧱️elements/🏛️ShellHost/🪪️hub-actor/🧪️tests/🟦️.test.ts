@@ -10,7 +10,7 @@ type Row = { name: string; under: string | null; steps: string[]; trace: string[
 
 describe("hub actor", () => {
   test("the fixture matches its schema", () => {
-    expect(new Ajv2020().compile(JSON.parse(readFileSync(new URL("../🧬️schema/🔣️.json", import.meta.url), "utf8")))(corpus)).toBe(true);
+    expect(new Ajv2020().compile(JSON.parse(readFileSync(new URL("./🧫️fixtures/🔣️.schema.json", import.meta.url), "utf8")))(corpus)).toBe(true);
   });
 
   for (const row of corpus.spawned) test(row.case, () => {

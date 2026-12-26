@@ -11,6 +11,10 @@ describe("refused commits", () => {
     expect(refusedCompletionNoticeV1(null, "en")).toBeNull();
   });
 
+  it("stays quiet for an attempt that a newer document overtook, since it is given again", () => {
+    expect(refusedCompletionNoticeV1({ fault: { fault: { code: "interactive-job.stale" } } }, "en")).toBeNull();
+  });
+
   it("shows a refused tool press although a gesture sent it, and stays quiet for a hover", () => {
     const outcome = { kind: "refused", inputSeq: 1, reason: "completion-unconfirmed", retryable: false } as const;
     const gesture = { inputSeq: 1, origin: "gesture", windowId: "w", causedBy: null } as unknown as Parameters<typeof inputRefusalNotifiesV1>[1];

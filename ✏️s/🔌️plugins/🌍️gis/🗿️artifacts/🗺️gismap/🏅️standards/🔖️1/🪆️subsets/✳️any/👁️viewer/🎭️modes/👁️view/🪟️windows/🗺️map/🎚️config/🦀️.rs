@@ -62,6 +62,18 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for GisMa
 
 impl store::ConfigRecord for GisMapViewerWindowConfig {}
 
+impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackReceiving for GisMapViewerWindowConfig {
+    type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
+
+    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+    }
+
+    fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        Self::Receiving::admit(source, Self::__DSL_ENVELOPE_ID, limits, native, grant)
+    }
+}
+
 #[path = "🧬️schema/🧬️mutations/🦀️.rs"]
 mod mutations;
 pub use mutations::*;
@@ -80,6 +92,11 @@ impl semio_plugin::WindowConfigOwner for GisMapViewerWindowConfigOwner {
     type Mutation = GisMapViewerWindowConfigMutation;
     type Edit = store::snapshot_clone_preparation::ConfigApplyEdit<GisMapViewerWindowConfig, GisMapViewerWindowConfigMutation>;
     const MAXIMUM_PREPARATION_DEPTH: usize = 64;
+    fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { Ok(semio_plugin::window_config_native_pair_demands::<Self::State>()) }
+    fn admit_native_pair(pack: &[u8], spr: &[u8], pack_limits: protocol::PackLimits, history_limits: store::os_store::codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits, native: &mut semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant, output: &mut Option<Box<dyn semio_plugin::WindowConfigNativePairReceiving<Self::State>>>) -> Result<semio_framework_value::RetainedCloneProgress, store::os_store::codec_registry::native_snapshot::OriginalArtifactPairFailure> {
+        semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
+    }
+    fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> { store::os_store::ArtifactOperationWire::canonical().with_original_binary_receiving() }
     fn build_retained_edit() -> std::sync::Arc<Self::Edit> {
         std::sync::Arc::new(store::snapshot_clone_preparation::ConfigApplyEdit::new())
     }

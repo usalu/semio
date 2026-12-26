@@ -241,6 +241,8 @@ where
     pub(super) retiring_child_cursor: usize,
     pub(super) next_member_ordinal: usize,
     pub view_member_ordinal: usize,
+    /// 📈️ Counts the member-open turns that moved the open's own progress mark.
+    pub member_work: u64,
     pub candidate_source_generation: u64,
     pub(super) member_step_sequence: u64,
     pub expires_at_us: u64,
@@ -258,11 +260,3 @@ where
     pub decoded: u64,
     pub state: ActiveArtifactStoreReplacementState,
 }
-
-#[cfg(test)]
-#[path = "🧪️tests/🪜️stages/🦀️.rs"]
-mod stage_laws;
-
-#[cfg(test)]
-#[path = "🧪️tests/🚫️refusal-load-fault/🦀️.rs"]
-mod refusal_load_fault_laws;

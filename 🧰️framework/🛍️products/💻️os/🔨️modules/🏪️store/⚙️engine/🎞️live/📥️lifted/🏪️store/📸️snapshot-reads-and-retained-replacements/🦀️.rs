@@ -279,7 +279,7 @@ where
         let structural = RetirementDemand { depth: 1, ..Default::default() };
         let root = || { let admission = semio_framework_value::factory::ArcRootRetirement::<P>::admission_demand(); RetirementDemand { depth: admission.depth + 1, ..admission } };
         Ok(match phase {
-            ArtifactStoreCursorDisposerPhase::ReturnedReads if store_owners.snapshot_read_leases.has_returned() => store_owners.snapshot_read_leases.returned_admission_demands::<P>(|_| birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes())).map_err(SnapshotReadLeaseRefusal::into_value_error)?,
+            ArtifactStoreCursorDisposerPhase::ReturnedReads if store_owners.snapshot_read_leases.has_returned() => store_owners.snapshot_read_leases.returned_admission_demands::<P>(|_| root()).map_err(SnapshotReadLeaseRefusal::into_value_error)?,
             ArtifactStoreCursorDisposerPhase::Displaced if !store_owners.maintenance_retirements_terminal_is_empty() => store_owners.maintenance_retirements_demands(body)?,
             ArtifactStoreCursorDisposerPhase::RuntimeOwners(lane) => birth(match lane {
                 0 | 1 => size_of::<ArtifactStoreStringVectorRetirement>(),
@@ -298,8 +298,7 @@ where
                 _ => structural,
             },
             ArtifactStoreCursorDisposerPhase::CurrentSnapshot if !self.current_detached => {
-                if std::ptr::eq(self.current.as_ref(), store_log.envelope.vcs.genesis.facts().snapshot()) { birth(ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes()) }
-                else { root() }
+                root()
             }
             ArtifactStoreCursorDisposerPhase::Backbone if store_wire.member_inbound.is_some()=>ArtifactStoreBackboneRetirement::member_active_birth_demands(),
             ArtifactStoreCursorDisposerPhase::Backbone if !store_wire.original_outbox.terminal_is_empty()=>ArtifactStoreBackboneRetirement::original_outbox_birth_demands(),

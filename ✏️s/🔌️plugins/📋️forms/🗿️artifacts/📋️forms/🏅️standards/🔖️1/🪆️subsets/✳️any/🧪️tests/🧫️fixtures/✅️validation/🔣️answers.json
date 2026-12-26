@@ -1,4 +1,12 @@
 {
+  "integerCases": [
+    { "name": "next integer exceeds maximum", "value": "9007199254740993", "max": 9007199254740992, "error": "range" },
+    { "name": "previous integer falls below minimum", "value": "-9007199254740993", "min": -9007199254740992, "error": "range" },
+    { "name": "wide integer at its maximum", "value": "9007199254740992", "max": 9007199254740992, "error": null },
+    { "name": "odd wide integer falls off the step", "value": "9007199254740993", "step": 2, "error": "step" },
+    { "name": "a shifted base accepts the odd integer", "value": "9007199254740993", "min": 1, "step": 2, "error": null },
+    { "name": "largest unsigned integer follows the step", "value": "18446744073709551615", "step": 3, "error": null }
+  ],
   "cases": [
     {
       "name": "required blank",

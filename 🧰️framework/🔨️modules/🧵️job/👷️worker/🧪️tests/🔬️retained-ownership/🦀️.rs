@@ -5,8 +5,8 @@ use std::time::Instant;
 
 pub(super) fn caller_worker_close_policy(phase:WorkerJobClosePhase)->RetainedCloneGrant{
     match phase{
-        WorkerJobClosePhase::AuthorityRelease=>RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:0,maximum_release_bytes:65536,maximum_depth:64},
-        _=>RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:0,maximum_release_bytes:16384,maximum_depth:64},
+        WorkerJobClosePhase::AuthorityRelease=>RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:0,maximum_release_bytes:1048576,maximum_depth:64},
+        _=>RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:0,maximum_release_bytes:1048576,maximum_depth:64},
     }
 }
 

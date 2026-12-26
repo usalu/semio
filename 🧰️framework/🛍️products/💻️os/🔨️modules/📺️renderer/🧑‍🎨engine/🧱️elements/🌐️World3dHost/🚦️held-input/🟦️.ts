@@ -1,6 +1,6 @@
 /** ✋️ Holds the World viewport's pointer input while a command that can change its routing is unsettled, then delivers the very events again, each seen by the camera of its own moment. */
 import { useEffect } from "../../⚛️react-port/🟦️.ts";
-import { shellInputBarrierV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
+import { shellInputBarrierV1, type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
 import { useHeldInputFlushV1 } from "../../🚦️input-order/⚛️use/🟦️.ts";
 
 const HELD_EVENT_TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "click", "dblclick", "auxclick", "contextmenu"] as const;
@@ -28,7 +28,7 @@ export function useWorld3dHeldInputV1<Camera extends { clone(): Camera }>(hostRe
       if (target instanceof Element && target !== host && target.closest(OWN_CONTROL_SELECTOR) && host.contains(target.closest(OWN_CONTROL_SELECTOR))) return;
       const camera = cameraRef.current?.clone() ?? null;
       const copy = world3dEventCopyV1(event);
-      const deliver = (): boolean => {
+      const deliver = (): HeldDeliveryV1 => {
         const current = hostRef.current;
         const at = target instanceof Node && current?.contains(target) ? target : (current?.querySelector("canvas") ?? current);
         const live = cameraRef.current;
@@ -38,7 +38,7 @@ export function useWorld3dHeldInputV1<Camera extends { clone(): Camera }>(hostRe
         } finally {
           cameraRef.current = live;
         }
-        return at !== null && at !== undefined;
+        return at ? "used" : "gone";
       };
       const hover = event.type === "pointermove" && (event as PointerEvent).buttons === 0;
       if (!queue.held.offer({ press: event.type === "pointerdown" || event.type === "contextmenu", deliver }, hover)) return;

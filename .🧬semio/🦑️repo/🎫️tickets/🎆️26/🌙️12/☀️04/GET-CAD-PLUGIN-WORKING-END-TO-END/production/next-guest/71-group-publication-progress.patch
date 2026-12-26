@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+@@ -42,9 +42,10 @@
+             let awaiting_host_effect = operation.publication_lanes.iter().any(|lane| matches!(lane, semio_plugin_decl_tool_records::ArtifactToolPublicationLane::HostOnly)) && !operation.page_publication.effect_handed_off && operation.terminal_fault.is_none() && operation.cancellation_lease.is_some();
+             let awaiting_archive = matches!(operation.publication.as_ref(), Some(semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue::ArchiveMedia(..))) && !operation.published_artifact && operation.terminal_fault.is_none();
+             let awaiting_completion = operation.publication.is_none() && operation.completion.is_some() && operation.terminal_fault.is_none();
+-            if operation.terminal_seen && !awaiting_host_effect && !awaiting_archive && !awaiting_completion { return }
++            let awaiting_group = operation.owned_child_group.is_some() && !operation.published_artifact && operation.terminal_fault.is_none();
++            if operation.terminal_seen && !awaiting_host_effect && !awaiting_archive && !awaiting_completion && !awaiting_group { return }
+             let resumable = operation.contract.is_some_and(|contract| matches!(contract.shape, semio_framework::ToolExecutionShape::Resumable));
+-            let Some(completed_units) = operation.progress.or(resumable.then_some(0)) else { return };
++            let Some(completed_units) = awaiting_group.then_some(operation.publication_progress).or(operation.progress).or(resumable.then_some(0)) else { return };
+             let Some(label) = self.registry.get(&operation.verb).map(|definition| definition.label.clone()).or_else(|| self.registry.get_command(&operation.verb).map(|definition| definition.label.clone())) else { return };
+             result.push(ArtifactOperationProgress {
+                 tool_id: operation.verb.clone(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs
+@@ -40,6 +40,9 @@
+ use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command::entry::MountedCommandEntrySource;
+ use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
+ 
++/// ⏳️ The publication units after which the shown progress of a group is drawn again.
++const CHILD_GROUP_PROGRESS_UNITS: u64 = 256;
++
+ impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
+     fn advance_private_child_group(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+         use semio_plugin_ownership::bounded_ownership::{original_lifecycle_delta, original_lifecycle_net_after, original_lifecycle_step};
+@@ -156,7 +159,7 @@
+         let fresh=typed_operation_document_is_fresh(&mounted.operation,mounted.canonical_revision,self.stores.store.content_revision_now(),self.stores.store.generation_now())&&mounted.captured_child_content_generation==self.child_composition.child_content_generation&&captured.identity_digest()==self.child_composition.child_content_root.identity_digest();
+         if !fresh{let fault=plugin_sdk_fault("mounted private group rejected its stale original parent or child frontier");self.child_composition.private_child_groups.get_mut(operation).unwrap().closing=true;mounted.terminal_fault=Some(ArtifactBoundedToolFault::from_fault(&fault));lease.cancel();return Err(fault.into());}
+         let step=match self.advance_private_child_group(mounted,cx,remaining){Ok(step)=>step,Err(failure)=>{self.child_composition.private_child_groups.get_mut(operation).unwrap().closing=true;mounted.cancellation_lease.as_ref().unwrap().cancel();return Err(failure);}};
+-        if step.progress()!=Default::default(){mounted.publication_progress=mounted.publication_progress.saturating_add(1);}
++        if step.progress()!=Default::default(){mounted.publication_progress=mounted.publication_progress.saturating_add(1);mounted.progress_pending|=mounted.publication_progress%CHILD_GROUP_PROGRESS_UNITS==1;}
+         if !matches!(step,RetainedCloneStep::Complete(_)){return Ok(());}
+         if cx.should_yield()||!ComposedGestureResult::publication_ready(mounted.retain_composed_result,self.tools.typed_composed_outbox.can_push()){return Ok(());}
+         let grant=semio_plugin_ownership::bounded_ownership::original_lifecycle_grant(cx,remaining);if grant.maximum_items==0||grant.maximum_depth==0{return Ok(())}
+@@ -182,7 +185,7 @@
+         self.history.command_log.commit_append(append,&mut owner.record).expect("common private decision retains the validated original command prefix");self.history.next_command_seq=sequence;self.history.log_generation=log_generation;*owner.displaced_shell_redo=std::mem::take(&mut self.history.shell_redo);
+         let output=owner.output.take().unwrap();if mounted.retain_composed_result{self.tools.typed_composed_outbox.push(ComposedGestureResult{operation,mutations:output.mutations,inverse_group:output.inverse_group}).unwrap_or_else(|_|unreachable!("validated fixed private receiver retains its exact original free slot"));}
+         if picker{self.media.original_picker.as_mut().unwrap().mark_committed(mounted.operation.operation.0,u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")));}
+-        mounted.committed_witness=owner.witness.take();owner.closing=true;mounted.owned_child_committed=true;mounted.owned_child_result_pending=true;mounted.command_logged=true;mounted.published_artifact=true;mounted.artifact_generation=self.stores.store.generation_now();mounted.canonical_revision=self.stores.store.content_revision_now();mounted.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(mounted.canonical_revision[..8].try_into().unwrap()));mounted.operation.generation=semio_framework_job::Generation(mounted.artifact_generation);mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:TypedOperationResultLane::Child,reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::Empty}});cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:coordination,..Default::default()})?;cx.consume_fuel(1);
++        mounted.committed_witness=owner.witness.take();owner.closing=true;mounted.owned_child_committed=true;mounted.progress_pending=true;mounted.owned_child_result_pending=true;mounted.command_logged=true;mounted.published_artifact=true;mounted.artifact_generation=self.stores.store.generation_now();mounted.canonical_revision=self.stores.store.content_revision_now();mounted.operation.base_revision=semio_framework_job::RevisionId(u64::from_be_bytes(mounted.canonical_revision[..8].try_into().unwrap()));mounted.operation.generation=semio_framework_job::Generation(mounted.artifact_generation);mounted.page_publication.plan=Some(semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPagePlan{token:mounted.next_token(),intent:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationPageIntent::Raw{lane:TypedOperationResultLane::Child,reason:semio_plugin_retained_command_operation::typed_operation::pending_result_page::PublicationRawReason::Empty}});cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:coordination,..Default::default()})?;cx.consume_fuel(1);
+         let members=self.child_composition.private_child_groups.get(operation).and_then(|owner|owner.publication.as_ref()).map(|group|group.member_shares()).unwrap_or_default();
+         if let Err(error)=self.child_composition.publish_member_events(&mut *self.stores,members).await{
+             semio_plugin_reactor_app::debug_runtime_line(format_args!("[plugin-runtime] composed member events not recorded: {}",error.message));

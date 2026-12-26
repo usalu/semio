@@ -26,7 +26,7 @@ async fn a_finalized_run_of_many_operations_reloads_with_the_same_content_and_a_
     artifact_app_laws::load_document(&mut reopened, &files, &mut caller.identity, caller.context).await.expect("the exported document loads again");
     let loaded = reopened.snapshot().expect("committed after the reload");
     assert_eq!((loaded.count, loaded.label.as_str()), (finished.count, finished.label.as_str()), "the reloaded document holds the run's result");
-    reopened.stores.store.dispatch(ArtifactCommand::Undo, &mut caller.identity).await.expect("undo the reloaded run");
+    semio_plugin_testing_laws::with_authoring_identity!(|identity| reopened.stores.store.dispatch(ArtifactCommand::Undo, &mut identity).await).expect("undo the reloaded run");
     let undone = reopened.snapshot().expect("committed after undo");
     assert_eq!((undone.count, undone.label.as_str()), (before.count, before.label.as_str()), "one undo removes the whole reloaded run");
     close(&mut reopened, &mut caller);

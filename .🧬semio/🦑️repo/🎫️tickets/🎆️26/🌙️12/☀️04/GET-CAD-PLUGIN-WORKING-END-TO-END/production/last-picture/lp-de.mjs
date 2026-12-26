@@ -1,0 +1,10 @@
+import { open, sleep, S } from "./lp-run.mjs";
+const s = await open("de", null, "de-DE");
+const { page } = s;
+await page.goto(s.url); await s.loaded(10); console.log("kept", JSON.stringify((await s.kept()).r)); await sleep(3000);
+await page.goto("about:blank"); await page.goto(s.url);
+await page.waitForSelector("[data-semio-last-picture] .semio-world-3d-host[data-instances-json]", { timeout: 20000 });
+await page.mouse.click(200, 250); await sleep(150);
+console.log(await page.evaluate(() => document.querySelector("[data-semio-last-picture] progress").parentElement.innerText.replace(/\n/g, " | ")));
+await page.screenshot({ path: `${S}/lp-de.png` });
+await s.context.close();

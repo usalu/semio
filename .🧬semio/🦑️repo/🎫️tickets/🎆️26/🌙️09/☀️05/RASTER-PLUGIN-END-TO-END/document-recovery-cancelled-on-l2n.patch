@@ -1,0 +1,68 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🟦️.ts
+@@ -2,7 +2,7 @@
+  * earlier copy took the place of one that did not open. */
+ export type RecoveryPorts = Readonly<{ fetch: (input: string, init?: RequestInit) => Promise<Response>; storage: Pick<Storage, "getItem" | "setItem">; locale: string }>;
+ 
+-const address = (route: "opened" | "failed" | "aside", path: string, documentId: string): string => `/semio-backbone/${route}?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${encodeURIComponent(documentId)}`;
++const address = (route: "opened" | "failed" | "cancelled" | "aside", path: string, documentId: string): string => `/semio-backbone/${route}?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${encodeURIComponent(documentId)}`;
+ 
+ /** 🗣️ The notice, with the time the failed copy was set aside. */
+ export function recoveryNoticeV1(locale: string, at: number): string {
+@@ -23,6 +23,11 @@
+   return recoveryNoticeV1(ports.locale, latest);
+ }
+ 
++/** ⏹️ Reports a load the person cancelled: nothing is set aside and nothing counts as opened. */
++export async function reportCancelledOpenV1(ports: Pick<RecoveryPorts, "fetch">, path: string, documentId: string): Promise<void> {
++  await ports.fetch(address("cancelled", path, documentId), { method: "POST" });
++}
++
+ /** ❌️ Reports a load that failed, so the next page start opens an earlier copy. */
+ export async function reportFailedOpenV1(ports: Pick<RecoveryPorts, "fetch">, path: string, documentId: string): Promise<void> {
+   await ports.fetch(address("failed", path, documentId), { method: "POST" });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🟦️.ts
+@@ -1,6 +1,6 @@
+ /** 🛟️ A load is confirmed or reported, and each set-aside copy is told to the person once, in English and German. */
+ import { expect, test } from "bun:test";
+-import { confirmOpenedV1, reportFailedOpenV1 } from "../🟦️.ts";
++import { confirmOpenedV1, reportCancelledOpenV1, reportFailedOpenV1 } from "../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+ test("the person hears once about every copy that was set aside", async () => {
+@@ -19,4 +19,7 @@
+   const failed: string[] = [];
+   await reportFailedOpenV1({ fetch: async (input, init) => (failed.push(`${init?.method} ${input}`), new Response()) }, "a", "d");
+   expect(failed).toEqual(["POST /semio-backbone/failed?uri=folder%3A%2F%2Fa&documentId=d"]);
++  const cancelled: string[] = [];
++  await reportCancelledOpenV1({ fetch: async (input, init) => (cancelled.push(`${init?.method} ${input}`), new Response()) }, "a", "d");
++  expect(cancelled).toEqual(["POST /semio-backbone/cancelled?uri=folder%3A%2F%2Fa&documentId=d"]);
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 📬️ The local catalog, identity and document event messages of the backbone worker.
+  *
+  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
+-import { confirmOpenedV1, reportFailedOpenV1 } from "../../⚡️host-effects/🛟️document-recovery/🟦️.ts";
++import { confirmOpenedV1, reportCancelledOpenV1, reportFailedOpenV1 } from "../../⚡️host-effects/🛟️document-recovery/🟦️.ts";
+ import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+ import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
+ import { decodePackValue } from "@semio-tech/framework/packs";
+@@ -135,6 +135,7 @@
+         const folder = staticSiteV1() ? entry.persistenceBindings.find((binding) => binding.kind === "folder") : undefined;
+         const detach = async (failure: Readonly<{ error: unknown }> | null): Promise<void> => {
+           if (!held()) return;
++          if (failure === null && folder !== undefined) await reportCancelledOpenV1({ fetch: (input, init) => fetch(input, init) }, folder.path, message.documentId);
+           if (failure !== null && folder !== undefined) {
+             console.error("[os-shell] the document did not open; an earlier copy takes its place", message.documentId, failure.error instanceof Error ? failure.error.message : String(failure.error));
+             await reportFailedOpenV1({ fetch: (input, init) => fetch(input, init) }, folder.path, message.documentId);
+@@ -157,6 +158,7 @@
+         const outcome = await entry.readBack.archive(archive, held, { ...documentArchivePorts(entry.plugin, entry.session, held), merge, cancelled: documentLoadCancelledV1, detach });
+         sourceWork?.admit(undefined);
+         if (outcome === "cancelled" && held()) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
++        if (outcome === "cancelled" && folder !== undefined) void reportCancelledOpenV1({ fetch: (input, init) => fetch(input, init) }, folder.path, message.documentId);
+         if (outcome !== "held") return;
+         if (folder !== undefined) {
+           void confirmOpenedV1({ fetch: (input, init) => fetch(input, init), storage: globalThis.localStorage, locale: uiLocaleRef.current }, folder.path, message.documentId).then((notice) => {

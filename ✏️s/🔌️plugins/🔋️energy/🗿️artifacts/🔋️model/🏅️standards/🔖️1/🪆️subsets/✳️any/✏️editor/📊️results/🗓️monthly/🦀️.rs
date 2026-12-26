@@ -3,6 +3,7 @@
 
 use super::indexed::field_label;
 use super::{hex_to_rgb01, ResultField, SURFACE_ENERGY_BANDS};
+use crate::editor_config::display_units::{Dimension, UnitSystem};
 use semio_ui_locale::Locale;
 
 /// 🧱️ The monthly figures of one publication; `periods` are the closed months as `(year, month)`.
@@ -68,20 +69,29 @@ impl<'a, S: FaceMonthSource> MonthView<'a, S> {
         (low, high)
     }
 
+    /// 📏️ The shared scale in the chosen unit system.
+    pub fn bounds_in(&self, system: UnitSystem) -> (f64, f64) {
+        let (low, high) = self.bounds();
+        (system.convert(Dimension::Energy, low), system.convert(Dimension::Energy, high))
+    }
+
     pub fn color(&self, id: u32) -> Option<[f64; 3]> {
         let value = self.source.kwh(self.source.row_of(id)?, self.period as usize - 1)?[column(self.field)];
         Some(hex_to_rgb01(SURFACE_ENERGY_BANDS[month_band(value, self.source.bounds(column(self.field)))]))
     }
 
-    pub fn caption(&self, locale: Locale) -> String {
-        let (low, high) = self.bounds();
+    pub fn caption(&self, system: UnitSystem, locale: Locale) -> String {
+        let (low, high) = self.bounds_in(system);
         let number = |value: f64| {
             let text = format!("{value:.1}");
             match locale { Locale::En => text, Locale::De => text.replace('.', ",") }
         };
-        format!("{} · {} · {} – {} kWh", field_label(self.field, locale), period_label(self.source.periods(), self.period, locale), number(low), number(high))
+        format!("{} · {} · {} – {} {}", field_label(self.field, locale), period_label(self.source.periods(), self.period, locale), number(low), number(high), system.symbol(Dimension::Energy))
     }
 }
+
+#[path = "📡️published/🦀️.rs"]
+pub mod published;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

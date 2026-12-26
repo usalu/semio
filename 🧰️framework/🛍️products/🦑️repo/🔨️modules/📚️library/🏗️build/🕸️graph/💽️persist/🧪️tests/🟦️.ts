@@ -7,6 +7,7 @@ import {mkdtempSync,readFileSync,rmSync,truncateSync,writeFileSync,readdirSync,s
 import {join,resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import Ajv from "ajv";
+import {gunzipSync} from "fflate";
 import fixture from "./🔣️.json";
 import schema from "../🧬️schema/🔣️.json";
 import * as persist from "../🟨️.mjs";
@@ -27,9 +28,10 @@ for(const each of fixture.records)test("a persisted half: "+each.name,async()=>{
  const root=lab(),base={root,format:fixture.format,registryDigest:fixture.registryDigest,owner:"@w/o",half:"targets" as const,question:"q"};
  persist.storeHalfV1({...base,facts:{files:["a.ts"]},rows:fixture.rows});
  const [path]=files(root);
- expect(file(JSON.parse(readFileSync(path,"utf8")))).toBe(true);
- expect(record(JSON.parse(JSON.parse(readFileSync(path,"utf8")).body))).toBe(true);
- if(each.mutate==="row"){const stored=JSON.parse(readFileSync(path,"utf8"));stored.body=stored.body.replace('"aa"','"ab"');writeFileSync(path,JSON.stringify(stored));}
+ const packed=readFileSync(path),newline=packed.indexOf(10),header=JSON.parse(packed.subarray(0,newline).toString());
+ expect(file(header)).toBe(true);
+ expect(record(JSON.parse(Buffer.from(gunzipSync(packed.subarray(newline+1))).toString()))).toBe(true);
+ if(each.mutate==="row"){packed[packed.length-1]^=1;writeFileSync(path,packed);}
  if(each.mutate==="truncate")truncateSync(path,40);
  if(each.mutate==="delete")rmSync(path);
  const ask={...base,...(each.mutate==="format"?{format:"f2"}:{}),...(each.mutate==="registry"?{registryDigest:"r2"}:{}),...(each.mutate==="question"?{question:"other"}:{})};

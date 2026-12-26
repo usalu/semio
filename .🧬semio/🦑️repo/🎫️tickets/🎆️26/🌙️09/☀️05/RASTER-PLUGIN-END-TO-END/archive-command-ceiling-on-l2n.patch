@@ -1,0 +1,268 @@
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs
+@@ -86,6 +86,10 @@
+ /// ceiling the guest still owns the decision and answers the request with a typed fault.
+ pub const GUEST_HOST_ANSWER_CEILING_BYTES: usize = 8_388_608;
+ 
++/// 🗃️ Largest ASSEMBLED command that carries a whole document archive into a guest: whatever may be saved can be
++/// loaded, so it is the archive's ceiling plus its command header.
++pub const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES: usize = 80 * 1_024 * 1_024 + 65_536;
++
+ /// 📄️ How many [`GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES`] pages an answer of `bytes` occupies — the
+ /// count a host-side pager and a guest-side law both derive from the one budget.
+ pub const fn guest_host_answer_pages(bytes: usize) -> usize {
+--- a/🧰️framework/🔨️modules/⏱️trace/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/🦀️.rs
+@@ -75,7 +75,7 @@
+ pub use guest_memory::{
+     grant_guest_linear_memory, guest_host_answer_pages, guest_linear_memory_bytes, guest_linear_memory_grant_bytes, guest_linear_memory_install_peak_ceiling_bytes, guest_linear_memory_over_refusal_ceiling, guest_linear_memory_percent, guest_linear_memory_refusal_ceiling_bytes, peak_heap_bytes, peak_heap_bytes_on_this_thread, reset_heap_peak, reset_heap_peak_on_this_thread,
+     observe_heap_allocations_on_this_thread, heap_allocation_observation_on_this_thread, HeapAllocationObservation,
+-    retained_heap_bytes, retained_heap_bytes_on_this_thread, HeapWitness, GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES, GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT, GUEST_LINEAR_MEMORY_MAXIMUM_BYTES,
++    retained_heap_bytes, retained_heap_bytes_on_this_thread, HeapWitness, DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES, GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES, GUEST_LINEAR_MEMORY_INSTALL_PEAK_PERCENT, GUEST_LINEAR_MEMORY_MAXIMUM_BYTES,
+     GUEST_LINEAR_MEMORY_REFUSAL_PERCENT, GUEST_LINEAR_MEMORY_STACK_BYTES,
+ };
+ //#endregion 🧮️GuestMemory
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs
+@@ -24,6 +24,24 @@
+ /// reservation also refused every command past 262 144 bytes — a 272 089-char contributions pack
+ /// among them (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+ pub const COMMAND_MAXIMUM_PAGES: usize = COMMAND_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
++/// 🗃️ Largest assembled command of a kind that carries a document archive.
++pub const COMMAND_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_trace::DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES;
++/// 📃️ Pages that archive ceiling occupies.
++pub const COMMAND_ARCHIVE_MAXIMUM_PAGES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
++
++/// 🚦️ Largest assembled command of `kind`: only loading (32) and merging (43) a document archive exceed the answer budget.
++pub const fn command_maximum_bytes(kind: u8) -> usize {
++    if kind == 32 || kind == 43 {
++        COMMAND_ARCHIVE_MAXIMUM_BYTES
++    } else {
++        COMMAND_MAXIMUM_BYTES
++    }
++}
++
++/// 📃️ Pages a command of `kind` may occupy.
++pub const fn command_maximum_pages(kind: u8) -> usize {
++    command_maximum_bytes(kind) / COMMAND_PAGE_MAXIMUM_BYTES
++}
+ pub const COMMAND_BATCH_MAXIMUM_ITEMS: usize = 64;
+ pub const INVOCATION_RESULT_PACK_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+ 
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/🦀️.rs
+@@ -7,7 +7,7 @@
+     /// 🎟️ Quotes the actual retained page-set home and its exact initial page spine.
+     pub fn source_admission_demand(declared:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+         use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
+-        if declared==0||declared>COMMAND_MAXIMUM_PAGES{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"command page declaration exceeds its fixed authority"))}
++        if declared==0||declared>COMMAND_ARCHIVE_MAXIMUM_PAGES{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"command page declaration exceeds its fixed authority"))}
+         Ok(RetirementDemand{copy_bytes:size_of::<Option<Self>>(),capacity_bytes:declared.checked_mul(size_of::<FixedCommandPage>()).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"command page spine extent overflow"))?,depth:1,..Default::default()})
+     }
+     /// 🌱️ Retains actual allocated backing before reporting a successful or refused admission receipt.
+@@ -43,7 +43,7 @@
+     }
+ 
+     pub fn try_new(declared: usize) -> Result<Self, semio_framework_diagnostic::Fault> {
+-        if declared == 0 || declared > COMMAND_MAXIMUM_PAGES {
++        if declared == 0 || declared > COMMAND_ARCHIVE_MAXIMUM_PAGES {
+             return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-page-count"), "a command page authority is declared for 1..=COMMAND_MAXIMUM_PAGES pages"));
+         }
+         let mut pages = std::collections::VecDeque::new();
+@@ -64,7 +64,7 @@
+ 
+     fn source_push_byte_len(&self,page:&FixedCommandPage)->Option<usize>{
+         if self.pages.len()>=self.declared{return None}
+-        self.byte_len.checked_add(page.len()).filter(|total|*total<=COMMAND_MAXIMUM_BYTES)
++        self.byte_len.checked_add(page.len()).filter(|total|*total<=COMMAND_ARCHIVE_MAXIMUM_BYTES)
+     }
+     fn checked_push_byte_len(&self,page:&FixedCommandPage)->Result<usize,semio_framework_diagnostic::Fault>{
+         self.source_push_byte_len(page).ok_or_else(||semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework,semio_framework_diagnostic::FaultCode::new(if self.pages.len()>=self.declared{"plugin.command-page-count"}else{"plugin.command-byte-cap"}),if self.pages.len()>=self.declared{"command page authority is saturated"}else{"command exceeds the assembled host-answer authority a guest may be handed"}))
+@@ -111,7 +111,7 @@
+ 
+ impl PagedCommand {
+     pub fn try_from_pages(pages: CommandPageSet) -> Result<Self, (semio_framework_diagnostic::Fault, CommandPageSet)> {
+-        if pages.is_empty() || pages.len() > COMMAND_MAXIMUM_PAGES {
++        if pages.is_empty() || pages.len() > COMMAND_ARCHIVE_MAXIMUM_PAGES {
+             return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-page-count"), "command requires 1..=COMMAND_MAXIMUM_PAGES admitted pages"), pages));
+         }
+         if !pages.generic_shape_valid {
+@@ -120,6 +120,9 @@
+         let Some(kind) = pages.pages.front().and_then(|page| page.as_slice().first()).copied() else {
+             return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-page-empty"), "command has no kind byte"), pages));
+         };
++        if pages.byte_len > command_maximum_bytes(kind) {
++            return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-page-count"), "command of this kind exceeds its byte ceiling"), pages));
++        }
+         Ok(Self { pages: pages.pages, byte_len: pages.byte_len, kind, metadata: 0, item_count: 0 })
+     }
+ 
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📨️envelope-and-rejection-behavior/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📨️envelope-and-rejection-behavior/🦀️.rs
+@@ -17,11 +17,11 @@
+             return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-cap"), "command batch exceeds its exact 64-item authority"), command));
+         }
+         let pages = match self.pages.checked_add(command.command.page_len()) {
+-            Some(pages) if pages <= COMMAND_MAXIMUM_PAGES => pages,
++            Some(pages) if pages <= command_maximum_pages(command.command.kind) => pages,
+             _ => return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-page-cap"), "command batch exceeds its aggregate page authority"), command)),
+         };
+         let bytes = match self.bytes.checked_add(command.command.byte_len()) {
+-            Some(bytes) if bytes <= COMMAND_MAXIMUM_BYTES => bytes,
++            Some(bytes) if bytes <= command_maximum_bytes(command.command.kind) => bytes,
+             _ => return Err((semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-batch-byte-cap"), "command batch exceeds its aggregate assembled-byte authority"), command)),
+         };
+         if self.page_storage.try_reserve_exact(command.command.page_len()).is_err() {
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎟️source-reader/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎟️source-reader/🦀️.rs
+@@ -21,7 +21,7 @@
+  /// 📏️ Quotes the actual field home and byte backing before admission.
+  pub fn source_field_demand(length:usize)->Demand{Demand{copy_bytes:size_of::<Option<Vec<u8>>>(),capacity_bytes:length,depth:1,..Default::default()}}
+  /// 🌱️ Reserves a field once and preserves actual capacity even if allocation exceeds its quote.
+- pub fn admit_field_source_step(output:&mut Option<Vec<u8>>,length:usize,grant:Grant,work:u64)->Turn<Step>{admit_binary_field_source_step(output,length,COMMAND_MAXIMUM_BYTES,grant,work)}
++ pub fn admit_field_source_step(output:&mut Option<Vec<u8>>,length:usize,grant:Grant,work:u64)->Turn<Step>{admit_binary_field_source_step(output,length,COMMAND_ARCHIVE_MAXIMUM_BYTES,grant,work)}
+  /// 📄️ Reports an exhausted physical page without releasing its backing.
+  pub fn source_page_exhausted(&self)->bool{self.command.pages.front().is_some_and(|page|self.offset==page.len())}
+  /// 🏁️ Checks logical input completion independently of retained page and spine ownership.
+@@ -33,7 +33,7 @@
+   semio_framework_value::RetainedWorkOutcome{work:effect.performed_since(boundary).expect("command page transfer retains its work effect"),result}
+  }
+  fn copy_paged_source<const MAX:usize>(&mut self,output:&mut PagedBytes<MAX>,length:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<Progress,OriginalRetirementFailure>{
+-  if length>MAX||length>COMMAND_MAXIMUM_BYTES||output.len()>length{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"paged command field exceeds its exact authority").into())}
++  if length>MAX||length>COMMAND_ARCHIVE_MAXIMUM_BYTES||output.len()>length{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"paged command field exceeds its exact authority").into())}
+   if output.len()==length||self.source_page_exhausted(){return Ok(Default::default())}
+   let Some(page)=self.command.pages.front()else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"paged command ended inside a field").into())};
+   let Some(available)=page.as_slice().get(self.offset..)else{return Err(ValueError::invariant("command reader offset exceeds its retained page").into())};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
+@@ -47,7 +47,7 @@
+         || close_instances.contains(&cursor.instance)
+         || page.len() > semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES
+         || cursor.page_count == 0
+-        || cursor.page_count as usize > semio_framework::kernel::COMMAND_MAXIMUM_PAGES
++        || cursor.page_count as usize > semio_framework::kernel::command_maximum_pages(cursor.kind)
+         || cursor.command_count == 0
+         || cursor.command_count as usize > semio_framework::kernel::COMMAND_BATCH_MAXIMUM_ITEMS
+         || cursor.command_index >= cursor.command_count
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -836,7 +836,7 @@
+ }
+ 
+ pub use ::replication::wire::command_ingress::{
+-    FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
++    command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, FixedCommandPage, CommandPageSet, PagedCommand, PagedCommandReader, CommandEnvelope, CommandBatch, CommandEnvelopeSet, RejectedCommandBuild, RejectedCommandBuildRegistry, CommandBatchProgress, CommandBatchDriver, CommandDriverRegistry, CommandPageCursor, CommandIngressStatus, MountedDownloadAck, MountedDownloadChunk, WindowSelectionAck, COMMAND_PAGE_MAXIMUM_BYTES, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, INVOCATION_RESULT_PACK_MAXIMUM_BYTES,
+     NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, NaturalSourcePrepare, NaturalSourceWireAction, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+     OriginalMediaWireLoan, OriginalMediaWireControl, OriginalMediaControlEvent, OriginalMediaWirePhase, OriginalMediaWireResult, OriginalMediaWireCommit, PickerCustodyIdentity, OriginalMediaWireAck, ORIGINAL_MEDIA_COMMAND_KIND
+ };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/📦️archive-decode/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/📦️archive-decode/🦀️.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ 
+ //#region 🔖️PagedAppCommandDecode
+-pub(super) const APP_COMMAND_FIELD_MAXIMUM_BYTES: usize = COMMAND_MAXIMUM_BYTES;
++pub(super) const APP_COMMAND_FIELD_MAXIMUM_BYTES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES;
+ 
+ /// 🧮️ `AppCommand::PureCommand`'s two byte fields, in `encode_app_command`'s own order: `command`, then the `head`
+ /// snapshot pack. One field per retained decode step, so a mutation's payload never costs more than one bounded read
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🟦️.ts
+@@ -16,6 +16,8 @@
+ /** 🚚️ Largest ASSEMBLED answer the host may deliver into a guest for ONE outstanding request —
+  * `hostAnswerCeilingBytes`. Past this the guest answers with a typed fault instead of allocating. */
+ export const GUEST_HOST_ANSWER_CEILING_BYTES = 8_388_608;
++/** 🗃️ Largest assembled command that carries a whole document archive; Rust twin `DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES`. */
++export const DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES = 80 * 1_024 * 1_024 + 65_536;
+ 
+ /** 📄️ Cuts one host answer into the prologue pages a guest may accept plus the terminal page
+  * its completion carries — the twin of `guest_host_answer_pages` in `🧮️memory/🦀️.rs`.
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📜️wire/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📜️wire/🟦️.ts
+@@ -1,5 +1,5 @@
+ import { type ActorBytePage, ACTOR_BYTE_PAGE_BYTES, createActorBytePage } from "../../📃️page/🟦️.ts";
+-import { GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../⏱️trace/🧮️memory/🟦️.ts";
++import { DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES, GUEST_HOST_ANSWER_CEILING_BYTES } from "../../../⏱️trace/🧮️memory/🟦️.ts";
+ import type { Lane, CoalesceKey } from "../../🤖️generated/🎭️actor/🟦️.ts";
+ 
+ //#region 🧬️Types
+@@ -80,6 +80,8 @@
+  * (262 144 B) refused a 272 089-char contributions pack outright — ticket
+  * 26/09/09/PROCEDURAL-3D-END-TO-END. */
+ export const SHARD_COMMAND_MAXIMUM_PAGES = GUEST_HOST_ANSWER_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES;
++/** 🚦️ Pages a command of `kind` may occupy: only loading (32) and merging (43) a document archive exceed the answer budget. */
++export const shardCommandMaximumPages = (kind: number): number => (kind === 32 || kind === 43 ? DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES : SHARD_COMMAND_MAXIMUM_PAGES);
+ 
+ /** 📥️ Splits channel command bytes into the `reactor.stage-command-page` pages shared with Rust — a
+  * cursor and the page's live bytes, never a fixed 4 KiB block record. */
+@@ -98,7 +100,8 @@
+   if(input.windowSelectionReceipt && input.command[0]!==1)throw new Error("selection receipt requires an action command");
+   if(input.commitWitness && input.command[0]!==1)throw new Error("commit witness requires an action command");
+   const pageCount = Math.ceil(input.command.length / ACTOR_BYTE_PAGE_BYTES);
+-  if (pageCount > SHARD_COMMAND_MAXIMUM_PAGES) throw new Error(`command ingress exceeds ${SHARD_COMMAND_MAXIMUM_PAGES} pages`);
++  const maximumPages = shardCommandMaximumPages(input.command[0]!);
++  if (pageCount > maximumPages) throw new Error(`command ingress exceeds ${maximumPages} pages`);
+   const pages: ShardCommandIngressPage[] = [];
+   for (let pageIndex = 0; pageIndex < pageCount; pageIndex += 1) {
+     const start = pageIndex * ACTOR_BYTE_PAGE_BYTES;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.json
+@@ -0,0 +1 @@
++{"rows": [{"kind": 32, "bytes": 1048576, "admitted": true}, {"kind": 32, "bytes": 33554432, "admitted": true}, {"kind": 32, "bytes": 34603008, "admitted": true}, {"kind": 32, "bytes": 62914560, "admitted": true}, {"kind": 32, "bytes": 83886080, "admitted": true}, {"kind": 32, "bytes": 83951616, "admitted": true}, {"kind": 32, "bytes": 83951617, "admitted": false}, {"kind": 43, "bytes": 62914560, "admitted": true}, {"kind": 1, "bytes": 8388608, "admitted": true}, {"kind": 1, "bytes": 8388609, "admitted": false}, {"kind": 1, "bytes": 34603008, "admitted": false}]}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.test.ts
+@@ -0,0 +1,9 @@
++/** 🧪️ The shared command-size vectors: a document archive up to its ceiling is admitted, every other command stays at the answer budget. */
++import { expect, test } from "bun:test";
++import { ACTOR_BYTE_PAGE_BYTES } from "../../../📃️page/🟦️.ts";
++import { shardCommandMaximumPages } from "../../📜️wire/🟦️.ts";
++import vectors from "./🗃️archive.json";
++
++test("🗃️ whatever may be saved can be sent for loading", () => {
++  for (const { kind, bytes, admitted } of vectors.rows) expect([kind, bytes, Math.ceil(bytes / ACTOR_BYTE_PAGE_BYTES) <= shardCommandMaximumPages(kind)]).toEqual([kind, bytes, admitted]);
++});
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🔬️unit/🦀️.rs
+@@ -231,3 +231,12 @@
+     let refused = text.replace("\"operation\": 8, \"revision\": 9, ", "").replace(", \"revision\": 9", "");
+     assert!(serde_json::from_str::<OriginalMediaWireAck>(&refused).is_err());
+ }
++
++#[test]
++fn whatever_may_be_saved_can_be_sent_for_loading() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.json")).unwrap();
++    for row in vectors["rows"].as_array().unwrap() {
++        let (kind, bytes) = (row["kind"].as_u64().unwrap() as u8, row["bytes"].as_u64().unwrap() as usize);
++        assert_eq!(bytes.div_ceil(COMMAND_PAGE_MAXIMUM_BYTES) <= command_maximum_pages(kind), row["admitted"].as_bool().unwrap(), "{row}");
++    }
++}
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+@@ -15,7 +15,7 @@
+ pub use semio_framework_replication_wire_core::{Blake3Hasher, DictBuilder, DictReader, FRAME_FLAG_COMPRESSED, FRAME_FLAG_CRITICAL, MergePolicy, OPTIONAL_CANONICAL, OPTIONAL_HAS_INDEX, OPTIONAL_HAS_PROJECTIONS, OPTIONAL_REDACTED, OriginalWireSourceIdentity, ProtocolLimits, REC_ACTOR_DICT, REC_COMMIT, REC_COMPACTION, REC_DOC, REC_EDIT, REC_END, REC_EPHEMERAL, REC_FRONTIER, REC_INDEX, REC_PADDING, REC_PROJECTION, REC_REDACTION, REC_SEALED, REC_SIGNATURE, REC_STR_DICT, REC_UPCAST, REQUIRED_ENCRYPTED, REQUIRED_HASH_CHAIN, REQUIRED_SIGNED, RetainedSourceDictionary, RetainedSourceDictionaryStep, RetainedWireByteSource, RetainedWireFieldDecode, RetainedWireBytesDecode, RetainedWireFieldStep, UndoPolicy, format_rfc3339_ms, frame_codec_id, frame_flags, is_critical_kind, read_bool, read_bytes, read_f64, read_hash32, read_id, read_str, read_timestamp, read_u8, read_varint_u64, split_prefix_uuid, write_bool, write_bytes, write_f64, write_hash32, write_id, write_str, write_timestamp, write_varint_u64};
+ pub use semio_framework_replication_presence::{BorrowedPresenceDomain, BorrowedPresenceInteraction, BorrowedPresenceMetadata, BorrowedPresenceStrings, PRESENCE_PEER_WIRE_LIMITS_V1, PRESENCE_TYPING_EXCERPT_BYTES, PeerOverlayKind, PeerOverlaySpec, PeerView, PresenceDomain, PresenceHistoryEdit, PresenceHistoryEditStage, PresenceInteraction, PresencePeer, PresencePeerWireLimitsV1, PresencePrincipalKind, PresenceToolRun, PresenceToolRunState, PresenceTyping, PresenceUi, PresenceViewKind, PresenceWindowView, UiPeerMark, assemble_presence_interaction, borrow_presence_metadata, canvas_peer_viewport_rect, canvas_point_to_screen, decode_presence_history_edit, decode_presence_interaction, decode_presence_peer, decode_presence_tool_run, encode_presence_history_edit, encode_presence_interaction, encode_presence_peer, encode_presence_tool_run, orbit_frustum_corners, orbit_frustum_segments, orbit_point_to_screen, peer_marks_for, peer_overlay_path, peers_for_window};
+ pub use semio_framework_replication_codec::{ByteRange, ByteReader, ByteSpan, ByteWriter, ChunkId, CodecId, CompressionCodec, ContentHash, Crc32cCursor, DeflateRetainedStep, DiffBinary, DiffCodec, DiffText, HistoryReadLimits, KIND_CHUNK, KIND_CHUNK_TABLE, KIND_DOCUMENT, KIND_END, KIND_FIELD_INDEX, KIND_MANIFEST, KIND_PADDING, KIND_SCHEMA, KIND_SNAPSHOT, KIND_SYMBOLS, NoCompression, OpBinary, OpBinaryReceiving, OpBinaryReceivingCursor, OpText, PackDecodeOptions, PackEncodeOptions, PackLimits, PackVerificationLevel, SegmentKind, crc32c, deflate_compress, deflate_compress_controlled, deflate_decompress, is_minimal_varint, read_varint_i64, write_varint_i64};
+-pub use semio_framework_replication_command_ingress::{COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
++pub use semio_framework_replication_command_ingress::{command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
+ pub use semio_framework_replication_format::{COMMIT_FRAME_LEN, COMMIT_PAYLOAD_LEN, CommitPayload, FORMAT_VERSION_MAJOR, FORMAT_VERSION_MINOR, FrameCursor, HEADER_SIZE, Header, MAGIC, RecordFrame, RecordSlice, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions, build_header_bytes, extract_range, parse_commit_payload, parse_header_bytes, read_header, recover, verify_slice, write_commit_payload};
+ pub use semio_framework_replication_conflict::{Conflict, ConflictId, ConflictKind, ConflictResolution, ConflictStatus, DispatchReport, EditMessages, MergeReport, MutationReplayOutcome, ProtocolConflictRetirement, ReplayReport};
+ pub use semio_framework_replication_causal::binary::{atomic_group, atomic_hub, payload_reference, VerifiedAtomicEdit, decode_verified_atomic_backbone, DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_ENVELOPES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_SCHEMA_BYTES, DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS, DOCUMENT_BACKBONE_CUT_BYTES, DocumentBackboneBatchLimitsV1, decode_document_backbone_envelopes_exact, decode_document_backbone_envelopes_exact_with_limits, decode_envelope, decode_envelopes, decode_frontier, decode_ops_vec, encode_envelope, encode_envelopes, encode_frontier, encode_ops_vec};
+@@ -229,7 +229,7 @@
+             OriginalMediaWireControl, OriginalMediaWireLoan, OriginalMediaWirePhase,
+             OriginalMediaWireResult,
+         };
+-        pub use semio_framework_replication_command_ingress::{COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
++        pub use semio_framework_replication_command_ingress::{command_maximum_bytes, command_maximum_pages, COMMAND_ARCHIVE_MAXIMUM_BYTES, COMMAND_ARCHIVE_MAXIMUM_PAGES, COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, OriginalCommandField, OriginalCommandVarint, PagedCommand, PagedCommandReader, RejectedCommandBuild, RejectedCommandBuildRegistry};
+     }
+ 
+     pub mod local_interaction {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧩️ Paged decoders for document archives, route fields, media-export handles and `AppCommand`s over bounded command pages.
+ 
+-use ::protocol::wire::command_ingress::{PagedCommand, PagedCommandReader, COMMAND_MAXIMUM_BYTES};
++use ::protocol::wire::command_ingress::{PagedCommand, PagedCommandReader, COMMAND_ARCHIVE_MAXIMUM_BYTES};
+ use super::{AppCommand, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS, DocumentArchiveArtifactRef, DocumentArchiveOwnerRef, DocumentArchivePack, MediaExportHandleWire, OwnedDocumentMemberPackEntry, WindowConfigPackEntry, document_archive_into_fields};
+ 
+ #[path = "📦️archive-decode/🦀️.rs"]

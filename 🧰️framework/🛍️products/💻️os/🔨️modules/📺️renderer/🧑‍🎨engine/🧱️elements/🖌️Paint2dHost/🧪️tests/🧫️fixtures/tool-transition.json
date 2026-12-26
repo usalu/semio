@@ -1,8 +1,16 @@
 {
   "cases": [
-    {"utility": null, "tool": "paintBrush", "pending": true, "scene": "paintBrush", "blocked": true},
-    {"utility": null, "tool": "paintEraser", "pending": false, "scene": "paintBrush", "blocked": true},
-    {"utility": null, "tool": "paintEraser", "pending": false, "scene": "paintEraser", "blocked": false},
-    {"utility": "panCanvas", "tool": "paintEraser", "pending": true, "scene": "panCanvas", "blocked": false}
+    {"utility":null,"tool":"paintBrush","pending":true,"scene":"paintBrush","blocked":true},
+    {"utility":null,"tool":"paintEraser","pending":false,"scene":"paintBrush","blocked":true},
+    {"utility":null,"tool":"paintEraser","pending":false,"scene":"paintEraser","blocked":false},
+    {"utility":"panCanvas","tool":"paintEraser","pending":true,"scene":"panCanvas","blocked":false}
+  ],
+  "keys": [
+    {"tool":"paintBrush","pending":true,"key":"Enter","blocked":true},
+    {"tool":"paintEraser","pending":false,"key":"Enter","blocked":true},
+    {"tool":"paintBrush","pending":true,"key":" ","blocked":true},
+    {"tool":"paintBrush","pending":true,"key":"b","blocked":false},
+    {"tool":"paintBrush","pending":false,"key":"Enter","blocked":false},
+    {"tool":"paintBrush","pending":true,"key":"Enter","ctrl":true,"blocked":false}
   ]
 }

@@ -113,8 +113,21 @@ impl OwnedChildEmit {
     }
     pub fn terminal_is_empty(&self)->bool{self.metadata.is_none()&&self.mutations.is_none()&&self.authority.is_none()}
 }
+/// ♻️ Retires an owner that is dropped without having been published, as a refused or failed command leaves its
+/// emission: one close step after another on a wallet of its own, until the owner is empty or a step is refused.
+fn retire_unpublished<T>(owner:&mut T,is_empty:fn(&T)->bool,mut close:impl FnMut(&mut T,&mut semio_framework_value::RetainedAllocationEffect<'_>)->bool){
+    let grant=RetainedCloneGrant{maximum_items:usize::MAX,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX};
+    let mut wallet=semio_framework_value::AuthoringWallet::self_funded();
+    while !is_empty(owner){
+        if !wallet.run(grant,u64::MAX,|effect|close(owner,effect)).ok().flatten().is_some_and(|run|run.output){break}
+    }
+}
 impl Drop for OwnedChildEmit{
-    fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"applying child emission dropped before original typed source and metadata returned");}
+    fn drop(&mut self){
+        if std::thread::panicking(){return}
+        retire_unpublished(self,Self::terminal_is_empty,|owner,effect|owner.close_step(effect).is_ok());
+        assert!(self.terminal_is_empty(),"applying child emission kept its typed source or metadata through retirement");
+    }
 }
 trait ChildEmitPreparationOwner: Send {
     fn as_any(&self)->&dyn std::any::Any;
@@ -263,7 +276,12 @@ impl ChildEmitPreparation {
     }
 }
 impl Drop for ChildEmitPreparation {
-    fn drop(&mut self){assert!(std::thread::panicking()||(self.terminal_is_empty()),"child emission preparation dropped before its exact typed owners and accepted prefix were returned or retired");}
+    fn drop(&mut self){
+        if std::thread::panicking()||self.terminal_is_empty(){return}
+        self.begin_close();
+        retire_unpublished(self,Self::terminal_is_empty,|owner,effect|owner.close_step(effect).is_ok());
+        assert!(self.terminal_is_empty(),"child emission preparation kept its typed owners or accepted prefix through retirement");
+    }
 }
 struct TypedChildEmitPreparation<M> {
     remaining:ManuallyDrop<Option<std::vec::IntoIter<M>>>,

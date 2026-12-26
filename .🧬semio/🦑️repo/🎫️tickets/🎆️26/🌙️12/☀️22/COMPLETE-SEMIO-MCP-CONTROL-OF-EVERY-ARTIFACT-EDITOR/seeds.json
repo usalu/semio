@@ -1,0 +1,5 @@
+{
+  "s.lowpoly.lowpoly": [["addPrimitive", {"kind": "box"}]],
+  "s.stdio.pdf": [["insert-page", {"page": 0, "width": 595, "height": 842}]],
+  "s.stdio.xlsx": [["add-worksheet", {"name": "harness"}], ["set-cell", {"sheetName": "harness", "row": 1, "column": 1, "value": "1"}]]
+}

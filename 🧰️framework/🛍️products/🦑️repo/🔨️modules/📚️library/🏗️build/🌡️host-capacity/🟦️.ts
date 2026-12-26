@@ -695,6 +695,31 @@ export async function withRootCommandCapacityV1<T>(label:string,body:(environmen
  }finally{clearTimeout(notice);if(input.service===true&&grantId!==undefined)await learnResidentFootprintV1(label,grantId,input);reservation.release();await reservation.ended();}
 }
 
+/** 🎻️ Holds the React playground coordinator's resident memory while its children acquire their own grants. */
+export async function withOrchestratorCapacityV1<T>(label: string, megabytes: number, body: () => Promise<T>, input: HostCapacityPortsV1 & Readonly<{ environment?: NodeJS.ProcessEnv; directory?: string; policy?: HostCapacityPolicyV1; write?: (line: string) => void; signal?: AbortSignal }> = {}): Promise<T> {
+ const environment = input.environment ?? process.env;
+ const policy = input.policy ?? BUILD_HOST_CAPACITY_POLICY_V1;
+ const waiting = createCapacityControlV1();
+ const signal = input.signal ? AbortSignal.any([input.signal, waiting.control.signal]) : waiting.control.signal;
+ const session = currentAgentSessionV1({ environment });
+ const request: HostRequestV1 = {
+  id: newHostCapacityIdV1(), operation: "command", priority: "interactive", label,
+  minimumJobs: 1, preferredJobs: 1, fixedMegabytes: megabytes, perJobMegabytes: 0,
+  cpuPerJob: 1, retainReservation: true,
+ };
+ try {
+  signal.throwIfAborted();
+  return await withHostCapacityV1({
+   ...input, directory: input.directory ?? hostCapacityDirectoryV1(environment), environment, policy,
+   request: { ...request, quiet: true, rampSlot: false }, upgrade: request, quietUpgradeRequiresRequest: true,
+   control: { ...waiting.control, signal }, observe: input.observe ?? (async () => Math.ceil(process.memoryUsage.rss() / 1048576)),
+   session: { address: agentSessionAddressV1(session), weight: session.budget.weight },
+  }, body);
+ } finally {
+  waiting.dispose();
+ }
+}
+
 /** ⏳️ Starts the ordinary root reservation only when independently admitted startup work needs it. */
 export async function withLazyRootCommandCapacityV1<T>(label:string,body:(environment:Readonly<Record<string,string>>,pending:()=>Promise<Readonly<Record<string,string>>>)=>Promise<T>,input:HostCapacityPortsV1&Readonly<{megabytes?:number;environment?:NodeJS.ProcessEnv;directory?:string;policy?:HostCapacityPolicyV1;write?:(line:string)=>void;signal?:AbortSignal;retainReservation?:boolean;learn?:(run:HostRunV1)=>void|Promise<void>}>={}):Promise<T>{
  let reservation:ReturnType<typeof reserveRootCommandCapacityV1>|undefined,pending:Promise<Readonly<Record<string,string>>>|undefined,live=true,completed=false;

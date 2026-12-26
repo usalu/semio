@@ -6,6 +6,11 @@ import type { PickedFileRouteV1 } from "../📂️picked-file-opening/🟦️.ts
 /** 🪟️ One editor of a loaded program. */
 export type OpenWithOwnerV1<THandle extends Readonly<{ pluginId: string }>> = Readonly<{ handle: THandle; app: AppDefinition }>;
 
+/** 📂️ File chooser extensions from the format catalogue and loaded editors. */
+export function openFileExtensionsV1(extensions: readonly string[], apps: readonly AppDefinition[]): string[] {
+  return [...new Set([...extensions, ...apps.flatMap((app) => app.role === "editor" ? [naturalFileFormatV1(app)?.extension ?? "", ...naturalFileOpenExtensionsV1(app)] : []).filter(Boolean)])];
+}
+
 /** 🔑️ The identity of one owner among the candidates. */
 export function openWithOwnerIdV1(owner: OpenWithOwnerV1<Readonly<{ pluginId: string }>>): string {
   return `${owner.handle.pluginId}\u0000${owner.app.id}`;
@@ -28,14 +33,14 @@ export function openWithCandidatesV1<THandle extends Readonly<{ pluginId: string
   return hosted === undefined ? candidates : [hosted, ...candidates.filter((owner) => owner !== hosted)];
 }
 
-/** 🧲️ The route of a file whose extension no registered format owns but an editor declares as a further Open extension, the hosted editor before any other; `null` when none declares it. */
+/** 🧲️ The route of a file whose extension no registered format owns but an editor declares, as the extension of its natural format or as a further Open extension, the hosted editor before any other; `null` when none declares it. */
 export function openExtensionRouteV1(input: Readonly<{
   programs: readonly Readonly<{ handle: Readonly<{ pluginId: string }>; manifest: Readonly<{ apps: readonly AppDefinition[] }> }>[];
   fileName: string;
   host: Readonly<{ pluginId: string; appId: string }> | null;
 }>): PickedFileRouteV1 | null {
   const extension = /\.[^./\\]*$/u.exec(input.fileName)?.[0].toLowerCase() ?? "";
-  const claimants = input.programs.flatMap(({ handle, manifest }) => manifest.apps.filter((app) => app.role === "editor" && app.dialect !== undefined && naturalFileFormatV1(app) !== null && naturalFileOpenExtensionsV1(app).includes(extension)).map((app) => ({ handle, app })));
+  const claimants = input.programs.flatMap(({ handle, manifest }) => manifest.apps.filter((app) => app.role === "editor" && app.dialect !== undefined && (naturalFileFormatV1(app)?.extension.toLowerCase() === extension || (naturalFileFormatV1(app) !== null && naturalFileOpenExtensionsV1(app).includes(extension)))).map((app) => ({ handle, app })));
   const claimant = claimants.find((owner) => owner.handle.pluginId === input.host?.pluginId && owner.app.id === input.host.appId) ?? claimants[0];
   if (claimant?.app.dialect === undefined) return null;
   const { artifactKind, standard, subset } = claimant.app.dialect;

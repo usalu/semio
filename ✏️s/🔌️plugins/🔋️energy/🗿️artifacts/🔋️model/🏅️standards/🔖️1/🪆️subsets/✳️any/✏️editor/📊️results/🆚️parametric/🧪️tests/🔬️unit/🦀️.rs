@@ -1,7 +1,12 @@
 use super::*;
-use crate::report::{comparison_table, COMPARED};
+use crate::editor_config::display_units::UnitSystem;
+use crate::report::{comparison_table, Measure, COMPARED};
 use crate::session::run_queue::QueueEvent;
 use serde_json::Value;
+
+fn si(locale: Locale) -> Measure {
+    Measure { system: UnitSystem::Si, locale }
+}
 
 fn law() -> Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("comparison fixture")
@@ -60,7 +65,7 @@ fn the_existing_comparison_table_takes_the_queue_results() {
     let law = law();
     let labels = texts(&law["labels"]);
     let (baseline, variants) = comparison(&queue(&law["cases"][2]), &labels).expect("a finished baseline");
-    let table = comparison_table(baseline, &variants, Locale::En);
+    let table = comparison_table(baseline, &variants, si(Locale::En));
     assert_eq!(table.columns.len(), 2 + 2 * variants.len());
     assert_eq!(table.rows.len(), COMPARED);
 }
@@ -81,9 +86,9 @@ fn every_headline_figure_ranks_the_runs_as_the_fixture_does() {
     }
     let labels = vec!["Baseline".to_string(), "V1".to_string(), "V2".to_string(), "V3".to_string()];
     for locale in [Locale::En, Locale::De] {
-        assert_eq!(figure_names(locale).len(), COMPARED);
-        assert_eq!(ranked_table(&queue, &labels, Sort::default(), locale).columns.len(), 1 + COMPARED);
-        assert_eq!(best_table(&queue, &labels, Sort::default(), 3, locale).expect("variants").columns.len(), 8);
+        assert_eq!(figure_names(si(locale)).len(), COMPARED);
+        assert_eq!(ranked_table(&queue, &labels, Sort::default(), si(locale)).columns.len(), 1 + COMPARED);
+        assert_eq!(best_table(&queue, &labels, Sort::default(), 3, si(locale)).expect("variants").columns.len(), 8);
     }
 }
 
@@ -103,5 +108,19 @@ fn figures_of_an_earlier_model_stay_listed_and_leave_the_comparison() {
     assert_eq!(variants.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), ["V2"]);
     assert_eq!(status_table(&queue, &labels, Locale::En).rows[1][1], "done (earlier model)");
     assert_eq!(status_table(&queue, &labels, Locale::De).rows[1][1], "fertig (früheres Modell)");
-    assert_eq!(best_table(&queue, &labels, Sort::default(), 3, Locale::En).expect("variants").columns.len(), 4);
+    assert_eq!(best_table(&queue, &labels, Sort::default(), 3, si(Locale::En)).expect("variants").columns.len(), 4);
+}
+
+#[test]
+fn inch_pound_converts_the_ranked_energies_and_keeps_the_order() {
+    let mut queue = RunQueue::default();
+    queue.apply(QueueEvent::Queued { plan: vec![Vec::new(); 2], base_revision: [1; 32], queue: 1 });
+    for index in 0..2 {
+        queue.apply(QueueEvent::Completed { index, outcome: figures(100.0 * (index + 1) as f64) });
+    }
+    let labels = vec!["Baseline".to_string(), "V1".to_string()];
+    let measure = Measure { system: UnitSystem::Ip, locale: Locale::En };
+    let table = ranked_table(&queue, &labels, Sort::default(), measure);
+    assert!(table.columns[1].ends_with("[kBtu]"), "{:?}", table.columns);
+    assert_eq!(table.rows[0][1], format!("{:.1}", 100.0 / 0.2930710701722222));
 }

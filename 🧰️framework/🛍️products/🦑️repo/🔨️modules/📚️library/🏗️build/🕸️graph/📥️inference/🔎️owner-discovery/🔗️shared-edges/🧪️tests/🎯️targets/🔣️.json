@@ -1,0 +1,28 @@
+{
+  "files": {
+    "app/📋️project.json": "{\"name\":\"app\",\"targets\":{\"one\":{\"executor\":\"repo:script\",\"cache\":false,\"inputs\":[\"{projectRoot}/src/**/*\"],\"options\":{\"command\":\"repo ./📜️script.ts one\",\"cwd\":\"app\"}},\"two\":{\"executor\":\"repo:script\",\"cache\":false,\"inputs\":[\"{projectRoot}/src/**/*\"],\"options\":{\"command\":\"repo ./📜️script.ts two\",\"cwd\":\"app\"}},\"three\":{\"executor\":\"repo:script\",\"cache\":false,\"inputs\":[\"{projectRoot}/src/**/*\",\"{projectRoot}/extra/**/*\"],\"options\":{\"command\":\"repo ./📜️script.ts three\",\"cwd\":\"app\"}}}}",
+    "app/📜️script.ts": "export const run = 1;\n",
+    "app/src/a.ts": "import {b} from \"./b.ts\";\nimport {one} from \"../../one/api.ts\";\nexport const a = [b, one];\n",
+    "app/src/b.ts": "export const b = 1;\n",
+    "app/extra/c.ts": "import {b} from \"../src/b.ts\";\nimport {two} from \"../../two/api.ts\";\nexport const c = [b, two];\n",
+    "one/📋️project.json": "{\"name\":\"one\",\"targets\":{}}",
+    "one/api.ts": "export const one = 1;\n",
+    "two/📋️project.json": "{\"name\":\"two\",\"targets\":{}}",
+    "two/api.ts": "export const two = 2;\n",
+    "three/📋️project.json": "{\"name\":\"three\",\"targets\":{}}",
+    "three/api.ts": "export const three = 3;\n"
+  },
+  "registry": {
+    "version": 1,
+    "owners": [
+      { "name": "app", "root": "app", "manifest": "app/📋️project.json", "packages": [] },
+      { "name": "one", "root": "one", "manifest": "one/📋️project.json", "packages": [] },
+      { "name": "two", "root": "two", "manifest": "two/📋️project.json", "packages": [] },
+      { "name": "three", "root": "three", "manifest": "three/📋️project.json", "packages": [] }
+    ],
+    "catalogProviders": []
+  },
+  "targets": ["one", "three", "two"],
+  "expected": { "dependencies": ["one", "two"], "files": ["app/extra/c.ts", "app/src/a.ts", "app/src/b.ts", "one/api.ts", "two/api.ts"] },
+  "change": { "path": "app/src/b.ts", "content": "import {three} from \"../../three/api.ts\";\nexport const b = three;\n", "dependencies": ["one", "three", "two"], "file": "three/api.ts" }
+}

@@ -69,7 +69,13 @@ impl ControlledCore {
 
     /// ⛽️ Quotes the selected native retirement operation or its original child.
     pub fn next_computational_work(&self,owner:&dyn OriginalSlot,body:usize)->Result<u64,ValueError>{
-        self.next_demand(owner,body)?;if self.pending_child_grant.is_some(){return self.close_selected.map(|selected|selected.1).ok_or_else(||ValueError::invariant("controlled recovery lost its Work quote"))}if self.terminal_is_empty(owner){return Ok(0)}
+        if self.pending_child_grant.is_none(){if !owner.ready(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original owner requires recovery before retirement"))}if owner.present()&&!owner.supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed owner has no controlled retirement authority"))}}
+        self.selected_work(owner,body)
+    }
+
+    /// ⛽️ The work of the operation a demand already quoted, so a step asks for its demand once.
+    fn selected_work(&self,owner:&dyn OriginalSlot,body:usize)->Result<u64,ValueError>{
+        if self.pending_child_grant.is_some(){return self.close_selected.map(|selected|selected.1).ok_or_else(||ValueError::invariant("controlled recovery lost its Work quote"))}if self.terminal_is_empty(owner){return Ok(0)}
         if self.pending_cursor.is_some()||owner.present()||self.cursors.is_empty()||!self.cursors.has_reserved_slot(){return Ok(1)}
         let cursor=self.cursors.get(self.cursors.len()-1).ok_or_else(||ValueError::invariant("retirement cursor absent"))?;
         if cursor.terminal_is_empty(){Ok(1)}else{cursor.next_computational_work(body)}
@@ -84,12 +90,13 @@ impl ControlledCore {
         let result=(||{
           if !owner.ready(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original owner requires recovery before retirement").into())}
           if owner.present()&&!owner.supported(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"typed owner has no controlled retirement authority").into())}
-          let need=self.next_computational_work(owner,body)?;
+          let demand=self.next_demand(owner,body)?;
+          let need=self.selected_work(owner,body)?;
           if need>effect.maximum_work_units(){
               work_denied=true;
               return Ok(Some(RetainedCloneStep::Progress(Default::default())));
           }
-          self.step_original(owner,body,effect,invoke)
+          self.step_original(owner,body,effect,invoke,demand,need)
         })();
         let result=self.refuse_repeated_denial(owner,probe,result,work_denied);
         self.finish_step_result(result)
@@ -156,12 +163,11 @@ impl ControlledCore {
         }
     }
 
-    fn step_original(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:Invoke<'_>)->Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>{
+    fn step_original(&mut self,owner:&mut dyn OriginalSlot,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>,invoke:Invoke<'_>,demand:crate::RetirementDemand,need:u64)->Result<Option<RetainedCloneStep>,crate::OriginalRetirementFailure>{
         let grant=effect.grant();
         let empty = RetainedCloneProgress::default();
         if self.terminal_is_empty(owner) { return Ok(Some(RetainedCloneStep::Complete(empty))); }
         if grant.maximum_items == 0 { return Ok(Some(RetainedCloneStep::Progress(empty))); }
-        let demand=self.next_demand(owner,body)?;
         if !crate::retained_clone::retained_clone_grant_admits(grant,demand){return Ok(Some(RetainedCloneStep::Progress(empty)))}
         if self.original_is_untouched(owner){if owner.cold_bytes().is_some(){self.last_work=match crate::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>{self.last_work=work;return Err(error.into())}};let Some(released_bytes)=owner.cold_drop()else{return Err(refusal("cold original lost its quote before its release").into())};return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes,..empty})))}}
         if self.pending_cursor.is_some(){if !self.cursors.has_reserved_slot(){return self.reserve_cursor_slot(effect).map_err(Into::into)}if grant.maximum_copy_bytes<demand.copy_bytes{return Ok(Some(RetainedCloneStep::Progress(empty)))}self.last_work=match crate::record_retirement_work(effect,1){Ok(work)=>work,Err((error,work))=>{self.last_work=work;return Err(error.into())}};let cursor=self.pending_cursor.take().expect("resident completed cursor");self.cursors.push_reserved(cursor).map_err(|_|refusal("retirement pending cursor lost its reserved publication slot"))?;return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})))}
@@ -188,8 +194,9 @@ impl ControlledCore {
         let birth = demand.capacity_bytes;
         if work && body_bytes < minimum_work_bytes && (birth==0 || !self.cursors.get(index).unwrap().allows_admitted_narrow_work()) { return Ok(Some(RetainedCloneStep::Progress(empty))); }
         if birth > grant.maximum_capacity_bytes { return Ok(Some(RetainedCloneStep::Progress(empty))); }
+        let resuming=self.pending_child_grant.is_some();
         let cursor_grant = RetainedCloneGrant { maximum_capacity_bytes: birth, maximum_depth: grant.maximum_depth - 1, ..grant };
-        let cursor=self.cursors.get_mut(index).ok_or_else(||ValueError::invariant("get_mut target absent"))?;let maximum_work=cursor.next_computational_work(body)?;
+        let cursor=self.cursors.get_mut(index).ok_or_else(||ValueError::invariant("get_mut target absent"))?;let maximum_work=if resuming{cursor.next_computational_work(body)?}else{need};
 let mut child=effect.reborrow(cursor_grant,maximum_work)?;let step=invoke(cursor.as_mut(),&mut child,&mut self.child_reply,&mut self.pending_child_grant,&mut self.child_work);
         self.process_child_step(index,step,grant,cursor_grant,birth)
     }

@@ -1,0 +1,1 @@
+(async()=>{const r=await navigator.serviceWorker?.getRegistrations?.()??[];const c=await caches.keys();let n=0;for(const k of c)n+=(await(await caches.open(k)).keys()).length;return 'WORKER '+r.map(x=>x.active?.scriptURL).join()+' caches '+c.join()+' entries '+n;})()

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /** 🖍️ Sharp and three.js confirm the shared raster expectations; Chromium at device pixel ratio 2 runs the React compositor against them. */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -9,13 +10,19 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
-import { iconRasterPlan } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts";
+import { iconRasterPlan, iconRasterPreviewSize } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts";
 
 const host = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const react = resolve(host, "../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖼️raster/🟦️.ts");
 const fixture = JSON.parse(readFileSync(resolve(host, "🧪️tests/🧫️fixtures/📤️raster-export/🔣️.json"), "utf8"));
 
 describe("🖍️ Icon raster export", () => {
+  it("bounds preview pixels while keeping the shot proportions", () => {
+    for (const { shot, preview } of fixture.previewSizes) {
+      expect(iconRasterPreviewSize(shot[0], shot[1])).toEqual(preview);
+    }
+  });
+
   it("rasterizes the fixture lines on the same pixels at odd and even sizes", async () => {
     for (const row of fixture.drawings) {
       const { data, info } = await sharp(Buffer.from(row.svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -70,6 +77,9 @@ describe("🖍️ Icon raster export", () => {
     try {
       const page = await browser.newPage({ deviceScaleFactor: 2 });
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+      await page.evaluate(() => {
+        HTMLCanvasElement.prototype.toDataURL = () => { throw new Error("Synchronous PNG encoding blocks the editor"); };
+      });
       const decode = async (url: string) => {
         const { data, info } = await sharp(Buffer.from(url.split(",")[1]!, "base64")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         return { width: info.width, height: info.height, at: (x: number, y: number) => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)] };
@@ -90,7 +100,21 @@ describe("🖍️ Icon raster export", () => {
             scene.add(new THREE.AmbientLight("#ffffff", light.ambientIntensity), sun);
             const camera = new THREE.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 100);
             camera.position.set(0, 0, 10);
-            surfaces = harness.renderIconSurfaces(scene, camera, width, height, false);
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            const contexts: WebGL2RenderingContext[] = [];
+            HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+              const context = Reflect.apply(getContext, this, args);
+              if (context instanceof WebGL2RenderingContext) contexts.push(context);
+              return context;
+            } as typeof getContext;
+            try {
+              surfaces = harness.renderIconSurfaces(scene, camera, width, height, false);
+            } finally {
+              HTMLCanvasElement.prototype.getContext = getContext;
+            }
+            if (!contexts.length || contexts.some((context) => !context.isContextLost())) {
+              throw new Error("The detached icon export left a WebGL context active");
+            }
           }
           const empty = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`;
           return harness.composeIconRaster(plan, surfaces, vector ?? empty, width, height) as Promise<string>;
@@ -120,6 +144,29 @@ describe("🖍️ Icon raster export", () => {
       const masked = await decode(await shoot({ width: 33, height: 21, request: { background: "#102030", shape: "ellipse" } }));
       expect(masked.at(0, 0)[3]).toBe(0);
       expect(masked.at(16, 10)).toEqual([16, 32, 48, 255]);
+
+      const cancelledDuringEncoding = await page.evaluate(async () => {
+        const harness = (globalThis as any).rasterHarness;
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        const controller = new AbortController();
+        const cancellation = new Error("cancel raster");
+        HTMLCanvasElement.prototype.toBlob = function (callback, ...options) {
+          toBlob.call(this, (blob) => {
+            controller.abort(cancellation);
+            callback(blob);
+          }, ...options);
+        };
+        try {
+          const vector = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>';
+          await harness.composeIconRaster(harness.iconRasterPlan({}), null, vector, 1, 1, 96, controller.signal);
+          return false;
+        } catch (error) {
+          return error === cancellation;
+        } finally {
+          HTMLCanvasElement.prototype.toBlob = toBlob;
+        }
+      });
+      expect(cancelledDuringEncoding).toBe(true);
     } finally {
       await browser.close();
     }

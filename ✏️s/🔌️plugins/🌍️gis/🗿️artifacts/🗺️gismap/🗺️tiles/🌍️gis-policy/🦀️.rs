@@ -6,6 +6,7 @@ use crate::{GisMapSnapshot, MapFeature};
 use semio_framework_surface::tiled_map::{
     map_layer_weight_slider_ids_json, map_lod_scale_json, map_policy_descriptor_json, CanvasExtension, DescribedMapPolicy, MapExtension, MapLayerRole, MapLayerTarget, MapLayerToggle, MapLodBand, MapOverlayGeometry, MapOverlayLayer, MapOverlayStyleFill, MapPaintTechnique, MapPaletteSlot, MapPolicy, MapPolicyDescriptor, MapStylePreset,
 };
+use semio_framework_surface::tiled_map::projection::lonlat_to_world;
 use semio_framework_value::{DslValue, ToValue};
 use std::sync::{Arc, OnceLock};
 
@@ -314,6 +315,17 @@ pub fn gis_map_overlays_value(document: &GisMapSnapshot) -> DslValue {
     ])
 }
 
+/// 🔭️ The closest zoom a framing uses, about 0.07° of longitude (5 km at 50° north) across 800 px.
+pub const GIS_MAP_FRAMED_ZOOM_MAX: f64 = 2_000_000.0;
+
+/// 📦️ The centre and span (camera space: `y = -world.y`) of the box around every `[lon, lat]`, `None` without points.
+pub fn gis_map_camera_box(points: &[[f64; 2]]) -> Option<([f64; 2], [f64; 2])> {
+    let mut world = points.iter().map(|[lon, lat]| lonlat_to_world(*lon, *lat)).map(|point| [point.x, -point.y]);
+    let first = world.next()?;
+    let (min, max) = world.fold((first, first), |(min, max), [x, y]| ([min[0].min(x), min[1].min(y)], [max[0].max(x), max[1].max(y)]));
+    Some(([(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5], [max[0] - min[0], max[1] - min[1]]))
+}
+
 /// ↕️ Every overlay layer id bottom to top: the known ids of `order` first, then the rest in the policy's declared order.
 pub fn gis_map_layer_order(order: &[String]) -> Vec<String> {
     let declared: Vec<&str> = gis_map_policy().descriptor().overlays.iter().map(|layer| layer.id.as_str()).collect();
@@ -356,11 +368,11 @@ pub fn gis_map_scene_descriptor_json(document: &GisMapSnapshot, order: &[String]
     format!("{{\"overlays\":{},\"policy\":{policy},\"reorderLayers\":true}}", semio_framework_pack_json::to_json_string(&gis_map_overlays_value(document)))
 }
 
-/// ✏️ [`gis_map_scene_descriptor_json`] of an editing map: the same descriptor plus the `editing` member naming the active map tool, with vertex snapping on.
-pub fn gis_map_editing_descriptor_json(document: &GisMapSnapshot, tool: &str, order: &[String]) -> String {
+/// ✏️ [`gis_map_scene_descriptor_json`] of an editing map: the same descriptor plus the `editing` member naming the active map tool and whether vertices snap.
+pub fn gis_map_editing_descriptor_json(document: &GisMapSnapshot, tool: &str, order: &[String], snap: bool) -> String {
     let mut descriptor = gis_map_scene_descriptor_json(document, order);
     descriptor.pop();
-    let editing = DslValue::Object(vec![("tool".to_owned(), tool.to_value()), ("snap".to_owned(), DslValue::Bool(true))]);
+    let editing = DslValue::Object(vec![("tool".to_owned(), tool.to_value()), ("snap".to_owned(), DslValue::Bool(snap))]);
     format!("{descriptor},\"editing\":{}}}", semio_framework_pack_json::to_json_string(&editing))
 }
 

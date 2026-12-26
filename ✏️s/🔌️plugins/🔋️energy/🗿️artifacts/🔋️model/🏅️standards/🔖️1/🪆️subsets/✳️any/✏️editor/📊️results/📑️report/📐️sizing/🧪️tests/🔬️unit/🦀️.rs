@@ -1,6 +1,11 @@
-use super::super::{report_html, summary_csv, Assumptions};
+use super::super::{report_html, summary_csv, Assumptions, Measure};
 use super::*;
+use crate::editor_config::display_units::UnitSystem;
 use crate::results::ledger::{DesignHumidity, Ledger, LedgerPlan, SizingBasis, ZoneSizing, ZoneSpec};
+
+fn si(locale: Locale) -> Measure {
+    Measure { system: UnitSystem::Si, locale }
+}
 
 fn law() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("sizing fixture")
@@ -50,10 +55,10 @@ fn the_sizing_table_and_its_notes_match_the_fixture_in_both_languages() {
     let figures = figures(&law, &source);
     for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
         let expected = &law["expected"][key];
-        let table = sizing_table(&figures, locale);
+        let table = sizing_table(&figures, si(locale));
         assert_eq!(table.columns, texts(&expected["columns"]));
         assert_eq!(table.rows, expected["rows"].as_array().expect("rows").iter().map(texts).collect::<Vec<_>>());
-        assert_eq!(sizing_notes(&figures, locale), texts(&expected["notes"]));
+        assert_eq!(sizing_notes(&figures, si(locale)), texts(&expected["notes"]));
     }
 }
 
@@ -63,10 +68,10 @@ fn both_exports_carry_the_sizing_table_and_its_notes() {
     let ledger = ledger(&law);
     let source = ledger.bytes();
     let figures = figures(&law, &source);
-    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], Locale::En);
+    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], si(Locale::En));
     let records: Vec<Vec<String>> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(csv.as_bytes()).records().map(|record| record.expect("record").iter().map(str::to_string).collect()).collect();
-    let report = report_html(&figures, &source, &Assumptions::default(), &[], Locale::En);
-    for table in sizing_tables(&figures, Locale::En) {
+    let report = report_html(&figures, &source, &Assumptions::default(), &[], si(Locale::En));
+    for table in sizing_tables(&figures, si(Locale::En)) {
         for row in &table.rows {
             assert!(records.contains(row), "CSV lacks {row:?}");
             assert!(row.iter().all(|cell| report.contains(&format!("<td>{cell}</td>"))), "report lacks {row:?}");
@@ -79,6 +84,20 @@ fn a_run_without_sizing_says_so_and_exports_nothing_of_it() {
     let law = law();
     let ledger = ledger(&law);
     let figures = LedgerFigures::read(&ledger.bytes()).expect("ledger");
-    assert!(sizing_tables(&figures, Locale::De).is_empty());
-    assert_eq!(sizing_notes(&figures, Locale::En), ["This run published no sizing."]);
+    assert!(sizing_tables(&figures, si(Locale::De)).is_empty());
+    assert_eq!(sizing_notes(&figures, si(Locale::En)), ["This run published no sizing."]);
+}
+
+#[test]
+fn inch_pound_converts_loads_flows_and_the_design_temperature() {
+    let law = law();
+    let ledger = ledger(&law);
+    let source = ledger.bytes();
+    let figures = figures(&law, &source);
+    let measure = Measure { system: UnitSystem::Ip, locale: Locale::En };
+    let table = sizing_table(&figures, measure);
+    assert!(table.columns[1].ends_with("[Btu/h]") && table.columns[2].ends_with("[cfm]"), "{:?}", table.columns);
+    let load = law["zones"][0]["sizing"]["heating"][0].as_f64().expect("load");
+    assert_eq!(table.rows[0][1], format!("{:.0}", load / 0.2930710701722222));
+    assert!(sizing_notes(&figures, measure).iter().any(|note| note.ends_with("°F")));
 }

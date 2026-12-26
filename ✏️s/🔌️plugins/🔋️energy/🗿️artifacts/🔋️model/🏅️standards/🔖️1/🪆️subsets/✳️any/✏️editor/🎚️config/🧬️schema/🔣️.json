@@ -8,7 +8,8 @@
     "zoneTimestepMinutes",
     "systemTimestepMinutes",
     "warmupDays",
-    "resultField"
+    "resultField",
+    "unitSystem"
   ],
   "properties": {
     "zoneTimestepMinutes": {
@@ -41,6 +42,15 @@
         "solarAbsorbed"
       ],
       "default": "conductionLoss",
+      "x-semio-state": "config"
+    },
+    "unitSystem": {
+      "type": "string",
+      "enum": [
+        "si",
+        "ip"
+      ],
+      "default": "si",
       "x-semio-state": "config"
     }
   }

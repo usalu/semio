@@ -150,7 +150,7 @@
  use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
  use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
 -use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, ids_or_selection, make_object_for_typology, patch_objects_leaves};
-+use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, cad_live_ids, cad_targets, make_object_for_typology, patch_objects_leaves};
++use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, cad_live_ids, cad_targets, ids_or_selection, make_object_for_typology, patch_objects_leaves};
  use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
  use semio_s_artifact_cad_cad_mutations::CadMutation;
  use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::DeleteNode};
@@ -196,15 +196,6 @@
          let id = next_cad_id("node");
          let mut emit = patch_emit(doc, &ids, "node", Some(&id), None);
          if emit.child_preparations.is_empty() {
-@@ -324,7 +325,7 @@
-     /// 🔓️ Dissolves every node the named or selected objects hang on: all their members leave it and the node goes, as one step.
-     pub fn handle(payload: &UngroupSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-         let models = cad_pane_models(doc.snapshot, &doc.children);
--        let nodes = nodes_of(&models, &ids_or_selection(&payload.object_ids, &ctx.interaction.ids));
-+        let nodes = nodes_of(&models, &cad_targets(&models, &payload.object_ids, &ctx.interaction.ids)?);
-         if nodes.is_empty() {
-             return Err(refusal("cad.group.not-grouped", "no selected object belongs to a group"));
-         }
 @@ -348,7 +349,7 @@
  
      pub fn handle(payload: &DuplicateObject, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {

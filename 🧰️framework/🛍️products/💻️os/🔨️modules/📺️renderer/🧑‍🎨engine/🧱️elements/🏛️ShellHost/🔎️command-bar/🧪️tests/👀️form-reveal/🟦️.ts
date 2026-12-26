@@ -20,3 +20,19 @@ it("waits for the form, shows its Execute button and stops when the command clos
   await frame();
   expect(shown).toHaveBeenCalledOnce();
 });
+
+it("gives the first field the focus only when nothing holds it", async () => {
+  const root = document.body.appendChild(document.createElement("div"));
+  root.innerHTML = '<input id="command-app.energy.draw.arg.name.input"><button id="other">x</button><button id="command-app.energy.draw-execute">Execute</button>';
+  root.querySelector<HTMLElement>("[id$=execute]")!.scrollIntoView = () => {};
+  revealCommandFormV1(root);
+  await frame();
+  await frame();
+  expect(document.activeElement).toBe(root.querySelector("input"));
+  root.querySelector<HTMLElement>("#other")!.focus();
+  revealCommandFormV1(root);
+  await frame();
+  await frame();
+  expect(document.activeElement?.id).toBe("other");
+  root.remove();
+});

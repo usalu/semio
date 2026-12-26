@@ -1,6 +1,8 @@
 //! 🧬️ Energy model 3d window-config schema — the orbit pose one concrete `energy.model.3d` window
 //! retains. Source of record: `🔣️.json`.
 
+use super::EnergyModelViewState;
+
 /// 🎥️ The persisted orbit pose, in the same z-up model metres the scene itself uses. Flat `[f64; 3]`
 /// fields rather than a nested record so the whole config is one `lines` DSL document, and the
 /// SAME three keys the react `World3dHost` sends under `camera` (`position`/`target`/`zoom`), so the
@@ -40,10 +42,10 @@ impl EnergyModelCameraPose {
     }
 }
 
-/// 🎚️ Persisted local state for ONE concrete `energy.model.3d` window: its camera, and nothing else.
+/// 🎚️ Persisted local state for ONE concrete `energy.model.3d` window: its camera and its hidden zones.
 /// Per WINDOW, not per app — two open 3d windows orbit independently, which is exactly why this is a
 /// `WindowConfigOwner` state and not a field on `EnergyModelConfig`.
-#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, Clone, Copy, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, Clone, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase", default)]
 #[cfg_attr(test, serde(rename_all = "camelCase", default))]
@@ -51,15 +53,33 @@ impl EnergyModelCameraPose {
 #[artifact(id = "energy.model3dwindowconfig")]
 pub struct EnergyModelWindowConfig {
     #[dsl(block)]
-    pub camera: EnergyModelCameraPose,
+    #[value(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Option::is_none"))]
+    pub camera: Option<EnergyModelCameraPose>,
+    #[value(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(test, serde(skip_serializing_if = "Vec::is_empty"))]
+    pub hidden_zones: Vec<u32>,
+    #[dsl(block)]
+    #[value(skip_serializing_if = "EnergyModelViewState::is_default")]
+    #[cfg_attr(test, serde(skip_serializing_if = "EnergyModelViewState::is_default"))]
+    pub view: EnergyModelViewState,
 }
 
 /// 🔺️ Sparse field delta over [`EnergyModelWindowConfig`]: every present slot is the new value of exactly that field.
-#[derive(Clone, Copy, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase", default)]
 pub struct EnergyModelWindowConfigDiff {
+    #[value(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_double_option")]
+    pub camera: Option<Option<EnergyModelCameraPose>>,
     #[value(skip_serializing_if = "Option::is_none")]
-    pub camera: Option<EnergyModelCameraPose>,
+    pub hidden_zones: Option<Vec<u32>>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub view: Option<EnergyModelViewState>,
+}
+
+/// 🕳️ Tri-state decode of an `Option<Option<T>>` diff slot: a missing key leaves the slot unchanged, a present `null` clears it.
+fn deserialize_double_option<T: semio_framework_value::FromValue>(value: semio_framework_value::DslValue) -> Result<Option<Option<T>>, semio_framework_value::ValueError> {
+    <Option<T> as semio_framework_value::FromValue>::from_value(value).map(Some)
 }
 
 impl protocol::MutationDiff<EnergyModelWindowConfig> for EnergyModelWindowConfigDiff {
@@ -72,10 +92,18 @@ impl protocol::ColdMutationDiff<EnergyModelWindowConfig> for EnergyModelWindowCo
         if other.camera.is_some() {
             self.camera = other.camera;
         }
+        if other.hidden_zones.is_some() {
+            self.hidden_zones = other.hidden_zones;
+        }
+        if other.view.is_some() {
+            self.view = other.view;
+        }
     }
 
     fn apply(&self, base: &mut EnergyModelWindowConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
         if let Some(value) = self.camera { base.camera = value; }
+        if let Some(value) = &self.hidden_zones { base.hidden_zones.clone_from(value); }
+        if let Some(value) = self.view { base.view = value; }
         Ok(())
     }
 }
@@ -83,13 +111,13 @@ impl protocol::ColdMutationDiff<EnergyModelWindowConfig> for EnergyModelWindowCo
 impl protocol::DiffAlgebra<EnergyModelWindowConfig> for EnergyModelWindowConfigDiff {
 
     fn is_empty(&self) -> bool {
-        self.camera.is_none()
+        self.camera.is_none() && self.hidden_zones.is_none() && self.view.is_none()
     }
 }
 
 impl protocol::ColdDiffAlgebra<EnergyModelWindowConfig> for EnergyModelWindowConfigDiff {
     fn inverse(&self, base: &EnergyModelWindowConfig) -> Self {
-        Self { camera: self.camera.map(|_| base.camera) }
+        Self { camera: self.camera.map(|_| base.camera), hidden_zones: self.hidden_zones.as_ref().map(|_| base.hidden_zones.clone()), view: self.view.map(|_| base.view) }
     }
 }
 

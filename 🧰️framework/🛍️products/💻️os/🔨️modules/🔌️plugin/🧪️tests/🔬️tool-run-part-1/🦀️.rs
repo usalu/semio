@@ -34,7 +34,7 @@ use semio_plugin_window_kits::{LabelAxes, WindowKit};
 use semio_plugin_decl_app::NaturalFileDecodeCursor;
 use semio_plugin_plugin_program::PluginProgram;
 use semio_framework_job::StepContext;
-use semio_plugin_tests_06::tool_run_support_1::{TOY_REQUEST_WINDOWS, ToyApp, ToyFixtureCaller, ToyPortJobCustody, ToyRunApp, ToyRunJob, ToyRunJobOriginal, ToyWorldWindowConfig, advance_toy, close, encoded, fixture, number, pump_until, run_action, set_target, start, text, tool_run_action, toy_app, toy_fixture_caller_policy, toy_manifest, toy_meta, toy_target};
+use semio_plugin_tests_06::tool_run_support_1::{host_turn, computed_ops, presented_entities, TOY_REQUEST_WINDOWS, ToyApp, ToyFixtureCaller, ToyPortJobCustody, ToyRunApp, ToyRunJob, ToyRunJobOriginal, ToyWorldWindowConfig, advance_toy, close, encoded, fixture, number, pump_until, run_action, set_target, start, text, tool_run_action, toy_app, toy_fixture_caller_policy, toy_fixture_unit_grant, toy_manifest, toy_meta, toy_target};
 use semio_plugin_decl_views::tool_run_contract::ToolRunJobPurpose;
 use semio_plugin_decl_app::tool_run_contract::ToolRunJobRequest;
 use semio_plugin_window_transient::window_transient::WindowTransientOwner;
@@ -92,6 +92,18 @@ async fn tool_run_action_with(app: &mut ToyApp, action: &str, arguments: Option<
     let mut source=arguments;let mut meta=Some(meta);
     for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if let Some(result)=app.handle_action(action,&mut source,&mut meta,&mut caller.identity,caller.context).await.unwrap_or_else(|fault|panic!("{action} dispatch: {fault:?}")){return result.output}}
     panic!("{action} did not settle under the original fixture caller")
+}
+
+/// 🧹️ Drives host turns until a tick past `before` has been presented and takes the dirty scope it owes: the ledger ingests a tick's ops some turns before it acknowledges the tick.
+async fn tick_scope(app: &mut ToyApp, before: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> UiDirtyScope {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    while std::time::Instant::now() < deadline {
+        host_turn(app, caller).await;
+        if computed_ops(app) > before {
+            if let Some(scope) = app.take_typed_operation_ui_scope() { return scope }
+        }
+    }
+    panic!("a tick owes a dirty scope; state {:?}", app.tool_runs.state())
 }
 
 include!("🧸️toy-job-ticks-abort-and-finalize/🦀️.rs");

@@ -1,4 +1,6 @@
 import { useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+import { GpuUnavailableNotice } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
+import { gpuFailureOfV1 } from "../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
 import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 // #region 🧲️Header
 // 🎨️ framework/products/os/modules/renderer/engine/elements/🖥️Board2dHost/component.tsx
@@ -35,7 +37,11 @@ export function Board2dHost(props: ComponentSceneHostProps) {
   Object.assign(core, useBoardContextMenuAndDrop(core));
   const { boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
 
-  if (sessionError) throw sessionError;
+  if (sessionError) {
+    const gpu = gpuFailureOfV1(sessionError);
+    if (!gpu) throw sessionError;
+    return <GpuUnavailableNotice fault={gpu} />;
+  }
   if (!scene) return <div className="semio-board-2d-empty text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
 
   return (

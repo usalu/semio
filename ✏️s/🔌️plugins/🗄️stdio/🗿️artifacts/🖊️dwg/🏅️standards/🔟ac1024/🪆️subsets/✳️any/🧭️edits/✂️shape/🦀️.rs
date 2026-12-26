@@ -1,7 +1,7 @@
 //! ✂️ Curve editing: offset, trim, extend, fillet, chamfer, join, break and reverse on lines, arcs, circles and lightweight polylines.
 
-use super::geometry::{angle, carrier_intersections, distance, intersections, nearest, turn, Piece, Point, EPSILON};
 use super::create::{polyline_body, xyz, z_axis};
+use super::geometry::{angle, carrier_intersections, distance, intersections, nearest, turn, Piece, Point, EPSILON};
 use super::modify::{duplicate, facing, plane, world};
 use super::*;
 use semio_s_artifact_stdio_dwg_snapshot_objects_entities::*;
@@ -36,7 +36,10 @@ impl Curve {
                     [x * sign, y]
                 };
                 let segments = if polyline.closed { count } else { count.saturating_sub(1) };
-                let pieces: Vec<Piece> = (0..segments).map(|index| Piece { a: point(index), b: point(index + 1), bulge: polyline.vertices[index].bulge * sign }).filter(|piece| distance(piece.a, piece.b) > EPSILON).collect();
+                let variable = polyline.vertices.iter().any(|vertex| vertex.start_width.unwrap_or_default() > 0.0 || vertex.end_width.unwrap_or_default() > 0.0);
+                let constant = polyline.constant_width.unwrap_or_default();
+                let width = |index: usize| if variable { [polyline.vertices[index].start_width.unwrap_or_default(), polyline.vertices[index].end_width.unwrap_or_default()] } else { [constant; 2] };
+                let pieces: Vec<Piece> = (0..segments).map(|index| Piece { a: point(index), b: point(index + 1), bulge: polyline.vertices[index].bulge * sign, width: width(index) }).filter(|piece| distance(piece.a, piece.b) > EPSILON).collect();
                 if pieces.is_empty() {
                     return Err(DwgEditFault::Degenerate);
                 }
@@ -131,6 +134,7 @@ pub(crate) fn write(object: &mut DwgLogicalObject, curve: &Curve) -> Result<(), 
         }
         Curve::Path { pieces, closed } => {
             let vertices = vertices_of(pieces, *closed);
+            let constant = pieces.first().map(|piece| piece.width[0]).filter(|width| pieces.iter().all(|piece| piece.width == [*width; 2]));
             match body {
                 DwgEntityBody::LwPolyline(polyline) => {
                     let sign = facing(&polyline.extrusion)?;
@@ -138,6 +142,14 @@ pub(crate) fn write(object: &mut DwgLogicalObject, curve: &Curve) -> Result<(), 
                     polyline.vertices = vertices.iter().map(|vertex| DwgLwPolylineVertex { point: vec![vertex.point[0] * sign, vertex.point[1]], bulge: vertex.bulge * sign, ..Default::default() }).collect();
                 }
                 _ => *body = polyline_body(common, &vertices, *closed),
+            }
+            if let DwgEntityBody::LwPolyline(polyline) = body {
+                polyline.constant_width = constant.filter(|width| *width > 0.0);
+                if constant.is_none() {
+                    for (vertex, piece) in polyline.vertices.iter_mut().zip(pieces) {
+                        (vertex.start_width, vertex.end_width) = (Some(piece.width[0]), Some(piece.width[1]));
+                    }
+                }
             }
             (77, "LWPOLYLINE")
         }
@@ -149,10 +161,15 @@ pub(crate) fn write(object: &mut DwgLogicalObject, curve: &Curve) -> Result<(), 
 
 /// 📍️ The parameter `piece index + local` of the point of the curve nearest to `point`.
 fn locate(pieces: &[Piece], point: Point) -> f64 {
-    pieces.iter().enumerate().map(|(index, piece)| {
-        let (t, gap) = nearest(piece, point);
-        (index as f64 + t, gap)
-    }).min_by(|a, b| a.1.total_cmp(&b.1)).map_or(0.0, |found| found.0)
+    pieces
+        .iter()
+        .enumerate()
+        .map(|(index, piece)| {
+            let (t, gap) = nearest(piece, point);
+            (index as f64 + t, gap)
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map_or(0.0, |found| found.0)
 }
 
 /// 🔪️ The pieces between two parameters; `to` may run past the end of a closed curve.
@@ -303,10 +320,14 @@ pub fn extend_entity(drawing: &DwgLogicalDrawing, header: &DwgHeaderVariables, t
         reverse(&mut pieces);
     }
     let last = *pieces.last().ok_or(DwgEditFault::Degenerate)?;
+    let covered: f64 = match curve {
+        Curve::Arc { sweep, .. } => sweep.abs(),
+        _ => last.circle().map_or(0.0, |(_, _, _, sweep)| sweep.abs()),
+    };
     let reach = |point: Point| match last.circle() {
         Some((center, _, start, sweep)) => {
             let around = turn((angle(geometry::sub(point, center)) - start) * sweep.signum());
-            (around > sweep.abs() + 1e-7 && around < TAU - 1e-7).then_some(around / sweep.abs())
+            (around > sweep.abs() + 1e-7 && around < TAU - (covered - sweep.abs()) - 1e-7).then_some(around / sweep.abs())
         }
         None => Some(last.parameter(point)).filter(|t| *t > 1.0 + 1e-7),
     };
@@ -326,7 +347,7 @@ pub fn extend_entity(drawing: &DwgLogicalDrawing, header: &DwgHeaderVariables, t
         Some((center, radius, start, sweep)) => Piece::arc(center, radius, start, sweep * reached),
         None => Piece::line(last.a, last.point(reached)),
     };
-    *pieces.last_mut().ok_or(DwgEditFault::Degenerate)? = extended;
+    *pieces.last_mut().ok_or(DwgEditFault::Degenerate)? = Piece { width: last.width, ..extended };
     if at_start {
         reverse(&mut pieces);
     }
@@ -383,10 +404,10 @@ fn side_of(pieces: &[Piece], point: Point) -> Result<f64, DwgEditFault> {
 /// ➡️ The piece moved `by` to its left.
 fn shift(piece: &Piece, by: f64) -> Result<Piece, DwgEditFault> {
     match piece.circle() {
-        Some((center, radius, start, sweep)) => Ok(Piece::arc(center, positive(radius - by * sweep.signum())?, start, sweep)),
+        Some((center, radius, start, sweep)) => Ok(Piece { width: piece.width, ..Piece::arc(center, positive(radius - by * sweep.signum())?, start, sweep) }),
         None => {
             let normal = geometry::scale(geometry::left(piece.tangent(0.0).ok_or(DwgEditFault::Degenerate)?), by);
-            Ok(Piece::line(geometry::add(piece.a, normal), geometry::add(piece.b, normal)))
+            Ok(Piece { width: piece.width, ..Piece::line(geometry::add(piece.a, normal), geometry::add(piece.b, normal)) })
         }
     }
 }
@@ -407,11 +428,11 @@ fn retarget(piece: &Piece, from: Point, to: Point) -> Result<Piece, DwgEditFault
         Some((center, radius, _, sweep)) => {
             let start = angle(geometry::sub(from, center));
             let around = turn((angle(geometry::sub(to, center)) - start) * sweep.signum());
-            Ok(Piece::arc(center, radius, start, around * sweep.signum()))
+            Ok(Piece { width: piece.width, ..Piece::arc(center, radius, start, around * sweep.signum()) })
         }
         None => {
             let forward = geometry::dot(geometry::sub(to, from), geometry::sub(piece.b, piece.a)) > 0.0;
-            forward.then(|| Piece::line(from, to)).ok_or(DwgEditFault::Degenerate)
+            forward.then(|| Piece { width: piece.width, ..Piece::line(from, to) }).ok_or(DwgEditFault::Degenerate)
         }
     }
 }
@@ -477,7 +498,7 @@ fn corner_operation(drawing: &DwgLogicalDrawing, header: &DwgHeaderVariables, fi
             }
             draft.selection = vec![first, second];
             if !sharp {
-                let joint = Piece { a: points[0], b: points[1], bulge };
+                let joint = Piece { a: points[0], b: points[1], bulge, width: [0.0; 2] };
                 let curve = match joint.circle() {
                     Some((center, radius, start, sweep)) => Curve::Arc { center, radius, start: turn(start), sweep },
                     None => Curve::Line(joint),
@@ -512,9 +533,10 @@ fn corner_operation(drawing: &DwgLogicalDrawing, header: &DwgHeaderVariables, fi
             let (points, bulge) = round(&Corner { meet, along: [u, v], far: [pieces[a].a, pieces[b].b] }, &rounding)?;
             if !sharp {
                 let mut rounded = pieces.clone();
-                rounded[a] = Piece::line(pieces[a].a, points[0]);
-                rounded[b] = Piece::line(points[1], pieces[b].b);
-                rounded.insert(a + 1, Piece { a: points[0], b: points[1], bulge });
+                rounded[a] = pieces[a].part(0.0, pieces[a].parameter(points[0]));
+                rounded[b] = pieces[b].part(pieces[b].parameter(points[1]), 1.0);
+                let width = [rounded[a].width[1], rounded[b].width[0]];
+                rounded.insert(a + 1, Piece { a: points[0], b: points[1], bulge, width });
                 let part = Curve::Path { pieces: rounded, closed: *closed };
                 draft.change(first, |object| write(object, &part))?;
             }

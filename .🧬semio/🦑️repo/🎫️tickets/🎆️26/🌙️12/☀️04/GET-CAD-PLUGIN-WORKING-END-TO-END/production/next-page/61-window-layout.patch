@@ -1,0 +1,933 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🟦️.tsx
+@@ -78,6 +78,9 @@
+   onWindowOpenInNewWindow?: (windowId: string) => void;
+   layout?: WindowLayoutNode;
+   onLayoutChange?: (layout: WindowLayoutNode) => void;
++  /** 🔲️ The host's choice of the maximized window; without it the mode keeps the choice itself. */
++  maximizedWindowId?: string | null;
++  onMaximizedWindowChange?: (windowId: string | null) => void;
+   onTemplateDrop?: (payload: WindowTemplateDropPayload, target: WindowLayoutDropZone) => void;
+   children?: React.ReactNode;
+   className?: string;
+@@ -92,8 +95,8 @@
+ 
+ //#endregion 🧭️ModeRender
+ /** 🪟️ Golden-Layout-style docking mode shell with tab stacks, drag-dock, resize, maximize, and close. */
+-const Mode: React.FC<ModeProps> = ({ windows, activeWindowId, onActiveWindowChange, onWindowClose, onWindowOpenInNewWindow, layout, onLayoutChange, onTemplateDrop, children, className = "", mobile = false }) => {
+-  const { stackDropElementsRef, setLayoutState, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag, pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag, windowsById, dropZone, layoutState, maximizedStackPath, modeT } = useModeLayoutState({ windows, layout, onLayoutChange, activeWindowId });
++const Mode: React.FC<ModeProps> = ({ windows, activeWindowId, onActiveWindowChange, onWindowClose, onWindowOpenInNewWindow, layout, onLayoutChange, maximizedWindowId, onMaximizedWindowChange, onTemplateDrop, children, className = "", mobile = false }) => {
++  const { stackDropElementsRef, setLayoutState, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag, pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag, windowsById, dropZone, layoutState, maximizedStackPath, modeT } = useModeLayoutState({ windows, layout, onLayoutChange, activeWindowId, maximizedWindowId, onMaximizedWindowChange });
+   const { refreshDropZone, finishDrag, closeWindow, toggleMaximize, registerStackDropTargets, startTabDrag, clearPendingDrag, activateWindow, deactivateActiveWindow, handleCanvasBackgroundPointerDown } = useModeWindowCallbacks({ stackDropElementsRef, activeWindowId, setLayoutState, onActiveWindowChange, onWindowClose, setMaximizedStackPath, modeBodyRef, dropZoneRef, setDropZone, setPendingDrag });
+   const { clearTemplateDragPreview, onAxisLayoutChanged, onJoinCornerResize, registerAxisGroup, registerAxisElement } = useModeDragEffectsAndAxisCallbacks({ pendingDrag, dragState, dragLayoutSnapshotRef, layoutStateRef, setDragState, setPendingDrag, refreshDropZone, finishDrag, dropZoneRef, setDropZone, setLayoutState, axisGroupRefsRef, axisGroupElementsRef, setTemplateDrag, templateDrag });
+   const { canMaximize, previewDragState, tabInsertPreview, draggedInsertTabs, noopDrag, handleExternalTemplateDragOver, handleExternalTemplateDrop, draggedPreviewTitle, draggedPreviewIconId } = useModeTemplateDropAndPreview({ stackDropElementsRef, modeBodyRef, onTemplateDrop, clearTemplateDragPreview, setTemplateDrag, refreshDropZone, templateDrag, dragState, windowsById, dropZone, layoutState });
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧪️tests/🔲️maximized/🟦️.tsx
+@@ -0,0 +1,38 @@
++/** 🔲️ Law: a host that keeps the maximized window gets it named, and the window it names fills the canvas. */
++import * as React from "react";
++import { cleanup, fireEvent, render } from "@testing-library/react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { Mode, uiDataLabel } from "@semio-tech/ui-react";
++import { modeFrontWindowOfStack, modeStackPathOfWindow } from "../../🧭️mode-layout-state-and-sync/🔲️maximized/🟦️.ts";
++
++const stack = (...ids: readonly string[]) => ({ kind: "stack" as const, children: ids.map((id) => ({ kind: "window" as const, windowKindId: id })) });
++const layout = { kind: "split" as const, axis: "horizontal" as const, children: [stack("a"), stack("b", "c")] };
++
++afterEach(() => {
++  cleanup();
++  vi.unstubAllGlobals();
++});
++
++describe("maximized window", () => {
++  it("is found by name wherever its stack lies", () => {
++    expect(modeStackPathOfWindow(layout, "c")).toEqual([1]);
++    expect(modeStackPathOfWindow(layout, "d")).toBeNull();
++    expect(modeStackPathOfWindow(stack("a"), "a")).toEqual([]);
++    expect(modeFrontWindowOfStack(layout, [1])).toBe("b");
++  });
++
++  it("fills the canvas when the host names it and is reported when the person maximizes", () => {
++    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
++    const windows = ["a", "b"].map((id) => ({ id, title: uiDataLabel(id), iconId: "app-window" as const, children: <div>{id}</div> }));
++    const named = vi.fn();
++    const shown = { kind: "split" as const, axis: "horizontal" as const, children: [stack("a"), stack("b")] };
++    const view = render(<Mode windows={windows} activeWindowId="a" layout={shown} maximizedWindowId="b" onMaximizedWindowChange={named} />);
++    const tabs = () => [...view.container.querySelectorAll('[data-slot="mode-dock-tab"]')].map((tab) => tab.getAttribute("data-window-id"));
++    expect(tabs()).toEqual(["b"]);
++    expect(named).not.toHaveBeenCalled();
++    view.rerender(<Mode windows={windows} activeWindowId="a" layout={shown} maximizedWindowId={null} onMaximizedWindowChange={named} />);
++    expect(tabs().sort()).toEqual(["a", "b"]);
++    fireEvent.click(view.container.querySelector<HTMLElement>('[data-window-id="a"] [data-slot="mode-dock-tab-maximize"], [data-window-id="a"] button[aria-label="Focus"]')!);
++    expect(named).toHaveBeenCalledWith("a");
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧭️mode-layout-state-and-sync/🔲️maximized/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 🔲️ The maximized stack named by one of its windows, which survives a changed tree and a reload where a tree path does not. */
++import { type WindowLayoutNode, type WindowLayoutPath } from "@semio-tech/ui-layout";
++
++export function modeStackPathOfWindow(layout: WindowLayoutNode, windowId: string, path: WindowLayoutPath = []): WindowLayoutPath | null {
++  if (layout.kind === "window") return (layout.instanceId ?? layout.windowKindId) === windowId ? path : null;
++  for (const [index, child] of layout.children.entries()) {
++    const found = modeStackPathOfWindow(child, windowId, layout.kind === "stack" ? path : [...path, index]);
++    if (found !== null) return found;
++  }
++  return null;
++}
++
++export function modeFrontWindowOfStack(layout: WindowLayoutNode, path: WindowLayoutPath): string | null {
++  if (layout.kind === "split") return path.length === 0 ? null : modeFrontWindowOfStack(layout.children[path[0]!]!, path.slice(1));
++  if (layout.kind === "window") return layout.instanceId ?? layout.windowKindId;
++  const first = layout.children[0];
++  return layout.activeWindowId ?? (first ? (first.instanceId ?? first.windowKindId) : null);
++}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧭️mode-layout-state-and-sync/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧭️mode-layout-state-and-sync/🟦️.tsx
+@@ -11,9 +11,10 @@
+ import { type ModeWindowDescriptor } from "../🪟️template-drag/🟦️.ts";
+ import { resolveModeLayout } from "../🗺️layout/🟦️.ts";
+ import { type ModeDragState, type ModePendingDrag } from "../🎯️drop/🟦️.ts";
++import { modeFrontWindowOfStack, modeStackPathOfWindow } from "./🔲️maximized/🟦️.ts";
+ 
+ /** 🗺 Binds the translation, the window indexes, the layout state, the refs and the prop synchronization effects. */
+-export function useModeLayoutState({ windows, layout, onLayoutChange, activeWindowId }: { readonly windows: ModeWindowDescriptor[]; readonly layout: WindowLayoutNode | undefined; readonly onLayoutChange: ((layout: WindowLayoutNode) => void) | undefined; readonly activeWindowId: string | null }) {
++export function useModeLayoutState({ windows, layout, onLayoutChange, activeWindowId, maximizedWindowId, onMaximizedWindowChange }: { readonly windows: ModeWindowDescriptor[]; readonly layout: WindowLayoutNode | undefined; readonly onLayoutChange: ((layout: WindowLayoutNode) => void) | undefined; readonly activeWindowId: string | null; readonly maximizedWindowId?: string | null; readonly onMaximizedWindowChange?: (windowId: string | null) => void }) {
+   const shellScope = useShellScopeOptional();
+   const { t: modeT } = useUiTranslation();
+   const windowsById = reactHostPort.useMemo(() => new Map(windows.map((window) => [window.id, window])), [windows]);
+@@ -22,7 +23,17 @@
+   const layoutGeometryKey = reactHostPort.useMemo(() => JSON.stringify(layout ?? null, (key, value) => key === "title" || key === "templateId" ? undefined : value), [layout]);
+   const initialLayout = reactHostPort.useMemo(() => resolveModeLayout(windows, layout), [layout, windows]);
+   const [layoutState, setLayoutState] = reactHostPort.useState<WindowLayoutNode>(() => initialLayout);
+-  const [maximizedStackPath, setMaximizedStackPath] = reactHostPort.useState<WindowLayoutPath | null>(null);
++  const [ownMaximizedStackPath, setOwnMaximizedStackPath] = reactHostPort.useState<WindowLayoutPath | null>(null);
++  const hosted = maximizedWindowId !== undefined;
++  const maximizedStackPath = !hosted ? ownMaximizedStackPath : maximizedWindowId === null ? null : modeStackPathOfWindow(layoutState, maximizedWindowId);
++  const maximizedRef = reactHostPort.useRef({ hosted, maximizedStackPath, layoutState, onMaximizedWindowChange });
++  maximizedRef.current = { hosted, maximizedStackPath, layoutState, onMaximizedWindowChange };
++  const setMaximizedStackPath = reactHostPort.useCallback((next: WindowLayoutPath | null | ((previous: WindowLayoutPath | null) => WindowLayoutPath | null)) => {
++    const now = maximizedRef.current;
++    if (!now.hosted) return setOwnMaximizedStackPath(next);
++    const path = typeof next === "function" ? next(now.maximizedStackPath) : next;
++    now.onMaximizedWindowChange?.(path === null ? null : modeFrontWindowOfStack(now.layoutState, path));
++  }, []);
+   const [dragState, setDragState] = reactHostPort.useState<ModeDragState | null>(null);
+   const [templateDrag, setTemplateDrag] = reactHostPort.useState<{ readonly label: string; readonly x: number; readonly y: number } | null>(null);
+   const [pendingDrag, setPendingDrag] = reactHostPort.useState<ModePendingDrag | null>(null);
+@@ -49,6 +60,7 @@
+     const layoutChanged = layoutKeyRef.current !== layoutKey;
+     const geometryChanged = layoutGeometryKeyRef.current !== layoutGeometryKey;
+     const windowsChanged = windowsKeyRef.current !== windowsKey;
++    const previousWindows = windowsKeyRef.current;
+     if (!layoutChanged && !windowsChanged) return;
+     layoutKeyRef.current = layoutKey;
+     layoutGeometryKeyRef.current = layoutGeometryKey;
+@@ -56,7 +68,7 @@
+     const resolved = resolveModeLayout(windows, layout);
+     propDerivedLayoutJsonRef.current = JSON.stringify(resolved);
+     setLayoutState(resolved);
+-    if (geometryChanged || windowsChanged) setMaximizedStackPath(null);
++    if (maximizedRef.current.hosted ? windowsChanged && previousWindows !== "" : geometryChanged || windowsChanged) setMaximizedStackPath(null);
+   }, [layout, layoutKey, layoutGeometryKey, windows, windowsKey]);
+ 
+   reactHostPort.useEffect(() => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.ts
+@@ -19,7 +19,7 @@
+ export type LastPictureAreaV1 = Readonly<{ top: number; right: number; bottom: number; left: number }>;
+ export type LastPictureWindowV1 = Readonly<{ id: string; surfaceId: string; controllerId: string; x: number; y: number; width: number; height: number; camera: WorldParsedCameraState; lanes: LastPictureLanesV1 }>;
+ export type LastPictureBodyV1 = Readonly<{ area: LastPictureAreaV1; windows: readonly LastPictureWindowV1[]; content: Readonly<Record<string, unknown>> }>;
+-export type LastPictureRecordV1 = Readonly<{ format: number; page: string; key: string; documentId: string; digest: string; takenAtMs: number; bytes: number; body: Uint8Array }>;
++export type LastPictureRecordV1 = Readonly<{ format: number; page: string; key: string; documentId: string; digest: string; layout: string; takenAtMs: number; bytes: number; body: Uint8Array }>;
+ export type LastPictureV1 = Readonly<{ record: LastPictureRecordV1; body: LastPictureBodyV1 }>;
+ 
+ /** 🗄️ Where the records are kept; every operation is one transaction. */
+@@ -97,8 +97,8 @@
+ }
+ 
+ export function isLastPictureHeaderV1(value: unknown): value is LastPictureRecordV1 {
+-  return exact(value, ["format", "page", "key", "documentId", "digest", "takenAtMs", "bytes", "body"]) &&
+-    value.format === LAST_PICTURE_FORMAT && name(value.page) && name(value.key) && name(value.documentId) &&
++  return exact(value, ["format", "page", "key", "documentId", "digest", "layout", "takenAtMs", "bytes", "body"]) &&
++    value.format === LAST_PICTURE_FORMAT && name(value.page) && name(value.key) && name(value.documentId) && name(value.layout) &&
+     typeof value.digest === "string" && /^[0-9a-f]{64}$/u.test(value.digest) &&
+     Number.isSafeInteger(value.takenAtMs) && (value.takenAtMs as number) >= 0 &&
+     value.body instanceof Uint8Array && value.bytes === value.body.byteLength && value.body.byteLength >= 1 && value.body.byteLength <= LAST_PICTURE_MAXIMUM_BYTES;
+@@ -119,11 +119,11 @@
+ }
+ 
+ /** ✏️ Keeps one picture and the newest few documents only. */
+-export async function writeLastPictureV1(records: LastPictureRecordsV1, taken: Readonly<{ key: string; documentId: string; digest: string; takenAtMs: number; body: LastPictureBodyV1; page?: string }>): Promise<number> {
++export async function writeLastPictureV1(records: LastPictureRecordsV1, taken: Readonly<{ key: string; documentId: string; digest: string; layout: string; takenAtMs: number; body: LastPictureBodyV1; page?: string }>): Promise<number> {
+   const body = await encodeLastPictureBodyV1(taken.body);
+   const others = (await records.list()).filter((held) => held.key !== taken.key).sort((left, right) => right.takenAtMs - left.takenAtMs);
+   await records.write(
+-    { format: LAST_PICTURE_FORMAT, page: taken.page ?? LAST_PICTURE_PAGE, key: taken.key, documentId: taken.documentId, digest: taken.digest, takenAtMs: taken.takenAtMs, bytes: body.byteLength, body },
++    { format: LAST_PICTURE_FORMAT, page: taken.page ?? LAST_PICTURE_PAGE, key: taken.key, documentId: taken.documentId, digest: taken.digest, layout: taken.layout, takenAtMs: taken.takenAtMs, bytes: body.byteLength, body },
+     others.slice(LAST_PICTURE_DOCUMENTS - 1).map((held) => held.key),
+   );
+   return body.byteLength;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.tsx
+@@ -10,6 +10,7 @@
+ import { World3dHost } from "../🟦️.tsx";
+ import { World3dCameraSyncContext } from "../🪟️window-view-store/🟦️.tsx";
+ import { World3dViewDocumentContext } from "../🪟️window-view-store/💾️persisted/🟦️.ts";
++import { restoredWindowPictureSignatureV1 } from "../🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
+ import { handWorld3dCameraV1, world3dPicturedV1, World3dPictureContext, world3dShownV1 } from "./🪞️shown/🟦️.ts";
+ import {
+   forgetLastPictureV1,
+@@ -118,11 +119,13 @@
+   records?: LastPictureRecordsV1;
+   opening?: typeof documentOpeningV1;
+   page?: string;
++  /** 📱️ A phone shows one window at a time, so which one is part of the layout. */
++  mobile?: boolean;
+   children?: React.ReactNode;
+ }>;
+ 
+ /** 🖼️ Shows the picture of the document the page is about to open, only when it matches the saved bytes exactly. */
+-export function LastPictureViewV1({ folder, locale, records: held, opening = documentOpeningV1, page, children }: LastPictureProps): React.ReactElement | null {
++export function LastPictureViewV1({ folder, locale, records: held, opening = documentOpeningV1, page, mobile = false, children }: LastPictureProps): React.ReactElement | null {
+   const [picture, setPicture] = React.useState<LastPictureV1 | null>(null);
+   const state = React.useSyncExternalStore(opening.subscribe, opening.get, opening.get);
+   const [notice, setNotice] = React.useState(0);
+@@ -145,7 +148,7 @@
+     void (async () => {
+       const saved = await folder.read(pointer.key);
+       const found = saved ? await readLastPictureV1(held ?? sharedLastPictureRecordsV1(), pointer.key, saved, page) : null;
+-      if (!live || over.current || found === null || found.record.documentId !== pointer.documentId || lastPictureFateV1(opening.get(), pointer.documentId, begun.current, Date.now()) !== "keep") return;
++      if (!live || over.current || found === null || found.record.documentId !== pointer.documentId || found.record.layout !== restoredWindowPictureSignatureV1(pointer.documentId, mobile) || lastPictureFateV1(opening.get(), pointer.documentId, begun.current, Date.now()) !== "keep") return;
+       lastPictureShownV1.set(true);
+       setPicture(found);
+     })().catch((error: unknown) => console.warn("[os-shell] no last picture", error));
+@@ -153,7 +156,7 @@
+       live = false;
+       lastPictureShownV1.set(false);
+     };
+-  }, [folder, held, opening, page]);
++  }, [folder, held, opening, page, mobile]);
+ 
+   if (state?.kind === "loading" && (picture === null || state.documentId === picture.record.documentId)) begun.current = true;
+ 
+@@ -310,8 +313,10 @@
+   path: string;
+   open: Readonly<{ documentId: string; clientInstanceId: string; saved: boolean }>;
+   shell: () => HTMLElement | null;
+-  /** 🗺️ Whether the next start of this page puts the windows where they are now; only then is a picture of them worth keeping. */
+-  restorable: () => boolean;
++  /** 🗺️ The layout on screen when the next start of this page restores it, else `null`: only then is a picture of the windows worth keeping. */
++  layout: () => string | null;
++  /** 🧩️ Changes whenever the windows are arranged differently. */
++  arrangement: string;
+   records?: LastPictureRecordsV1;
+ }>;
+ 
+@@ -337,7 +342,8 @@
+ 
+     const take = async (): Promise<void> => {
+       const { open: now, shell, records: held = sharedLastPictureRecordsV1() } = latest.current;
+-      if (!live || busy || !writer.current || !now.saved || documentOpeningV1.get() !== null || !latest.current.restorable()) return;
++      const layout = latest.current.layout();
++      if (!live || busy || !writer.current || !now.saved || documentOpeningV1.get() !== null || layout === null) return;
+       busy = true;
+       try {
+         if (lastPictureStorageShortV1(await globalThis.navigator?.storage?.estimate?.())) return await held.clear();
+@@ -345,18 +351,19 @@
+         const bytes = await folder.read(key);
+         if (!bytes || !live || revision !== world3dShownV1.revision()) return;
+         const digest = await lastPictureDigestV1(bytes);
+-        if (!live || revision !== world3dShownV1.revision() || written === `${digest}/${revision}`) return;
++        if (!live || revision !== world3dShownV1.revision() || written === `${digest}/${revision}/${layout}`) return;
+         const root = shell();
+         const canvas = root?.querySelector("[data-semio-canvas-area]");
+-        const windows = world3dShownV1.all().filter((window) => window.documentId === documentId && window.element !== null);
++        const windows = world3dShownV1.all().filter((window) => window.documentId === documentId && window.element !== null && window.element.getBoundingClientRect().width > 0);
+         if (!root || !canvas || windows.length === 0 || windows.some((window) => !window.drawn)) return;
+         const geometry = lastPictureGeometryV1(root.getBoundingClientRect(), canvas.getBoundingClientRect(), windows.map((window) => window.element!.getBoundingClientRect()));
+         const drawn = windows.map((window) => lastPictureLanesV1(window.scene));
+-        if (geometry === null || drawn.some((scene) => scene === null) || !latest.current.restorable()) return;
++        if (geometry === null || drawn.some((scene) => scene === null) || latest.current.layout() !== layout) return;
+         await writeLastPictureV1(held, {
+           key,
+           documentId,
+           digest,
++          layout,
+           takenAtMs: Date.now(),
+           body: {
+             area: geometry.area,
+@@ -364,7 +371,7 @@
+             content: Object.fromEntries(drawn.flatMap((scene) => [...scene!.content])),
+           },
+         });
+-        written = `${digest}/${revision}`;
++        written = `${digest}/${revision}/${layout}`;
+       } finally {
+         busy = false;
+         writtenAt = Date.now();
+@@ -394,8 +401,8 @@
+   }, [folder, path, documentId, clientInstanceId]);
+ 
+   React.useEffect(() => {
+-    if (saved) world3dShownV1.touch();
+-  }, [saved]);
++    world3dShownV1.touch();
++  }, [saved, props.arrangement]);
+ 
+   return null;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx
+@@ -9,6 +9,9 @@
+ import cases from "../../🧫️fixtures/🖼️last-picture.json" with { type: "json" };
+ import layouts from "../../🧫️fixtures/🗺️window-layout-signature.json" with { type: "json" };
+ import { windowLayoutSignatureV1 } from "../../🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
++import { isKeptWindowLayoutV1, readWindowLayoutV1, restoredWindowPictureSignatureV1, windowLayoutKnownV1, writeWindowLayoutV1, type KeptWindowLayoutV1 } from "../../🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
++import windowSchema from "../../🧬️schema/🪟️window-layout/🔣️.json" with { type: "json" };
++import kept from "../../🧫️fixtures/🪟️window-layout.json" with { type: "json" };
+ import {
+   encodeLastPictureBodyV1,
+   forgetLastPictureV1,
+@@ -52,7 +55,7 @@
+   };
+ }
+ 
+-const keep = async (records: LastPictureRecordsV1, at = key, takenAtMs = 1) => writeLastPictureV1(records, { key: at, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs, body: body(), page: "page-1" });
++const keep = async (records: LastPictureRecordsV1, at = key, takenAtMs = 1) => writeLastPictureV1(records, { key: at, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs, body: body(), page: "page-1", layout: "default" });
+ 
+ const changed = (value: unknown, path: readonly (string | number)[], next: unknown): unknown => {
+   if (path.length === 0) return value;
+@@ -95,7 +98,7 @@
+     const record = records.held.get(key)!;
+     records.held.set(key, { ...record, body: record.body.slice(0, record.body.length - 4), bytes: record.body.length - 4 });
+     expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
+-    await writeLastPictureV1(records, { key, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs: 1, body: { ...body(), content: {} }, page: "page-1" });
++    await writeLastPictureV1(records, { key, documentId: "d1", digest: await lastPictureDigestV1(saved), takenAtMs: 1, body: { ...body(), content: {} }, page: "page-1", layout: "default" });
+     expect(await readLastPictureV1(records, key, saved, "page-1")).toBeNull();
+   });
+ 
+@@ -169,6 +172,34 @@
+   });
+ });
+ 
++describe("kept window layout", () => {
++  const validate = new Ajv({ allErrors: true }).compile(windowSchema);
++
++  it("judges every record as the schema does and takes only windows the app has", () => {
++    for (const one of kept.cases) {
++      const candidate = changed(kept.record, one.path, one.value);
++      expect(validate(candidate), one.id).toBe(one.shaped);
++      expect(isKeptWindowLayoutV1(candidate), one.id).toBe(one.shaped);
++      expect(isKeptWindowLayoutV1(candidate) && windowLayoutKnownV1(candidate, "cad", kept.kinds), one.id).toBe(one.known);
++    }
++  });
++
++  it("is kept per document, and a broken one reads as none", () => {
++    localStorage.clear();
++    const record = kept.record as unknown as KeptWindowLayoutV1;
++    writeWindowLayoutV1("d1", record);
++    expect(readWindowLayoutV1("d1")).toEqual(record);
++    expect(readWindowLayoutV1("d2")).toBeNull();
++    expect(restoredWindowPictureSignatureV1("d2", false)).toBe("default");
++    expect(restoredWindowPictureSignatureV1("d1", false)).not.toBe("default");
++    localStorage.setItem("semio.window-layout.v1/d1", "{");
++    expect(readWindowLayoutV1("d1")).toBeNull();
++    writeWindowLayoutV1("d1", record);
++    writeWindowLayoutV1("d1", null);
++    expect(localStorage.length).toBe(0);
++  });
++});
++
+ describe("last picture on screen", () => {
+   beforeEach(() => {
+     localStorage.clear();
+@@ -205,6 +236,11 @@
+     }
+   });
+ 
++  it("stays away when the next start restores another layout", async () => {
++    writeWindowLayoutV1("d1", kept.record as unknown as KeptWindowLayoutV1);
++    expect((await show("en")).picture()).toBeNull();
++  });
++
+   it("stays until every real window has drawn its frames", async () => {
+     const { opening, picture } = await show("en");
+     act(() => opening.loading("d1"));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🖼️last-picture.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🖼️last-picture.json
+@@ -12,12 +12,13 @@
+     "lanes": { "meshesJson": "[{\"id\":\"a\",\"content\":\"c7a92936a256490c.64\"}]", "instancesJson": "[{\"id\":\"a\",\"meshId\":\"a\"}]", "selectionJson": "{\"ids\":[]}" }
+   },
+   "area": { "top": 29, "right": 0, "bottom": 55, "left": 0 },
+-  "header": { "format": 1, "page": "page-1", "key": "/@browser/os\nd1", "documentId": "d1", "digest": "0000000000000000000000000000000000000000000000000000000000000000", "takenAtMs": 1, "bytes": 1 },
++  "header": { "format": 1, "page": "page-1", "key": "/@browser/os\nd1", "documentId": "d1", "digest": "0000000000000000000000000000000000000000000000000000000000000000", "layout": "default", "takenAtMs": 1, "bytes": 1 },
+   "headerCases": [
+     { "id": "whole", "change": {}, "valid": true },
+     { "id": "older-format", "change": { "format": 0 }, "valid": false },
+     { "id": "no-page", "change": { "page": "" }, "valid": false },
+     { "id": "short-digest", "change": { "digest": "ab" }, "valid": false },
++    { "id": "no-layout", "change": { "layout": "" }, "valid": false },
+     { "id": "negative-time", "change": { "takenAtMs": -1 }, "valid": false },
+     { "id": "extra-field", "change": { "note": "x" }, "valid": false }
+   ],
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🪟️window-layout.json
+@@ -0,0 +1,24 @@
++{
++  "kinds": ["shape", "building"],
++  "record": {
++    "format": 1,
++    "appId": "cad",
++    "layout": { "kind": "split", "axis": "horizontal", "children": [{ "kind": "stack", "size": 70, "children": [{ "kind": "window", "windowKindId": "shape" }] }, { "kind": "stack", "children": [{ "kind": "window", "windowKindId": "shape", "instanceId": "shape-1" }, { "kind": "window", "windowKindId": "building" }] }] },
++    "extraWindows": [{ "id": "shape-1", "windowKindId": "shape", "title": "Shape" }],
++    "activeWindowId": "shape",
++    "maximizedWindowId": null
++  },
++  "cases": [
++    { "id": "whole", "path": [], "value": null, "shaped": true, "known": true },
++    { "id": "maximized", "path": ["maximizedWindowId"], "value": "building", "shaped": true, "known": true },
++    { "id": "other-format", "path": ["format"], "value": 2, "shaped": false, "known": false },
++    { "id": "no-window", "path": ["layout"], "value": { "kind": "stack", "children": [] }, "shaped": false, "known": false },
++    { "id": "unknown-axis", "path": ["layout", "axis"], "value": "diagonal", "shaped": false, "known": false },
++    { "id": "size-zero", "path": ["layout", "children", 0, "size"], "value": 0, "shaped": false, "known": false },
++    { "id": "unknown-kind", "path": ["layout", "children", 0, "children", 0, "windowKindId"], "value": "roof", "shaped": true, "known": false },
++    { "id": "undeclared-instance", "path": ["extraWindows"], "value": [], "shaped": true, "known": false },
++    { "id": "one-window-twice", "path": ["layout", "children", 1, "children", 1, "windowKindId"], "value": "shape", "shaped": true, "known": false },
++    { "id": "maximized-gone", "path": ["maximizedWindowId"], "value": "roof", "shaped": true, "known": false },
++    { "id": "another-app", "path": ["appId"], "value": "puzzle", "shaped": true, "known": false }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🖼️last-picture/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🖼️last-picture/🔣️.json
+@@ -5,13 +5,14 @@
+   "description": "What the 3D windows of one saved document showed, kept on this device only and drawn while the same saved bytes are opened again. The header is stored as written here; the body is the gzip compression of the UTF-8 JSON of `body`. A record that does not validate, names another page version or another digest is ignored, never migrated.",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["format", "page", "key", "documentId", "digest", "takenAtMs", "bytes", "body"],
++  "required": ["format", "page", "key", "documentId", "digest", "layout", "takenAtMs", "bytes", "body"],
+   "properties": {
+     "format": { "const": 1 },
+     "page": { "type": "string", "minLength": 1, "description": "The version of the page that wrote the record." },
+     "key": { "type": "string", "minLength": 1, "description": "The browser document key: folder path, line feed, document id." },
+     "documentId": { "type": "string", "minLength": 1 },
+     "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the stored document archive the windows showed." },
++    "layout": { "type": "string", "minLength": 1, "description": "The window layout the windows were taken in; the picture shows only while the next start restores that same layout." },
+     "takenAtMs": { "type": "integer", "minimum": 0 },
+     "bytes": { "type": "integer", "minimum": 1, "maximum": 8388608, "description": "Size of the compressed body." },
+     "body": { "$ref": "#/definitions/body" }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🪟️window-layout/🔣️.json
+@@ -0,0 +1,60 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/schema/world3d/window-layout",
++  "title": "Kept Window Layout",
++  "description": "The windows of one document as a person arranged them, kept on this device only. A record that does not validate, or names a window the app does not have, is ignored: the default layout shows.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["format", "appId", "layout", "extraWindows", "activeWindowId", "maximizedWindowId"],
++  "properties": {
++    "format": { "const": 1 },
++    "appId": { "type": "string", "minLength": 1 },
++    "layout": { "anyOf": [{ "$ref": "#/definitions/stack" }, { "$ref": "#/definitions/split" }] },
++    "extraWindows": {
++      "type": "array",
++      "maxItems": 64,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["id", "windowKindId", "title"],
++        "properties": { "id": { "$ref": "#/definitions/name" }, "windowKindId": { "$ref": "#/definitions/name" }, "title": { "type": "string" } }
++      }
++    },
++    "activeWindowId": { "anyOf": [{ "$ref": "#/definitions/name" }, { "type": "null" }] },
++    "maximizedWindowId": { "anyOf": [{ "$ref": "#/definitions/name" }, { "type": "null" }] }
++  },
++  "definitions": {
++    "name": { "type": "string", "minLength": 1 },
++    "size": { "type": "number", "exclusiveMinimum": 0 },
++    "window": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["kind", "windowKindId"],
++      "properties": {
++        "kind": { "const": "window" },
++        "windowKindId": { "$ref": "#/definitions/name" },
++        "instanceId": { "$ref": "#/definitions/name" },
++        "templateId": { "type": "string" },
++        "title": { "type": "string" },
++        "corner": { "enum": ["topLeft", "topRight", "bottomLeft", "bottomRight"] }
++      }
++    },
++    "stack": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["kind", "children"],
++      "properties": { "kind": { "const": "stack" }, "size": { "$ref": "#/definitions/size" }, "activeWindowId": { "$ref": "#/definitions/name" }, "children": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/window" } } }
++    },
++    "split": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["kind", "axis", "children"],
++      "properties": {
++        "kind": { "const": "split" },
++        "axis": { "enum": ["horizontal", "vertical"] },
++        "size": { "$ref": "#/definitions/size" },
++        "children": { "type": "array", "minItems": 1, "items": { "anyOf": [{ "$ref": "#/definitions/stack" }, { "$ref": "#/definitions/split" }] } }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts
+@@ -0,0 +1,87 @@
++/** 💾️ The window layout a person left for one document, kept on this device beside the camera of each window.
++ *
++ * 🧬️ {@link ../../../../🧬️schema/🪟️window-layout/🔣️.json | the window-layout schema}. */
++import { type WindowLayoutNode } from "@semio-tech/ui-layout";
++import { windowLayoutSignatureV1 } from "../🟦️.ts";
++
++export type KeptWindowV1 = Readonly<{ id: string; windowKindId: string; title: string }>;
++export type KeptWindowLayoutV1 = Readonly<{ format: 1; appId: string; layout: WindowLayoutNode; extraWindows: readonly KeptWindowV1[]; activeWindowId: string | null; maximizedWindowId: string | null }>;
++type LayoutStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
++
++export const windowLayoutStorageKeyV1 = (documentKey: string): string => `semio.window-layout.v1/${documentKey}`;
++
++const storageV1 = (): LayoutStorage | null => {
++  try {
++    return globalThis.localStorage ?? null;
++  } catch {
++    return null;
++  }
++};
++
++const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
++const exact = (value: unknown, required: readonly string[], optional: readonly string[] = []): value is Record<string, unknown> =>
++  object(value) && required.every((key) => key in value) && Object.keys(value).every((key) => required.includes(key) || optional.includes(key));
++const name = (value: unknown): boolean => typeof value === "string" && value.length > 0;
++const size = (value: unknown): boolean => value === undefined || (typeof value === "number" && Number.isFinite(value) && value > 0);
++
++const leaf = (value: unknown): boolean =>
++  exact(value, ["kind", "windowKindId"], ["instanceId", "templateId", "title", "corner"]) && value.kind === "window" && name(value.windowKindId) &&
++  (value.instanceId === undefined || name(value.instanceId)) && (value.templateId === undefined || typeof value.templateId === "string") && (value.title === undefined || typeof value.title === "string") &&
++  (value.corner === undefined || ["topLeft", "topRight", "bottomLeft", "bottomRight"].includes(value.corner as string));
++
++const panel = (value: unknown): boolean => {
++  if (exact(value, ["kind", "children"], ["size", "activeWindowId"]) && value.kind === "stack")
++    return size(value.size) && (value.activeWindowId === undefined || name(value.activeWindowId)) && Array.isArray(value.children) && value.children.length > 0 && value.children.every(leaf);
++  return exact(value, ["kind", "axis", "children"], ["size"]) && value.kind === "split" && size(value.size) && (value.axis === "horizontal" || value.axis === "vertical") &&
++    Array.isArray(value.children) && value.children.length > 0 && value.children.every(panel);
++};
++
++export function isKeptWindowLayoutV1(value: unknown): value is KeptWindowLayoutV1 {
++  return exact(value, ["format", "appId", "layout", "extraWindows", "activeWindowId", "maximizedWindowId"]) && value.format === 1 && name(value.appId) && panel(value.layout) &&
++    Array.isArray(value.extraWindows) && value.extraWindows.length <= 64 && value.extraWindows.every((held) => exact(held, ["id", "windowKindId", "title"]) && name(held.id) && name(held.windowKindId) && typeof held.title === "string") &&
++    (value.activeWindowId === null || name(value.activeWindowId)) && (value.maximizedWindowId === null || name(value.maximizedWindowId));
++}
++
++const windowIds = (node: WindowLayoutNode): readonly string[] => (node.kind === "window" ? [node.instanceId ?? node.windowKindId] : node.children.flatMap(windowIds));
++const leaves = (node: WindowLayoutNode): readonly Extract<WindowLayoutNode, { kind: "window" }>[] => (node.kind === "window" ? [node] : node.children.flatMap(leaves));
++
++/** 🧭️ Whether every window of a kept layout is one this app has, each once. */
++export function windowLayoutKnownV1(kept: KeptWindowLayoutV1, appId: string, kinds: readonly string[]): boolean {
++  const extras = new Map(kept.extraWindows.map((held) => [held.id, held.windowKindId]));
++  const ids = windowIds(kept.layout);
++  return kept.appId === appId && new Set(ids).size === ids.length && kept.extraWindows.every((held) => kinds.includes(held.windowKindId)) &&
++    leaves(kept.layout).every((held) => kinds.includes(held.windowKindId) && (held.instanceId === undefined || held.instanceId === held.windowKindId || extras.get(held.instanceId) === held.windowKindId)) &&
++    (kept.maximizedWindowId === null || ids.includes(kept.maximizedWindowId));
++}
++
++/** 📖️ The kept layout of one document, `null` when there is none or it is broken. */
++export function readWindowLayoutV1(documentKey: string, storage: Pick<Storage, "getItem"> | null = storageV1()): KeptWindowLayoutV1 | null {
++  try {
++    const kept: unknown = JSON.parse(storage?.getItem(windowLayoutStorageKeyV1(documentKey)) ?? "null");
++    return isKeptWindowLayoutV1(kept) ? kept : null;
++  } catch {
++    return null;
++  }
++}
++
++/** ✏️ Keeps `kept`, or forgets the document's layout when it is `null`; a full or refused storage keeps the old one. */
++export function writeWindowLayoutV1(documentKey: string, kept: KeptWindowLayoutV1 | null, storage: LayoutStorage | null = storageV1()): void {
++  try {
++    if (kept === null) storage?.removeItem(windowLayoutStorageKeyV1(documentKey));
++    else storage?.setItem(windowLayoutStorageKeyV1(documentKey), JSON.stringify(kept));
++  } catch {
++    return;
++  }
++}
++
++/** 🪪️ What a picture of the windows depends on: where they lie, which one fills the canvas and, on a phone, which one shows. */
++export const windowPictureSignatureV1 = (layout: WindowLayoutNode, maximizedWindowId: string | null, shownWindowId: string | null): string =>
++  JSON.stringify([windowLayoutSignatureV1(layout), maximizedWindowId, shownWindowId]);
++
++export const DEFAULT_WINDOW_PICTURE_SIGNATURE = "default";
++
++/** 🔮️ The signature the next start restores for one document. */
++export function restoredWindowPictureSignatureV1(documentKey: string, mobile: boolean, storage: Pick<Storage, "getItem"> | null = storageV1()): string {
++  const kept = readWindowLayoutV1(documentKey, storage);
++  return kept === null ? DEFAULT_WINDOW_PICTURE_SIGNATURE : windowPictureSignatureV1(kept.layout, kept.maximizedWindowId, mobile ? kept.activeWindowId : null);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
+@@ -3,6 +3,9 @@
+ import { useSearchItems } from "./🔸️search-items/🟦️.tsx";
+ import { useModeWindows } from "./🟠️mode-windows/🟦️.tsx";
+ import { useEffectiveModeLayoutState } from "./🟢️effective-mode-layout/🟦️.tsx";
++import { useWindowLayoutMemoryV1 } from "../🪟️window-layout-memory/🟦️.ts";
++import { resolveFrameworkLayoutSeed } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+ 
+ export type ShellCoreAfterPanelHosting = ShellCoreAfterDockAssembly & ReturnType<typeof usePanelHosting>;
+ 
+@@ -12,6 +15,23 @@
+   const { searchItems } = useSearchItems({ keysByActionId: core.keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp: core.focusedApp });
+   const { modeWindows } = useModeWindows({ openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, commandSearchItems: searchItems, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
+   const { effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange } = useEffectiveModeLayoutState({ activeSpawnedEntry: focusedSpawnedId !== null ? activeSpawnedEntry : undefined, activeSpawnedApp: focusedSpawnedId !== null ? activeSpawnedApp : undefined, spawnedWorkspacesRef: core.spawnedWorkspacesRef, mountedWindowOwnersRef: core.mountedWindowOwnersRef, shellLayout, session, extraWindowInstances, appLabelsOverlay, uiTerminology, uiLocale, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, dispatch, noteShellCommand });
++  const kindIds = session?.app.windowKinds.map((kind) => kind.id) ?? [];
++  const opened = [...core.openDocumentSessionsRef.current.values()].find((entry) => entry.scope === undefined && entry.session.instanceId === session?.instanceId);
++  useWindowLayoutMemoryV1({
++    documentKey: focusedSpawnedId !== null ? null : (opened?.documentId ?? core.currentDocumentRuntimeKey),
++    seeded: session !== null && core.layoutSeedKeyRef.current === `${session.pluginId}:${session.app.id}:${session.instanceId}`,
++    appId: session?.app.id ?? null,
++    kinds: kindIds,
++    layout: effectiveModeLayout,
++    defaultLayout: session ? resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale).modeLayout : null,
++    extraWindows: extraWindowInstances,
++    activeWindowId,
++    maximizedWindowId: core.maximizedWindowId,
++    dispatch,
++    refresh: (extras) => {
++      if (session) void refreshUi(session, { kind: "full" }, extras).catch((error: unknown) => console.warn("[os-shell] restored windows not refreshed", error));
++    },
++  });
+   return {
+     mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems, searchItems, modeWindows,
+     effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
+@@ -69,7 +69,7 @@
+     dismissHubCheckIn, currentCheckIn, historyDomRef, onCommand, dock, handleTabDockDrop, handleTreeUnitDockDrop,
+     mobilePanel, initialExampleReady, navbarItems, searchItems, canvas, footerItems, buildPanelProps,
+     buildShellContextMenuItems, stagedActions, openSecretPrompts, openWithPrompts, operationRevealDelay, currentBrowserActorUi, operationDocumentLoads,
+-    localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId
++    localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId, maximizedWindowId
+   } = core;
+-  return { activeWindowId, effectiveModeLayout, importDocumentArchiveFile, operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice: core.showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive };
++  return { maximizedWindowId, activeWindowId, effectiveModeLayout, importDocumentArchiveFile, operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice: core.showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx
+@@ -24,7 +24,7 @@
+ import { browserRecoveryV1 } from "../../🛟️browser-recovery/🟦️.tsx";
+ 
+ /** 🔹 Builds canvas of useCanvasAndFooter. */
+-export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef">) {
++export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef, maximizedWindowId }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef" | "maximizedWindowId">) {
+   const closingWindowIdsRef = useRef(new Set<string>());
+   const closeOrderRef = useRef<Promise<void>>(Promise.resolve());
+   const statuses = shellStateRef.current.sync.syncStatusByDocumentId;
+@@ -109,6 +109,8 @@
+               activeWindowId={activeWindowId}
+               onActiveWindowChange={handleActiveWindowChange}
+               onLayoutChange={handleModeLayoutChange}
++              maximizedWindowId={maximizedWindowId}
++              onMaximizedWindowChange={(value) => dispatch({ type: "SET_MAXIMIZED_WINDOW_ID", value })}
+               onTemplateDrop={mobile ? undefined : handleTemplateDrop}
+               onWindowClose={async (windowId) => {
+                 const previousClose = closeOrderRef.current;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx
+@@ -34,7 +34,7 @@
+  */
+ export function useCanvasAndFooter(core: ShellCoreAfterPanelHosting) {
+   const { hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, uiDevice, buildPanelSelectionProps, brand, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, registry, pluginStatusById, appRouter, spacePrograms, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, keysByActionId, hasOpenArtifactSurfaces, setShellContextMenu, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom } = buildPluginFilterState({ core });
+-  const { canvas } = useCanvas({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom });
++  const { canvas } = useCanvas({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, maximizedWindowId: core.maximizedWindowId, hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom });
+   const { dispatchShellMenuAction, footerItems, buildPanelProps } = useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction });
+   const { buildShellContextMenuItems } = useBuildShellContext({ session, activeWindowId, appLabelsOverlay, uiTerminology, uiLocale, keysByActionId, hasOpenArtifactSurfaces, dispatchShellMenuAction, setShellContextMenu });
+   useAgentShellPortV1(core);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
+@@ -6,6 +6,7 @@
+ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
+ import { downloadMediaExportBytes } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { writeWindowLayoutV1 } from "../../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
+ import { browserBackupIsLiveV1, browserDocumentStateV1, BROWSER_DOCUMENT_LABELS_V1, BROWSER_DOCUMENT_STATE_TEXT_V1 } from "./🟦️.ts";
+ import { documentOpeningV1, openingPhaseTextV1 } from "../🛟️browser-recovery/🟦️.ts";
+ 
+@@ -102,6 +103,7 @@
+   const remove = async (document: BrowserDocumentListingV1) => {
+     setEditing(null);
+     onForget(document.documentId);
++    writeWindowLayoutV1(document.documentId, null);
+     if (document.documentId === openId) {
+       globalThis.sessionStorage.setItem(PENDING_REMOVAL_KEY, document.key);
+       return globalThis.location.reload();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -60,6 +60,7 @@
+ import { useShellHeldControlsV1 } from "./🚦️held-controls/🟦️.ts";
+ import { ImportRunningBandV1 } from "./📥️import-running/🟦️.tsx";
+ import { windowLayoutSignatureV1 } from "../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
++import { DEFAULT_WINDOW_PICTURE_SIGNATURE, restoredWindowPictureSignatureV1, windowPictureSignatureV1 } from "../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
+ import { resolveFrameworkLayoutSeed } from "../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { seededActiveWindowId } from "./🎚️shell-model/🟦️.tsx";
+ import { withLocalizedWindowKindLabels } from "./🧱️built-node-stores/🟦️.ts";
+@@ -212,7 +213,7 @@
+   );
+ }
+ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
+-  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId } = useCoreState({ props });
++  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId, maximizedWindowId } = useCoreState({ props });
+   const shellScope = useShellScope();
+   const menuBarStorage = shellScope.storage;
+   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
+@@ -258,10 +259,13 @@
+       path={browserPath}
+       open={{ documentId: browserOpen[1].documentId, clientInstanceId: browserOpen[1].clientInstanceId, saved: browserStatus?.persisted === true && browserStatus.pendingMutations === 0 }}
+       shell={() => shellScope.rootRef.current}
+-      restorable={() => {
+-        if (session === null || shellScope.rootRef.current?.querySelector("[data-maximized-path]")) return false;
+-        const restored = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale).modeLayout;
+-        return windowLayoutSignatureV1(effectiveModeLayout) === windowLayoutSignatureV1(restored) && (!mobile || activeWindowId === seededActiveWindowId(restored));
++      arrangement={windowPictureSignatureV1(effectiveModeLayout, maximizedWindowId, mobile ? activeWindowId : null)}
++      layout={() => {
++        if (session === null) return null;
++        const restored = restoredWindowPictureSignatureV1(browserOpen[1].documentId, mobile);
++        if (restored !== DEFAULT_WINDOW_PICTURE_SIGNATURE) return windowPictureSignatureV1(effectiveModeLayout, maximizedWindowId, mobile ? activeWindowId : null) === restored ? restored : null;
++        const fresh = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale).modeLayout;
++        return maximizedWindowId === null && windowLayoutSignatureV1(effectiveModeLayout) === windowLayoutSignatureV1(fresh) && (!mobile || activeWindowId === seededActiveWindowId(fresh)) ? restored : null;
+       }}
+     />
+   );
+@@ -277,7 +281,7 @@
+     {browserRecovery}
+     {lastPictureKeeper}
+     {browserFolder ? (
+-      <LastPictureViewV1 folder={sharedBrowserFolderV1()} locale={uiLocale}>
++      <LastPictureViewV1 folder={sharedBrowserFolderV1()} locale={uiLocale} mobile={mobile}>
+         <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale === "de" ? "de" : "en"} />
+       </LastPictureViewV1>
+     ) : null}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -422,7 +422,7 @@
+   const { spawnedWindowActivityByWindowId, spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures } = shellState.spawnedWindow;
+   const { foldedByWindowId: actionPaneFoldedByWindowId, expandedByWindowId: actionPaneExpandedByWindowId, stagedArgsByKey: actionPaneStagedArgsByKey, activeUtilityByWindowId, activeToolId } = shellState.actionPane;
+   const { expandedCommandId, stagedArgsByCommandId: commandStagedArgsByCommandId } = shellState.commandPanel;
+-  const { panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout, activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById } = shellState.layout;
++  const { panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout, maximizedWindowId, activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById } = shellState.layout;
+   const world3dWindowViewRegistry = useMemo(() => new World3dWindowViewRegistryV1(), []);
+   const primaryWorld3dOwner = session ? `${session.pluginId}:${session.app.id}:${session.instanceId}` : null;
+   const previousPrimaryWorld3dOwnerRef = useRef<{ readonly owner: string | null; readonly windowIds: readonly string[] }>({ owner: null, windowIds: [] });
+@@ -679,7 +679,7 @@
+     toolMeasuresByToolId, panelBodyStoreByKey, appLabelsOverlay, appCatalogue, spawnedWindowActivityByWindowId,
+     spawnedWindowFault, spawnedWindowEngagements, spawnedWindowMeasures, actionPaneFoldedByWindowId,
+     actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, activeToolId, expandedCommandId,
+-    commandStagedArgsByCommandId, panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout,
++    commandStagedArgsByCommandId, panels, dockOverride, panelPathMemory, treeOpenStates, activeWindowId, shellLayout, maximizedWindowId,
+     activeExampleId, mobilePanelPath, mobilePanelVisible, extraWindowInstances, windowTitlesById, windowIconsById,
+     world3dWindowViewRegistry, primaryWorld3dOwner, world3dWindowViews, searchOpen, findOpen, introductionStepIndex,
+     introductionCompletedInteractions, overlayDialog, transientNotice, openWithFocusRole, dialogOpeningRef,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️window-layout-memory/🟦️.ts
+@@ -0,0 +1,67 @@
++/** 🪟️ Keeps each document's window layout as the person leaves it and puts it back when the document is opened again. */
++import type { WindowLayoutNode } from "@semio-tech/ui-layout";
++import { useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
++import { windowLayoutSignatureV1 } from "../../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
++import { readWindowLayoutV1, windowLayoutKnownV1, writeWindowLayoutV1 } from "../../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
++import type { ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦️.ts";
++
++type ExtraWindow = Readonly<{ id: string; windowKindId: string; title: string }>;
++
++export type WindowLayoutMemoryInput = Readonly<{
++  /** 📄️ The open document, `null` while there is none or the windows belong to a spawned program. */
++  documentKey: string | null;
++  /** 🌱️ Whether the session's default layout has been applied: it arrives after the session, and whatever is put back before it would be overwritten. */
++  seeded: boolean;
++  appId: string | null;
++  kinds: readonly string[];
++  layout: WindowLayoutNode;
++  /** 🌱️ The layout of a new document, resolved the same way as `layout`. */
++  defaultLayout: WindowLayoutNode | null;
++  extraWindows: readonly ExtraWindow[];
++  activeWindowId: string | null;
++  maximizedWindowId: string | null;
++  dispatch: (action: ShellAction) => void;
++  /** 🔄️ Fetches the bodies of windows the default layout does not have. */
++  refresh: (extraWindows: readonly ExtraWindow[]) => void;
++}>;
++
++const firstWindowId = (node: WindowLayoutNode): string | null => (node.kind === "window" ? (node.instanceId ?? node.windowKindId) : node.children[0] ? firstWindowId(node.children[0]) : null);
++const withoutTitles = (node: WindowLayoutNode): WindowLayoutNode => JSON.parse(JSON.stringify(node, (key, value: unknown) => (key === "title" || value === null ? undefined : value))) as WindowLayoutNode;
++
++export function useWindowLayoutMemoryV1(input: WindowLayoutMemoryInput): void {
++  const { documentKey, seeded, appId, kinds, layout, defaultLayout, extraWindows, activeWindowId, maximizedWindowId, dispatch } = input;
++  const latest = useRef(input);
++  latest.current = input;
++  const applied = useRef<string | null>(null);
++  const [restoredKey, setRestoredKey] = useState<string | null>(null);
++  const key = documentKey === null || appId === null || defaultLayout === null || !seeded ? null : documentKey;
++  const geometry = useMemo(() => windowLayoutSignatureV1(layout), [layout]);
++
++  useEffect(() => {
++    if (key === null || applied.current !== key || restoredKey !== key) return;
++    const now = latest.current;
++    const untouched = now.maximizedWindowId === null && windowLayoutSignatureV1(now.layout) === windowLayoutSignatureV1(now.defaultLayout!) && (now.activeWindowId === null || now.activeWindowId === firstWindowId(now.defaultLayout!));
++    writeWindowLayoutV1(key, untouched ? null : { format: 1, appId: now.appId!, layout: withoutTitles(now.layout), extraWindows: now.extraWindows.map(({ id, windowKindId, title }) => ({ id, windowKindId, title })), activeWindowId: now.activeWindowId, maximizedWindowId: now.maximizedWindowId });
++  }, [key, restoredKey, geometry, extraWindows, activeWindowId, maximizedWindowId]);
++
++  useEffect(() => {
++    if (key === null || applied.current === key) return;
++    const another = applied.current !== null;
++    applied.current = key;
++    const kept = readWindowLayoutV1(key);
++    const known = kept !== null && windowLayoutKnownV1(kept, latest.current.appId!, latest.current.kinds) ? kept : null;
++    if (known !== null) {
++      const extras = [...known.extraWindows];
++      dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: extras });
++      dispatch({ type: "SET_SHELL_LAYOUT", value: known.layout });
++      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: known.activeWindowId });
++      dispatch({ type: "SET_MAXIMIZED_WINDOW_ID", value: known.maximizedWindowId });
++      if (extras.length > 0) latest.current.refresh(extras);
++    } else if (another) {
++      dispatch({ type: "SET_SHELL_LAYOUT", value: null });
++      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: null });
++      dispatch({ type: "SET_MAXIMIZED_WINDOW_ID", value: null });
++    }
++    setRestoredKey(key);
++  }, [key, dispatch]);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️window-layout-memory/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,68 @@
++/** 🪟️ Law: a document's window layout is kept as the person leaves it and put back when it is opened again; a new one starts from the default. */
++// @vitest-environment jsdom
++import { cleanup, renderHook } from "@testing-library/react";
++import { useState } from "react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { readWindowLayoutV1 } from "../../../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/💾️kept/🟦️.ts";
++import { useWindowLayoutMemoryV1, type WindowLayoutMemoryInput } from "../🟦️.ts";
++
++const stack = (id: string) => ({ kind: "stack" as const, children: [{ kind: "window" as const, windowKindId: id }] });
++const fresh = { kind: "split" as const, axis: "horizontal" as const, children: [stack("shape"), stack("building")] };
++const closed = stack("building");
++
++beforeEach(() => localStorage.clear());
++afterEach(() => cleanup());
++
++const input = (over: Partial<WindowLayoutMemoryInput>): WindowLayoutMemoryInput => ({ documentKey: "d1", seeded: true, appId: "cad", kinds: ["shape", "building"], layout: fresh, defaultLayout: fresh, extraWindows: [], activeWindowId: "shape", maximizedWindowId: null, dispatch: vi.fn(), refresh: vi.fn(), ...over });
++
++describe("window layout memory", () => {
++  it("keeps what differs from the default and forgets a default layout", () => {
++    const view = renderHook((props: WindowLayoutMemoryInput) => useWindowLayoutMemoryV1(props), { initialProps: input({}) });
++    expect(readWindowLayoutV1("d1")).toBeNull();
++    view.rerender(input({ layout: closed, activeWindowId: "building" }));
++    expect(readWindowLayoutV1("d1")?.layout).toEqual(closed);
++    view.rerender(input({}));
++    expect(readWindowLayoutV1("d1")).toBeNull();
++    view.rerender(input({ maximizedWindowId: "building" }));
++    expect(readWindowLayoutV1("d1")?.maximizedWindowId).toBe("building");
++  });
++
++  it("puts a kept layout back before it writes anything, and gives another document the default", () => {
++    const first = renderHook((props: WindowLayoutMemoryInput) => useWindowLayoutMemoryV1(props), { initialProps: input({}) });
++    first.rerender(input({ layout: closed, activeWindowId: "building" }));
++    first.unmount();
++    const dispatched: (readonly [string, unknown])[] = [];
++    const view = renderHook((documentKey: string | null) => {
++      const [layout, setLayout] = useState<WindowLayoutMemoryInput["layout"]>(fresh);
++      const [activeWindowId, setActive] = useState<string | null>("shape");
++      useWindowLayoutMemoryV1(input({ documentKey, layout, activeWindowId, dispatch: (action) => {
++        dispatched.push([action.type, (action as { value?: unknown }).value]);
++        if (action.type === "SET_SHELL_LAYOUT") setLayout((action.value as typeof layout | null) ?? fresh);
++        if (action.type === "SET_ACTIVE_WINDOW_ID") setActive(action.value as string | null);
++      } }));
++      return layout;
++    }, { initialProps: null as string | null });
++    view.rerender("d1");
++    expect(view.result.current).toEqual(closed);
++    expect(readWindowLayoutV1("d1")?.layout).toEqual(closed);
++    dispatched.length = 0;
++    view.rerender("d2");
++    expect(dispatched).toEqual([["SET_SHELL_LAYOUT", null], ["SET_ACTIVE_WINDOW_ID", null], ["SET_MAXIMIZED_WINDOW_ID", null]]);
++    expect(view.result.current).toEqual(fresh);
++    expect(readWindowLayoutV1("d1")?.layout).toEqual(closed);
++    expect(readWindowLayoutV1("d2")).toBeNull();
++  });
++
++  it("neither reads nor writes until the default layout of the session has arrived, and then puts the kept one back", () => {
++    const first = renderHook((props: WindowLayoutMemoryInput) => useWindowLayoutMemoryV1(props), { initialProps: input({}) });
++    first.rerender(input({ layout: closed, activeWindowId: "building" }));
++    first.unmount();
++    const dispatched: string[] = [];
++    const view = renderHook((props: WindowLayoutMemoryInput) => useWindowLayoutMemoryV1(props), { initialProps: input({ seeded: false, dispatch: (action) => void dispatched.push(action.type) }) });
++    view.rerender(input({ seeded: false, layout: fresh, dispatch: (action) => void dispatched.push(action.type) }));
++    expect(dispatched).toEqual([]);
++    expect(readWindowLayoutV1("d1")?.layout).toEqual(closed);
++    view.rerender(input({ dispatch: (action) => void dispatched.push(action.type) }));
++    expect(dispatched).toContain("SET_SHELL_LAYOUT");
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/♻️slice-reducers/🟦️.ts
+@@ -216,10 +216,12 @@
+     case "RESET_DOCK": {
+       const panels = {} as Record<Anchor, PanelState>;
+       for (const anchor of ANCHORS) panels[anchor] = { visible: false, size: DEFAULT_PANEL_WIDTH_PX, path: [] };
+-      return { ...state, dockOverride: null, shellLayout: null, panels, panelPathMemory: {}, treeOpenStates: {} };
++      return { ...state, dockOverride: null, shellLayout: null, maximizedWindowId: null, panels, panelPathMemory: {}, treeOpenStates: {} };
+     }
+     case "SET_ACTIVE_WINDOW_ID":
+       return withField(state, "activeWindowId", resolveUpdatable(action.value, state.activeWindowId));
++    case "SET_MAXIMIZED_WINDOW_ID":
++      return withField(state, "maximizedWindowId", resolveUpdatable(action.value, state.maximizedWindowId));
+     case "SET_SHELL_LAYOUT":
+       return withField(state, "shellLayout", resolveUpdatable(action.value, state.shellLayout));
+     case "SET_ACTIVE_EXAMPLE_ID":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎛️shell-actions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎛️shell-actions/🟦️.ts
+@@ -50,6 +50,7 @@
+   | { readonly type: "HYDRATE_DOCK_UI"; readonly value: DockUiState | null }
+   | { readonly type: "RESET_DOCK" }
+   | { readonly type: "SET_ACTIVE_WINDOW_ID"; readonly value: Updatable<string | null> }
++  | { readonly type: "SET_MAXIMIZED_WINDOW_ID"; readonly value: Updatable<string | null> }
+   | { readonly type: "SET_SHELL_LAYOUT"; readonly value: Updatable<WindowLayoutNode | null> }
+   | { readonly type: "SET_ACTIVE_EXAMPLE_ID"; readonly value: Updatable<string> }
+   | { readonly type: "SET_MOBILE_PANEL_PATH"; readonly value: Updatable<readonly string[]> }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🕹️shell-store/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🕹️shell-store/🟦️.ts
+@@ -136,6 +136,7 @@
+       treeOpenStates: {},
+       activeWindowId: null,
+       shellLayout: null,
++      maximizedWindowId: null,
+       activeExampleId: locks.exampleId ?? "",
+       mobilePanelPath: [],
+       mobilePanelVisible: false,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🗃️state-shapes/🟦️.ts
+@@ -111,6 +111,8 @@
+   readonly treeOpenStates: Readonly<Record<string, boolean>>;
+   readonly activeWindowId: string | null;
+   readonly shellLayout: WindowLayoutNode | null;
++  /** 🔲️ The window whose stack fills the mode canvas, `null` while the layout shows as it is. */
++  readonly maximizedWindowId: string | null;
+   readonly activeExampleId: string;
+   readonly mobilePanelPath: readonly string[];
+   /** 📱️ Whether the merged mobile panel is open — dedicated state (not derived from `panels[anchor].visible`) so desktop-persisted anchor visibility never auto-opens the mobile strip on hydrate. Never persisted; mobile always boots canvas-first. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -290,6 +290,7 @@
+   elementSuite("🌐️World3dHost", "🌫️marquee-abort"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/hover-publication-order.test.ts"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️window-layout-memory/🧪️tests/🟦️.test.tsx"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🎞️painted.test.tsx"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/🟦️.test.tsx"),

@@ -1,0 +1,32 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-surface-paint-model"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Raster paint document, retained composites and upload queue"
+
+[package.metadata.semio]
+role = "framework"
+id = "surface-paint-model"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+canvas = { path = "../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
+semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+semio-framework-pixels = { path = "../../../../../🔲️pixels/📦️packages/🦀️rust" }
+serde = { version = "1.0.219", features = ["derive"] }
+serde_json = "1.0.140"
+
+semio-framework-surface-paint-pixel-keys = { path = "../../../🎹️pixel-keys/📦️packages/🦀️rust" }
+semio-framework-pixels-adjust = { path = "../../../../../🔲️pixels/🎛️adjust/📦️packages/🦀️rust" }

@@ -1,8 +1,50 @@
 {
   "description": "Ziffern und Regler in einem Feld",
-  "field": { "id": "age", "description": "Full years", "error": "Too high" },
+  "field": {
+    "id": "age",
+    "description": "Full years",
+    "error": "Too high"
+  },
   "cases": [
-    { "id": "optional-valid", "required": false, "invalid": false },
-    { "id": "required-invalid", "required": true, "invalid": true }
+    {
+      "id": "optional-valid",
+      "required": false,
+      "invalid": false
+    },
+    {
+      "id": "required-invalid",
+      "required": true,
+      "invalid": true
+    }
+  ],
+  "segmented": [
+    {
+      "id": "yes or no",
+      "question": "Do you have a pet?",
+      "options": [
+        "I do",
+        "I do not"
+      ]
+    },
+    {
+      "id": "rating",
+      "question": "How was it?",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "id": "scale",
+      "question": "How much?",
+      "options": [
+        "0",
+        "1",
+        "2"
+      ]
+    }
   ]
 }

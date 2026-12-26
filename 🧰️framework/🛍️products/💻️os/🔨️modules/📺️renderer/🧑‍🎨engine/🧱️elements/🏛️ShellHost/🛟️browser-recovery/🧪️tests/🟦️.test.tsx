@@ -3,8 +3,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BrowserFolderV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
-import { createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1 } from "../🟦️.ts";
+import { createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1, recoveryStoppedTextV1 } from "../🟦️.ts";
 import { BrowserRecoveryKeeperV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1 } from "../🟦️.tsx";
+import stopped from "./🔣️stopped.json";
 
 const copies = (bytes?: Uint8Array) => ({ read: async () => bytes, write: async () => undefined });
 const folder = { read: async () => new Uint8Array([1]), list: async () => [{ documentId: "older" }] } as unknown as BrowserFolderV1;
@@ -19,7 +20,7 @@ describe("recovery without a server", () => {
   });
 
   it("counts only two recent early stops in a row as the document's doing", () => {
-    const stop = (atMs: number, pageMs: number) => noteRecoveryStopV1(sessionStorage, { atMs, pageMs });
+    const stop = (atMs: number, pageMs: number) => noteRecoveryStopV1(sessionStorage, { atMs, pageMs, opening: false });
     stop(1_000, 5_000);
     expect(recoveryRepeatsV1(sessionStorage, 1_000)).toBe(false);
     stop(2_000, RECOVERY_EARLY_STOP_MS + 1);
@@ -30,6 +31,14 @@ describe("recovery without a server", () => {
     expect(recoveryRepeatsV1(sessionStorage, 4_001 + RECOVERY_WINDOW_MS)).toBe(false);
     forgetRecoveryStopsV1(sessionStorage);
     expect(recoveryRepeatsV1(sessionStorage, 4_000)).toBe(false);
+  });
+
+  it("says of a stopped program only what is true of its stops, in both languages", () => {
+    for (const { name, opening, restorable, says } of stopped) {
+      sessionStorage.clear();
+      for (const value of opening) noteRecoveryStopV1(sessionStorage, { atMs: 1_000, pageMs: 2_000, opening: value });
+      for (const locale of ["en", "de"] as const) expect(recoveryStoppedTextV1(sessionStorage, 1_000, restorable, locale), name).toBe(says[locale]);
+    }
   });
 
   it("restarts by reloading and always offers the saved document as a download, in both languages", () => {
@@ -57,7 +66,7 @@ describe("recovery without a server", () => {
 
   it("offers a new document and the last working copy when the document stops the program again and again", async () => {
     rememberRecoveryDocumentV1(localStorage, { key: "/@browser/x/one", path: "/@browser/x", documentId: "one" });
-    for (const atMs of [Date.now(), Date.now()]) noteRecoveryStopV1(sessionStorage, { atMs, pageMs: 2_000 });
+    for (const atMs of [Date.now(), Date.now()]) noteRecoveryStopV1(sessionStorage, { atMs, pageMs: 2_000, opening: true });
     const forgotten: string[] = [];
     const reload = vi.fn();
     panel("en", { copy: new Uint8Array([7]), onForget: (id) => forgotten.push(id), reload });

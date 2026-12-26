@@ -1,0 +1,230 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+-  "lowWaterDivisor": 4,
++  "lowWaterNumerator": 7,
++  "lowWaterDenominator": 8,
+   "floorDivisor": 16,
+   "maximumDeferral": 1024,
+   "reserveDivisor": 32,
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json
+@@ -79,7 +79,8 @@
+       "additionalProperties": false,
+       "required": [
+         "version",
+-        "lowWaterDivisor",
++        "lowWaterNumerator",
++        "lowWaterDenominator",
+         "floorDivisor",
+         "maximumDeferral",
+         "reserveDivisor",
+@@ -89,7 +90,12 @@
+         "version": {
+           "const": 1
+         },
+-        "lowWaterDivisor": {
++        "lowWaterNumerator": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 9007199254740991
++        },
++        "lowWaterDenominator": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 9007199254740991
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
+@@ -63,15 +63,15 @@
+  get cancelled():boolean{return this.#cancelled}
+  /** 🪪️ The kernel operation whose stock funds this Source now; its own identity never changes. */
+  get tenure():bigint{return this.#tenure.operation}
+- #below(divisor:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]/divisor);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel/divisor);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
++ #below(numerator:number,denominator:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]*numerator/denominator);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel*numerator/denominator);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
+  /** 🪫️ Below its low-water mark a Source asks the kernel for a successor as soon as its actor is quiescent. */
+- get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER)!==undefined}
++ get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER_NUMERATOR,ORIGINAL_STOCK_LOW_WATER_DENOMINATOR)!==undefined}
+  /** 🚱️ New work needs stock above the floor; cleanup and succession spend the floor. */
+  /** 🛟️ Fuel one gated turn never receives, so a single poll cannot drain the stock and exhaustion settles typed at the next gate. */
+  get reserveFuel():number{return Math.ceil(this.#tenure.fuel/ORIGINAL_STOCK_RESERVE)}
+  /** 🪙️ Cleanup and succession turns spend the reserve. */
+  spendReserve():void{this.#reserved=false}
+- requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
++ requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(1,ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
+  /** 🔁️ Names the exact turn after the next one as the predecessor that pays for and closes its own stock. */
+  quoteSuccession(successor:OriginalOperationAdmission,preparationTurns:0|1=1):OriginalOperationSuccession{if(this.#cancelled||identity(successor.operation)<=this.#tenure.operation)throw Error('original-turn.succession-refused');return Object.freeze({operation:this.operation,generation:this.generation,epoch:identity(this.#epoch+BigInt(preparationTurns)),successor:successor.operation,grant:grant(successor.grant),fuel:amount(successor.fuel)})}
+  /** 🤝️ Receives the predecessor's last receipt, then replaces only the funds; identity, epoch order, clock and deadline continue. */
+@@ -102,7 +102,8 @@
+ const ORIGINAL_JOB_CONTROL_WALL_US=30_000_000n;
+ const ORIGINAL_JOB_PENDING_PAGES=1024;
+ /** 🪫️ The low-water and floor fractions of one operation's stock, from `🔁️succession/📋️policy.json`. */
+-const ORIGINAL_STOCK_LOW_WATER:number=stockPolicy.lowWaterDivisor;
++const ORIGINAL_STOCK_LOW_WATER_NUMERATOR:number=stockPolicy.lowWaterNumerator;
++const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR:number=stockPolicy.lowWaterDenominator;
+ const ORIGINAL_STOCK_FLOOR:number=stockPolicy.floorDivisor;
+ const ORIGINAL_STOCK_DEFERRAL:number=stockPolicy.maximumDeferral;
+ const ORIGINAL_STOCK_RESERVE:number=stockPolicy.reserveDivisor;
+@@ -240,7 +241,7 @@
+ }
+ 
+ /** 🌐️ Embeds the same defining original source into the actual component worker without a second implementation. */
+-export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER=${ORIGINAL_STOCK_LOW_WATER};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
++export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER_NUMERATOR=${ORIGINAL_STOCK_LOW_WATER_NUMERATOR};const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR=${ORIGINAL_STOCK_LOW_WATER_DENOMINATOR};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
+ ${originalContextBudgetWit.toString()}\n${originalJobWallUs.toString()}\n${originalReceiptFromWit.toString()}\n${OriginalJobFunds.toString()}\n${originalSourceJob.toString()}\n${OriginalStockSuccession.toString()}\n${OriginalSelfIssuedTurns.toString()}`;}
+ 
+ /** 🧾️ Preserves the native exact receipt before any semantic browser projection. */
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
+@@ -89,7 +89,7 @@
+   const db = new Database(":memory:");
+   try {
+     for (const row of fixture.thresholds) {
+-      const oracle = db.query("SELECT ?1 < (?2 + ?3 - 1) / ?3 AS low, ?1 < (?2 + ?4 - 1) / ?4 AS gone").get(row.remaining, row.granted, policy.lowWaterDivisor, policy.floorDivisor) as { low: number; gone: number };
++      const oracle = db.query("SELECT ?1 < (?2 * ?3 + ?4 - 1) / ?4 AS low, ?1 < (?2 + ?5 - 1) / ?5 AS gone").get(row.remaining, row.granted, policy.lowWaterNumerator, policy.lowWaterDenominator, policy.floorDivisor) as { low: number; gone: number };
+       expect([Boolean(oracle.low), Boolean(oracle.gone)]).toEqual([row.lowWater, row.exhausted]);
+       const grant = { ...operation.grant, maximumItems: row.granted };
+       const source = new OriginalOperationSource({ operation: 1n, generation: 1n, grant, fuel: operation.fuel, maximumElapsedUs: 10n }, () => 0n);
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
+@@ -16,78 +16,22 @@
+     "fuel": 1000000
+   },
+   "thresholds": [
+-    {
+-      "granted": 0,
+-      "remaining": 0,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 1,
+-      "remaining": 1,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 1,
+-      "remaining": 0,
+-      "lowWater": true,
+-      "exhausted": true
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 6,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 5,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 4,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 1,
+-      "lowWater": true,
+-      "exhausted": true
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 2,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 536870912,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 536870911,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 134217728,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 134217727,
+-      "lowWater": true,
+-      "exhausted": true
+-    }
++    {"granted": 0, "remaining": 0, "lowWater": false, "exhausted": false},
++    {"granted": 1, "remaining": 1, "lowWater": false, "exhausted": false},
++    {"granted": 1, "remaining": 0, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 6, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 5, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 4, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 1, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 2, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 536870912, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 536870911, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 134217728, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 134217727, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 18, "lowWater": false, "exhausted": false},
++    {"granted": 20, "remaining": 17, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 1879048192, "lowWater": false, "exhausted": false},
++    {"granted": 2147483648, "remaining": 1879048191, "lowWater": true, "exhausted": false}
+   ],
+   "admissions": [
+     {
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
+@@ -164,7 +164,7 @@
+     }
+   ],
+   "run": {
+-    "stocks": 6,
++    "stocks": 30,
+     "command": {
+       "copiedItems": 40,
+       "copiedBytes": 8192,
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts
+@@ -41,3 +41,20 @@
+   expect(refusal).toBeInstanceOf(OriginalStockExhausted);
+   expect(host.moved).toBeLessThan(shipped.operation.grant.maximumCopyBytes);
+ });
++
++test("twenty jobs of 700 MB each in a row survive, the stock renewed only between jobs", () => {
++  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(shipped)), admission = stock.admit();
++  let now = 0n;
++  const source = new OriginalOperationSource(admission, () => now++);
++  for (let job = 0; job < 20; job += 1) {
++    const successor = source.lowWater ? stock.succeed(admission) : undefined;
++    for (let index = successor ? -1 : 0; index < 700 * 1024 * 1024 / PAGE; index += 1) {
++      source.requireStock();
++      const issued = source.issue(), bytes = index < 0 ? 0 : PAGE, next = index < 0 ? successor : undefined;
++      const receipt = { input: issued.input, spent: { copiedItems: 1, copiedBytes: bytes, retainedCapacityBytes: bytes, releasedBytes: bytes }, workUnitsSpent: 1, ...(next ? { successor: next.operation } : {}) };
++      if (next) source.succeed(receipt, next); else source.receive(receipt);
++      stock.receive(admission, receipt);
++    }
++  }
++  expect(() => source.requireStock()).not.toThrow();
++});
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
+@@ -131,7 +131,7 @@
+     expect(spans.length).toBe(fixture.run.stocks);
+     for (const span of spans) expect([span.items! <= operation.grant.maximumItems, span.copied! <= operation.grant.maximumCopyBytes, span.capacity! <= operation.grant.maximumCapacityBytes, span.released! <= operation.grant.maximumReleaseBytes, span.work! <= operation.fuel]).toEqual([true, true, true, true, true]);
+     const total = db.query("SELECT sum(copied) AS copied FROM receipt").get() as { copied: number };
+-    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) / 2);
++    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) * (policy.lowWaterDenominator - policy.lowWaterNumerator) / policy.lowWaterDenominator);
+     expect(host.source.physicalSpent.copiedBytes).toBe(total.copied);
+   } finally { db.close(); }
+   expect(host.stock.retainedRemaining.maximumItems).toBe(0);

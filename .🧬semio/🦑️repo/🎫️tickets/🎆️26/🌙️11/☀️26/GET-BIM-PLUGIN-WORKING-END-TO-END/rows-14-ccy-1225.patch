@@ -1,0 +1,2064 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -25699,6 +25699,7 @@
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-dxf-import",
+  "semio-s-artifact-bim-model-export-commands",
++ "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-io",
+  "semio-s-artifact-bim-model-kit",
+  "semio-s-artifact-bim-model-mut-any-190",
+@@ -26749,11 +26750,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-s-artifact-bim-model-authored",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-mut-any-109",
+  "semio-s-artifact-bim-model-mut-any-110",
+  "semio-s-artifact-bim-model-mut-any-149",
+  "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-mut-any-25",
+  "semio-s-artifact-bim-model-mut-any-89",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/📦️packages/🦀️rust/Cargo.toml
+@@ -29,6 +29,7 @@
+ semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-dxf-import = { path = "../../../../../🚪️io/📥️import/🖋️dxf/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-export-commands = { path = "../../../📤️export-model/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-io = { path = "../../../../../🚪️io/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../../🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+@@ -37,4 +38,4 @@
+ semio-s-artifact-bim-model-type-loading = { path = "../../../../../🧬️schema/💡️inferences/📚️type-loading/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-dxf-import/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-type-loading/testkit"]
++testkit = ["semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-tests/testkit", "semio-s-artifact-bim-model-dispatch-context/testkit", "semio-s-artifact-bim-model-dxf-import/testkit", "semio-s-artifact-bim-model-export-commands/testkit", "semio-s-artifact-bim-model-io/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-kit/testkit", "semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-type-loading/testkit"]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🆕️new-from-template/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧪️ The built-in templates parse in both languages, name every text key, hold libraries whose references all resolve, and stripping a model keeps the libraries and drops what is placed.
+ 
+ use super::templates::{instantiate, stripped, TEMPLATES};
+-use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{plan_load, Kind};
++use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{plan_load, Choices, Kind};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use std::collections::BTreeSet;
+ 
+@@ -23,7 +23,7 @@
+ fn the_libraries_of_a_template_refer_only_to_what_it_holds() {
+     for template in &TEMPLATES {
+         let model = instantiate(template, false).expect("parses");
+-        let plan = plan_load(&model, &ModelSnapshot::default(), &Kind::ALL, &[]);
++        let plan = plan_load(&model, &ModelSnapshot::default(), &Kind::ALL, &[], &Choices::default());
+         assert!(plan.skipped.is_empty(), "{}: {:?}", template.id, plan.skipped);
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📚️load-types/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📚️load-types/🦀️.rs
+@@ -1,60 +1,332 @@
+-//! 📚️ `loadTypes`: brings types, families and materials of another model or IFC file into the document, with everything they refer to, as `create-*` mutations of one undo step.
++//! 📚️ `loadTypes`: brings types, families and materials of another model or IFC file into the document, with everything they refer to, as mutations of one undo step. Reading a file only opens the choice the
++//! library panel shows: which records to load and, for every name clash, whether to keep both, use the existing record or replace its values (`op` `toggle`, `all`, `none`, `choose`, `apply`, `cancel`). Given a
++//! `choice` together with the file, it loads at once. [`LoadTypesWork`] reads and plans in steps, with progress and cancellation.
+ 
+ use semio_framework::kernel::UiDirtyScope;
+-use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, RequestId};
++use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use semio_plugin::{ArtifactEditor, ArtifactInstanceOperationOwnerHandle, ArtifactView, ConfigView, EditorApp, Effect, Emit, Fault, NoDraft, NoDraftMutation, RequestId};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY;
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::picked::{lend, Picked};
+ use semio_s_artifact_bim_model_export_commands::editor::bim::commands::import_model::{ACCEPT, MAXIMUM_BYTES};
++use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::record_mutations;
+ use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::import::read_model_file;
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+-use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{plan_load, Kind, LoadPlan};
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::{bim_labels, BimLabels};
++use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{inventory, key, overwritten, plan_load, Choice, Choices, Kind, LoadPlan, Loader};
++use std::collections::BTreeSet;
+ use value_derive::{FromValue, ToValue};
+ 
+ /// 🪪️ The action.
+ pub const ACTION: &str = "loadTypes";
++/// ⏩️ Selected records one job step may plan.
++pub const RECORDS_PER_STEP: usize = 16;
++/// 🗣️ The progress text while the file is read, English and German.
++pub const READ_PREVIEW: &[u8] = br#"{"en":"Reading the file","de":"Datei wird gelesen"}"#;
++/// 🗣️ The progress text while the records are planned, English and German.
++pub const PLAN_PREVIEW: &[u8] = br#"{"en":"Preparing the records","de":"Eintr\u00e4ge werden vorbereitet"}"#;
+ 
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
+ #[dsl(keyword = "load-types")]
+ pub struct LoadTypes {
+-    /// 🗂️ `all` (or empty) or one kind word: `material`, `family`, `wall-type`, and so on.
++    /// 🗂️ `all` (or empty) or one kind word: `material`, `family`, `wall-type`, and so on; the records of these kinds are ticked first.
+     #[value(default, skip_serializing_if = "String::is_empty")]
+     pub kind: String,
+-    /// 🔍️ Comma separated names or ids to take; empty takes every record of the kind.
++    /// 🔍️ Comma separated names or ids to tick; empty ticks every record of the kind.
+     #[value(default, skip_serializing_if = "String::is_empty")]
+     pub names: String,
++    /// 🛍️ The library entry the menu was opened on; its kind is taken when no kind is given.
++    #[value(default, skip_serializing_if = "String::is_empty")]
++    pub id: String,
+     /// 📰️ The name of the picked file.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub name: Option<String>,
+     /// 📄️ The text of the picked file; absent to ask for one.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub payload: Option<String>,
++    /// 👣️ What to do with the picked records: empty (pick a file), `toggle`, `all`, `none`, `choose`, `apply` or `cancel`.
++    #[value(default, skip_serializing_if = "String::is_empty")]
++    pub op: String,
++    /// 🔑️ The `kind/id` of the record `toggle` and `choose` name; `choose` without it decides every clash.
++    #[value(default, skip_serializing_if = "String::is_empty")]
++    pub key: String,
++    /// ⚖️ `keep`, `existing` or `replace`.
++    #[value(default, skip_serializing_if = "String::is_empty")]
++    pub choice: String,
+     /// 🔘️ The state a toggle that triggers the command reports; ignored.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub pressed: Option<bool>,
+ }
+ 
++impl LoadTypes {
++    /// 🪜️ Whether the command reads a file or applies the choice and so runs in [`LoadTypesWork`].
++    pub fn is_stepped(&self) -> bool {
++        self.payload.is_some() || self.op == "apply"
++    }
++
++    fn kinds(&self, snapshot: &ModelSnapshot) -> Result<Vec<Kind>, Fault> {
++        let held = inventory(snapshot).into_iter().find(|row| row.id == self.id).map(|row| row.kind.word());
++        let word = if self.kind.is_empty() { held.unwrap_or_default() } else { self.kind.as_str() };
++        Kind::parse(word).ok_or_else(|| fault("bim.load.kind", format!("there is no kind '{word}'")))
++    }
++
++    fn choice(&self) -> Result<Option<Choice>, Fault> {
++        if self.choice.is_empty() {
++            return Ok(None);
++        }
++        Choice::parse(&self.choice).map(Some).ok_or_else(|| fault("bim.load.choice", format!("there is no choice '{}'", self.choice)))
++    }
++}
++
++fn idle() -> Fault {
++    fault("bim.load.idle", "no file is picked to load types from")
++}
++
+ fn report(template: &str, plan: &LoadPlan) -> String {
+-    let listed = plan.added.iter().map(|row| row.name.as_str()).collect::<Vec<_>>().join(", ");
+-    template.replace("{added}", &plan.added.len().to_string()).replace("{reused}", &plan.reused.to_string()).replace("{skipped}", &plan.skipped.len().to_string()).replace("{names}", &listed)
+-}
+-
+-pub fn handle(payload: &LoadTypes, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let kinds = Kind::parse(&payload.kind).ok_or_else(|| fault("bim.load.kind", format!("there is no kind '{}'", payload.kind)))?;
+-    let Some(text) = &payload.payload else {
+-        let args = LoadTypes { kind: payload.kind.clone(), names: payload.names.clone(), ..Default::default() };
+-        let effect = Effect::RequestFileOpen { req: RequestId(0x6269_6d6c), accept: ACCEPT.into(), read_as: None, import_action: ACTION.into(), args: Some(semio_framework_value::ToValue::to_value(&args)), multiple: false, max_file_bytes: Some(MAXIMUM_BYTES) };
+-        return Ok(Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) });
+-    };
+-    let (source, _) = read_model_file(text).map_err(|message| fault("bim.import.unreadable", format!("{}: {message}", payload.name.as_deref().unwrap_or("file"))))?;
+-    let wanted: Vec<String> = payload.names.split(',').map(str::trim).filter(|word| !word.is_empty()).map(str::to_string).collect();
+-    let plan = plan_load(&source, doc.snapshot, &kinds, &wanted);
+-    let message = match ctx.labels() {
++    let listed = plan.added.iter().chain(&plan.replaced).map(|row| row.name.as_str()).collect::<Vec<_>>().join(", ");
++    template.replace("{added}", &plan.added.len().to_string()).replace("{replaced}", &plan.replaced.len().to_string()).replace("{reused}", &plan.reused.to_string()).replace("{skipped}", &plan.skipped.len().to_string()).replace("{names}", &listed)
++}
++
++fn loaded(plan: LoadPlan, labels: Option<&BimLabels>) -> Emit<ModelMutation, BimConfigMutation> {
++    let message = match labels {
+         Some(labels) => report(labels.types_loaded.as_str(), &plan),
+-        None => [format!("+{} ={} !{}", plan.added.len(), plan.reused, plan.skipped.len()), report("{names}", &plan)].join(" "),
++        None => [format!("+{} ~{} ={} !{}", plan.added.len(), plan.replaced.len(), plan.reused, plan.skipped.len()), report("{names}", &plan)].join(" "),
+     };
+     let mut emit = Emit::mutations(plan.mutations);
+     emit.effects.push(Effect::Notify { message });
++    emit
++}
++
++/// 📄️ Reads the picked file: with a choice it loads at once, else it keeps the records for the person to choose from.
++fn read(payload: &LoadTypes, text: &str, target: &ModelSnapshot, instance: Option<&ArtifactInstanceOperationOwnerHandle>, labels: Option<&BimLabels>) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let kinds = payload.kinds(target)?;
++    let file = payload.name.clone().unwrap_or_else(|| "file".to_string());
++    let (source, _) = read_model_file(text).map_err(|message| fault("bim.import.unreadable", format!("{file}: {message}")))?;
++    let wanted: Vec<String> = payload.names.split(',').map(str::trim).filter(|word| !word.is_empty()).map(str::to_string).collect();
++    if let Some(choice) = payload.choice()? {
++        return Ok(loaded(plan_load(&source, target, &kinds, &wanted, &Choices::every(choice)), labels));
++    }
++    let count = inventory(&source).len();
++    let selected: BTreeSet<String> = Loader::new(&source, &kinds, &wanted).keys();
++    let message = labels.map_or_else(|| format!("{file}: {count}"), |labels| labels.load_picked.as_str().replace("{count}", &count.to_string()).replace("{file}", &file));
++    lend(instance, move |picked| *picked = Picked { open: true, file, source, selected, ..Picked::default() }).ok_or_else(idle)?;
++    let mut emit = Emit::effect(Effect::Notify { message });
++    emit.ui_scope = panel();
+     Ok(emit)
+ }
++
++/// 🖼️ Only the library panel shows the choice.
++fn panel() -> UiDirtyScope {
++    UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![BODY_KEY.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
++}
++
++/// 🏁️ Ends the choice with the plan of `loader`; a clash without a choice, or a replacement of values the person did not see when choosing, keeps the file picked.
++fn apply(loader: Loader, target: &ModelSnapshot, instance: Option<&ArtifactInstanceOperationOwnerHandle>, labels: Option<&BimLabels>) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let plan = loader.finish();
++    if plan.undecided() > 0 {
++        return Err(fault("bim.load.undecided", format!("{} name clashes wait for a choice", plan.undecided())));
++    }
++    let now = overwritten(&plan, target);
++    let stale = lend(instance, |picked| {
++        let stale = !now.is_subset(&picked.seen);
++        if stale {
++            picked.seen = now;
++        } else {
++            *picked = Picked::default();
++        }
++        stale
++    })
++    .ok_or_else(idle)?;
++    if stale {
++        return Err(fault("bim.load.stale", "a record to replace changed after it was chosen"));
++    }
++    Ok(loaded(plan, labels))
++}
++
++/// 📤️ The records and choices to load, taken from the open pick.
++fn taken(instance: Option<&ArtifactInstanceOperationOwnerHandle>) -> Result<(ModelSnapshot, Loader, Choices), Fault> {
++    let (source, loader, choices) = lend(instance, |picked| picked.open.then(|| (picked.source.clone(), Loader::of(&picked.source, &picked.selected), picked.choices()))).flatten().ok_or_else(idle)?;
++    if loader.progress().1 == 0 {
++        return Err(fault("bim.load.nothing", "no record is ticked"));
++    }
++    Ok((source, loader, choices))
++}
++
++fn choose(payload: &LoadTypes, instance: Option<&ArtifactInstanceOperationOwnerHandle>) -> Result<(), Fault> {
++    let choice = payload.choice()?;
++    if payload.op == "choose" && choice.is_none() {
++        return Err(fault("bim.load.choice", "choose keep, existing or replace"));
++    }
++    lend(instance, |picked| {
++        if !picked.open {
++            return Err(idle());
++        }
++        match payload.op.as_str() {
++            "toggle" => {
++                if !picked.selected.remove(&payload.key) {
++                    picked.selected.insert(payload.key.clone());
++                }
++            }
++            "all" => picked.selected = inventory(&picked.source).into_iter().map(|row| key(row.kind, &row.id)).collect(),
++            "none" => picked.selected.clear(),
++            "choose" if payload.key.is_empty() => {
++                picked.each.clear();
++                picked.rest.clone_from(&payload.choice);
++            }
++            "choose" => {
++                picked.each.insert(payload.key.clone(), payload.choice.clone());
++            }
++            "cancel" => *picked = Picked::default(),
++            other => return Err(fault("bim.load.choice", format!("there is no step '{other}'"))),
++        }
++        Ok(())
++    })
++    .ok_or_else(idle)?
++}
++
++/// 👁️ Keeps what the choices made so far would overwrite in `target`.
++fn see(instance: Option<&ArtifactInstanceOperationOwnerHandle>, target: &ModelSnapshot) {
++    lend(instance, |picked| {
++        if picked.open {
++            let mut loader = Loader::of(&picked.source, &picked.selected);
++            loader.run(&picked.source, target, &picked.choices());
++            picked.seen = overwritten(&loader.finish(), target);
++        }
++    });
++}
++
++pub fn handle(payload: &LoadTypes, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    payload.kinds(doc.snapshot)?;
++    let instance = ctx.gestures.as_ref();
++    if let Some(text) = &payload.payload {
++        return read(payload, text, doc.snapshot, instance, ctx.labels());
++    }
++    match payload.op.as_str() {
++        "" => {
++            let args = LoadTypes { kind: payload.kind.clone(), names: payload.names.clone(), id: payload.id.clone(), choice: payload.choice.clone(), ..Default::default() };
++            let effect = Effect::RequestFileOpen {
++                req: RequestId(0x6269_6d6c),
++                accept: ACCEPT.into(),
++                read_as: None,
++                import_action: ACTION.into(),
++                args: Some(semio_framework_value::ToValue::to_value(&args)),
++                multiple: false,
++                max_file_bytes: Some(MAXIMUM_BYTES),
++            };
++            Ok(Emit { ui_scope: UiDirtyScope::None, ..Emit::effect(effect) })
++        }
++        "apply" => {
++            let (source, mut loader, choices) = taken(instance)?;
++            loader.run(&source, doc.snapshot, &choices);
++            apply(loader, doc.snapshot, instance, ctx.labels())
++        }
++        _ => {
++            choose(payload, instance)?;
++            see(instance, doc.snapshot);
++            Ok(Emit { ui_scope: panel(), ..Emit::default() })
++        }
++    }
++}
++
++/// 🎯️ The command of an editor that offers `loadTypes`.
++pub trait LoadCommands {
++    /// 📚️ The payload of `loadTypes`.
++    fn load_types(&self) -> Option<&LoadTypes>;
++}
++
++/// 🧰️ An editor of building models whose commands include `loadTypes`.
++pub trait LoadHost: ArtifactEditor<Snapshot = ModelSnapshot, Mutation = ModelMutation, Config = BimConfig, ConfigMutation = BimConfigMutation, Draft = NoDraft, DraftMutation = NoDraftMutation, Command: LoadCommands> {}
++
++impl<A> LoadHost for A where A: ArtifactEditor<Snapshot = ModelSnapshot, Mutation = ModelMutation, Config = BimConfig, ConfigMutation = BimConfigMutation, Draft = NoDraft, DraftMutation = NoDraftMutation, Command: LoadCommands> {}
++
++/// 👣️ Where a stepped `loadTypes` stands.
++enum Stage {
++    Start,
++    Read,
++    Plan(Box<(ModelSnapshot, Loader, Choices)>),
++    Done,
++}
++
++/// 🧵️ Reading a picked file and planning the chosen records, a step at a time; a cancelled job leaves the document and the choice as they were.
++pub struct LoadTypesWork<A> {
++    tool_id: &'static str,
++    owner: ArtifactInstanceOperationOwnerHandle,
++    stage: Stage,
++    host: std::marker::PhantomData<fn() -> A>,
++}
++
++impl<A: LoadHost> LoadTypesWork<A> {
++    /// 🏗️ The work of tool `tool_id`.
++    pub fn new(tool_id: &'static str, owner: ArtifactInstanceOperationOwnerHandle) -> Self {
++        Self { tool_id, owner, stage: Stage::Start, host: Default::default() }
++    }
++
++    fn complete(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, mut emit: Emit<ModelMutation, BimConfigMutation>) -> ArtifactCommandWorkStep<EditorApp<A>> {
++        self.stage = Stage::Done;
++        if !emit.artifact_mutations.is_empty() {
++            emit.ui_scope = UiDirtyScope::Full;
++        }
++        record_mutations(Some(&self.owner), input.snapshot, &emit.artifact_mutations);
++        ArtifactCommandWorkStep::Complete(emit)
++    }
++}
++
++impl<A: LoadHost> ArtifactCommandWork<EditorApp<A>> for LoadTypesWork<A> {
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(::core::mem::size_of::<Self>())
++    }
++
++    fn tool_id(&self) -> &'static str {
++        self.tool_id
++    }
++
++    fn extent(&self, command: &A::Command, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
++        (!matches!(self.stage, Stage::Done) && command.load_types().is_some()).then_some(1)
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<A>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<A>>, semio_framework_job::OriginalTurnFailure> {
++        let Some(payload) = input.command.load_types() else {
++            return Err(semio_framework_value::ValueError::invariant("original BIM load command changed").into());
++        };
++        if cx.is_cancelled() {
++            return Err(Fault::from("bim.load.cancelled").into());
++        }
++        let labels = input.context.and_then(|context| context.view_state.as_deref()).map(bim_labels);
++        match std::mem::replace(&mut self.stage, Stage::Done) {
++            Stage::Start if payload.payload.is_some() => {
++                self.stage = Stage::Read;
++                cx.set_stage("bim-load-read");
++                Ok(ArtifactCommandWorkStep::Progress { stage: "bim-load-read", preview: READ_PREVIEW })
++            }
++            Stage::Start => {
++                self.stage = Stage::Plan(Box::new(taken(Some(&self.owner))?));
++                cx.set_stage("bim-load-plan");
++                Ok(ArtifactCommandWorkStep::Progress { stage: "bim-load-plan", preview: PLAN_PREVIEW })
++            }
++            Stage::Read => {
++                let text = payload.payload.as_deref().unwrap_or_default();
++                let emit = read(payload, text, input.snapshot, Some(&self.owner), labels)?;
++                Ok(self.complete(input, emit))
++            }
++            Stage::Plan(mut plan) => {
++                let (source, loader, choices) = &mut *plan;
++                if !loader.step(source, input.snapshot, choices, RECORDS_PER_STEP) {
++                    self.stage = Stage::Plan(plan);
++                    cx.set_stage("bim-load-plan");
++                    return Ok(ArtifactCommandWorkStep::Progress { stage: "bim-load-plan", preview: PLAN_PREVIEW });
++                }
++                let (_, loader, _) = *plan;
++                let emit = apply(loader, input.snapshot, Some(&self.owner), labels)?;
++                Ok(self.complete(input, emit))
++            }
++            Stage::Done => Err(semio_framework_value::ValueError::invariant("original BIM load command already completed").into()),
++        }
++    }
++
++    fn begin_close(&mut self) {
++        self.stage = Stage::Done;
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/📚️review/🦀️.rs
+@@ -0,0 +1,134 @@
++//! 📚️ The choice the library panel offers while a file to load types from is picked: the steps of the whole load, then one row per record of the file to tick, with what it needs, and under a name clash the three
++//! ways to decide it. Every row is a tree item with one action, so the keyboard reaches it; a record row also offers the step in its context menu.
++
++use semio_plugin::{row_action, tree_item_desc, tree_item_with_action, BuiltNode, RowActionPlacement, UiAssemblyResult};
++use semio_s_artifact_bim_model_kit::editor::bim::kit::{bim_action, ui_capacity_error, ui_text, ui_value_map, ui_value_text};
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
++use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{key, Choice, Kind, Review, ReviewRow, Standing};
++use semio_ui_locale::LabelText;
++
++const CLIP: usize = 200;
++
++/// 📚️ The picked file and what loading the ticked records would do.
++pub struct PickView {
++    pub file: String,
++    pub rest: Option<Choice>,
++    pub review: Review,
++}
++
++/// 🪜️ One row of the choice.
++pub enum PickRow<'a> {
++    Undecided(usize),
++    Apply,
++    Cancel,
++    All,
++    Clear,
++    Every(Choice),
++    Record(&'a ReviewRow),
++    Decide(&'a ReviewRow, Choice),
++}
++
++impl PickView {
++    /// 🪜️ The rows in the order they are read.
++    pub fn rows(&self) -> Vec<PickRow<'_>> {
++        let mut rows = vec![PickRow::Apply, PickRow::Cancel, PickRow::All, PickRow::Clear];
++        if self.review.rows.iter().any(|row| matches!(row.standing, Standing::Clash(_))) {
++            rows.insert(0, PickRow::Undecided(self.review.undecided));
++            rows.extend(Choice::ALL.map(PickRow::Every));
++        }
++        for record in &self.review.rows {
++            rows.push(PickRow::Record(record));
++            if matches!(record.standing, Standing::Clash(_)) {
++                rows.extend(Choice::ALL.map(|choice| PickRow::Decide(record, choice)));
++            }
++        }
++        rows
++    }
++}
++
++fn clip(text: String) -> String {
++    if text.chars().count() <= CLIP {
++        return text;
++    }
++    text.chars().take(CLIP - 1).chain(std::iter::once('…')).collect()
++}
++
++fn group(kind: Kind, labels: &BimLabels) -> LabelText {
++    match kind {
++        Kind::Material => labels.load_materials,
++        Kind::Family => labels.load_families,
++        Kind::WallType => labels.load_wall_types,
++        Kind::SlabType => labels.load_slab_types,
++        Kind::CeilingType => labels.load_ceiling_types,
++        Kind::RoofType => labels.load_roof_types,
++        Kind::ColumnType => labels.load_column_types,
++        Kind::BeamType => labels.load_beam_types,
++        Kind::WindowType => labels.load_window_types,
++        Kind::DoorType => labels.load_door_types,
++        Kind::CurtainWallType => labels.load_curtain_wall_types,
++        Kind::FoundationType => labels.load_foundation_types,
++    }
++}
++
++fn choice_label(choice: Choice, labels: &BimLabels) -> LabelText {
++    match choice {
++        Choice::KeepBoth => labels.load_keep,
++        Choice::UseExisting => labels.load_existing,
++        Choice::Replace => labels.load_replace,
++    }
++}
++
++fn row(id: String, text: String, icon: &str, args: &[(&'static str, &str)]) -> UiAssemblyResult<BuiltNode> {
++    let args = ui_value_map(args.iter().map(|(name, value)| ui_value_text(value).map(|value| (*name, value))).collect::<UiAssemblyResult<Vec<_>>>()?)?;
++    let mut node = tree_item_with_action(id, clip(text).as_str(), None, bim_action("loadTypes", Some(args))?)?;
++    if let semio_plugin::Component::TreeItem(props) = &mut node.component {
++        props.icon = Some(ui_text(icon)?);
++    }
++    Ok(node)
++}
++
++fn record_row(root: &str, record: &ReviewRow, labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
++    let address = key(record.kind, &record.id);
++    let state = match record.standing {
++        Standing::Unused => String::new(),
++        Standing::New => labels.load_new.as_str().to_string(),
++        Standing::Present => labels.load_present.as_str().to_string(),
++        Standing::Clash(None) => labels.load_clash.as_str().to_string(),
++        Standing::Clash(Some(choice)) => choice_label(choice, labels).as_str().to_string(),
++    };
++    let needs = if record.needs.is_empty() { String::new() } else { labels.load_needs.as_str().replace("{names}", &record.needs.join(", ")) };
++    let text = [format!("{} · {}", record.name, group(record.kind, labels).as_str()), state, needs].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" — ");
++    let args = ui_value_map([("op", ui_value_text("toggle")?), ("key", ui_value_text(&address)?)])?;
++    let mut node = tree_item_with_action(format!("{root}.record.{address}"), clip(text).as_str(), None, bim_action("loadTypes", Some(args))?)?;
++    if let semio_plugin::Component::TreeItem(props) = &mut node.component {
++        props.icon = Some(ui_text(if record.selected { "check" } else { "square" })?);
++        props.row_actions.try_push(row_action("check", labels.load_toggle.as_str(), "loadTypes", RowActionPlacement::Menu)?).map_err(|_| ui_capacity_error())?;
++    }
++    Ok(node)
++}
++
++/// 🌳️ The tree item of one row of the choice.
++pub fn render_row(root: &str, pick: &PickView, item: &PickRow<'_>, labels: &BimLabels) -> UiAssemblyResult<BuiltNode> {
++    let step = |name: &str, label: LabelText, icon: &str| row(format!("{root}.{name}"), label.as_str().to_string(), icon, &[("op", name)]);
++    match item {
++        PickRow::Undecided(count) => tree_item_desc(format!("{root}.undecided"), clip(labels.load_undecided.as_str().replace("{count}", &count.to_string())).as_str(), None),
++        PickRow::Apply => step("apply", labels.load_apply, "import"),
++        PickRow::Cancel => step("cancel", labels.load_cancel, "x"),
++        PickRow::All => step("all", labels.load_all, "list-checks"),
++        PickRow::Clear => step("none", labels.load_none, "square"),
++        PickRow::Every(choice) => {
++            let label = match choice {
++                Choice::KeepBoth => labels.load_keep_all,
++                Choice::UseExisting => labels.load_existing_all,
++                Choice::Replace => labels.load_replace_all,
++            };
++            row(format!("{root}.every.{}", choice.word()), label.as_str().to_string(), if pick.rest == Some(*choice) { "circle-dot" } else { "circle" }, &[("op", "choose"), ("choice", choice.word())])
++        }
++        PickRow::Record(record) => record_row(root, record, labels),
++        PickRow::Decide(record, choice) => {
++            let address = key(record.kind, &record.id);
++            let icon = if record.standing == Standing::Clash(Some(*choice)) { "circle-dot" } else { "circle" };
++            row(format!("{root}.decide.{address}.{}", choice.word()), format!("↳ {} · {}", choice_label(*choice, labels).as_str(), record.name), icon, &[("op", "choose"), ("key", &address), ("choice", choice.word())])
++        }
++    }
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️library/🦀️.rs
+@@ -19,6 +19,10 @@
+ use semio_plugin::UiAssemblyResult;
+ use semio_plugin::{row_action, row_target, RowActionPlacement};
+ use semio_ui_locale::Label;
++
++#[path = "📚️review/🦀️.rs"]
++mod review;
++pub use review::{PickRow, PickView};
+ 
+ //#region 🔖️Constants
+ /// 🪪️ The unique id of this panel tab, a child of the framework catalogue tab.
+@@ -76,6 +80,7 @@
+         .default_open(false);
+     if family.kind.ends_with("-type") {
+         item = item.target(row_target(BIM_EDITOR_CONTROLLER_ID, Some(ui_value_map([("id", ui_value_text(id)?)])?), None)?).try_row_action(row_action("copy", labels.action_duplicate_type.as_str(), "duplicateSelection", RowActionPlacement::Menu)?).map_err(|_| ui_capacity_error())?;
++        item = item.try_row_action(row_action("import", BimLabels::named(labels.action_load_named, (family.group)(labels).as_str()).as_str(), "loadTypes", RowActionPlacement::Menu)?).map_err(|_| ui_capacity_error())?;
+     }
+     item
+         .try_build()
+@@ -96,7 +101,17 @@
+ //#region 🔖️Render
+ /// 🛍️ Renders the library.
+ pub fn render(snapshot: &ModelSnapshot, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++    render_picking(snapshot, None, labels, windows)
++}
++
++/// 📚️ Renders the library with the choice of the picked file, when there is one, above it.
++pub fn render_picking(snapshot: &ModelSnapshot, pick: Option<&PickView>, labels: &BimLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let mut builder = PanelTreeBuilder::new(ROOT)?;
++    if let Some(pick) = pick {
++        let section = format!("{ROOT}.pick");
++        let title: String = labels.load_from.as_str().replace("{file}", &pick.file).chars().take(120).collect();
++        builder = builder.window_section(windows, &section, Some(ui_label(&title)?), true, &pick.rows(), |row| review::render_row(ROOT, pick, row, labels))?;
++    }
+     for family in ENTITIES.iter().filter(|row| row.library) {
+         let rows = roster(snapshot, family);
+         let section = format!("{ROOT}.{}", family.kind);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+@@ -104,6 +104,12 @@
+     "bim.start.language" => fault_start_language;
+     "bim.start.broken" => fault_start_broken;
+     "bim.load.kind" => fault_load_kind;
++    "bim.load.idle" => fault_load_idle;
++    "bim.load.nothing" => fault_load_nothing;
++    "bim.load.choice" => fault_load_choice;
++    "bim.load.undecided" => fault_load_undecided;
++    "bim.load.stale" => fault_load_stale;
++    "bim.load.cancelled" => fault_load_cancelled;
+     "bim.view.kind-unknown" => fault_view_kind_unknown;
+     "bim.view.building-missing" => fault_view_building_missing;
+     "bim.view.scheme-missing" => fault_view_scheme_missing;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📚️picked/🦀️.rs
+@@ -0,0 +1,47 @@
++//! 📚️ The file a person picked to load types from: the records it holds, which of them are ticked and what to do on each name clash. It lives with the mounted instance, is never saved or shared, and ends when
++//! the records are loaded or the choice is cancelled. `loadTypes` writes it and the library panel shows it.
++
++use crate::editor::bim::panels::library::PickView;
++use semio_plugin::ArtifactInstanceOperationOwnerHandle;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_type_loading::standards::v1::subsets::any::schema::inferences::type_loading::{review, Choice, Choices};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🪪️ The name of the pick in the instance.
++pub const SESSION: &str = "bim.load.picked";
++
++/// 📚️ A picked file and the choices made about it so far; `open` is false while nothing is picked, `seen` is what the replacements overwrote when the person last chose.
++#[derive(Default, semio_framework_value::RetireOwned)]
++pub struct Picked {
++    pub open: bool,
++    pub file: String,
++    pub source: ModelSnapshot,
++    pub selected: BTreeSet<String>,
++    pub each: BTreeMap<String, String>,
++    pub rest: String,
++    pub seen: BTreeSet<String>,
++}
++
++impl Picked {
++    /// 🗳️ The choices made about name clashes.
++    pub fn choices(&self) -> Choices {
++        Choices { each: self.each.iter().filter_map(|(key, word)| Choice::parse(word).map(|choice| (key.clone(), choice))).collect(), rest: Choice::parse(&self.rest) }
++    }
++}
++
++/// 🧳️ Lends the pick of `instance` to `act`; none without a mounted instance.
++pub fn lend<R>(instance: Option<&ArtifactInstanceOperationOwnerHandle>, act: impl FnOnce(&mut Picked) -> R) -> Option<R> {
++    let mut act = Some(act);
++    instance?.with_inference_session_cold(SESSION, Picked::default, |picked| Ok(act.take().map(|act| act(picked)))).ok().flatten()
++}
++
++/// 🔍️ The choice the library panel shows, reviewed against `document`; none while no file is picked.
++pub fn view(instance: Option<&ArtifactInstanceOperationOwnerHandle>, document: &ModelSnapshot) -> Option<PickView> {
++    lend(instance, |picked| {
++        picked.open.then(|| {
++            let choices = picked.choices();
++            PickView { file: picked.file.clone(), rest: choices.rest, review: review(&picked.source, document, &picked.selected, &choices) }
++        })
++    })
++    .flatten()
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -17,6 +17,12 @@
+         #[path = "."]
+         pub mod dispatch_context {
+             #[path = "../../../🦀️.rs"]
++            mod component;
++            pub use component::*;
++        }
++        #[path = "."]
++        pub mod picked {
++            #[path = "../../../📚️picked/🦀️.rs"]
+             mod component;
+             pub use component::*;
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
+@@ -130,7 +130,7 @@
+         "importModel" => BimCommand::ImportModel(decode(action, only(fold(args, &[], &[]), &["name", "payload", "pressed"]))?),
+         "importDxfModel" => BimCommand::ImportDxfModel(decode(action, only(fold(args, &[], &[]), &["unit", "grids", "walls", "columns", "slabs", "rooms", "doors", "windows", "pressed"]))?),
+         "newFromTemplate" => BimCommand::NewFromTemplate(decode(action, only(fold(args, &[("value", "template")], &[("template", text(""))]), &["template", "locale", "name", "payload", "pressed", "confirmed"]))?),
+-        "loadTypes" => BimCommand::LoadTypes(decode(action, only(fold(args, &[("value", "kind")], &[]), &["kind", "names", "name", "payload", "pressed"]))?),
++        "loadTypes" => BimCommand::LoadTypes(decode(action, only(fold(args, &[("value", "kind")], &[]), &["kind", "names", "id", "name", "payload", "op", "key", "choice", "pressed"]))?),
+         "armCalibrateUnderlay" => BimCommand::ArmCalibrateUnderlay(decode(action, fold(args, &[], &[]))?),
+         "armMoveUnderlay" => BimCommand::ArmMoveUnderlay(decode(action, fold(args, &[], &[]))?),
+         "importUnderlay" => BimCommand::ImportUnderlay(underlay(action, args)?),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🔄️refresh-scope/🦀️.rs
+@@ -161,6 +161,7 @@
+     let entered = after.is_some_and(|after| after.entered_group != before.entered_group);
+     emit.ui_scope = match command {
+         BimCommand::AnalyseModel(_) => checked(),
++        BimCommand::LoadTypes(load) if emit.artifact_mutations.is_empty() && (!load.op.is_empty() || load.payload.is_some()) => UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![library_panel::BODY_KEY.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false },
+         _ if only_adds_to_the_library(&emit) => library_grown(),
+         _ => dirty(command, window_kind, before, after, &emit).filter(|_| !entered).map_or(UiDirtyScope::Full, Dirty::scope),
+     };
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -242,7 +242,7 @@
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::render(snapshot, inference, labels, &windows()),
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::outliner::render(snapshot, inference, labels, view_state, &windows(), open.is_some()),
+         semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::properties::render(snapshot, inference, elements, library, labels, &windows(), open.is_some()),
+-        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::render(snapshot, labels, &windows()),
++        semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::library::render_picking(snapshot, semio_s_artifact_bim_model_dispatch_context::editor::bim::picked::view(instance, doc.snapshot).as_ref(), labels, &windows()),
+         semio_s_artifact_bim_model_gestures::editor::bim::panels::families::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::families::render(snapshot, inference, labels, library, &windows()),
+         semio_s_artifact_bim_model_gestures::editor::bim::panels::classification::BODY_KEY => semio_s_artifact_bim_model_gestures::editor::bim::panels::classification::render(snapshot, labels, elements, library, &windows()),
+         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::diagnostics::render(snapshot, inference, labels, &windows()),
+@@ -525,6 +525,7 @@
+             BimCommand::AnalyseModel(_) => Box::new(under::PrepareWork::new(request.instance_operation_owner.clone(), analyse_model::AnalyseWork::new(tool_id, request.instance_operation_owner.clone(), request.app_instance_id))),
+             BimCommand::ExportModel(_) => Box::new(export_model::ModelExportWork::new(tool_id, request.instance_operation_owner.clone())),
+             BimCommand::ExportSheets(_) => Box::new(export_sheets::SheetsExportWork::new(tool_id, request.instance_operation_owner.clone())),
++            BimCommand::LoadTypes(command) if command.is_stepped() => Box::new(semio_s_artifact_bim_model_project_commands::editor::bim::commands::load_types::LoadTypesWork::<Self>::new(tool_id, request.instance_operation_owner.clone())),
+             _ => Box::new(BimCommandWork::new(tool_id, request.instance_operation_owner.clone())),
+         } })
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -110,11 +110,35 @@
+     fault_import_unreadable: "This file could not be read as IFC or as a model file.", "Diese Datei liess sich weder als IFC noch als Modelldatei lesen.";
+     fault_view_parent_missing: "A detail shows a plan, section or elevation; select one.", "Ein Detail zeigt einen Grundriss, Schnitt oder eine Ansicht; wählen Sie eine aus.";
+     import_noted: "Imported with notes ({count})", "Mit Hinweisen importiert ({count})";
+-    types_loaded: "Loaded {added} ({names}); {reused} already present, {skipped} skipped.", "{added} geladen ({names}); {reused} bereits vorhanden, {skipped} übersprungen.";
++    types_loaded: "Loaded {added} ({names}); {replaced} replaced, {reused} already present, {skipped} skipped.", "{added} geladen ({names}); {replaced} ersetzt, {reused} bereits vorhanden, {skipped} übersprungen.";
++    load_picked: "{count} records read from {file}. To tick what to load, open the top-left panel, then Catalogue, then Library.", "{count} Einträge aus {file} gelesen. Zum Ankreuzen das Panel oben links öffnen, dann Katalog, dann Bibliothek.";
++    load_from: "Load from {file}", "Aus {file} laden";
++    load_apply: "Load the ticked records", "Angekreuzte Einträge laden";
++    load_cancel: "Cancel loading", "Laden abbrechen";
++    load_all: "Tick all", "Alle ankreuzen";
++    load_none: "Tick none", "Keine ankreuzen";
++    load_toggle: "Tick or untick", "An- oder abkreuzen";
++    load_keep: "Keep both", "Beide behalten";
++    load_existing: "Use the existing one", "Vorhandenen verwenden";
++    load_replace: "Replace the existing one", "Vorhandenen ersetzen";
++    load_keep_all: "Every name clash: keep both", "Alle Namenskonflikte: beide behalten";
++    load_existing_all: "Every name clash: use the existing one", "Alle Namenskonflikte: Vorhandenen verwenden";
++    load_replace_all: "Every name clash: replace the existing one", "Alle Namenskonflikte: Vorhandenen ersetzen";
++    load_undecided: "Name clashes to decide: {count}", "Offene Namenskonflikte: {count}";
++    load_new: "new", "neu";
++    load_present: "already there", "schon vorhanden";
++    load_clash: "name taken, decide", "Name belegt, bitte entscheiden";
++    load_needs: "needs {names}", "braucht {names}";
+     fault_start_unknown: "There is no such project template.", "Diese Projektvorlage gibt es nicht.";
+     fault_start_language: "Choose the language of the new project.", "Wählen Sie die Sprache des neuen Projekts.";
+     fault_start_broken: "This project template could not be read.", "Diese Projektvorlage liess sich nicht lesen.";
+     fault_load_kind: "There is no such kind of type.", "Diese Art von Typ gibt es nicht.";
++    fault_load_idle: "No file is picked to load types from.", "Es ist keine Datei zum Laden von Typen gewählt.";
++    fault_load_nothing: "Tick at least one record to load.", "Kreuzen Sie mindestens einen Eintrag zum Laden an.";
++    fault_load_choice: "Choose to keep both, use the existing one or replace it.", "Wählen Sie: beide behalten, Vorhandenen verwenden oder ersetzen.";
++    fault_load_undecided: "Decide every name clash before loading.", "Entscheiden Sie vor dem Laden jeden Namenskonflikt.";
++    fault_load_stale: "A record to replace changed after you chose. Check the list and load again.", "Ein zu ersetzender Eintrag wurde nach Ihrer Wahl geändert. Prüfen Sie die Liste und laden Sie erneut.";
++    fault_load_cancelled: "Loading was cancelled; nothing changed.", "Das Laden wurde abgebrochen; nichts wurde geändert.";
+     fault_view_view_missing: "The view does not exist or is of another kind.", "Die Ansicht gibt es nicht oder sie ist von anderer Art.";
+     fault_view_kind_unknown: "This kind of view does not exist.", "Diese Ansichtsart gibt es nicht.";
+     fault_view_building_missing: "Create a building first.", "Legen Sie zuerst ein Gebäude an.";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -396,7 +396,7 @@
+     cmd_new_from_template: "New Project from Template", "Neues Projekt aus Vorlage";
+     cmd_new_from_template_describe: "Replaces the document with a new project from a built-in template or from a model file without its placed elements (Ctrl/Cmd+Alt+N). This step is not part of the undo history.", "Ersetzt das Dokument durch ein neues Projekt aus einer Vorlage oder aus einer Modelldatei ohne platzierte Bauteile (Strg/Befehl+Alt+N). Dieser Schritt gehört nicht zum Rückgängig-Verlauf.";
+     cmd_load_types: "Load Types from File", "Typen aus Datei laden";
+-    cmd_load_types_describe: "Loads types, families and materials of another model or IFC file with everything they refer to (Ctrl/Cmd+Alt+L). Equal records are reused; a taken name gets a number.", "Lädt Typen, Familien und Materialien einer anderen Modell- oder IFC-Datei samt allem, worauf sie verweisen (Strg/Befehl+Alt+L). Gleiche Einträge werden weiterverwendet; ein belegter Name erhält eine Nummer.";
++    cmd_load_types_describe: "Loads types, families and materials of another model or IFC file with everything they refer to (Ctrl/Cmd+Alt+L). You tick what to load in the Library panel and decide every name clash: keep both, use the existing one or replace it.", "Lädt Typen, Familien und Materialien einer anderen Modell- oder IFC-Datei samt allem, worauf sie verweisen (Strg/Befehl+Alt+L). In der Bibliothek wird angekreuzt, was geladen wird, und jeder Namenskonflikt entschieden: beide behalten, Vorhandenen verwenden oder ersetzen.";
+     arg_project_template: "Template", "Vorlage";
+     arg_template_language: "Language of the project", "Sprache des Projekts";
+     arg_load_names: "Names (comma separated, empty for all)", "Namen (durch Komma getrennt, leer für alle)";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -292,6 +292,15 @@
+ bim_command_table!(command_enum);
+ bim_command_table!(tool_roster);
+ 
++impl semio_s_artifact_bim_model_project_commands::editor::bim::commands::load_types::LoadCommands for BimCommand {
++    fn load_types(&self) -> Option<&load_types::LoadTypes> {
++        match self {
++            Self::LoadTypes(payload) => Some(payload),
++            _ => None,
++        }
++    }
++}
++
+ impl ExportCommands for BimCommand {
+     fn command_tool_id(&self) -> &'static str {
+         self.command_id()
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
+@@ -123,7 +123,13 @@
+     "bim.join.slab-missing",
+     "bim.join.unchanged",
+     "bim.join.wall-missing",
++    "bim.load.cancelled",
++    "bim.load.choice",
++    "bim.load.idle",
+     "bim.load.kind",
++    "bim.load.nothing",
++    "bim.load.stale",
++    "bim.load.undecided",
+     "bim.match.kind",
+     "bim.match.same",
+     "bim.number.ambiguous",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/📦️packages/🦀️rust/Cargo.toml
+@@ -16,8 +16,10 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-bim-model-authored = { path = "../../../../📏️authored/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-formula = { path = "../../../../📏️authored/📝️formula/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-190 = { path = "../../../../🧪️tests/🔬️unit/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-mut-any-25 = { path = "../../../../🧬️mutations/🎐️set-ceiling-type/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-89 = { path = "../../../../🧬️mutations/🎑️create-ceiling-type/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-109 = { path = "../../../../🧬️mutations/🔡️set-family-parameter/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-mut-any-110 = { path = "../../../../🧬️mutations/🔶️create-family-solid/📦️packages/🦀️rust" }
+@@ -27,7 +29,7 @@
+ semio-s-artifact-bim-model-snapshot = { path = "../../../../📸️snapshot/📦️packages/🦀️rust" }
+ 
+ [features]
+-testkit = ["semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit"]
++testkit = ["semio-s-artifact-bim-model-mut-any-190/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-mut-any-109/testkit", "semio-s-artifact-bim-model-mut-any-110/testkit", "semio-s-artifact-bim-model-mut-any-149/testkit", "semio-s-artifact-bim-model-mut-any-89/testkit", "semio-s-artifact-bim-model-mut-any-25/testkit", "semio-s-artifact-bim-model-authored/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-schema/testkit"]
+ 
+ [dev-dependencies]
+ serde_json.workspace = true
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🦀️.rs
+@@ -1,11 +1,13 @@
+-//! 📚️ Loading types, families and materials of another model into the current one: the pure plan of the `create-*` mutations that bring a selection over together with everything it refers to. A record the
+-//! target already holds under the same name and with equal values is reused, a different record under a taken name arrives under the next free name, and a taken id is replaced by the next free id.
+-
++//! 📚️ Loading types, families and materials of another model into the current one: the pure plan of the mutations that bring a selection over together with everything it refers to. A record the target already
++//! holds under the same name and with equal values is reused; a different record under a taken name is a clash the person decides ([`Choice`]): keep both (it arrives under the next free name), use the existing
++//! one, or replace the values of the existing one. A record another source record reuses or takes as existing is never replaced: the replacing one is kept beside it. A taken id is replaced by the next free id. Nothing is ever overwritten without the explicit choice to replace.
++
++use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::diff::algebra::Assigned;
+ use semio_s_artifact_bim_model_formula::standards::v1::subsets::any::schema::authored::formula::{parameter_id, references};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::{leaves, ModelMutation};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::taken;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{CurtainPanel, ParameterKind, Profile};
+-use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{FamilyParameter, FamilySolid, ModelSnapshot};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{CurtainWallType, DoorType, FamilyParameter, FamilySolid, Material, ModelSnapshot, WindowType};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// 🗂️ A library collection that can be loaded from another model.
+@@ -56,7 +58,57 @@
+     }
+ }
+ 
+-/// 📦️ One record a plan adds to the target.
++/// 🔑️ The address of one source record in a selection and in the choices: `kind/id`.
++pub fn key(kind: Kind, id: &str) -> String {
++    format!("{}/{id}", kind.word())
++}
++
++/// ⚖️ What happens to a source record whose name a different record of the target holds.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Choice {
++    KeepBoth,
++    UseExisting,
++    Replace,
++}
++
++impl Choice {
++    /// ⚖️ Every choice, in the order it is offered.
++    pub const ALL: [Choice; 3] = [Choice::KeepBoth, Choice::UseExisting, Choice::Replace];
++
++    /// 🔤️ The word of the choice in a command.
++    pub const fn word(self) -> &'static str {
++        match self {
++            Choice::KeepBoth => "keep",
++            Choice::UseExisting => "existing",
++            Choice::Replace => "replace",
++        }
++    }
++
++    /// 🔍️ The choice a word stands for.
++    pub fn parse(word: &str) -> Option<Self> {
++        Self::ALL.into_iter().find(|choice| choice.word() == word)
++    }
++}
++
++/// 🗳️ The choices made: per source key, else the one made for every clash. A clash with neither is undecided.
++#[derive(Clone, Debug, Default)]
++pub struct Choices {
++    pub each: BTreeMap<String, Choice>,
++    pub rest: Option<Choice>,
++}
++
++impl Choices {
++    /// 🗳️ One choice for every clash.
++    pub fn every(choice: Choice) -> Self {
++        Self { each: BTreeMap::new(), rest: Some(choice) }
++    }
++
++    fn of(&self, key: &str) -> Option<Choice> {
++        self.each.get(key).copied().or(self.rest)
++    }
++}
++
++/// 📦️ One record a plan adds to the target or replaces in it, under its id and name in the target.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Added {
+     pub kind: Kind,
+@@ -64,40 +116,269 @@
+     pub name: String,
+ }
+ 
+-/// 🧾️ What a load does: the mutations in the order they apply, the records added, how many records were already present and the source ids that could not be taken because they refer to nothing.
++/// ⚔️ A source record whose name the target record `existing` holds with other values.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Clash {
++    pub kind: Kind,
++    pub id: String,
++    pub existing: String,
++    pub name: String,
++    pub choice: Option<Choice>,
++}
++
++/// 🧾️ What a load does: the mutations in the order they apply, the records added and replaced, how many records were taken from the target and the source ids that could not be taken because they refer to
++/// nothing. An undecided clash is planned as keep both and listed, so a plan with [`LoadPlan::undecided`] clashes must not be applied.
+ #[derive(Debug, Default)]
+ pub struct LoadPlan {
+     pub mutations: Vec<ModelMutation>,
+     pub added: Vec<Added>,
++    pub replaced: Vec<Added>,
+     pub reused: usize,
+     pub skipped: Vec<String>,
++    pub clashes: Vec<Clash>,
++}
++
++impl LoadPlan {
++    /// ❓️ How many clashes wait for a choice.
++    pub fn undecided(&self) -> usize {
++        self.clashes.iter().filter(|clash| clash.choice.is_none()).count()
++    }
++}
++
++/// ⏳️ A plan in the making, brought forward a few selected records at a time so that a large library shows its progress and can be cancelled.
++#[derive(Debug, Default)]
++pub struct Loader {
++    resolved: BTreeMap<(Kind, String), Option<String>>,
++    used: BTreeSet<String>,
++    names: BTreeSet<(Kind, String)>,
++    replaced: BTreeSet<(Kind, String)>,
++    claimed: BTreeSet<(Kind, String)>,
++    barred: BTreeSet<(Kind, String)>,
++    queue: Vec<(Kind, String)>,
++    next: usize,
++    plan: LoadPlan,
++}
++
++impl Loader {
++    /// 📚️ The load of every record of `kinds` of `source` whose key, id or name is one of `wanted`; every record of those kinds when `wanted` is empty.
++    pub fn new(source: &ModelSnapshot, kinds: &[Kind], wanted: &[String]) -> Self {
++        let queue = inventory(source)
++            .into_iter()
++            .filter(|row| kinds.contains(&row.kind))
++            .filter(|row| wanted.is_empty() || wanted.iter().any(|word| *word == row.id || *word == key(row.kind, &row.id) || word.eq_ignore_ascii_case(&row.name)))
++            .map(|row| (row.kind, row.id))
++            .collect();
++        Self { queue, ..Self::default() }
++    }
++
++    /// 📚️ The load of exactly the records whose [`key`] is in `keys`.
++    pub fn of(source: &ModelSnapshot, keys: &BTreeSet<String>) -> Self {
++        let queue = inventory(source).into_iter().filter(|row| keys.contains(&key(row.kind, &row.id))).map(|row| (row.kind, row.id)).collect();
++        Self { queue, ..Self::default() }
++    }
++
++    /// 🔑️ The [`key`]s of the selected records.
++    pub fn keys(&self) -> BTreeSet<String> {
++        self.queue.iter().map(|(kind, id)| key(*kind, id)).collect()
++    }
++
++    /// 🔢️ Selected records planned so far and in all.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.next, self.queue.len())
++    }
++
++    /// 👣️ Plans up to `budget` more selected records; `true` once all are planned. A replacement of a record another source record relies on starts the plan over without it.
++    pub fn step(&mut self, source: &ModelSnapshot, target: &ModelSnapshot, choices: &Choices, budget: usize) -> bool {
++        let end = self.queue.len().min(self.next.saturating_add(budget.max(1)));
++        while self.next < end {
++            let (kind, id) = self.queue[self.next].clone();
++            self.next += 1;
++            Planner { source, target, choices, state: self }.load(kind, &id);
++        }
++        if self.next < self.queue.len() {
++            return false;
++        }
++        let conflicts: Vec<(Kind, String)> = self.replaced.intersection(&self.claimed).cloned().collect();
++        if conflicts.is_empty() {
++            return true;
++        }
++        let mut barred = std::mem::take(&mut self.barred);
++        barred.extend(conflicts);
++        *self = Self { queue: std::mem::take(&mut self.queue), barred, ..Self::default() };
++        false
++    }
++
++    /// 🏃️ Plans every selected record in one go.
++    pub fn run(&mut self, source: &ModelSnapshot, target: &ModelSnapshot, choices: &Choices) {
++        while !self.step(source, target, choices, usize::MAX) {}
++    }
++
++    /// 🏁️ The plan.
++    pub fn finish(self) -> LoadPlan {
++        self.plan
++    }
+ }
+ 
+ struct Planner<'a> {
+     source: &'a ModelSnapshot,
+     target: &'a ModelSnapshot,
+-    resolved: BTreeMap<(Kind, String), Option<String>>,
+-    used: BTreeSet<String>,
+-    names: BTreeSet<(Kind, String)>,
+-    plan: LoadPlan,
++    choices: &'a Choices,
++    state: &'a mut Loader,
++}
++
++/// 🚦️ What a clash lets the planner do.
++enum Outcome {
++    Take(String),
++    Add,
+ }
+ 
+ fn same_name(candidate: &str, original: &str) -> bool {
+     candidate == original || candidate.strip_prefix(original).and_then(|rest| rest.strip_prefix(" (")).and_then(|rest| rest.strip_suffix(')')).is_some_and(|number| number.parse::<u32>().is_ok())
+ }
+ 
++/// ✂️ The value of `new` when it differs from `old`.
++fn differs<T: Clone + PartialEq>(old: &T, new: &T) -> Option<T> {
++    (old != new).then(|| new.clone())
++}
++
++fn assigned<T: Clone + PartialEq>(old: &Option<T>, new: &Option<T>) -> Option<Assigned<Option<T>>> {
++    differs(old, new).map(Assigned::new)
++}
++
++fn thermal(id: &str, old: [Option<f64>; 4], new: [Option<f64>; 4]) -> Vec<ModelMutation> {
++    let [u_value, g_value, visible_transmittance, frame_fraction] = [0, 1, 2, 3].map(|at| assigned(&old[at], &new[at]));
++    if u_value.is_none() && g_value.is_none() && visible_transmittance.is_none() && frame_fraction.is_none() {
++        return Vec::new();
++    }
++    vec![ModelMutation::SetTypeThermalData(leaves::set_type_thermal_data::SetTypeThermalData { id: id.to_string(), u_value, g_value, visible_transmittance, frame_fraction })]
++}
++
++fn set_material(id: &str, old: &Material, new: &Material) -> Vec<ModelMutation> {
++    let set = leaves::set_material::SetMaterial {
++        id: id.to_string(),
++        name: None,
++        category: differs(&old.category, &new.category),
++        color: differs(&old.color, &new.color),
++        density: differs(&old.density, &new.density),
++        conductivity: differs(&old.conductivity, &new.conductivity),
++        specific_heat: differs(&old.specific_heat, &new.specific_heat),
++        cut_hatch: assigned(&old.cut_hatch, &new.cut_hatch),
++        surface_hatch: assigned(&old.surface_hatch, &new.surface_hatch),
++    };
++    let empty = set.category.is_none() && set.color.is_none() && set.density.is_none() && set.conductivity.is_none() && set.specific_heat.is_none() && set.cut_hatch.is_none() && set.surface_hatch.is_none();
++    if empty {
++        Vec::new()
++    } else {
++        vec![ModelMutation::SetMaterial(set)]
++    }
++}
++
++fn set_window_type(id: &str, old: &WindowType, new: &WindowType) -> Vec<ModelMutation> {
++    let set = leaves::set_window_type::SetWindowType {
++        id: id.to_string(),
++        name: None,
++        width: differs(&old.width, &new.width),
++        height: differs(&old.height, &new.height),
++        sill: differs(&old.sill, &new.sill),
++        frame_width: differs(&old.frame_width, &new.frame_width),
++        frame_depth: differs(&old.frame_depth, &new.frame_depth),
++        panes: differs(&old.panes, &new.panes),
++        material: differs(&old.material, &new.material),
++    };
++    let empty = set.width.is_none() && set.height.is_none() && set.sill.is_none() && set.frame_width.is_none() && set.frame_depth.is_none() && set.panes.is_none() && set.material.is_none();
++    let mut mutations = if empty { Vec::new() } else { vec![ModelMutation::SetWindowType(set)] };
++    mutations.extend(thermal(id, [old.u_value, old.g_value, old.visible_transmittance, old.frame_fraction], [new.u_value, new.g_value, new.visible_transmittance, new.frame_fraction]));
++    mutations
++}
++
++fn set_door_type(id: &str, old: &DoorType, new: &DoorType) -> Vec<ModelMutation> {
++    let set = leaves::set_door_type::SetDoorType {
++        id: id.to_string(),
++        name: None,
++        width: differs(&old.width, &new.width),
++        height: differs(&old.height, &new.height),
++        frame_width: differs(&old.frame_width, &new.frame_width),
++        frame_depth: differs(&old.frame_depth, &new.frame_depth),
++        leaves: differs(&old.leaves, &new.leaves),
++        swing: differs(&old.swing, &new.swing),
++        material: differs(&old.material, &new.material),
++    };
++    let empty = set.width.is_none() && set.height.is_none() && set.frame_width.is_none() && set.frame_depth.is_none() && set.leaves.is_none() && set.swing.is_none() && set.material.is_none();
++    let mut mutations = if empty { Vec::new() } else { vec![ModelMutation::SetDoorType(set)] };
++    mutations.extend(thermal(id, [old.u_value, None, None, None], [new.u_value, None, None, None]));
++    mutations
++}
++
++fn set_curtain_wall_type(id: &str, old: &CurtainWallType, new: &CurtainWallType) -> Vec<ModelMutation> {
++    let set = leaves::set_curtain_wall_type::SetCurtainWallType {
++        id: id.to_string(),
++        name: None,
++        u_grid: differs(&old.u_grid, &new.u_grid),
++        v_grid: differs(&old.v_grid, &new.v_grid),
++        interior_mullion: differs(&old.interior_mullion, &new.interior_mullion),
++        border_mullion: differs(&old.border_mullion, &new.border_mullion),
++        panel: differs(&old.panel, &new.panel),
++        panel_material: differs(&old.panel_material, &new.panel_material),
++        mullion_material: differs(&old.mullion_material, &new.mullion_material),
++    };
++    let empty = set.u_grid.is_none() && set.v_grid.is_none() && set.interior_mullion.is_none() && set.border_mullion.is_none() && set.panel.is_none() && set.panel_material.is_none() && set.mullion_material.is_none();
++    let mut mutations = if empty { Vec::new() } else { vec![ModelMutation::SetCurtainWallType(set)] };
++    mutations.extend(thermal(id, [old.u_value, old.g_value, old.visible_transmittance, old.frame_fraction], [new.u_value, new.g_value, new.visible_transmittance, new.frame_fraction]));
++    mutations
++}
++
++/// 🧭️ `parameters` in an order that creates every parameter after the ones its formula uses.
++fn ordered(mut parameters: Vec<FamilyParameter>) -> Vec<FamilyParameter> {
++    let mut known = BTreeSet::new();
++    let mut rows = Vec::with_capacity(parameters.len());
++    while !parameters.is_empty() {
++        let ready = parameters.iter().position(|row| references(&row.value).iter().all(|name| known.contains(name))).unwrap_or(0);
++        let row = parameters.remove(ready);
++        known.insert(row.name.clone());
++        rows.push(row);
++    }
++    rows
++}
++
+ impl Planner<'_> {
+     fn free_id(&mut self, wanted: &str) -> String {
+-        let id = std::iter::once(wanted.to_string()).chain((2..).map(|number| format!("{wanted}-{number}"))).find(|id| !self.used.contains(id) && taken(self.target, id).is_none()).unwrap_or_else(|| wanted.to_string());
+-        self.used.insert(id.clone());
++        let id = std::iter::once(wanted.to_string()).chain((2..).map(|number| format!("{wanted}-{number}"))).find(|id| !self.state.used.contains(id) && taken(self.target, id).is_none()).unwrap_or_else(|| wanted.to_string());
++        self.state.used.insert(id.clone());
+         id
+     }
+ 
+     fn free_name<'n>(&mut self, kind: Kind, wanted: &str, existing: impl Iterator<Item = &'n str>) -> String {
+         let existing: BTreeSet<&str> = existing.collect();
+-        let name = std::iter::once(wanted.to_string()).chain((2..).map(|number| format!("{wanted} ({number})"))).find(|name| !existing.contains(name.as_str()) && !self.names.contains(&(kind, name.clone()))).unwrap_or_else(|| wanted.to_string());
+-        self.names.insert((kind, name.clone()));
++        let name =
++            std::iter::once(wanted.to_string()).chain((2..).map(|number| format!("{wanted} ({number})"))).find(|name| !existing.contains(name.as_str()) && !self.state.names.contains(&(kind, name.clone()))).unwrap_or_else(|| wanted.to_string());
++        self.state.names.insert((kind, name.clone()));
+         name
++    }
++
++    /// ⚔️ Records that the target record `existing` holds `name` and follows the choice made for the source record `id`. A record is replaced once; a second source record of its name is kept beside it.
++    fn clash(&mut self, kind: Kind, id: &str, existing: &str, name: &str) -> Outcome {
++        let choice = match self.choices.of(&key(kind, id)) {
++            Some(Choice::Replace) if self.state.barred.contains(&(kind, existing.to_string())) => Some(Choice::KeepBoth),
++            other => other,
++        };
++        self.state.plan.clashes.push(Clash { kind, id: id.to_string(), existing: existing.to_string(), name: name.to_string(), choice });
++        match choice {
++            Some(Choice::UseExisting) => {
++                self.state.claimed.insert((kind, existing.to_string()));
++                self.state.plan.reused += 1;
++                Outcome::Take(existing.to_string())
++            }
++            Some(Choice::Replace) if self.state.replaced.insert((kind, existing.to_string())) => {
++                self.state.plan.replaced.push(Added { kind, id: existing.to_string(), name: name.to_string() });
++                Outcome::Take(existing.to_string())
++            }
++            _ => Outcome::Add,
++        }
++    }
++
++    /// 🔁️ Whether the clash just recorded for `existing` replaces its values.
++    fn replaces(&self) -> bool {
++        self.state.plan.clashes.last().is_some_and(|clash| clash.choice == Some(Choice::Replace))
+     }
+ 
+     fn material(&mut self, id: &str) -> Option<String> {
+@@ -122,102 +403,155 @@
+     }
+ 
+     fn load(&mut self, kind: Kind, id: &str) -> Option<String> {
+-        if let Some(known) = self.resolved.get(&(kind, id.to_string())) {
++        if let Some(known) = self.state.resolved.get(&(kind, id.to_string())) {
+             return known.clone();
+         }
+-        self.resolved.insert((kind, id.to_string()), None);
++        self.state.resolved.insert((kind, id.to_string()), None);
+         let result = self.bring(kind, id);
+         if result.is_none() {
+-            self.plan.skipped.push(id.to_string());
+-        }
+-        self.resolved.insert((kind, id.to_string()), result.clone());
++            self.state.plan.skipped.push(id.to_string());
++        }
++        self.state.resolved.insert((kind, id.to_string()), result.clone());
+         result
+     }
+ 
+     fn bring(&mut self, kind: Kind, id: &str) -> Option<String> {
+         macro_rules! record {
+-            ($field:ident, $record:ident, $leaf:ident, $variant:ident, $name:ident) => {{
++            ($field:ident, $record:ident, $variant:ident, $create:expr, $set:expr) => {{
+                 let target = self.target;
+-                let existing = target.$field.iter().find(|(_, other)| {
++                let held = target.$field.iter().find(|(_, other)| {
+                     let mut probe = (*other).clone();
+                     probe.name = $record.name.clone();
+                     same_name(&other.name, &$record.name) && probe == $record
+                 });
+-                if let Some((found, _)) = existing {
+-                    self.plan.reused += 1;
++                if let Some((found, _)) = held {
++                    self.state.claimed.insert((kind, found.clone()));
++                    self.state.plan.reused += 1;
+                     return Some(found.clone());
++                }
++                if let Some((found, other)) = target.$field.iter().find(|(_, other)| other.name == $record.name) {
++                    if let Outcome::Take(existing) = self.clash(kind, id, found, &other.name) {
++                        if self.replaces() {
++                            let mutations = $set(found.as_str(), other, &$record);
++                            self.state.plan.mutations.extend(mutations);
++                        }
++                        return Some(existing);
++                    }
+                 }
+                 let mut record = $record;
+                 record.name = self.free_name(kind, &record.name, target.$field.values().map(|other| other.name.as_str()));
+                 let new = self.free_id(id);
+-                self.plan.added.push(Added { kind, id: new.clone(), name: record.name.clone() });
+-                self.plan.mutations.push(ModelMutation::$variant(leaves::$leaf::$variant { id: new.clone(), $name: record }));
++                self.state.plan.added.push(Added { kind, id: new.clone(), name: record.name.clone() });
++                self.state.plan.mutations.push(ModelMutation::$variant($create(new.clone(), record)));
+                 Some(new)
+             }};
+         }
+         match kind {
+             Kind::Material => {
+                 let material = self.source.materials.get(id)?.clone();
+-                record!(materials, material, create_material, CreateMaterial, material)
++                record!(materials, material, CreateMaterial, |id, material| leaves::create_material::CreateMaterial { id, material }, set_material)
+             }
+             Kind::WallType => {
+                 let mut wall_type = self.source.wall_types.get(id)?.clone();
+                 for layer in &mut wall_type.layers {
+                     layer.material = self.material(&layer.material)?;
+                 }
+-                record!(wall_types, wall_type, create_wall_type, CreateWallType, wall_type)
++                record!(
++                    wall_types,
++                    wall_type,
++                    CreateWallType,
++                    |id, wall_type| leaves::create_wall_type::CreateWallType { id, wall_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::WallType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::WallType| {
++                        differs(&old.layers, &new.layers).map(|layers| ModelMutation::SetWallType(leaves::set_wall_type::SetWallType { id: found.to_string(), name: None, layers: Some(layers) }))
++                    }
++                )
+             }
+             Kind::SlabType => {
+                 let mut slab_type = self.source.slab_types.get(id)?.clone();
+                 for layer in &mut slab_type.layers {
+                     layer.material = self.material(&layer.material)?;
+                 }
+-                record!(slab_types, slab_type, create_slab_type, CreateSlabType, slab_type)
++                record!(
++                    slab_types,
++                    slab_type,
++                    CreateSlabType,
++                    |id, slab_type| leaves::create_slab_type::CreateSlabType { id, slab_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::SlabType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::SlabType| {
++                        differs(&old.layers, &new.layers).map(|layers| ModelMutation::SetSlabType(leaves::set_slab_type::SetSlabType { id: found.to_string(), name: None, layers: Some(layers) }))
++                    }
++                )
+             }
+             Kind::CeilingType => {
+                 let mut ceiling_type = self.source.ceiling_types.get(id)?.clone();
+                 for layer in &mut ceiling_type.layers {
+                     layer.material = self.material(&layer.material)?;
+                 }
+-                let target = self.target;
+-                if let Some((found, _)) = target.ceiling_types.iter().find(|(_, other)| same_name(&other.name, &ceiling_type.name) && other.layers == ceiling_type.layers) {
+-                    self.plan.reused += 1;
+-                    return Some(found.clone());
+-                }
+-                ceiling_type.name = self.free_name(kind, &ceiling_type.name, target.ceiling_types.values().map(|other| other.name.as_str()));
+-                let new = self.free_id(id);
+-                self.plan.added.push(Added { kind, id: new.clone(), name: ceiling_type.name.clone() });
+-                self.plan.mutations.push(ModelMutation::CreateCeilingType(semio_s_artifact_bim_model_mut_any_89::standards::v1::subsets::any::schema::mutations::create_ceiling_type::CreateCeilingType { id: new.clone(), ceiling_type }));
+-                Some(new)
++                record!(
++                    ceiling_types,
++                    ceiling_type,
++                    CreateCeilingType,
++                    |id, ceiling_type| semio_s_artifact_bim_model_mut_any_89::standards::v1::subsets::any::schema::mutations::create_ceiling_type::CreateCeilingType { id, ceiling_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CeilingType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::CeilingType| {
++                        differs(&old.layers, &new.layers).map(|layers| {
++                            ModelMutation::SetCeilingType(semio_s_artifact_bim_model_mut_any_25::standards::v1::subsets::any::schema::mutations::set_ceiling_type::SetCeilingType { id: found.to_string(), name: None, layers: Some(layers) })
++                        })
++                    }
++                )
+             }
+             Kind::RoofType => {
+                 let mut roof_type = self.source.roof_types.get(id)?.clone();
+                 for layer in &mut roof_type.layers {
+                     layer.material = self.material(&layer.material)?;
+                 }
+-                record!(roof_types, roof_type, create_roof_type, CreateRoofType, roof_type)
++                record!(
++                    roof_types,
++                    roof_type,
++                    CreateRoofType,
++                    |id, roof_type| leaves::create_roof_type::CreateRoofType { id, roof_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::RoofType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::RoofType| {
++                        differs(&old.layers, &new.layers).map(|layers| ModelMutation::SetRoofType(leaves::set_roof_type::SetRoofType { id: found.to_string(), name: None, layers: Some(layers) }))
++                    }
++                )
+             }
+             Kind::ColumnType => {
+                 let mut column_type = self.source.column_types.get(id)?.clone();
+                 self.profile(&mut column_type.profile)?;
+                 column_type.material = self.material(&column_type.material)?;
+-                record!(column_types, column_type, create_column_type, CreateColumnType, column_type)
++                record!(
++                    column_types,
++                    column_type,
++                    CreateColumnType,
++                    |id, column_type| leaves::create_column_type::CreateColumnType { id, column_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ColumnType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ColumnType| {
++                        let (profile, material) = (differs(&old.profile, &new.profile), differs(&old.material, &new.material));
++                        (profile.is_some() || material.is_some()).then(|| ModelMutation::SetColumnType(leaves::set_column_type::SetColumnType { id: found.to_string(), name: None, profile, material }))
++                    }
++                )
+             }
+             Kind::BeamType => {
+                 let mut beam_type = self.source.beam_types.get(id)?.clone();
+                 self.profile(&mut beam_type.profile)?;
+                 beam_type.material = self.material(&beam_type.material)?;
+-                record!(beam_types, beam_type, create_beam_type, CreateBeamType, beam_type)
++                record!(
++                    beam_types,
++                    beam_type,
++                    CreateBeamType,
++                    |id, beam_type| leaves::create_beam_type::CreateBeamType { id, beam_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::BeamType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::BeamType| {
++                        let (profile, material) = (differs(&old.profile, &new.profile), differs(&old.material, &new.material));
++                        (profile.is_some() || material.is_some()).then(|| ModelMutation::SetBeamType(leaves::set_beam_type::SetBeamType { id: found.to_string(), name: None, profile, material }))
++                    }
++                )
+             }
+             Kind::WindowType => {
+                 let mut window_type = self.source.window_types.get(id)?.clone();
+                 window_type.material = self.material(&window_type.material)?;
+-                record!(window_types, window_type, create_window_type, CreateWindowType, window_type)
++                record!(window_types, window_type, CreateWindowType, |id, window_type| leaves::create_window_type::CreateWindowType { id, window_type }, set_window_type)
+             }
+             Kind::DoorType => {
+                 let mut door_type = self.source.door_types.get(id)?.clone();
+                 door_type.material = self.material(&door_type.material)?;
+-                record!(door_types, door_type, create_door_type, CreateDoorType, door_type)
++                record!(door_types, door_type, CreateDoorType, |id, door_type| leaves::create_door_type::CreateDoorType { id, door_type }, set_door_type)
+             }
+             Kind::CurtainWallType => {
+                 let mut curtain_wall_type = self.source.curtain_wall_types.get(id)?.clone();
+@@ -226,12 +560,22 @@
+                 self.panel(&mut curtain_wall_type.panel)?;
+                 curtain_wall_type.panel_material = self.material(&curtain_wall_type.panel_material)?;
+                 curtain_wall_type.mullion_material = self.material(&curtain_wall_type.mullion_material)?;
+-                record!(curtain_wall_types, curtain_wall_type, create_curtain_wall_type, CreateCurtainWallType, curtain_wall_type)
++                record!(curtain_wall_types, curtain_wall_type, CreateCurtainWallType, |id, curtain_wall_type| leaves::create_curtain_wall_type::CreateCurtainWallType { id, curtain_wall_type }, set_curtain_wall_type)
+             }
+             Kind::FoundationType => {
+                 let mut foundation_type = self.source.foundation_types.get(id)?.clone();
+                 foundation_type.material = self.material(&foundation_type.material)?;
+-                record!(foundation_types, foundation_type, create_foundation_type, CreateFoundationType, foundation_type)
++                record!(
++                    foundation_types,
++                    foundation_type,
++                    CreateFoundationType,
++                    |id, foundation_type| leaves::create_foundation_type::CreateFoundationType { id, foundation_type },
++                    |found: &str, old: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::FoundationType, new: &semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::FoundationType| {
++                        let (width, depth, length, material) = (differs(&old.width, &new.width), differs(&old.depth, &new.depth), differs(&old.length, &new.length), differs(&old.material, &new.material));
++                        (width.is_some() || depth.is_some() || length.is_some() || material.is_some())
++                            .then(|| ModelMutation::SetFoundationType(leaves::set_foundation_type::SetFoundationType { id: found.to_string(), name: None, width, depth, length, material }))
++                    }
++                )
+             }
+             Kind::Family => self.family(id),
+         }
+@@ -262,7 +606,7 @@
+         }
+         let described = |rows: &[&FamilyParameter]| -> BTreeSet<(String, String, String)> { rows.iter().map(|row| (row.name.clone(), format!("{:?}", row.kind), row.value.clone())).collect() };
+         let wanted = described(&parameters.iter().collect::<Vec<_>>());
+-        let existing = target.families.iter().find(|(key, other)| {
++        let held = target.families.iter().find(|(key, other)| {
+             if !same_name(&other.name, &family.name) || other.category != family.category {
+                 return false;
+             }
+@@ -275,30 +619,109 @@
+                 })
+                 && described(&target.family_parameters.values().filter(|row| row.family == **key).collect::<Vec<_>>()) == wanted
+         });
+-        if let Some((found, _)) = existing {
+-            self.plan.reused += 1;
++        if let Some((found, _)) = held {
++            self.state.claimed.insert((Kind::Family, found.clone()));
++            self.state.plan.reused += 1;
+             return Some(found.clone());
++        }
++        if let Some((found, other)) = target.families.iter().find(|(_, other)| other.name == family.name && other.category == family.category) {
++            if let Outcome::Take(existing) = self.clash(Kind::Family, id, found, &other.name) {
++                if self.replaces() {
++                    self.redefine(&existing, parameters, solids);
++                }
++                return Some(existing);
++            }
+         }
+         let mut record = family;
+         record.name = self.free_name(Kind::Family, &record.name, target.families.values().map(|other| other.name.as_str()));
+         let new = self.free_id(id);
+-        self.plan.added.push(Added { kind: Kind::Family, id: new.clone(), name: record.name.clone() });
+-        self.plan.mutations.push(ModelMutation::CreateFamily(semio_s_artifact_bim_model_mut_any_149::standards::v1::subsets::any::schema::mutations::create_family::CreateFamily { id: new.clone(), family: record }));
+-        let mut known = BTreeSet::new();
+-        while !parameters.is_empty() {
+-            let ready = parameters.iter().position(|row| references(&row.value).iter().all(|name| known.contains(name))).unwrap_or(0);
+-            let row = parameters.remove(ready);
+-            known.insert(row.name.clone());
+-            self.used.insert(parameter_id(&new, &row.name));
+-            self.plan.mutations.push(ModelMutation::SetFamilyParameter(semio_s_artifact_bim_model_mut_any_109::standards::v1::subsets::any::schema::mutations::set_family_parameter::SetFamilyParameter { family: new.clone(), name: row.name, kind: Some(row.kind), value: Some(row.value) }));
+-        }
++        self.state.plan.added.push(Added { kind: Kind::Family, id: new.clone(), name: record.name.clone() });
++        self.state.plan.mutations.push(ModelMutation::CreateFamily(semio_s_artifact_bim_model_mut_any_149::standards::v1::subsets::any::schema::mutations::create_family::CreateFamily { id: new.clone(), family: record }));
++        for row in ordered(parameters) {
++            self.parameter(&new, row);
++        }
++        self.solids(&new, solids);
++        Some(new)
++    }
++
++    fn parameter(&mut self, family: &str, row: FamilyParameter) {
++        self.state.used.insert(parameter_id(family, &row.name));
++        self.state.plan.mutations.push(ModelMutation::SetFamilyParameter(semio_s_artifact_bim_model_mut_any_109::standards::v1::subsets::any::schema::mutations::set_family_parameter::SetFamilyParameter {
++            family: family.to_string(),
++            name: row.name,
++            kind: Some(row.kind),
++            value: Some(row.value),
++        }));
++    }
++
++    fn solids(&mut self, family: &str, solids: Vec<(String, FamilySolid)>) {
+         for (key, mut solid) in solids {
+-            solid.family = new.clone();
+-            let solid_id = self.free_id(&key);
+-            self.plan.mutations.push(ModelMutation::CreateFamilySolid(semio_s_artifact_bim_model_mut_any_110::standards::v1::subsets::any::schema::mutations::create_family_solid::CreateFamilySolid { id: solid_id, solid }));
+-        }
+-        Some(new)
+-    }
++            solid.family = family.to_string();
++            let id = self.free_id(&key);
++            self.state.plan.mutations.push(ModelMutation::CreateFamilySolid(semio_s_artifact_bim_model_mut_any_110::standards::v1::subsets::any::schema::mutations::create_family_solid::CreateFamilySolid { id, solid }));
++        }
++    }
++
++    /// 🔁️ Gives the target family `found` the parameters and solids of the source. Parameters the source lacks go, except those a placed component overrides and the ones their formulas use.
++    fn redefine(&mut self, found: &str, parameters: Vec<FamilyParameter>, solids: Vec<(String, FamilySolid)>) {
++        let target = self.target;
++        for (id, _) in target.family_solids.iter().filter(|(_, row)| row.family == found) {
++            self.state.plan.mutations.push(ModelMutation::DeleteFamilySolid(leaves::delete_family_solid::DeleteFamilySolid { id: id.clone() }));
++        }
++        let old: BTreeMap<String, FamilyParameter> = target.family_parameters.values().filter(|row| row.family == found).map(|row| (row.name.clone(), row.clone())).collect();
++        let new: BTreeSet<String> = parameters.iter().map(|row| row.name.clone()).collect();
++        for row in ordered(parameters) {
++            if old.get(&row.name).is_none_or(|held| held.kind != row.kind || held.value != row.value) {
++                self.parameter(found, row);
++            }
++        }
++        let mut kept: Vec<String> = target.component_overrides.values().filter(|row| target.components.get(&row.component).is_some_and(|component| component.family == found)).map(|row| row.name.clone()).collect();
++        let mut keep = BTreeSet::new();
++        while let Some(name) = kept.pop() {
++            if let Some(row) = old.get(&name).filter(|_| !new.contains(&name)) {
++                if keep.insert(name) {
++                    kept.extend(references(&row.value));
++                }
++            }
++        }
++        let mut stale: Vec<&FamilyParameter> = old.values().filter(|row| !new.contains(&row.name) && !keep.contains(&row.name)).collect();
++        while !stale.is_empty() {
++            let unused = stale.iter().position(|row| stale.iter().all(|other| other.name == row.name || !references(&other.value).contains(&row.name))).unwrap_or(0);
++            let row = stale.remove(unused);
++            self.state
++                .plan
++                .mutations
++                .push(ModelMutation::RemoveFamilyParameter(semio_s_artifact_bim_model_mut_any_109::standards::v1::subsets::any::schema::mutations::remove_family_parameter::RemoveFamilyParameter { family: found.to_string(), name: row.name.clone() }));
++        }
++        self.solids(found, solids);
++    }
++}
++
++/// 🫆️ What the replacements of `plan` overwrite in `target`, one text per replaced record and its values: a choice made on one state of the document holds only while this stays within what was seen then.
++pub fn overwritten(plan: &LoadPlan, target: &ModelSnapshot) -> BTreeSet<String> {
++    plan.replaced
++        .iter()
++        .map(|row| {
++            let id = row.id.as_str();
++            let values = match row.kind {
++                Kind::Material => format!("{:?}", target.materials.get(id)),
++                Kind::Family => {
++                    format!("{:?}{:?}{:?}", target.families.get(id), target.family_parameters.values().filter(|held| held.family == id).collect::<Vec<_>>(), target.family_solids.values().filter(|held| held.family == id).collect::<Vec<_>>())
++                }
++                Kind::WallType => format!("{:?}", target.wall_types.get(id)),
++                Kind::SlabType => format!("{:?}", target.slab_types.get(id)),
++                Kind::CeilingType => format!("{:?}", target.ceiling_types.get(id)),
++                Kind::RoofType => format!("{:?}", target.roof_types.get(id)),
++                Kind::ColumnType => format!("{:?}", target.column_types.get(id)),
++                Kind::BeamType => format!("{:?}", target.beam_types.get(id)),
++                Kind::WindowType => format!("{:?}", target.window_types.get(id)),
++                Kind::DoorType => format!("{:?}", target.door_types.get(id)),
++                Kind::CurtainWallType => format!("{:?}", target.curtain_wall_types.get(id)),
++                Kind::FoundationType => format!("{:?}", target.foundation_types.get(id)),
++            };
++            format!("{} {values}", key(row.kind, id))
++        })
++        .collect()
+ }
+ 
+ /// 🏷️ The kind, id and name of every loadable record of a model, in load order.
+@@ -324,16 +747,125 @@
+     rows
+ }
+ 
++/// 🔗️ The records the source record refers to directly: materials, profile families, panel types and the materials family formulas name.
++pub fn needs(model: &ModelSnapshot, kind: Kind, id: &str) -> Vec<(Kind, String)> {
++    let mut found = Vec::new();
++    let material = |found: &mut Vec<(Kind, String)>, id: &str| found.push((Kind::Material, id.to_string()));
++    let profile = |found: &mut Vec<(Kind, String)>, profile: &Profile| {
++        if let Profile::Family { family } = profile {
++            found.push((Kind::Family, family.clone()));
++        }
++    };
++    match kind {
++        Kind::Material => {}
++        Kind::Family => {
++            let formulas = model
++                .family_parameters
++                .values()
++                .filter(|row| row.family == id && matches!(row.kind, ParameterKind::Material | ParameterKind::Text))
++                .map(|row| row.value.as_str())
++                .chain(model.family_solids.values().filter(|row| row.family == id).map(|row| row.material.as_str()));
++            for formula in formulas {
++                for part in formula.split('"').skip(1).step_by(2).filter(|part| model.materials.contains_key(*part)) {
++                    material(&mut found, part);
++                }
++            }
++        }
++        Kind::WallType => model.wall_types.get(id).iter().flat_map(|row| row.layers.iter()).for_each(|layer| material(&mut found, &layer.material)),
++        Kind::SlabType => model.slab_types.get(id).iter().flat_map(|row| row.layers.iter()).for_each(|layer| material(&mut found, &layer.material)),
++        Kind::CeilingType => model.ceiling_types.get(id).iter().flat_map(|row| row.layers.iter()).for_each(|layer| material(&mut found, &layer.material)),
++        Kind::RoofType => model.roof_types.get(id).iter().flat_map(|row| row.layers.iter()).for_each(|layer| material(&mut found, &layer.material)),
++        Kind::ColumnType => {
++            if let Some(row) = model.column_types.get(id) {
++                profile(&mut found, &row.profile);
++                material(&mut found, &row.material);
++            }
++        }
++        Kind::BeamType => {
++            if let Some(row) = model.beam_types.get(id) {
++                profile(&mut found, &row.profile);
++                material(&mut found, &row.material);
++            }
++        }
++        Kind::WindowType => model.window_types.get(id).iter().for_each(|row| material(&mut found, &row.material)),
++        Kind::DoorType => model.door_types.get(id).iter().for_each(|row| material(&mut found, &row.material)),
++        Kind::FoundationType => model.foundation_types.get(id).iter().for_each(|row| material(&mut found, &row.material)),
++        Kind::CurtainWallType => {
++            if let Some(row) = model.curtain_wall_types.get(id) {
++                profile(&mut found, &row.interior_mullion);
++                profile(&mut found, &row.border_mullion);
++                match &row.panel {
++                    CurtainPanel::Solid { material: panel } => material(&mut found, panel),
++                    CurtainPanel::Door { door_type } => found.push((Kind::DoorType, door_type.clone())),
++                    CurtainPanel::Window { window_type } => found.push((Kind::WindowType, window_type.clone())),
++                    CurtainPanel::Glass | CurtainPanel::Empty => {}
++                }
++                material(&mut found, &row.panel_material);
++                material(&mut found, &row.mullion_material);
++            }
++        }
++    }
++    let mut seen = BTreeSet::new();
++    found.retain(|need| seen.insert(need.clone()));
++    found
++}
++
++/// 🚥️ Where one source record stands in a review: not part of the load, to be added, already there, or clashing.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Standing {
++    Unused,
++    New,
++    Present,
++    Clash(Option<Choice>),
++}
++
++/// 📋️ One record of the source as a person chooses from it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ReviewRow {
++    pub kind: Kind,
++    pub id: String,
++    pub name: String,
++    pub selected: bool,
++    pub standing: Standing,
++    pub needs: Vec<String>,
++}
++
++/// 🔍️ Every record of the source with what loading the selected keys would do with it.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Review {
++    pub rows: Vec<ReviewRow>,
++    pub undecided: usize,
++}
++
++/// 🔍️ The review of loading the records `selected` of `source` into `target` with `choices`.
++pub fn review(source: &ModelSnapshot, target: &ModelSnapshot, selected: &BTreeSet<String>, choices: &Choices) -> Review {
++    let mut loader = Loader::of(source, selected);
++    loader.run(source, target, choices);
++    let rows = inventory(source);
++    let names: BTreeMap<(Kind, &str), &str> = rows.iter().map(|row| ((row.kind, row.id.as_str()), row.name.as_str())).collect();
++    let clashes: BTreeMap<(Kind, &str), Option<Choice>> = loader.plan.clashes.iter().map(|clash| ((clash.kind, clash.id.as_str()), clash.choice)).collect();
++    let added: BTreeSet<(Kind, &str)> = loader.plan.added.iter().map(|row| (row.kind, row.id.as_str())).collect();
++    let reviewed = rows
++        .iter()
++        .map(|row| {
++            let standing = match (clashes.get(&(row.kind, row.id.as_str())), loader.resolved.get(&(row.kind, row.id.clone()))) {
++                (Some(choice), _) => Standing::Clash(*choice),
++                (None, Some(Some(target))) if added.contains(&(row.kind, target.as_str())) => Standing::New,
++                (None, Some(Some(_))) => Standing::Present,
++                _ => Standing::Unused,
++            };
++            let needs = needs(source, row.kind, &row.id).into_iter().filter_map(|(kind, id)| names.get(&(kind, id.as_str())).map(|name| (*name).to_string())).collect();
++            ReviewRow { kind: row.kind, id: row.id.clone(), name: row.name.clone(), selected: selected.contains(&key(row.kind, &row.id)), standing, needs }
++        })
++        .collect();
++    Review { rows: reviewed, undecided: loader.plan.undecided() }
++}
++
+ /// 📚️ The plan that loads from `source` into `target` every record of `kinds` whose id or name is one of `wanted` (every record of those kinds when `wanted` is empty), with everything it refers to.
+-pub fn plan_load(source: &ModelSnapshot, target: &ModelSnapshot, kinds: &[Kind], wanted: &[String]) -> LoadPlan {
+-    let mut planner = Planner { source, target, resolved: BTreeMap::new(), used: BTreeSet::new(), names: BTreeSet::new(), plan: LoadPlan::default() };
+-    for row in inventory(source) {
+-        let chosen = wanted.is_empty() || wanted.iter().any(|word| *word == row.id || word.eq_ignore_ascii_case(&row.name));
+-        if kinds.contains(&row.kind) && chosen {
+-            planner.load(row.kind, &row.id);
+-        }
+-    }
+-    planner.plan
++pub fn plan_load(source: &ModelSnapshot, target: &ModelSnapshot, kinds: &[Kind], wanted: &[String], choices: &Choices) -> LoadPlan {
++    let mut loader = Loader::new(source, kinds, wanted);
++    loader.run(source, target, choices);
++    loader.finish()
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ The load plan against the language-neutral fixtures: what is added, what is reused, that the plan applies and that loading twice adds nothing.
+ 
+-use super::{plan_load, Kind};
++use super::{key, needs, overwritten, plan_load, review, Choice, Choices, Kind, Loader, Standing};
+ use semio_framework_pack_json::{from_json_str, JsonMemberPolicy};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::apply_model_mutation;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+@@ -24,7 +24,7 @@
+         let name = case["name"].as_str().expect("name");
+         let kinds = Kind::parse(case["kinds"].as_str().expect("kinds")).expect("a known kind");
+         let wanted: Vec<String> = case["wanted"].as_array().expect("wanted").iter().map(|word| word.as_str().expect("word").to_string()).collect();
+-        let plan = plan_load(&source(), &target(), &kinds, &wanted);
++        let plan = plan_load(&source(), &target(), &kinds, &wanted, &Choices::every(Choice::KeepBoth));
+         let mut added: Vec<[String; 3]> = plan.added.iter().map(|row| [row.kind.word().to_string(), row.id.clone(), row.name.clone()]).collect();
+         let mut expected: Vec<[String; 3]> = case["added"].as_array().expect("added").iter().map(|row| [0, 1, 2].map(|at| row[at].as_str().expect("text").to_string())).collect();
+         added.sort();
+@@ -33,7 +33,7 @@
+         assert_eq!(plan.reused as u64, case["reused"].as_u64().expect("reused"), "{name}");
+         assert!(plan.skipped.is_empty(), "{name}: {:?}", plan.skipped);
+         let loaded = plan.mutations.iter().fold(target(), |model, mutation| apply_model_mutation(&model, mutation).unwrap_or_else(|error| panic!("{name}: {error:?}")));
+-        assert!(plan_load(&source(), &loaded, &kinds, &wanted).mutations.is_empty(), "{name}: loading again adds nothing");
++        assert!(plan_load(&source(), &loaded, &kinds, &wanted, &Choices::every(Choice::KeepBoth)).mutations.is_empty(), "{name}: loading again adds nothing");
+     }
+ }
+ 
+@@ -42,3 +42,100 @@
+     assert!(Kind::parse("wall").is_none());
+     assert_eq!(Kind::parse("").expect("all").len(), Kind::ALL.len());
+ }
++
++fn clash_source() -> ModelSnapshot {
++    model(include_str!("../../🧫️fixtures/clash-source.json"))
++}
++
++fn clash_source_of(case: &serde_json::Value) -> ModelSnapshot {
++    let mut source: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/clash-source.json")).expect("a fixture model");
++    for (collection, records) in case["source"].as_object().into_iter().flatten() {
++        for (id, record) in records.as_object().expect("records") {
++            source[collection.as_str()][id.as_str()] = record.clone();
++        }
++    }
++    model(&source.to_string())
++}
++
++fn clash_target() -> ModelSnapshot {
++    model(include_str!("../../🧫️fixtures/clash-target.json"))
++}
++
++fn choices(case: &serde_json::Value) -> Choices {
++    let each = case["each"].as_object().expect("each").iter().map(|(address, word)| (address.clone(), Choice::parse(word.as_str().expect("word")).expect("a choice"))).collect();
++    Choices { each, rest: Choice::parse(case["rest"].as_str().expect("rest")) }
++}
++
++fn pairs(value: &serde_json::Value) -> Vec<Vec<String>> {
++    let mut rows: Vec<Vec<String>> = value.as_array().expect("a list").iter().map(|row| row.as_array().expect("a row").iter().map(|cell| cell.as_str().expect("text").to_string()).collect()).collect();
++    rows.sort();
++    rows
++}
++
++#[test]
++fn every_clash_choice_adds_and_replaces_only_what_was_chosen() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/clash-cases.json")).expect("cases");
++    for case in cases.as_array().expect("a list") {
++        let name = case["name"].as_str().expect("name");
++        let choices = choices(case);
++        let plan = plan_load(&clash_source_of(case), &clash_target(), &Kind::ALL, &[], &choices);
++        let mut added: Vec<Vec<String>> = plan.added.iter().map(|row| vec![row.kind.word().to_string(), row.id.clone(), row.name.clone()]).collect();
++        let mut replaced: Vec<Vec<String>> = plan.replaced.iter().map(|row| vec![row.kind.word().to_string(), row.id.clone()]).collect();
++        added.sort();
++        replaced.sort();
++        assert_eq!(added, pairs(&case["added"]), "{name}");
++        assert_eq!(replaced, pairs(&case["replaced"]), "{name}");
++        assert_eq!(plan.reused as u64, case["reused"].as_u64().expect("reused"), "{name}");
++        assert_eq!(plan.clashes.len() as u64, case["clashes"].as_u64().expect("clashes"), "{name}");
++        assert_eq!(plan.undecided() as u64, case["undecided"].as_u64().expect("undecided"), "{name}");
++        let before = clash_target();
++        let loaded = plan.mutations.iter().fold(clash_target(), |model, mutation| apply_model_mutation(&model, mutation).unwrap_or_else(|error| panic!("{name}: {error:?}")));
++        let kept = |id: &str| !plan.replaced.iter().any(|row| row.id == id);
++        assert!(before.materials.iter().filter(|(id, _)| kept(id)).all(|(id, record)| loaded.materials.get(id) == Some(record)), "{name}: a material changed without the choice");
++        assert!(before.wall_types.iter().filter(|(id, _)| kept(id)).all(|(id, record)| loaded.wall_types.get(id) == Some(record)), "{name}: a wall type changed without the choice");
++        assert!(before.window_types.iter().filter(|(id, _)| kept(id)).all(|(id, record)| loaded.window_types.get(id) == Some(record)), "{name}: a window type changed without the choice");
++        assert!(before.family_parameters.iter().filter(|(_, row)| kept(&row.family)).all(|(id, record)| loaded.family_parameters.get(id) == Some(record)), "{name}: a parameter changed without the choice");
++        assert!(plan_load(&clash_source_of(case), &loaded, &Kind::ALL, &[], &choices).mutations.is_empty(), "{name}: loading again changes nothing");
++    }
++}
++
++#[test]
++fn a_load_in_single_steps_plans_the_same_as_in_one() {
++    let choices = Choices::every(Choice::Replace);
++    let whole = plan_load(&clash_source(), &clash_target(), &Kind::ALL, &[], &choices);
++    let mut loader = Loader::new(&clash_source(), &Kind::ALL, &[]);
++    let mut steps = 0;
++    while !loader.step(&clash_source(), &clash_target(), &choices, 1) {
++        steps += 1;
++        assert_eq!(loader.progress().0, steps);
++    }
++    let stepped = loader.finish();
++    assert_eq!((stepped.added, stepped.replaced, stepped.reused, stepped.mutations.len()), (whole.added, whole.replaced, whole.reused, whole.mutations.len()));
++}
++
++#[test]
++fn the_review_shows_what_a_ticked_record_brings_along() {
++    let selected = [key(Kind::ColumnType, "ct")].into_iter().collect();
++    let shown = review(&clash_source(), &clash_target(), &selected, &Choices::default());
++    let standing = |kind: Kind, id: &str| shown.rows.iter().find(|row| row.kind == kind && row.id == id).expect("a row").standing;
++    assert_eq!(standing(Kind::ColumnType, "ct"), Standing::Clash(None));
++    assert_eq!(standing(Kind::Family, "fam-p"), Standing::Clash(None));
++    assert_eq!(standing(Kind::Material, "m-steel"), Standing::Clash(None));
++    assert_eq!(standing(Kind::WallType, "wt"), Standing::Unused);
++    assert_eq!(shown.undecided, 3);
++    assert_eq!(needs(&clash_source(), Kind::ColumnType, "ct"), [(Kind::Family, "fam-p".to_string()), (Kind::Material, "m-steel".to_string())]);
++}
++
++#[test]
++fn what_a_replacement_overwrites_follows_the_document() {
++    let choices = Choices::every(Choice::Replace);
++    let target = clash_target();
++    let plan = plan_load(&clash_source(), &target, &Kind::ALL, &[], &choices);
++    let seen = overwritten(&plan, &target);
++    assert_eq!(seen.len(), plan.replaced.len());
++    assert!(overwritten(&plan_load(&clash_source(), &target, &Kind::ALL, &[], &Choices::every(Choice::KeepBoth)), &target).is_empty());
++    let mut edited = target.clone();
++    let id = plan.replaced.iter().find(|row| row.kind == Kind::Material).expect("a replaced material").id.clone();
++    edited.materials.get_mut(&id).expect("the material").density += 1.0;
++    assert!(!overwritten(&plan_load(&clash_source(), &edited, &Kind::ALL, &[], &choices), &edited).is_subset(&seen));
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧪️tests/🔮️oracle/🔮️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧪️tests/🔮️oracle/🔮️.py
+@@ -79,6 +79,117 @@
+     return sorted(added), reused
+ 
+ 
++def load_clashes(case, barred=frozenset()):
++    """⚖️ The same closure with a decision per name clash: what is added, replaced and reused, and the target afterwards."""
++    source, after = (json.loads((HERE / f"clash-{name}.json").read_text(encoding="utf-8")) for name in ("source", "target"))
++    for field, records in case.get("source", {}).items():
++        source[field].update(records)
++    before, claimed = json.loads(json.dumps(after)), set()
++    done, mapped, added, replaced, clashes, reused = {}, {}, [], [], [], 0
++    ids = {key for collection in after.values() if isinstance(collection, dict) for key in collection}
++
++    def remap(value):
++        if isinstance(value, dict):
++            return {key: remap(item) for key, item in value.items()}
++        if isinstance(value, list):
++            return [remap(item) for item in value]
++        if isinstance(value, str):
++            for old, new in mapped.items():
++                value = new if value == old else value.replace(f'"{old}"', f'"{new}"')
++        return value
++
++    def parts(model, identifier):
++        parameters = sorted((row["name"], row["kind"], row["value"]) for row in model.get("family_parameters", {}).values() if row["family"] == identifier)
++        solids = sorted(json.dumps({key: value for key, value in row.items() if key != "family"}, sort_keys=True) for row in model.get("family_solids", {}).values() if row["family"] == identifier)
++        return parameters, solids
++
++    def needs(kind, identifier):
++        record = source[KINDS[kind]][identifier]
++        if kind != "family":
++            return list(references(record))
++        texts = [row["material"] for row in source.get("family_solids", {}).values() if row["family"] == identifier]
++        return [("material", material) for material in source.get("materials", {}) if any(f'"{material}"' in text for text in texts)]
++
++    def fresh(identifier):
++        new, number = identifier, 1
++        while new in ids:
++            number += 1
++            new = f"{identifier}-{number}"
++        ids.add(new)
++        return new
++
++    def load(kind, identifier):
++        nonlocal reused
++        if (kind, identifier) in done:
++            return done[kind, identifier]
++        for other in needs(kind, identifier):
++            load(*other)
++        field = KINDS[kind]
++        record = remap(source[field][identifier])
++        held = before.get(field, {})
++        family = kind == "family"
++        parameters = sorted((name, sort, remap(value)) for name, sort, value in parts(source, identifier)[0])
++        solids = sorted(json.dumps(remap(json.loads(row)), sort_keys=True) for row in parts(source, identifier)[1])
++
++        def variant(name):
++            return name == record["name"] or (name.startswith(record["name"] + " (") and name.endswith(")"))
++
++        def same(key, other):
++            if family:
++                return variant(other["name"]) and other["category"] == record["category"] and parts(before, key) == (parameters, solids)
++            return variant(other["name"]) and {**other, "name": record["name"]} == record
++
++        equal = next((key for key, other in held.items() if same(key, other)), None)
++        if equal is not None:
++            claimed.add((kind, equal))
++            reused += 1
++            done[kind, identifier] = mapped[identifier] = equal
++            return equal
++        existing = next((key for key, other in held.items() if other["name"] == record["name"] and (not family or other["category"] == record["category"])), None)
++        if existing is not None:
++            choice = case["each"].get(f"{kind}/{identifier}", case["rest"])
++            if choice == "replace" and (kind, existing) in barred:
++                choice = "keep"
++            clashes.append(choice)
++            if choice == "existing":
++                claimed.add((kind, existing))
++                reused += 1
++                done[kind, identifier] = mapped[identifier] = existing
++                return existing
++            if choice == "replace" and [kind, existing] not in replaced:
++                replaced.append([kind, existing])
++                after[field][existing] = {**record, "name": held[existing]["name"]}
++                done[kind, identifier] = mapped[identifier] = existing
++                return existing
++        name, number = record["name"], 1
++        while any(other["name"] == name for other in held.values()):
++            number += 1
++            name = f"{record['name']} ({number})"
++        new = fresh(identifier)
++        done[kind, identifier] = mapped[identifier] = new
++        added.append([kind, new, name])
++        return new
++
++    for kind, field in KINDS.items():
++        for identifier in sorted(source.get(field, {})):
++            load(kind, identifier)
++    conflicts = claimed & {(kind, key) for kind, key in replaced}
++    if conflicts:
++        return load_clashes(case, barred | conflicts)
++    for kind, field in KINDS.items():
++        for key, record in before.get(field, {}).items():
++            assert after[field][key] == record or [kind, key] in replaced, (case["name"], "overwritten without a choice", key)
++    return {"added": sorted(added), "replaced": sorted(replaced), "reused": reused, "clashes": len(clashes), "undecided": clashes.count("")}
++
++
++CLASH_CASES = json.loads((HERE / "clash-cases.json").read_text(encoding="utf-8"))
++for case in CLASH_CASES:
++    got = load_clashes(case)
++    for field, value in got.items():
++        expected = sorted(case[field]) if isinstance(value, list) else case[field]
++        assert value == expected, (case["name"], field, value)
++print(f"{len(CLASH_CASES)} clash cases agree")
++
+ for case in CASES:
+     added, reused = plan(case)
+     assert added == sorted(case["added"]), (case["name"], added)
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧫️fixtures/clash-cases.json
+@@ -0,0 +1,74 @@
++[
++  {
++    "name": "nothing decided",
++    "rest": "",
++    "each": {},
++    "undecided": 5,
++    "clashes": 5,
++    "reused": 0,
++    "added": [["material", "m-glass", "Glass"], ["material", "m-steel", "Steel (2)"], ["family", "fam-p", "IPE (2)"], ["wall-type", "wt", "W (2)"], ["column-type", "ct", "Column IPE (2)"], ["window-type", "wn", "Win A (2)"]],
++    "replaced": []
++  },
++  {
++    "name": "keep both everywhere",
++    "rest": "keep",
++    "each": {},
++    "undecided": 0,
++    "clashes": 5,
++    "reused": 0,
++    "added": [["material", "m-glass", "Glass"], ["material", "m-steel", "Steel (2)"], ["family", "fam-p", "IPE (2)"], ["wall-type", "wt", "W (2)"], ["column-type", "ct", "Column IPE (2)"], ["window-type", "wn", "Win A (2)"]],
++    "replaced": []
++  },
++  {
++    "name": "use the existing everywhere",
++    "rest": "existing",
++    "each": {},
++    "undecided": 0,
++    "clashes": 4,
++    "reused": 5,
++    "added": [["material", "m-glass", "Glass"]],
++    "replaced": []
++  },
++  {
++    "name": "replace everywhere",
++    "rest": "replace",
++    "each": {},
++    "undecided": 0,
++    "clashes": 4,
++    "reused": 1,
++    "added": [["material", "m-glass", "Glass"]],
++    "replaced": [["material", "m-st"], ["family", "t-fam"], ["wall-type", "t-wt"], ["window-type", "t-wn"]]
++  },
++  {
++    "name": "keep the material and replace what builds on it",
++    "rest": "replace",
++    "each": {"material/m-steel": "keep"},
++    "undecided": 0,
++    "clashes": 5,
++    "reused": 0,
++    "added": [["material", "m-glass", "Glass"], ["material", "m-steel", "Steel (2)"]],
++    "replaced": [["family", "t-fam"], ["wall-type", "t-wt"], ["column-type", "t-ct"], ["window-type", "t-wn"]]
++  },
++  {
++    "name": "an equal record of the same name keeps the existing one from being replaced",
++    "rest": "replace",
++    "each": {},
++    "source": {"materials": {"m-z-steel": {"name": "Steel", "category": "Metal", "color": {"r": 0.5, "g": 0.5, "b": 0.5}, "density": 7850, "conductivity": 45, "specific_heat": 450}}},
++    "undecided": 0,
++    "clashes": 5,
++    "reused": 1,
++    "added": [["material", "m-glass", "Glass"], ["material", "m-steel", "Steel (2)"]],
++    "replaced": [["family", "t-fam"], ["wall-type", "t-wt"], ["column-type", "t-ct"], ["window-type", "t-wn"]]
++  },
++  {
++    "name": "use existing outweighs a later replacement of the same record",
++    "rest": "replace",
++    "each": {"material/m-a-steel": "existing"},
++    "source": {"materials": {"m-a-steel": {"name": "Steel", "category": "Metal", "color": {"r": 0.5, "g": 0.5, "b": 0.5}, "density": 7850, "conductivity": 60, "specific_heat": 450}}},
++    "undecided": 0,
++    "clashes": 6,
++    "reused": 1,
++    "added": [["material", "m-glass", "Glass"], ["material", "m-steel", "Steel (2)"]],
++    "replaced": [["family", "t-fam"], ["wall-type", "t-wt"], ["column-type", "t-ct"], ["window-type", "t-wn"]]
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧫️fixtures/clash-source.json
+@@ -0,0 +1,25 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {"name": "S", "description": "", "author": "", "organization": "", "phase_names": []},
++  "materials": {
++    "m-glass": {"name": "Glass", "category": "Glass", "color": {"r": 0.5, "g": 0.5, "b": 0.5}, "density": 2500, "conductivity": 1.0, "specific_heat": 750},
++    "m-steel": {"name": "Steel", "category": "Metal", "color": {"r": 0.5, "g": 0.5, "b": 0.5}, "density": 7850, "conductivity": 50, "specific_heat": 450}
++  },
++  "families": {"fam-p": {"name": "IPE", "category": "Profile"}},
++  "family_parameters": {
++    "fam-p.b": {"family": "fam-p", "name": "b", "kind": "Length", "value": "0.1"},
++    "fam-p.h": {"family": "fam-p", "name": "h", "kind": "Length", "value": "b * 2"}
++  },
++  "family_solids": {
++    "fs": {"family": "fam-p", "name": "Web", "shape": {"Cuboid": {"x": "0", "y": "0", "z": "0", "width": "h", "depth": "b", "height": "1"}}, "material": "\"m-steel\"", "visible": "true", "offset": {"x": "0", "y": "0", "z": "0"}}
++  },
++  "wall_types": {
++    "wt": {"name": "W", "layers": [{"material": "m-steel", "thickness": 0.1, "function": "Structure"}, {"material": "m-glass", "thickness": 0.02, "function": "Finish"}]}
++  },
++  "column_types": {
++    "ct": {"name": "Column IPE", "profile": {"Family": {"family": "fam-p"}}, "material": "m-steel"}
++  },
++  "window_types": {
++    "wn": {"name": "Win A", "width": 1.2, "height": 1.4, "sill": 0.9, "frame_width": 0.07, "frame_depth": 0.08, "panes": 2, "material": "m-steel", "u_value": 1.1}
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️type-loading/🧫️fixtures/clash-target.json
+@@ -0,0 +1,25 @@
++{
++  "schema": "s.bim.model@1",
++  "project": {"name": "T", "description": "", "author": "", "organization": "", "phase_names": []},
++  "materials": {
++    "m-st": {"name": "Steel", "category": "Metal", "color": {"r": 0.5, "g": 0.5, "b": 0.5}, "density": 7850, "conductivity": 45, "specific_heat": 450}
++  },
++  "families": {"t-fam": {"name": "IPE", "category": "Profile"}},
++  "family_parameters": {
++    "t-fam.b": {"family": "t-fam", "name": "b", "kind": "Length", "value": "0.2"},
++    "t-fam.h": {"family": "t-fam", "name": "h", "kind": "Length", "value": "b"},
++    "t-fam.old": {"family": "t-fam", "name": "old", "kind": "Length", "value": "b + 1"}
++  },
++  "family_solids": {
++    "t-fs": {"family": "t-fam", "name": "Web", "shape": {"Cuboid": {"x": "0", "y": "0", "z": "0", "width": "old", "depth": "b", "height": "1"}}, "material": "\"m-st\"", "visible": "true", "offset": {"x": "0", "y": "0", "z": "0"}}
++  },
++  "wall_types": {
++    "t-wt": {"name": "W", "layers": [{"material": "m-st", "thickness": 0.2, "function": "Structure"}]}
++  },
++  "column_types": {
++    "t-ct": {"name": "Column IPE", "profile": {"Family": {"family": "t-fam"}}, "material": "m-st"}
++  },
++  "window_types": {
++    "t-wn": {"name": "Win A", "width": 1.2, "height": 1.4, "sill": 0.9, "frame_width": 0.07, "frame_depth": 0.08, "panes": 2, "material": "m-st", "u_value": 2.0}
++  }
++}
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -40886,6 +40886,7 @@
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-dxf-import",
+  "semio-s-artifact-bim-model-export-commands",
++ "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-io",
+  "semio-s-artifact-bim-model-kit",
+  "semio-s-artifact-bim-model-mut-any-190",
+@@ -41814,11 +41815,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-s-artifact-bim-model-authored",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-mut-any-109",
+  "semio-s-artifact-bim-model-mut-any-110",
+  "semio-s-artifact-bim-model-mut-any-149",
+  "semio-s-artifact-bim-model-mut-any-190",
++ "semio-s-artifact-bim-model-mut-any-25",
+  "semio-s-artifact-bim-model-mut-any-89",
+  "semio-s-artifact-bim-model-ramp-runs",
+  "semio-s-artifact-bim-model-schema",

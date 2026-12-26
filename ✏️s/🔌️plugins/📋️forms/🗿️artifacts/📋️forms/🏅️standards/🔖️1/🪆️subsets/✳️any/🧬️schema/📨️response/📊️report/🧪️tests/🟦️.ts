@@ -1,11 +1,60 @@
 import { describe, expect, test } from "bun:test";
-import { bin, count, extent, mean, median, rollup } from "d3-array";
+import { ascending, bin, count, descending, extent, mean, median, rollup } from "d3-array";
+import { countBy } from "lodash";
 import fixture from "./🧫️fixtures/🔣️.json";
+import resultsFixture from "../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json";
 import { isoTimestamp, readableTimestamp, reportSteps, responseReport, type ReportResponse } from "../🟦️.ts";
 
 const responses = fixture.responses as ReportResponse[];
 
 describe("forms response report", () => {
+  test("wide integer ranges and histogram bins retain exact values", () => {
+    const definition = { steps: [{ blocks: [{ id: "n", label: "N", kind: "number" }] }] };
+    for (const item of fixture.wideIntegers) {
+      const values = item.values.map((value, index) => item.firstFloat && index === 0 ? Number(value) : BigInt(value));
+      const responses = values.map((value, index) => ({ id: `${index}`, submittedAt: index, answers: [{ questionId: "n", label: "N", kind: "number", value }] }));
+      const summary = responseReport(definition, responses, { search: "", sort: "", descending: false }, fixture.cases[0]!.words).questions[0]!;
+      expect([summary.number!.minText, summary.number!.maxText]).toEqual([item.minText, item.maxText]);
+      expect(summary.bars).toEqual(item.bars);
+      expect(JSON.parse(JSON.stringify(summary)).number.minText).toBe(item.minText);
+      const low = BigInt(item.values[0]!), high = BigInt(item.values[item.values.length - 1]!);
+      const counts = countBy(values, value => item.bars.length < 8 ? value.toString() : String(BigInt(value) === high ? 7n : (BigInt(value) - low) * 8n / (high - low)));
+      expect(summary.bars.map((bar, index) => counts[item.bars.length < 8 ? bar.label : String(index)] ?? 0)).toEqual(item.bars.map(bar => bar.count));
+    }
+  });
+  test("exact integer ordering fixture agrees with JavaScript mixed numeric comparisons", () => {
+    const item = fixture.exactAnswerOrder;
+    const values = item.values.map(value => value.kind === "float" ? Number(value.value) : BigInt(value.value));
+    const compare = ascending as unknown as (left: number | bigint, right: number | bigint) => number;
+    for (const [direction, expected] of [[1, item.ascending], [-1, item.descending]] as const) {
+      const positions = values.map((_, index) => index).sort((a, b) => direction * compare(values[a]!, values[b]!) || a - b);
+      expect(positions).toEqual(expected);
+    }
+  });
+  test("out-of-order submissions follow timestamp with stable ties", () => {
+    const item = resultsFixture.timestampOrder;
+    const responses = item.timestamps.map((submittedAt, index) => ({ id: `${index}`, submittedAt, answers: [] }));
+    const definition = { steps: [] };
+    for (const [reverse, expected, compare] of [[false, item.ascending, ascending], [true, item.descending, descending]] as const) {
+      const report = responseReport(definition, responses, { search: "", sort: "", descending: reverse }, fixture.cases[0]!.words);
+      expect(report.matched).toEqual(expected);
+      expect(report.matched).toEqual(responses.map((_, index) => index).sort((a, b) => compare(responses[a]!.submittedAt, responses[b]!.submittedAt) || a - b));
+    }
+  });
+  test("finite extremes stay finite and count every response", () => {
+    const definition = { steps: [{ blocks: [{ id: "n", label: "N", kind: "number" }] }] };
+    for (const item of fixture.extremeNumbers) {
+      const responses = item.values.map((value, index) => ({ id: `${index}`, submittedAt: index, answers: [{ questionId: "n", label: "N", kind: "number", value }] }));
+      const summary = responseReport(definition, responses, { search: "", sort: "", descending: false }, fixture.cases[0]!.words).questions[0]!;
+      expect(summary.number!.average).toBe(item.average);
+      expect(summary.number!.median).toBe(item.median);
+      expect(summary.bars.map(bar => bar.count)).toEqual(item.counts);
+      expect(summary.bars.every(bar => !/Infinity|NaN/.test(bar.label))).toBe(true);
+      expect(summary.bars.every(bar => bar.label.length < 80)).toBe(true);
+      expect(new Set(summary.bars.map(bar => bar.label)).size).toBe(summary.bars.length);
+      if (item.labels) expect(summary.bars.map(bar => bar.label)).toEqual(item.labels);
+    }
+  });
   test("shared cases", () => {
     for (const item of fixture.cases) {
       const report = responseReport(fixture.definition, responses, item.query, item.words);

@@ -61,6 +61,7 @@ pub use font_atlas_state_and_setup::FontAtlas;
 
 #[path = "🖼️glyph-rasterization/🦀️.rs"]
 mod glyph_rasterization;
+pub use glyph_rasterization::{GlyphProbe, GLYPH_PROBE_MAX_DEVICE_PX};
 
 #[path = "📏️glyph-packing-measure-and-kerning/🦀️.rs"]
 mod glyph_packing_measure_and_kerning;

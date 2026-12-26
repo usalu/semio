@@ -98,3 +98,44 @@ describe("direct tile routes", () => {
     }
   });
 });
+
+it("relocates only declared release assets and keeps mutating requests at their endpoint", async () => {
+  const scope = globalThis as unknown as { fetch: typeof fetch; location?: unknown; document?: unknown; [key: symbol]: unknown };
+  const key = Symbol.for("semio.publishedPageFetch");
+  const before = { fetch: scope.fetch, location: scope.location, document: scope.document, installed: scope[key] };
+  const origin = "https://site.example", base = new URL("/release/", origin);
+  const path = corpus.paths[0]!.path, endpoint = new URL(path, origin);
+  const requests: string[] = [];
+  try {
+    delete scope[key];
+    scope.location = { origin };
+    scope.document = { baseURI: base.href, querySelector: (selector: string) => selector.includes("semio-runtime-assets") ? { getAttribute: () => JSON.stringify(["/dem/", "/🔤️fonts/"]) } : null };
+    scope.fetch = (async (input, init) => {
+      const request = new Request(input instanceof Request ? input : new URL(String(input), origin), init);
+      requests.push(`${request.method} ${request.url} ${await request.text()}`);
+      return new Response(null);
+    }) as typeof fetch;
+    installPublishedPageFetch();
+    await scope.fetch(path, { method: "post", body: "string" });
+    await scope.fetch(endpoint, { method: "PUT", body: "url" });
+    await scope.fetch(new Request(endpoint), { method: "PATCH", body: "request" });
+    await scope.fetch(endpoint, { method: "head" });
+    const catalog = new URL("/api/catalog", origin);
+    await scope.fetch(new Request(catalog));
+    await scope.fetch(new Request(endpoint));
+    const font = "/🔤️fonts/role.woff2";
+    await scope.fetch(font);
+    await scope.fetch(new URL(font, origin));
+    expect(requests).toEqual([
+      `POST ${endpoint.href} string`, `PUT ${endpoint.href} url`, `PATCH ${endpoint.href} request`,
+      `HEAD ${new URL(path.slice(1), base).href} `,
+      `GET ${catalog.href} `, `GET ${new URL(path.slice(1), base).href} `,
+      `GET ${new URL(font.slice(1), base).href} `, `GET ${new URL(font.slice(1), base).href} `,
+    ]);
+  } finally {
+    scope.fetch = before.fetch;
+    scope.location = before.location;
+    scope.document = before.document;
+    scope[key] = before.installed;
+  }
+});

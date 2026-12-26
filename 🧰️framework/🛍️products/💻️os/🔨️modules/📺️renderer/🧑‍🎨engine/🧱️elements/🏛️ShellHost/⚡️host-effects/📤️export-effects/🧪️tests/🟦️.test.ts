@@ -9,6 +9,8 @@ function download(signed: boolean, retireDuringRead = false): { readonly run: ()
   const reads: string[] = [];
   const args = {
     segmentedDownloadAbortRef: { current: new AbortController() },
+    uiLocaleRef: { current: "en" },
+    showTransientNoticeRef: { current: () => undefined },
     isCurrentEffectOwner: () => current,
     effect: { downloadMediaExport: { filename: "terrain.asc", mimeType: "text/plain", encoding: "semio-segmented-handle-v1:identity", data: "91" } },
     baseSession: { pluginId: "gis", instanceId: 17 },
@@ -54,6 +56,8 @@ test("the shell reads and acknowledges claimed geometry before closing the origi
   const commands: unknown[] = [];
   const args = {
     segmentedDownloadAbortRef: { current: new AbortController() },
+    uiLocaleRef: { current: "en" },
+    showTransientNoticeRef: { current: () => undefined },
     isCurrentEffectOwner: () => true,
     effect: { downloadMediaExport: { filename: "geometry.ifc", mimeType: "application/ifc", encoding: "semio-claimed-handle-v1:4:2", data: "91" } },
     baseSession: { pluginId: "bim", instanceId: 0 },

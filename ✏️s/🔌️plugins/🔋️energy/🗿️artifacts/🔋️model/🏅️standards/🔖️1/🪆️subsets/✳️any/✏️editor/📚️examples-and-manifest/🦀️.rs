@@ -49,6 +49,9 @@ pub(super) fn example_weather() -> store::ArtifactLink {
 
 /// 📚️ The model behind one bundled example id — the read `setActiveExample` reduces against.
 pub(super) fn example_model(example_id: &str) -> Option<crate::model::Model> {
+    if example_id.is_empty() {
+        return Some(crate::model::Model { version: "25.2".to_string(), ..Default::default() });
+    }
     example_rows().into_iter().find(|(id, _, _)| *id == example_id).map(|(_, _, model)| model)
 }
 
@@ -79,7 +82,8 @@ pub fn app_level_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
 /// The `energySimulation` tool declares its run, so the framework injects the reserved `toolRun*`
 /// actions and binds their chords; the editor binds none of its own for the simulation.
 /// Each window owns its own action list (`structure::actions`/`zones::actions`/the simulation
-/// window's `definition`), so this function never restates one.
+/// window's `definition`), so this function never restates one. Every window holds the one selection of the
+/// model, so a tree or finding row selects whichever window is in front.
 pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     let mut builder = Editor::builder(MODEL_DIALECT)
         .document(["semio", "energy", "model"])
@@ -95,7 +99,6 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
         .window_kind_def(results_window::definition())
         .window_kind_def(model_window::definition())
         .interaction(crate::editor_interaction::energy_model_interaction_definition())
-        .window_kind_interactions(model_window::WINDOW_KIND_ID, vec![semio_plugin::InteractionRef::new(ENERGY_MODEL_INTERACTION_DOMAIN)])
         .panel_tab_def(artifact_panel::definition())
         .panel_tab_def(inspection_panel::definition())
         .tool(tools::simulation::definition())
@@ -105,10 +108,19 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
         .keybinding("mod+shift+s", CREATE_SURFACE_ACTION_ID)
         .keybinding("mod+shift+g", SET_SITE_ACTION_ID)
         .default_layout(edit::layout());
+    for window in [structure::WINDOW_KIND_ID, zones::WINDOW_KIND_ID, simulation::WINDOW_KIND_ID, results_window::WINDOW_KIND_ID, model_window::WINDOW_KIND_ID] {
+        builder = builder.window_kind_interactions(window, vec![semio_plugin::InteractionRef::new(ENERGY_MODEL_INTERACTION_DOMAIN)]);
+    }
     for utility in model_window::utilities::definitions() {
         builder = builder.utility(utility);
     }
     for (keys, action) in model_window::actions::KEYBINDINGS {
+        builder = builder.keybinding(*keys, *action);
+    }
+    for (keys, action) in model_window::visibility::KEYBINDINGS {
+        builder = builder.keybinding(*keys, *action);
+    }
+    for (keys, action) in model_window::view::KEYBINDINGS {
         builder = builder.keybinding(*keys, *action);
     }
     for command in app_level_command_definitions() {
@@ -139,6 +151,7 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     builder = builder.action_describe("set-construction-property", LocalizedLabel::native("Renames one construction or edits its layer build-up: adds or removes a material layer, or moves a layer up or down.", "Benennt eine Konstruktion um oder bearbeitet ihren Schichtaufbau: fügt eine Materialschicht hinzu, entfernt sie oder verschiebt eine Schicht nach oben oder unten."));
     builder = builder.action_describe("set-simulation-settings", LocalizedLabel::native("Sets the simulation's zone and system timesteps in minutes and the number of warm-up days; a running simulation restarts with them.", "Legt die Zonen- und Systemzeitschritte der Simulation in Minuten und die Zahl der Vorlauftage fest; eine laufende Simulation startet damit neu."));
     builder = builder.action_describe("set-result-field", LocalizedLabel::native("Chooses the simulated per-surface result (conduction loss or gain, transmitted or absorbed solar) the 3D model window is coloured by; a running simulation is not restarted.", "Wählt das simulierte Flächenergebnis (Transmissionsverlust oder -gewinn, transmittierte oder absorbierte Solarstrahlung), nach dem das 3D-Modellfenster eingefärbt wird; eine laufende Simulation startet nicht neu."));
+    builder = builder.action_describe("set-unit-system", LocalizedLabel::native("Chooses SI or IP units for shown and typed values; the model, messages and command forms stay SI.", "Wählt SI- oder IP-Einheiten für angezeigte und eingegebene Werte; Modell, Meldungen und Befehlsformulare bleiben in SI."));
     builder = builder.action_describe("set-run-period", LocalizedLabel::native("Sets the simulated calendar period from a start month and day to an end month and day.", "Legt den simulierten Kalenderzeitraum von einem Startmonat und -tag bis zu einem Endmonat und -tag fest."));
     builder = builder.action_describe("create-surface", LocalizedLabel::native("Adds a new surface with the given name and class to an existing zone, built from an existing construction.", "Fügt einer vorhandenen Zone eine neue Fläche mit dem angegebenen Namen und der Klasse hinzu, aufgebaut aus einer vorhandenen Konstruktion."));
     builder = builder.action_describe("create-zone", LocalizedLabel::native("Adds a new thermal zone with the given name, volume in cubic metres, multiplier and conditioning.", "Fügt eine neue thermische Zone mit dem angegebenen Namen, Volumen in Kubikmetern, Multiplikator und Konditionierung hinzu."));
@@ -147,6 +160,7 @@ pub fn create_energy_model_editor() -> semio_plugin::AppDefinition {
     builder = builder.action_describe("delete-entity", LocalizedLabel::native("Deletes one entry of any kind by its id; refused while something still refers to it, naming what does.", "Löscht einen Eintrag beliebiger Art anhand seiner ID; wird abgelehnt, solange noch etwas darauf verweist, und nennt dieses."));
     builder = builder.action_describe("set-entity-field", LocalizedLabel::native("Changes one field of any entry by its id, or adds and removes members of its lists.", "Ändert ein Feld eines beliebigen Eintrags anhand seiner ID oder ergänzt und entfernt Elemente seiner Listen."));
     builder = builder.action_describe("insert-library-item", LocalizedLabel::native("Inserts a sourced construction, material, schedule, load or ideal loads set from the library into the model.", "Fügt eine belegte Konstruktion, ein Material, einen Zeitplan, eine Last oder eine Idealanlage aus der Bibliothek in das Modell ein."));
+    builder = builder.action_describe("apply-library-bundle", LocalizedLabel::native("Sets the loads, schedules, setpoints, infiltration and ideal loads of a sourced bundle on the named or selected zones in one undo step.", "Setzt Lasten, Zeitpläne, Sollwerte, Infiltration und Idealanlage eines belegten Pakets in einem Rückgängig-Schritt auf die genannten oder ausgewählten Zonen."));
     builder = builder.action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome);
     for pointer_id in model_window::actions::POINTER_ACTION_IDS {
         builder = builder.action_audience(*pointer_id, semio_plugin::CapabilityAudience::Chrome);

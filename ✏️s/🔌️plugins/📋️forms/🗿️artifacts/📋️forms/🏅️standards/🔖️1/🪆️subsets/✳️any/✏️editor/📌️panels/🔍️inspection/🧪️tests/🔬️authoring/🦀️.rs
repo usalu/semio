@@ -71,3 +71,14 @@ fn choice_and_vector_rows_are_titled_by_their_labels() {
         assert_eq!(tree["component"]["description"], row["hint"], "{}", row["name"]);
     }
 }
+
+#[test]
+fn numeric_default_control_keeps_authored_integer_text() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let question: crate::FormQuestion = semio_framework_pack_json::from_json_str(r#"{"id":"q","label":"Q","kind":"number","default":9007199254740993}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    let node = controls::scalar_row(&question, &["q".into()], "default", &view, &Default::default()).unwrap();
+    let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+    assert!(output.contains(r#""value":"9007199254740993""#), "{output}");
+    assert!(output.contains(r#""commit":"numberText""#), "{output}");
+}

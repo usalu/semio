@@ -9,5 +9,6 @@
   "layerStrokeScale": {
     "parcels": 2.5
   },
-  "layerOrder": []
+  "layerOrder": [],
+  "freePlacement": false
 }

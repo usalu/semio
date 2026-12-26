@@ -57,13 +57,18 @@ try {
   const press = async (x, y) => { const at = await screen(x, y); await page.mouse.move(...at, { steps: 4 }); await wait(500); await page.mouse.click(...at); await wait(1800); };
   const near = (row, x, y, tolerance) => Math.hypot(row.at[0] - x, row.at[1] - y) <= tolerance;
   await driver.focus("world"); await driver.arm("d", "world");
+  await press(5, 0); await driver.idle(); await wait(3000);
+  const floorDoors = (await elements()).filter((row) => row.kind === "door");
+  say(`${floorDoors.length === 1 && near(floorDoors[0], 5, 0, 0.15) ? "ok" : "FAILED"} door by a click on the floor under the wall at 5,0: doors at ${JSON.stringify(floorDoors.map((row) => row.at))}`);
+  if (floorDoors.length) { await driver.focus("world"); await driver.undo(floorDoors.length); await wait(3000); }
+  await driver.focus("world"); await driver.arm("d", "world");
   const toward = await page.evaluate(() => { const view = [...document.querySelectorAll("canvas")].find((one) => one.semioCamera && one.getBoundingClientRect().width > 300).semioCamera.view; return [-view[2], -view[6]]; });
   const normal = [-Math.sin(building.rotation), Math.cos(building.rotation)], side = toward[0] * normal[0] + toward[1] * normal[1] < 0 ? 0.15 : -0.15;
   say(`the face turned to the camera is at y = ${side}`);
   const face = await screen(5, side, 1); await page.mouse.move(...face, { steps: 4 }); await wait(500); await page.mouse.click(...face); await wait(1800); await driver.idle(); await wait(3000);
   await page.screenshot({ path: join(folder, "door.png") });
   const doors = (await elements()).filter((row) => row.kind === "door");
-  say(`${doors.length === 1 && near(doors[0], 5, 0, 0.2) ? "ok" : "FAILED"} door placed by a click on the wall face at 5 m: doors at ${JSON.stringify(doors.map((row) => row.at))}`);
+  say(`${doors.length === 1 && near(doors[0], 5, 0, 0.15) ? "ok" : "FAILED"} door placed by a click on the wall face at 5 m: doors at ${JSON.stringify(doors.map((row) => row.at))}`);
   if (process.env.DOOR_ONLY) { await browser.close(); process.exit(0); }
   await driver.focus("plan"); await driver.arm("c"); await driver.enter("7,3"); await driver.idle(); await wait(3000);
   await driver.focus("plan"); await driver.press("v"); await page.screenshot({ path: join(folder, "typed-column.png") });

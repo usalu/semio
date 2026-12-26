@@ -1,0 +1,6 @@
+{
+  "initial": ["initial-a", "initial-b"],
+  "superseded": ["superseded-a", "superseded-b"],
+  "latest": ["latest-a", "latest-b"],
+  "expectedCalls": ["initial-a", "latest-a", "latest-b"]
+}

@@ -90,7 +90,7 @@
       ],
       "properties": {
         "maximumItems": {
-          "const": 1
+          "const": 4096
         },
         "preserveOwnedChildDuringProducerRetirement": {
           "const": true

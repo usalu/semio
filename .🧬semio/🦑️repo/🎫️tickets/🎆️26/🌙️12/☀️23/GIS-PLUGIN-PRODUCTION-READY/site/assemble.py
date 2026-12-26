@@ -1,57 +1,193 @@
-"""🧩️ Joins the bundles of the map and the terrain and the start page into the folder GitHub Pages serves, and checks it. Files both bundles share are stored once at the root. Keeps .git and README.md of the target. Usage: assemble.py <map bundle> <terrain bundle> <target>"""
-import os, pathlib, re, shutil, sys
-HERE = pathlib.Path(__file__).parent
-two, three, out = (pathlib.Path(path).resolve() for path in sys.argv[1:4])
+"""🧩️ Validate and publish the map, terrain and landing page to GitHub Pages."""
+import filecmp
+import json
+import pathlib
+import re
+import shutil
+import sys
+import tempfile
+from html.parser import HTMLParser
+from urllib.parse import unquote, urljoin, urlsplit
+
+HERE = pathlib.Path(__file__).resolve().parent
+ENTRY_POINTS = {pathlib.Path(name) for name in (
+    "index.html", "404.html", "map/index.html", "terrain/index.html", "offline.js",
+)}
 UNUSED = ("🖼️assets/🖼️images", "🖼️assets/🌱️metabolism", "🖼️assets/🗺️tile-proxy", "🖼️assets/🏚️abbau-aufbau", "🖼️assets/🏗️builder", "🖼️assets/📦️packages", "🖼️assets/🔍️resolver", "🖼️assets/🌐️published-page")
-PAGES = {
-    "map": (two, "semio · Map", "Draw, edit, style and measure points, routes and regions on a world map in your browser. Import and export GeoJSON, GPX, KML and CSV."),
-    "terrain": (three, "semio · Terrain", "Sculpt, analyse and measure terrain in 3D in your browser: slope, aspect, hillshade, contours and elevation profiles."),
-}
-out.mkdir(parents=True, exist_ok=True)
-for entry in out.iterdir():
-    if entry.name not in (".git", "README.md"):
-        shutil.rmtree(entry) if entry.is_dir() else entry.unlink()
-findings = []
-for name, (source, title, description) in PAGES.items():
-    for path in sorted(path for path in source.rglob("*") if path.is_file() and path.name != ".DS_Store"):
-        relative = path.relative_to(source).as_posix()
-        if relative in ("index.html", "404.html", "🌐️.html") or relative.endswith((".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
-            continue
-        target = out / relative
-        if target.exists():
-            if target.read_bytes() != path.read_bytes():
-                findings.append(f"{relative}: the two bundles differ")
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
-    page = (source / "index.html").read_text(encoding="utf8")
-    page = re.sub(r'\s*<script type="module">import \{ injectIntoGlobalHook \}.*?</script>', "", page, flags=re.S)
-    page, titles = re.subn(r"<title>.*?</title>", lambda _: f'<title>{title}</title>\n    <meta name="description" content="{description}" />\n    <meta name="semio-runtime-base" content="/" />\n    <meta property="og:title" content="{title}" />\n    <meta property="og:description" content="{description}" />\n    <meta property="og:image" content="https://gis.semio-tech.com/preview/{name}.jpg" />', page)
-    if titles != 1 or "injectIntoGlobalHook" in page:
-        sys.exit(f"{source}/index.html: unexpected page")
-    (out / name).mkdir(parents=True, exist_ok=True)
-    (out / name / "index.html").write_text(page, encoding="utf8")
-start = (HERE / "start/index.html").read_text(encoding="utf8")
-(out / "index.html").write_text(start, encoding="utf8")
-(out / "404.html").write_text(start, encoding="utf8")
-if (HERE / "start/preview").is_dir():
-    shutil.copytree(HERE / "start/preview", out / "preview")
-(out / ".nojekyll").write_text("")
-(out / "CNAME").write_text("gis.semio-tech.com")
 FORBIDDEN = {
     "local path": rb"/(?:Users|home)/[\w.-]+/",
     "private address": rb"(?<![\w.-])(?:192\.168\.\d+\.\d+|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+):\d+",
     "private network name": rb"[\w-]+\.ts\.net\b",
     "token": rb"(?<![\w-])(?:sk-(?:ant-|proj-)?[A-Za-z0-9_]{32,}|gh[pousr]_[A-Za-z0-9]{36,})",
 }
-files = [path for path in out.rglob("*") if path.is_file() and ".git" not in path.relative_to(out).parts]
-for path in files:
-    relative = path.relative_to(out).as_posix()
-    if path.stat().st_size > 100_000_000:
-        findings.append(f"{relative}: over the 100 MB file limit of GitHub")
-    data = path.read_bytes()
-    findings += [f"{relative}: {label}: {match.group()[:80]!r}" for label, pattern in FORBIDDEN.items() if (match := re.search(pattern, data))]
-largest = max(files, key=lambda path: path.stat().st_size)
-print(f"{len(files)} files, {sum(path.stat().st_size for path in files) / 1e6:.1f} MB, largest {largest.stat().st_size / 1e6:.1f} MB {largest.relative_to(out)}")
-print("\n".join(findings) or "clean")
-sys.exit(1 if findings else 0)
+
+class PageReferences(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.urls = []
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        key = {"a": "href", "link": "href", "script": "src", "img": "src"}.get(tag)
+        if tag == "meta" and attributes.get("property") == "og:image":
+            key = "content"
+        if key and attributes.get(key):
+            self.urls.append(attributes[key])
+
+
+def missing_references(root, page):
+    parser = PageReferences()
+    parser.feed(page.read_text(encoding="utf-8"))
+    route = "/" + page.relative_to(root).as_posix()
+    for url in parser.urls:
+        target = urlsplit(urljoin(route, url))
+        if target.scheme not in ("", "http", "https") or target.netloc not in ("", "gis.semio-tech.com"):
+            continue
+        path = unquote(target.path).lstrip("/")
+        candidate = root / path
+        if not candidate.is_file() and not (candidate / "index.html").is_file():
+            yield f"{route}: missing local reference {url}"
+
+
+def protected(path):
+    return any(part.casefold() == ".git" for part in path.parts) or path.as_posix().casefold() == "readme.md"
+
+
+def assemble(two, three, out):
+    PAGES = {
+        "map": (two, "semio · Map", "Draw, edit, style and measure points, routes and regions on a world map in your browser. Import and export GeoJSON, GPX, KML and CSV."),
+        "terrain": (three, "semio · Terrain", "Sculpt, analyse and measure terrain in 3D in your browser: slope, aspect, hillshade, contours and elevation profiles."),
+    }
+    findings = []
+    for name, (source, title, description) in PAGES.items():
+        for path in sorted(path for path in source.rglob("*") if path.is_file() and path.name != ".DS_Store"):
+            relative = path.relative_to(source).as_posix()
+            if protected(pathlib.PurePosixPath(relative)) or relative in ("index.html", "404.html", "🌐️.html") or relative.endswith((".d.ts", ".map")) or relative.endswith("🧾️sources.json") or "/interfaces/" in relative or any(relative.startswith(prefix + "/") for prefix in UNUSED):
+                continue
+            target = out / relative
+            if target.exists():
+                if target.read_bytes() != path.read_bytes():
+                    findings.append(f"{relative}: the two bundles differ")
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        page = (source / "index.html").read_text(encoding="utf8")
+        page = re.sub(r'\s*<script type="module">import \{ injectIntoGlobalHook \}.*?</script>', "", page, flags=re.S)
+        page = re.sub(r'(<link\b[^>]*\brel="icon"[^>]*\bhref=")\./', r'\1/', page)
+        page, titles = re.subn(r"<title>.*?</title>", lambda _: f'<title>{title}</title>\n    <meta name="description" content="{description}" />\n    <meta name="semio-runtime-base" content="/" />\n    <meta property="og:title" content="{title}" />\n    <meta property="og:description" content="{description}" />\n    <meta property="og:image" content="https://gis.semio-tech.com/preview/{name}.jpg" />', page)
+        if titles != 1 or "injectIntoGlobalHook" in page:
+            sys.exit(f"{source}/index.html: unexpected page")
+        (out / name).mkdir(parents=True, exist_ok=True)
+        (out / name / "index.html").write_text(page, encoding="utf8")
+    start = (HERE / "start/index.html").read_text(encoding="utf8")
+    (out / "index.html").write_text(start, encoding="utf8")
+    (out / "404.html").write_text(start, encoding="utf8")
+    if (HERE / "start/preview").is_dir():
+        shutil.copytree(HERE / "start/preview", out / "preview")
+    paths = sorted("/" + path.relative_to(out).as_posix() for path in out.rglob("*") if path.is_file() and ".git" not in path.relative_to(out).parts and path.name not in ("README.md", "404.html"))
+    paths += [path[: -len("index.html")] for path in paths if path.endswith("/index.html")]
+    worker = (HERE / "start/offline.js").read_text(encoding="utf8")
+    (out / "offline.js").write_text(worker.replace("new Set([])", "new Set(" + json.dumps(paths, ensure_ascii=False) + ")", 1), encoding="utf8")
+    engines = [path for path in paths if path.startswith("/🔌️plugin-modules/") and (path.endswith(".gz.bin") or (out / path[1:]).stat().st_size < 5_000_000)]
+    keep = "\n".join((
+        "<script>",
+        '      navigator.serviceWorker?.register("/offline.js").then(() => navigator.serviceWorker.ready).then(({ active }) => {',
+        "        const runtime = " + json.dumps(engines, ensure_ascii=False) + ";",
+        '        const warm = (assets) => active?.postMessage({ loaded: ["/", location.pathname, "/preview/map.jpg", "/preview/terrain.jpg",',
+        '          ...assets, ...performance.getEntriesByType("resource").map((entry) => entry.name)] });',
+        '        warm(runtime.filter((path) => path.endsWith("/🔣️.json")));',
+        "        setTimeout(() => warm(runtime), 8000);",
+        "      }).catch(() => undefined);",
+        "    </script>",
+        "  </body>",
+    ))
+    for page in (out / name / "index.html" for name in PAGES):
+        text = page.read_text(encoding="utf8")
+        if text.count("</body>") != 1:
+            sys.exit(f"{page}: unexpected end of page")
+        page.write_text(text.replace("</body>", keep), encoding="utf8")
+    (out / ".nojekyll").write_text("")
+    (out / "CNAME").write_text("gis.semio-tech.com")
+    files = [path for path in out.rglob("*") if path.is_file()]
+    for path in files:
+        relative = path.relative_to(out).as_posix()
+        if path.stat().st_size > 100_000_000:
+            findings.append(f"{relative}: over the 100 MB file limit of GitHub")
+        data = path.read_bytes()
+        findings += [f"{relative}: {label}" for label, pattern in FORBIDDEN.items() if re.search(pattern, data)]
+    for page in ENTRY_POINTS - {pathlib.Path("offline.js")}:
+        findings.extend(missing_references(out, out / page))
+    largest = max(files, key=lambda path: path.stat().st_size)
+    print(f"{len(files)} files, {sum(path.stat().st_size for path in files) / 1e6:.1f} MB, largest {largest.stat().st_size / 1e6:.1f} MB {largest.relative_to(out)}")
+    print("\n".join(findings) or "clean")
+    if findings:
+        raise SystemExit(1)
+
+
+def managed_files(destination):
+    worker = destination / "offline.js"
+    if worker.is_symlink() or not worker.is_file():
+        return set()
+    manifest = re.search(r"^const FILES = new Set\((\[.*\])\);$", worker.read_text(encoding="utf-8"), flags=re.M)
+    if not manifest:
+        return set()
+    paths = (pathlib.PurePosixPath(url[1:]) for url in json.loads(manifest[1])
+             if isinstance(url, str) and url.startswith("/") and not url.endswith("/"))
+    return {pathlib.Path(*path.parts) for path in paths
+            if path.parts and not path.is_absolute() and ".." not in path.parts
+            and not any(":" in part or "\\" in part for part in path.parts) and not protected(path)}
+
+
+def publish(staged, destination):
+    files = {path.relative_to(staged) for path in staged.rglob("*") if path.is_file()}
+    stale = managed_files(destination) - files
+    for path in files | stale:
+        target = destination
+        for parent in path.parts[:-1]:
+            target /= parent
+            if target.is_symlink() or (target.exists() and not target.is_dir()):
+                raise SystemExit(f"Cannot publish through {target}")
+        target /= path.name
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise SystemExit(f"Cannot publish over {target}")
+
+    for path in sorted(files, key=lambda path: (path in ENTRY_POINTS, path.name == "offline.js", path)):
+        source, target = staged / path, destination / path
+        if target.is_file() and filecmp.cmp(source, target, shallow=False):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as pending:
+            temporary = pathlib.Path(pending.name)
+        try:
+            shutil.copyfile(source, temporary)
+            shutil.copymode(source, temporary)
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    for path in sorted(stale):
+        (destination / path).unlink(missing_ok=True)
+
+
+def main(args):
+    if len(args) != 3:
+        raise SystemExit("Usage: assemble.py <map bundle> <terrain bundle> <target>")
+    two, three, destination = (pathlib.Path(path).resolve() for path in args)
+    for bundle in (two, three):
+        if not (bundle / "index.html").is_file():
+            raise SystemExit(f"Missing bundle entry point: {bundle / 'index.html'}")
+        if bundle == destination or bundle in destination.parents or destination in bundle.parents:
+            raise SystemExit(f"Bundle and destination overlap: {bundle}, {destination}")
+    if destination in (HERE, *HERE.parents):
+        raise SystemExit(f"Destination contains the assembly sources: {destination}")
+
+    generated = HERE / "🗑️generated"
+    generated.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="pages-", dir=generated) as directory:
+        staged = pathlib.Path(directory)
+        assemble(two, three, staged)
+        publish(staged, destination)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

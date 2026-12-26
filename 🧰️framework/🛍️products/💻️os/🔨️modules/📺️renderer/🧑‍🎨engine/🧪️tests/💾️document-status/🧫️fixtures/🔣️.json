@@ -34,7 +34,10 @@
               "type": "integer"
             },
             "remote": {
-              "type": "null"
+              "type": "object",
+              "required": ["kind"],
+              "additionalProperties": false,
+              "properties": { "kind": { "const": "detached" } }
             },
             "writeFailure": {
               "type": "object",
@@ -71,7 +74,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null,
+        "remote": { "kind": "detached" },
         "writeFailure": {
           "code": "folder-write-failed",
           "message": "disk full"
@@ -86,7 +89,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null
+        "remote": { "kind": "detached" }
       },
       "accepted": true,
       "saved": "saved"
@@ -97,7 +100,7 @@
       "status": {
         "persisted": true,
         "pendingMutations": 0,
-        "remote": null,
+        "remote": { "kind": "detached" },
         "writeFailure": {
           "code": "quota-exceeded"
         }

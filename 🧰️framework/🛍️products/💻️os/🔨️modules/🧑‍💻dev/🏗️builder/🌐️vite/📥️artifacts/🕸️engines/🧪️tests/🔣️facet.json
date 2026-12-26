@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "factories": [],
+      "includesPuzzle": false
+    },
+    {
+      "factories": [
+        {
+          "module": "@semio-tech/puzzle-2d",
+          "engine": "./🌎️hub/🧩️compositions/🧩️puzzle/📦️packages/🦀️rust"
+        }
+      ],
+      "includesPuzzle": true
+    }
+  ]
+}

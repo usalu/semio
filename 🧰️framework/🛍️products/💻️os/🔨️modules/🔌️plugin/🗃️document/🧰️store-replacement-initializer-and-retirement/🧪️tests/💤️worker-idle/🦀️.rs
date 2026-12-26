@@ -35,6 +35,9 @@ fn an_idle_worker_is_waited_for_until_its_ceiling_and_then_declared_dead() {
     for tick in 0..1_024u64 {
         assert!(!store_initializer_worker_idle_is_dead(&mut since, Some(1 + tick * 1_000)));
     }
+    for second in 2..STORE_INITIALIZER_WORKER_IDLE_CEILING_US / 1_000_000 {
+        assert!(!store_initializer_worker_idle_is_dead(&mut since, Some(second * 1_000_000)));
+    }
     assert!(!store_initializer_worker_idle_is_dead(&mut since, Some(STORE_INITIALIZER_WORKER_IDLE_CEILING_US)));
     assert!(store_initializer_worker_idle_is_dead(&mut since, Some(1 + STORE_INITIALIZER_WORKER_IDLE_CEILING_US)));
     since = StallWait::default();

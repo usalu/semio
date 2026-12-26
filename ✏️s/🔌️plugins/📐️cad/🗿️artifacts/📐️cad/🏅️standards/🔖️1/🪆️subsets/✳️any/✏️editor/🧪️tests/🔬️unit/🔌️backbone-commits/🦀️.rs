@@ -616,6 +616,12 @@ async fn a_session_of_three_hundred_boxes_reopens_whole() {
     a_long_session_reopens_whole(300).await;
 }
 
+#[semio_framework_async_macros::async_test]
+#[ignore = "the law's load loop stalls natively above ~150 boxes; the browser run is the reopen check"]
+async fn a_session_of_five_hundred_boxes_reopens_whole() {
+    a_long_session_reopens_whole(500).await;
+}
+
 /// ⚖️ LAW: a deletion is one undo step that returns with redo, in the session that made the object and after a reload.
 #[semio_framework_async_macros::async_test]
 async fn a_deletion_is_undone_and_redone() {

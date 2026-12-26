@@ -5,14 +5,50 @@
   "description": "A plugin's static site: one build of its playground serves a start page and one address per editor; a site with one editor serves it at the root.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "title", "purpose", "icon", "budgetBytes", "editors"],
+  "required": [
+    "version",
+    "title",
+    "purpose",
+    "icon",
+    "budgetBytes",
+    "editors"
+  ],
   "properties": {
-    "version": { "const": 1 },
-    "title": { "$ref": "#/$defs/SiteTextsV1" },
-    "purpose": { "$ref": "#/$defs/SiteTextsV1" },
-    "icon": { "$ref": "#/$defs/SitePictureV1" },
-    "budgetBytes": { "type": "integer", "minimum": 1, "maximum": 1000000000 },
-    "engines": { "type": "array", "description": "The engines the plugin's documents load; a build leaves every other optional engine out.", "uniqueItems": true, "items": { "enum": ["surface", "editor", "graph", "puzzle", "flow"] } },
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "$ref": "#/$defs/SiteTextsV1"
+    },
+    "purpose": {
+      "$ref": "#/$defs/SiteTextsV1"
+    },
+    "icon": {
+      "$ref": "#/$defs/SitePictureV1"
+    },
+    "budgetBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000000
+    },
+    "releaseAssets": {
+      "type": "boolean",
+      "description": "Publish immutable browser assets and preserve the releases open editor tabs use."
+    },
+    "engines": {
+      "type": "array",
+      "description": "The engines the plugin's documents load; a build leaves every other optional engine out.",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "surface",
+          "editor",
+          "graph",
+          "puzzle",
+          "flow"
+        ]
+      }
+    },
     "editors": {
       "type": "array",
       "minItems": 1,
@@ -20,13 +56,31 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["variant", "name", "purpose", "picture"],
+        "required": [
+          "variant",
+          "name",
+          "purpose",
+          "picture"
+        ],
         "properties": {
-          "variant": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
-          "name": { "$ref": "#/$defs/SiteTextsV1" },
-          "purpose": { "$ref": "#/$defs/SiteTextsV1" },
-          "picture": { "$ref": "#/$defs/SitePictureV1" },
-          "example": { "type": "string", "description": "The example the picture shows; its card and its editor page open it.", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" }
+          "variant": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "$ref": "#/$defs/SiteTextsV1"
+          },
+          "purpose": {
+            "$ref": "#/$defs/SiteTextsV1"
+          },
+          "picture": {
+            "$ref": "#/$defs/SitePictureV1"
+          },
+          "example": {
+            "type": "string",
+            "description": "The example the picture shows; its card and its editor page open it.",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
         }
       }
     }
@@ -35,28 +89,115 @@
     "SiteTextsV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["en", "de"],
-      "properties": { "en": { "type": "string", "minLength": 1, "maxLength": 512 }, "de": { "type": "string", "minLength": 1, "maxLength": 512 } }
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
     },
-    "SitePictureV1": { "type": "string", "description": "An SVG file beside the site declaration.", "pattern": "^[^/\\\\]+\\.svg$" },
+    "SitePictureV1": {
+      "type": "string",
+      "description": "An SVG file beside the site declaration.",
+      "pattern": "^[^/\\\\]+\\.svg$"
+    },
+    "AssetReleaseV1": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$"
+    },
     "SiteManifestV1": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "files"],
+      "required": [
+        "version",
+        "files"
+      ],
       "properties": {
-        "version": { "const": 1 },
+        "version": {
+          "const": 1
+        },
+        "assetReleases": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/AssetReleaseV1"
+          }
+        },
+        "deployedRelease": {
+          "$ref": "#/$defs/AssetReleaseV1"
+        },
         "files": {
           "type": "array",
           "maxItems": 65536,
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["path", "bytes", "sha256"],
-            "properties": { "path": { "type": "string", "minLength": 1 }, "bytes": { "type": "integer", "minimum": 0 }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+            "required": [
+              "path",
+              "bytes",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
           }
+        }
+      }
+    },
+    "SitePromotionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "receiptSha256",
+        "destination"
+      ],
+      "properties": {
+        "candidate": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receiptSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "deployedRelease": {
+          "$ref": "#/$defs/AssetReleaseV1"
         }
       }
     }
   },
-  "x-semio-host-limits": { "maxFileBytes": 100000000, "maxTotalBytes": 1000000000 }
+  "x-semio-host-limits": {
+    "maxFileBytes": 100000000,
+    "maxTotalBytes": 1000000000
+  }
 }

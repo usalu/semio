@@ -68,7 +68,7 @@ export type GestureKeyDecisionV1 =
 /** 🔢️ A key that starts or continues a typed value. */
 const ENTRY_VALUE_KEY = /^[\d.,-]$/u;
 
-/** 🧭️ Routes one keydown by the gesture state. While a gesture runs, a digit, point, comma or minus is its typed value, not a shortcut. */
+/** 🧭️ Routes one keydown by the gesture state. Escape cancels through `canvasEscape`, or through the gesture action a window binds to it. While a gesture runs, a digit, point, comma or minus is its typed value, not a shortcut. */
 export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisionV1 {
   const { key, running, bound } = state;
   if (state.editable) {
@@ -79,10 +79,11 @@ export function resolveGestureKeyV1(state: GestureKeyStateV1): GestureKeyDecisio
     if (!(running && state.entry && key === "Escape")) return { kind: "native" };
   }
   if (running && !state.modified && ENTRY_VALUE_KEY.test(key)) return { kind: "native" };
-  if (key === "Escape" && !state.modified && state.declaresEscape) {
-    if (running) return { kind: "dispatch", actionId: "canvasEscape" };
-    if (state.utility !== "" && state.utility !== "select") return { kind: "cancel-then-disarm", actionId: "canvasEscape" };
-    if (state.cycle) return { kind: "dispatch", actionId: "canvasEscape" };
+  const cancel = key !== "Escape" || state.modified ? null : state.declaresEscape ? "canvasEscape" : bound;
+  if (cancel !== null) {
+    if (running) return { kind: "dispatch", actionId: cancel };
+    if (state.utility !== "" && state.utility !== "select") return { kind: "cancel-then-disarm", actionId: cancel };
+    if (state.cycle) return { kind: "dispatch", actionId: cancel };
   }
   if (running && !state.modified && (key === "Backspace" || key === "Delete")) return key === "Backspace" && state.declaresBack ? { kind: "dispatch", actionId: "gestureBack" } : { kind: "swallow" };
   if (key === "Tab" && state.surface && state.modified) return { kind: "native" };

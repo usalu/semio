@@ -6,6 +6,7 @@ import { createRenderSurface, createTurnDrivers } from "./🖼️render-and-turn
 import { createExtensionCompletion, createRequestActor } from "./📞️extension-and-request-actors/🟦️.ts";
 import { createContributionsAndBackbone } from "./🧲️contributions-and-backbone/🟦️.ts";
 import { buildPluginHandle } from "./🔌️plugin-handle/🟦️.ts";
+import { createWgpuLinkedReads } from "../🔗️linked-read/🟦️.ts";
 
 /** 🐚️ Acquires a real actor through `ActivationRegistry`/`ShardClient` (replacing the deleted
  * `acquirePluginModule`/per-plugin `Worker` — design-runtime.md §3, copying `PluginRuntime`'s own
@@ -18,6 +19,14 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   const { drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
   const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
+  const linkedReads = createWgpuLinkedReads({
+    capture: captureExtensionCompletion,
+    publish: (instanceId, response) => {
+      if (response.requestedEffects?.length) stashOperationPublication(instanceId, { completed: false, requestedEffects: [...response.requestedEffects] });
+      requestRuntimeWake?.();
+    },
+    report: (instanceId, error) => console.error(`wgpu-bridge linked read for instance ${instanceId} of ${pluginId} failed`, error),
+  });
   registerWgpuGuestBlobOwner(pluginId, {
     instanceOf: (actorId) => [...actorIdByInstance].find(([instanceId, held]) => held === actorId && !closingInstances.has(instanceId))?.[0],
     complete: async (instanceId, req, outcome) => {
@@ -30,7 +39,7 @@ export async function loadPluginModule(pluginId: string, moduleUrl: string, sign
   });
   const { invoke, dispatchInvokeExtension, retireRequestActor } = createRequestActor({ state, pluginId, registry, captureExtensionCompletion });
   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });
-  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects });
+  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads });
   loadedWgpuHandles.set(pluginId, handle);
   return handle;
 }

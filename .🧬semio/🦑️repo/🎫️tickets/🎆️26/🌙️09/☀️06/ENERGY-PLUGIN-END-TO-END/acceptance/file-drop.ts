@@ -1,0 +1,66 @@
+/** 🛬️ Verifies EnergyPlus file drop, target feedback, and browser persistence on a Pages export. */
+import {resolve} from "node:path";
+import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+import {energyModel} from "./files.ts";
+import {ready, until} from "./lib.ts";
+import {families, host, listed} from "./model.ts";
+import {args, chromium, siteContext} from "./site-context.ts";
+
+const [folder, work] = process.argv.slice(2, 4).map(path => resolve(path));
+const source = await Bun.file(energyModel("io", "export", "idf", "tests", "1ZoneUncontrolled.idf")).text();
+const {server, url} = await serveStaticSite(folder!);
+const browser = await chromium.launch({headless: true, args});
+const failures = {count: 0};
+try {
+  const session = await browser.newContext({locale: "en-GB", viewport: {width: 1600, height: 1000}});
+  const page = await session.newPage();
+  const context = siteContext(page, url + "?plugin=energy", work!, "file-drop", failures);
+  const window = host(context);
+  const zone = families().find(family => family.family === "zones")!;
+  const imported = () => until(async () => (await listed(context, zone)).some(row => /ZONE ONE/u.test(row.text)), 30_000, 250);
+  const archiveLinks = (): Promise<string[]> => page.evaluate(async () => {
+    const reply = await fetch("/semio-documents", {cache: "no-store"});
+    if (!reply.ok) return [];
+    const document = new DOMParser().parseFromString(await reply.text(), "text/html");
+    return [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/semio-documents/raw?"]')].map(link => link.getAttribute("href")!);
+  });
+  await page.goto(context.url, {waitUntil: "domcontentloaded"});
+  if (!context.check("model mounted", await ready(context))) throw new Error("model did not mount");
+  if (!await until(async () => !(await page.locator("body").innerText({timeout: 2000})).includes("Opening example Demo"), 30_000, 250)) throw new Error("example did not settle");
+  const before = new Set(await archiveLinks());
+  const result = await window.evaluate((target: Element, body: string) => {
+    const box = target.getBoundingClientRect();
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([body], "1ZoneUncontrolled.idf", {type: "text/plain"}));
+    const init = {bubbles: true, cancelable: true, dataTransfer, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2};
+    const over = new DragEvent("dragover", init);
+    target.dispatchEvent(over);
+    const marked = target.closest("[data-file-drop-target]");
+    const outline = marked === null ? null : getComputedStyle(marked).outlineStyle;
+    target.dispatchEvent(new DragEvent("dragleave", init));
+    const clearedOnLeave = marked !== null && target.closest("[data-file-drop-target]") === null;
+    target.dispatchEvent(new DragEvent("dragover", init));
+    const markedAgain = target.closest("[data-file-drop-target]") !== null;
+    const drop = new DragEvent("drop", init);
+    target.dispatchEvent(drop);
+    return {over: over.defaultPrevented, drop: drop.defaultPrevented, outline, clearedOnLeave, clearedOnDrop: markedAgain && target.closest("[data-file-drop-target]") === null};
+  }, source);
+  context.check("shell handles the drop", result.over && result.drop);
+  context.check("target has a visible dashed outline during dragging", result.outline === "dashed", result.outline ?? "no outline");
+  context.check("target highlight clears when dragging leaves the page", result.clearedOnLeave);
+  context.check("target highlight clears on drop", result.clearedOnDrop);
+  if (context.check("the imported EnergyPlus zone appears", await imported())) {
+    const archive = await until(async () => (await archiveLinks()).find(link => !before.has(link)), 8000, 250);
+    context.check("the import creates a local archive", archive);
+    await page.reload({waitUntil: "domcontentloaded"});
+    if (context.check("model remounts after reload", await ready(context))) {
+      context.check("the imported archive survives reload", archive && (await archiveLinks()).includes(archive.value!));
+      context.check("the imported zone reopens on reload", await imported());
+    }
+  }
+  context.check("no browser errors", !context.errors.length, JSON.stringify(context.errors));
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exitCode = failures.count ? 1 : 0;

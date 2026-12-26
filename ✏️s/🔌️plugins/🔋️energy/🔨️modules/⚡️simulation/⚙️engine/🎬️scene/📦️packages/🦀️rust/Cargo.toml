@@ -22,6 +22,7 @@ semio-plugin-window-kits = { path = "../../../../../../../../../🧰️framework
 semio-s-plugin-energy-engine-geometry = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-precompute = { workspace = true }
+semio-ui-locale = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]

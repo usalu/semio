@@ -454,14 +454,14 @@ const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(fu
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented || resolvedDisabled || event.nativeEvent.isComposing) return;
+        if (event.defaultPrevented || resolvedDisabled || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return;
         if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           openWith("selected");
         } else if (event.key === "ArrowUp") {
           event.preventDefault();
           openWith("last");
-        } else if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        } else if (event.key.length === 1 && !event.altKey) {
           event.preventDefault();
           openWith({ typeahead: event.key });
         }

@@ -80,6 +80,7 @@ export function registerReplEngagementAndSearchTests(kit: ReplTestKit): void {
       expect(spec?.sessionActive).toBe(true);
       expect(spec?.input?.placeholder).toBe(WINDOW_SEARCH_USER.actionPlaceholderActive);
       expect(spec?.possibles?.[0]?.label).toBe("CConfirm");
+      expect(spec?.possibles?.[0]?.shortcut).toBe("c");
       spec?.possibles?.[0]?.onSelect?.();
       expect(transitionRuns).toEqual(["c"]);
     });

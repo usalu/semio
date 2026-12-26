@@ -75,6 +75,16 @@ function hostFor(openStates: Readonly<Record<string, boolean>>, sink: { readonly
 
 //#region ⏱️Scheduling
 describe("🪟️ tree window scheduler", () => {
+  it("marks a resource page request as the continuation of a publication, and no other refresh", async () => {
+    const asked: [string, boolean][] = [];
+    const scheduler = createTreeWindowSchedulerV1({ refresh: (body, continuation) => asked.push([body, continuation]) });
+    scheduler.setFormPage("body", "framework.resource.v1.0000000000000001.0000000000000002.4", 1);
+    await Promise.resolve();
+    scheduler.settled("body");
+    scheduler.setOpen("tree", "node", true);
+    expect(asked).toEqual([["body", true], ["tree", false]]);
+  });
+
   it("defers only subsequent resource pages for the saved body and releases the latest request", async () => {
     const timers = manualTimers();
     const refreshed: string[] = [];

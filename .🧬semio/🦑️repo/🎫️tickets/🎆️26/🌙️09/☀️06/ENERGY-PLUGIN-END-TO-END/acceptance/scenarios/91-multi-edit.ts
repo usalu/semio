@@ -20,12 +20,10 @@ const values = async (context: Context, ids: string[]): Promise<string> => {
 const both = async (context: Context, ids: string[]) => {
   await panel(context, "artifact");
   await click(context, ids[0]!);
+  await context.page.waitForTimeout(600);
   await context.page.locator(`[id="${ids[1]}"]`).first().focus();
-  await context.page.keyboard.press(MOD + "+Enter");
-  if (!/selected/iu.test((await panel(context, "inspection")).map(row => row.text).join(" "))) {
-    await panel(context, "artifact");
-    await context.page.locator(`[id="${ids[1]}"]`).first().click({modifiers: [MOD]});
-  }
+  await context.page.keyboard.press("Control+Space");
+  await context.page.waitForTimeout(600);
   await panel(context, "inspection");
   return until(async () => COUNT.en.test(await inspector(context)), 5000, 200);
 };
@@ -35,7 +33,7 @@ export const scenario: Scenario = {id: "multi-edit", title: "Edit several select
   const ids = (await panel(context, "artifact")).filter(row => WALL.test(row.text)).slice(0, 2).map(row => row.id);
   if (!context.check("two walls listed", ids.length === 2, ids.join(", "))) return;
   const before = await values(context, ids);
-  if (!context.check("two walls selected", await both(context, ids), "Mod+Enter or Mod+click adds to the selection")) return;
+  if (!context.check("two walls selected", await both(context, ids), "Control+Space adds the focused row to the selection")) return;
   context.check("selection counted in German", await german(context, async () => {await panel(context, "inspection"); return until(async () => COUNT.de.test(await inspector(context)), 5000, 200);}));
   await both(context, ids);
   context.pending("keyboard commits the field", await fill(context, FIELD, "3"));

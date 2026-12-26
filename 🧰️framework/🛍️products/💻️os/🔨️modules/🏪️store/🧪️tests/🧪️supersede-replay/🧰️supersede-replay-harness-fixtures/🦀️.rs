@@ -12,8 +12,9 @@ fn fixture_hydration_caller(operation:semio_framework_job::OperationId,generatio
     caller
 }
 
-/// 🎫️ The grant of one hydration turn: a construction needs its own handful of items besides the bytes, as the host's preparation grant of 64 items funds it.
-fn fixture_hydration_turn_grant()->RetainedCloneGrant {RetainedCloneGrant{maximum_items:64,..fixture_hydration_grant()}}
+/// 🎫️ The grant of one hydration turn: a construction needs its own handful of items besides the bytes, as the host's preparation grant of 64 items funds it, and
+/// one release covers the largest owner hydration retires whole (the history read retirement), as the host's 1 MiB release does.
+fn fixture_hydration_turn_grant()->RetainedCloneGrant {RetainedCloneGrant{maximum_items:64,maximum_release_bytes:1<<20,..fixture_hydration_grant()}}
 
 fn fixture_demo_owners()->DocumentStoreOwners<DemoSnapshot,DemoMutation> {
     let grant=fixture_hydration_grant();

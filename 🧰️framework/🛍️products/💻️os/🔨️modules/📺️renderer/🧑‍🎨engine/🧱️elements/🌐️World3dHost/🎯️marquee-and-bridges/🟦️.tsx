@@ -669,6 +669,54 @@ export function resolveClickInstanceIdFromProjected(
   return bestId;
 }
 
+/** 📏️ How far along a ray a triangle is met from either side, `null` when it is missed. 🔗️ https://doi.org/10.1080/10867651.1997.10487468 */
+export function rayTriangleDistance(origin: Vector3, direction: Vector3, a: Vector3, b: Vector3, c: Vector3): number | null {
+  const ab = b.clone().sub(a), ac = c.clone().sub(a), across = direction.clone().cross(ac), spread = ab.dot(across);
+  if (Math.abs(spread) < 1e-12) return null;
+  const from = origin.clone().sub(a), u = from.dot(across) / spread, beside = from.cross(ab), v = direction.dot(beside) / spread;
+  if (u < 0 || v < 0 || u + v > 1) return null;
+  const distance = ac.dot(beside) / spread;
+  return distance > 0 ? distance : null;
+}
+
+/** 🎯️ The instance whose triangles the camera ray through a click meets first. A box says too little where parts share one origin, as the walls and the roof of a building do. */
+export function drawnInstanceIdAt(
+  instances: readonly WorldInstanceRecord[],
+  meshes: readonly WorldMeshRecord[],
+  click: SelectionMarqueePoint,
+  rect: DOMRect,
+  camera: ThreeCamera,
+  section?: World3dSection,
+): string | null {
+  const ray = worldRayFromNdc((click.x / rect.width) * 2 - 1, -((click.y / rect.height) * 2 - 1), camera);
+  if (!ray) return null;
+  const meshById = new Map(meshes.map((mesh) => [mesh.id, mesh]));
+  const cut = sectionCut(section);
+  let nearest = Infinity;
+  let id: string | null = null;
+  instances.forEach((instance, index) => {
+    const data = meshById.get(instance.meshId ?? instance.id)?.data;
+    if (instance.disabled || !data?.positions.length) return;
+    const position = new Vector3(...((instance.position ?? [instance.x ?? index, instance.y ?? 0, instance.z ?? 0]) as [number, number, number]));
+    const scale = new Vector3(...((instance.scale ?? [1, 1, 1]) as [number, number, number]));
+    const rotation = instance.rotation ? new Quaternion(instance.rotation[0], instance.rotation[1], instance.rotation[2], instance.rotation[3]) : new Quaternion();
+    const count = data.indices.length || data.positions.length / 3;
+    const corner = (at: number): Vector3 => {
+      const from = (data.indices.length ? data.indices[at]! : at) * 3;
+      return new Vector3(data.positions[from]!, data.positions[from + 1]!, data.positions[from + 2]!).multiply(scale).applyQuaternion(rotation).add(position);
+    };
+    for (let at = 0; at + 2 < count; at += 3) {
+      const distance = rayTriangleDistance(ray.origin, ray.direction, corner(at), corner(at + 1), corner(at + 2));
+      if (distance === null || distance >= nearest) continue;
+      if (cut && cut.distanceToPoint(ray.direction.clone().multiplyScalar(distance).add(ray.origin)) < -SECTION_CUT_TOLERANCE) continue;
+      nearest = distance;
+      id = instance.id;
+    }
+  });
+  return id;
+}
+
+/** 🖱️ The instance a click means: the one drawn there, else the best projected box, which also serves near misses and an instance whose triangles are not known here. */
 export function resolveClickInstanceId(
   instances: readonly WorldInstanceRecord[],
   meshes: readonly WorldMeshRecord[],
@@ -689,7 +737,8 @@ export function resolveClickInstanceId(
       depth: Math.hypot(position[0] - cam.x, position[1] - cam.y, position[2] - cam.z),
     });
   });
-  return resolveClickInstanceIdFromProjected(click, candidates);
+  const unknown = candidates.some((candidate, index) => !meshById.get(instances[index]!.meshId ?? instances[index]!.id)?.data?.positions.length && world3dProjectedAabbGap(click, candidate.corners) === 0);
+  return (unknown ? null : drawnInstanceIdAt(instances, meshes, click, rect, camera, section)) ?? resolveClickInstanceIdFromProjected(click, candidates);
 }
 
 type OrbitTarget = { readonly target: { toArray(): number[] } };

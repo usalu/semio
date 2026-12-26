@@ -1,6 +1,7 @@
 //! 🧪️ Checks the local file picker callback rules against the language-agnostic fixture that the Ajv cross-check also reads.
 
 use super::*;
+use crate::editor::gis3d::commands::import_elevation;
 use semio_plugin::ArtifactEditor;
 use serde_json::Value;
 
@@ -39,10 +40,11 @@ fn the_file_actions_and_wire_envelope_are_the_fixture_limits() {
     let fixture = fixture();
     assert_eq!(FILE_ACTIONS.to_vec(), fixture["fileActions"].as_array().unwrap().iter().map(|action| action.as_str().unwrap()).collect::<Vec<_>>());
     assert_eq!(import_elevation::MAX_FILE_BYTES as u64, fixture["limits"]["elevationBytes"].as_u64().unwrap());
+    assert_eq!(super::super::media::MAX_WIRE_BYTES as u64, fixture["limits"]["terrainFileWireBytes"].as_u64().unwrap());
     assert_eq!(MAX_WIRE_BYTES as u64, fixture["limits"]["wireBytes"].as_u64().unwrap());
     let mut args = Some(DslValue::object([("payload".into(), DslValue::String("0".into()))]));
     let elevation = Gis3dPlayApp::command_from_action(import_elevation::FILE_ACTION, &mut args, &mut None).unwrap();
-    assert_eq!(command_wire_maximum(&elevation), MAX_WIRE_BYTES);
+    assert_eq!(command_wire_maximum(&elevation), super::super::media::MAX_WIRE_BYTES);
     let mut args = Some(DslValue::object([("payload".into(), DslValue::String("{}".into()))]));
     let geojson = Gis3dPlayApp::command_from_action(geojson::FILE_ACTION, &mut args, &mut None).unwrap();
     assert_eq!(command_wire_maximum(&geojson), MAX_WIRE_BYTES);

@@ -291,7 +291,7 @@ impl ArtifactEditor for FormsPlayApp {
         let labels = forms_play_labels(view_state);
         let node = match body_key {
             FORMS_PLAY_BODY_BLUEPRINT => builder::render(spec, config, view_state, &[], &Default::default()),
-            responses::results::BODY => responses::results::render(spec, &Default::default(), labels, view_state),
+            responses::results::BODY => responses::results::render(spec, None, &Default::default(), labels, view_state),
             FORMS_PLAY_BODY_TRY => try_window::render(spec, config, &try_window::config::current(cfg), &try_window::transient::FormsTryWindowTransient::default(), labels, view_state),
             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, config, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
             FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(spec, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),
@@ -317,7 +317,7 @@ impl ArtifactEditor for FormsPlayApp {
         let labels = forms_play_labels(view_state);
         let node = match body_key {
             FORMS_PLAY_BODY_BLUEPRINT => builder::render_with_peers(spec, config, view_state, &interaction.selection(FORMS_INTERACTION_FIELDS).ids, &builder::transient::current(transient), interaction.peers),
-            responses::results::BODY => responses::results::render(spec, &responses::results::transient::current(transient), labels, view_state),
+            responses::results::BODY => responses::results::render(spec, doc.committed_render_operation().as_ref().map(|operation| &operation.canonical_base_revision), &responses::results::transient::current(transient), labels, view_state),
             FORMS_PLAY_BODY_TRY => try_window::render(spec, config, &try_window::config::current(cfg), &try_window::transient::current(transient), labels, view_state),
             FORMS_PLAY_BODY_ARTIFACT => document_panel::render(spec, config, labels, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_ARTIFACT)),
             FORMS_PLAY_BODY_CATALOGUE => catalogue_panel::render(spec, config, view_state, &semio_plugin::TreeWindows::for_body(view_state, FORMS_PLAY_BODY_CATALOGUE)),

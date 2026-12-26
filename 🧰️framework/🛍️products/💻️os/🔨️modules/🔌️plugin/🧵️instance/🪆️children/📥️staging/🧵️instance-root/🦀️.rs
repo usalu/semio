@@ -23,12 +23,12 @@ impl<M: ReferenceSpaceMember + MemberFactory + 'static> ChildComposition<M> {
     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
         let parent_generation = stores.store.generation_now();
         let child_generation = self.child_content_generation;
-        let parent = stores.store.snapshot_pack().await.map_err(|error| error.into_fault())?;
+        let (parent_pack, parent_spr) = stores.store.snapshot_pair().await.map_err(|error| error.into_fault())?;
         let members = self.archive_member_entries().await?;
         if stores.store.generation_now() != parent_generation || self.child_content_generation != child_generation {
             return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
         }
-        Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
+        Ok(protocol::DocumentArchivePack { parent_pack, parent_spr, members })
     }
 
     /// 🧑️ Whether the document holds anybody's work: any edit in its own ledger (applied, undone or on another alternative),

@@ -1,0 +1,2229 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -298,7 +298,7 @@
+ 
+ /// 📤️ One download toggle per export format: each runs the stepped, cancellable `exportModel` job.
+ fn export_toggles(labels: &BimLabels) -> Vec<WindowMeasure> {
+-    [("ifc2x3", labels.export_ifc2x3.as_str()), ("ifc4", labels.export_ifc4.as_str()), ("ifc4x3", labels.export_ifc4x3.as_str()), ("energy", labels.export_energy.as_str()), ("dxf", labels.export_dxf.as_str()), ("dwg", labels.export_dwg.as_str()), ("xlsx", labels.export_xlsx.as_str()), ("bcf", labels.export_bcf.as_str()), ("json", labels.export_json.as_str()), ("gbxml", labels.export_gbxml.as_str()), ("glb", labels.export_glb.as_str()), ("svg", labels.export_svg.as_str()), ("csv", labels.export_csv.as_str()), ("obj", labels.export_obj.as_str()), ("stl", labels.export_stl.as_str()), ("cobie", labels.export_cobie.as_str())]
++    [("ifc2x3", labels.export_ifc2x3.as_str()), ("ifc4", labels.export_ifc4.as_str()), ("ifc4x3", labels.export_ifc4x3.as_str()), ("energy", labels.export_energy.as_str()), ("dxf", labels.export_dxf.as_str()), ("dwg", labels.export_dwg.as_str()), ("xlsx", labels.export_xlsx.as_str()), ("bcf", labels.export_bcf.as_str()), ("json", labels.export_json.as_str()), ("gbxml", labels.export_gbxml.as_str()), ("glb", labels.export_glb.as_str()), ("svg", labels.export_svg.as_str()), ("csv", labels.export_csv.as_str()), ("obj", labels.export_obj.as_str()), ("stl", labels.export_stl.as_str()), ("stl-binary", labels.export_stl_binary.as_str()), ("cobie", labels.export_cobie.as_str())]
+         .into_iter()
+         .map(|(format, label)| WindowMeasure::Toggle { id: format!("bim.measure.world.export.{format}"), icon_id: "download".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("exportModel", Some(DslValue::object([("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))]))) })
+         .collect()
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🦀️.rs
+@@ -28,6 +28,7 @@
+ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
+ use semio_plugin::{ArtifactView, ConfigView, Effect, EditorApp, Emit, Fault};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
++use semio_s_artifact_bim_model_tests::editor::bim::terminology::bim_labels;
+ use value_derive::{FromValue, ToValue};
+ 
+ use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::{render, Note};
+@@ -37,12 +38,12 @@
+ pub use gbxml_work::GbxmlExportWork;
+ 
+ /// 🧾️ Model and issue export formats used by the editor chrome.
+-pub const FORMATS: &[&str] = &["ifc2x3", "ifc4", "ifc4x3", "gbxml", "energy", "glb", "svg", "dxf", "dwg", "png", "jpg", "csv", "xlsx", "bcf", "json", "obj", "stl", "cobie"];
++pub const FORMATS: &[&str] = &["ifc2x3", "ifc4", "ifc4x3", "gbxml", "energy", "glb", "svg", "dxf", "dwg", "png", "jpg", "csv", "xlsx", "bcf", "json", "obj", "stl", "stl-binary", "cobie"];
+ /// ⏩️ Primitives of a picture one job step may paint.
+ pub const PRIMITIVES_PER_STEP: usize = 128;
+ /// ⏩️ Elements or triangles of a mesh file one job step may work on.
+ pub const SLICES_PER_STEP: usize = 512;
+-/// ⏩️ Rows or archive pieces of a workbook one job step may write.
++/// ⏩️ Elements, rows or archive pieces of a workbook one job step may work on.
+ pub const ROWS_PER_STEP: usize = 64;
+ /// ⏩️ Graph nodes one job step may finish.
+ pub const NODES_PER_STEP: usize = 256;
+@@ -67,7 +68,7 @@
+     /// 🪧️ Whether a PNG or JPEG carries the title of the view; yes when none. The other formats ignore it.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub title: Option<bool>,
+-    /// 🌐️ The language of the window that asked, for the notice about what the format does not keep; English when none.
++    /// 🌐️ The language of the window that asked, for the notice and the names of unnamed elements; that of the author's view when none, as for a key chord.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub locale: Option<String>,
+     /// 🔘️ The state a toggle that triggers the export reports; the export ignores it.
+@@ -86,6 +87,11 @@
+     pub notes: Vec<Note>,
+ }
+ 
++/// 🗣️ The language tag an export speaks: the one the command names, else that of the view it came from.
++fn language_of<'a>(named: Option<&'a str>, view: Option<&semio_plugin::ViewModel>) -> Option<&'a str> {
++    named.or_else(|| view.map(|view| bim_labels(view).locale().as_str()))
++}
++
+ /// 📋️ The notice of a file with notes: its name, then one line per group of notes, which the shell shows as a counted list.
+ pub fn report(filename: &str, notes: &[Note], locale: Option<&str>) -> Option<String> {
+     (!notes.is_empty()).then(|| std::iter::once(filename.to_string()).chain(render(notes, locale == Some("de"))).collect::<Vec<_>>().join("\n"))
+@@ -112,6 +118,17 @@
+ 
+ fn failed(format: &str, message: impl std::fmt::Display) -> Fault {
+     fault("bim.export.failed", format!("the {format} file could not be written: {message}"))
++}
++
++/// 📏️ The most bytes of download data the export command may publish: the output budget of its retained tool.
++pub const DOWNLOAD_LIMIT: usize = semio_plugin::app::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
++
++/// 🚦️ Refuses a file whose download data, base64 where it is not text, is larger than [`DOWNLOAD_LIMIT`].
++pub fn within_download_limit(output: Output) -> Result<Output, Fault> {
++    if output.data.len() > DOWNLOAD_LIMIT {
++        return Err(fault("bim.export.download-too-large", format!("'{}' needs {} bytes, more than the {DOWNLOAD_LIMIT} a download may carry", output.filename, output.data.len())));
++    }
++    Ok(output)
+ }
+ 
+ fn binary(bytes: &[u8]) -> (String, Option<&'static str>) {
+@@ -170,8 +187,8 @@
+             return RasterJob::new(model, inferred, &view, dpi.unwrap_or(DEFAULT_DPI), title.unwrap_or(true)).map(Self::Picture).map_err(failure);
+         }
+         match MeshFormat::of(format) {
+-            Some(mesh) => Ok(Self::Mesh(MeshJob::new(mesh, model, inferred))),
+-            None => CobieJob::new(model, inferred).map(Self::Cobie).map_err(|error| failed(format, error)),
++            Some(mesh) => Ok(Self::Mesh(MeshJob::new(mesh, Some(&stem(&model.project.name)), model, inferred))),
++            None => Ok(Self::Cobie(CobieJob::new(model, inferred))),
+         }
+     }
+ 
+@@ -190,8 +207,16 @@
+                 let (data, encoding) = base64(&bytes);
+                 Ok(Some(Output { filename: format!("{stem}-{}.{}", self::stem(name), picture.extension()), mime_type: picture.mime_type(), data, encoding, notes: Vec::new() }))
+             }
+-            Self::Mesh(job) => Ok(job.step(model, inferred, SLICES_PER_STEP).map(|(data, notes)| Output { filename: format!("{stem}.{format}"), mime_type: if format == "obj" { "model/obj" } else { "model/stl" }, data, encoding: None, notes })),
+-            Self::Cobie(job) => Ok(job.step(ROWS_PER_STEP).map_err(|error| failed(format, error))?.map(|bytes| {
++            Self::Mesh(job) => Ok(job.step(model, inferred, SLICES_PER_STEP).map_err(|error| failed(format, error))?.map(|(bytes, notes)| {
++                let (filename, mime_type) = match format {
++                    "obj" => (format!("{stem}.obj.zip"), "application/zip"),
++                    "stl-binary" => (format!("{stem}-binary.stl"), "model/stl"),
++                    _ => (format!("{stem}.stl"), "model/stl"),
++                };
++                let (data, encoding) = if format == "stl" { binary(&bytes) } else { base64(&bytes) };
++                Output { filename, mime_type, data, encoding, notes }
++            })),
++            Self::Cobie(job) => Ok(job.step(model, inferred, ROWS_PER_STEP).map_err(|error| failed(format, error))?.map(|bytes| {
+                 let (data, encoding) = base64(&bytes);
+                 Output { filename: format!("{stem}.cobie.xlsx"), mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data, encoding, notes: Vec::new() }
+             })),
+@@ -296,7 +321,8 @@
+         "svg" | "dxf" | "dwg" | "png" | "jpg" => &labels.export_lossy_drawing,
+         "csv" | "xlsx" => &labels.export_lossy_tables,
+         "bcf" => &labels.export_lossy_bcf,
+-        "obj" | "stl" => &labels.export_lossy_mesh,
++        "obj" => &labels.export_lossy_obj,
++        "stl" | "stl-binary" => &labels.export_lossy_mesh,
+         "cobie" => &labels.export_lossy_cobie,
+         _ => return None,
+     };
+@@ -313,14 +339,15 @@
+     .to_string()
+ }
+ 
+-fn delivered(format: &str, locale: Option<&str>, model: &ModelSnapshot, output: Output) -> Emit<ModelMutation, BimConfigMutation> {
++fn delivered(format: &str, locale: Option<&str>, model: &ModelSnapshot, output: Output) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
++    let output = within_download_limit(output)?;
+     let names = notice_of(format, locale).map(|_| names_notice(model, locale));
+     let message = [report(&output.filename, &output.notes, locale), notice_of(format, locale), names].into_iter().flatten().collect::<Vec<_>>().join("\n");
+     let mut emit = crate::editor::bim::refresh_scope::download(Effect::DownloadMediaExport { filename: output.filename, mime_type: output.mime_type.into(), data: output.data, encoding: output.encoding.map(str::to_string) });
+     if !message.is_empty() {
+         emit.effects.push(Effect::Notify { message });
+     }
+-    emit
++    Ok(emit)
+ }
+ 
+ //#region 🔖️Job
+@@ -526,7 +553,7 @@
+         let writer = writer.original_mut().expect("active spatial IFC exporter retains its writer");
+         if let Some((doc, notes)) = writer.step_from_levels(read, |id| self.original_storeys.get(snapshot, id)) {
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, snapshot, document_output(format, &stem(&snapshot.project.name), doc, notes)?)));
++            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, snapshot, document_output(format, &stem(&snapshot.project.name), doc, notes)?)?));
+         }
+         Ok(ArtifactCommandWorkStep::Progress { stage, preview: ENCODE_PREVIEW })
+     }
+@@ -591,6 +618,7 @@
+             return Err(Fault::from("bim.export.cancelled").into());
+         }
+         let format = payload.format.as_str();
++        let locale = language_of(payload.locale.as_deref(), input.context.and_then(|context| context.view_state.as_deref()));
+         if !FORMATS.contains(&format) {
+             return Err(refusal(format).into());
+         }
+@@ -599,10 +627,10 @@
+             if !cx.charge_work_unit() {
+                 return Ok(ArtifactCommandWorkStep::Pending { stage: "bim-export-encode", preview: ENCODE_PREVIEW });
+             }
+-            let read = self.read_model(snapshot, payload.locale.as_deref(), input.operation.canonical_base_revision);
++            let read = self.read_model(snapshot, locale, input.operation.canonical_base_revision);
+             let output = issues_output(read.as_deref().unwrap_or(snapshot))?;
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), input.snapshot, output)));
++            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, input.snapshot, output)?));
+         }
+         let schema = schema_of(format);
+         if let Some(schema) = schema.filter(|_| !self.analysed_column && !needs_analysis(snapshot)) {
+@@ -618,10 +646,10 @@
+                 }
+                 self.analysed_column = true;
+             } else {
+-                return self.step_original_ifc(format, payload.locale.as_deref(), schema, snapshot, input.operation.canonical_base_revision, cx);
++                return self.step_original_ifc(format, locale, schema, snapshot, input.operation.canonical_base_revision, cx);
+             }
+         }
+-        let read = self.read_model(snapshot, payload.locale.as_deref(), input.operation.canonical_base_revision);
++        let read = self.read_model(snapshot, locale, input.operation.canonical_base_revision);
+         let writer = &mut self.writer;
+         let slicing = &mut self.slicing;
+         let mut stage = "bim-export-infer";
+@@ -652,9 +680,9 @@
+         }).map_err(outdated)?;
+         if let Some(output) = output.transpose()?.flatten() {
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, payload.locale.as_deref(), input.snapshot, output)));
+-        }
+-        let preview = if stage == "bim-export-infer" { INFER_PREVIEW } else { ENCODE_PREVIEW };
++            return Ok(ArtifactCommandWorkStep::Complete(delivered(format, locale, input.snapshot, output)?));
++        }
++        let preview =if stage == "bim-export-infer" { INFER_PREVIEW } else { ENCODE_PREVIEW };
+         Ok(if fuel == cx.fuel_remaining() {
+             ArtifactCommandWorkStep::Pending { stage, preview }
+         } else {
+@@ -672,12 +700,13 @@
+ 
+ /// 📤️ The synchronous path: the file of the instance's inference session as one download.
+ pub fn handle(payload: &ExportModel, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+-    let read = named(doc.snapshot, Language::of_output(doc.snapshot, payload.locale.as_deref().unwrap_or_default()));
++    let locale = language_of(payload.locale.as_deref(), ctx.view);
++    let read = named(doc.snapshot, Language::of_output(doc.snapshot, locale.unwrap_or_default()));
+     if payload.format == "bcf" {
+-        return issues_output(&read).map(|output| delivered(&payload.format, payload.locale.as_deref(), doc.snapshot, output));
++        return issues_output(&read).and_then(|output| delivered(&payload.format, locale, doc.snapshot, output));
+     }
+     let ended=|error:protocol::InferenceError|fault("bim.export.inference",format!("the model could not be analysed: {error}"));
+-    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(ctx.gestures.as_ref(),doc.snapshot,|inferred|match SliceJob::writes(&payload.format){true=>sliced_at_once(&payload.format,&read,inferred,payload.view.as_deref(),payload.dpi,payload.title),false=>encode(&payload.format,&read,inferred)}).map_err(ended)?.map(|output| delivered(&payload.format, payload.locale.as_deref(), doc.snapshot, output))
+-
+-}
+-
++    semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::try_with_inference(ctx.gestures.as_ref(),doc.snapshot,|inferred|match SliceJob::writes(&payload.format){true=>sliced_at_once(&payload.format,&read,inferred,payload.view.as_deref(),payload.dpi,payload.title),false=>encode(&payload.format,&read,inferred)}).map_err(ended)?.and_then(|output| delivered(&payload.format, locale, doc.snapshot, output))
++
++}
++
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-model/🧪️tests/🔬️unit/🦀️.rs
+@@ -28,7 +28,7 @@
+ use semio_s_artifact_bim_model_tests::editor::bim::config::{BimConfig, BimConfigMutation};
+ #[allow(unused_imports)]
+ use value_derive::{FromValue, ToValue};
+-use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{notice_of, report, ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
++use semio_s_artifact_bim_model_bim::editor::bim::commands::export_model::{notice_of, report, within_download_limit, DOWNLOAD_LIMIT, ExportJob, Output, Advance, stem, encode, FORMATS, handle, ExportModel};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{ctx, demo, empty_instance, run};
+ use semio_framework::RetainedCloneGrant;
+ use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
+@@ -394,6 +394,17 @@
+     assert_eq!(refused.err().map(|error| error.code.0.to_string()), Some("bim.export.format-unknown".to_string()));
+ }
+ 
++#[semio_framework_async_macros::async_test]
++async fn a_command_without_a_language_speaks_the_language_of_the_authors_view() {
++    let snapshot = demo();
++    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::De, semio_ui_locale::Terminology::Native);
++    let mut context = ctx(&[]);
++    context.view = Some(&view);
++    let emit = run(&snapshot, |doc, cfg| handle(&ExportModel { format: "stl".into(), view: None, dpi: None, title: None, locale: None, pressed: None }, doc, cfg, &mut context)).expect("exports");
++    let Some(Effect::Notify { message }) = emit.effects.last() else { panic!("one notice") };
++    assert!(message.contains(&notice_of("stl", Some("de")).expect("lossy")), "{message}");
++}
++
+ #[test]
+ fn every_advertised_export_kind_is_reachable_from_the_editor_and_every_lossy_format_says_so_in_both_languages() {
+     let kind = |format: &str| match format {
+@@ -412,7 +423,7 @@
+             "jpg" => "stdio.jpg",
+             "json" => "stdio.json",
+             "obj" => "stdio.obj",
+-            "stl" => "stdio.stl",
++            "stl" | "stl-binary" => "stdio.stl",
+             "cobie" => "stdio.xlsx",
+             _ => panic!("{other} maps to no kind"),
+         }),
+@@ -460,11 +471,19 @@
+     assert_eq!(refused.err().map(|error| error.code.0.to_string()), Some("bim.export.view-missing".to_string()));
+ }
+ 
++#[test]
++fn a_file_larger_than_a_download_may_carry_is_refused_by_name() {
++    let file = |length: usize| Output { filename: "house.cobie.xlsx".into(), mime_type: "application/zip", data: "A".repeat(length), encoding: None, notes: Vec::new() };
++    assert_eq!(within_download_limit(file(DOWNLOAD_LIMIT)).map(|output| output.data.len()).ok(), Some(DOWNLOAD_LIMIT));
++    let refused = within_download_limit(file(DOWNLOAD_LIMIT + 1)).expect_err("refused");
++    assert_eq!(refused.code.0, "bim.export.download-too-large");
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn a_cancelled_sliced_export_starts_again_and_writes_the_file_of_one_step() {
+     let snapshot = demo();
+     let inferred = fresh(&snapshot);
+-    for format in ["obj", "stl", "cobie"] {
++    for format in ["obj", "stl", "stl-binary", "cobie"] {
+         let mut job = ExportJob::new(format.into(), "en", None);
+         while job.fraction() <= 0.5 {
+             assert!(matches!(job.advance_cold(&snapshot, 3).expect("a step"), Advance::Progress(_)), "{format}: the file needs several slices");
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -43,6 +43,7 @@
+         "json" => |labels| labels.export_json,
+         "obj" => |labels| labels.export_obj,
+         "stl" => |labels| labels.export_stl,
++        "stl-binary" => |labels| labels.export_stl_binary,
+         "cobie" => |labels| labels.export_cobie,
+         other => unreachable!("'{other}' is no export format of the model"),
+     }
+@@ -186,6 +187,9 @@
+ /// ⌨️ The keys of the commands that are no utility: history, the delete keys and the wall flip.
+ pub const COMMAND_KEYBINDINGS: &[(&str, &str)] = &[("mod+z", "undo"), ("mod+shift+z", "redo"), ("delete", "deleteSelection"), ("backspace", "deleteSelection"), ("shift+f", "flipWalls"), ("mod+shift+v", "pasteInPlace"), ("mod+d", "duplicateSelection"), ("mod+g", "groupSelection"), ("mod+shift+g", "ungroupSelection"), ("mod+a", "selectPlaced"), ("shift+a", "selectSimilar"), ("alt+g", "tagUntagged"), ("h", "hideElements"), ("j", "isolateElements"), ("shift+j", "showAllElements"), ("pageup", "viewStoreyUp"), ("pagedown", "viewStoreyDown"), ("shift+r", "attachWalls"), ("shift+o", "joinWalls"), ("alt+o", "unjoinWalls"), ("alt+arrowup", "storeyUp"), ("alt+arrowdown", "storeyDown"), ("shift+h", "applyConditions"), ("alt+h", "clearConditions"), ("alt+x", "togglePin"), ("mod+shift+h", "hideInView"), ("shift+0", "halftoneInView"), ("alt+i", "importUnderlay"), ("mod+alt+n", "newFromTemplate"), ("mod+alt+l", "loadTypes"), ("mod+alt+x", "importDxfModel"), ("alt+1", "setVisualStyle")];
+ 
++/// ⌨️ The keys that download the model, each with the export format it picks.
++pub const EXPORT_KEYBINDINGS: &[(&str, &str)] = &[("mod+alt+o", "obj"), ("mod+alt+s", "stl"), ("mod+alt+k", "cobie")];
++
+ /// ⌨️ Every keybinding of the editor in registration order: the commands, the utilities and the keys of a gesture in progress. No key is bound twice.
+ pub fn all_keybindings() -> Vec<(&'static str, &'static str)> {
+     COMMAND_KEYBINDINGS.iter().copied().chain(semio_s_artifact_bim_model_kit::editor::bim::utilities::keybindings()).chain(semio_s_artifact_bim_model_gestures::editor::bim::gestures::GESTURE_KEYBINDINGS.iter().copied()).chain(semio_s_artifact_bim_model_gestures::editor::bim::commands::gesture_keys::KEYBINDINGS.iter().copied()).collect()
+@@ -259,6 +263,9 @@
+     for (keys, action) in all_keybindings() {
+         builder = builder.keybinding(keys, action);
+     }
++    for (keys, format) in EXPORT_KEYBINDINGS {
++        builder = builder.keybinding_with_args(*keys, "exportModel", semio_plugin::DslValue::object([("format".to_string(), semio_plugin::DslValue::String((*format).to_string()))]));
++    }
+     builder.build_definition()
+ }
+ //#endregion 🔖️Manifest
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📢️fault-notices/🦀️.rs
+@@ -187,6 +187,7 @@
+     "bim.export.view-missing" => fault_export_view_missing;
+     "bim.export.resolution" => fault_export_resolution;
+     "bim.export.picture-too-large" => fault_export_picture_too_large;
++    "bim.export.download-too-large" => fault_export_download_too_large;
+     "bim.create.sheet-missing" => fault_create_sheet_missing;
+     "bim.create.view-missing" => fault_create_view_missing;
+     "bim.storey.target-missing" => fault_storey_target_missing;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -128,7 +128,8 @@
+             let menu = menu.when(kind == world::WINDOW_KIND_ID, |menu| menu.action("setVisualStyle"));
+             let menu = menu.action("showAllElements").when(drawn, |menu| menu.action("armPaste")).command("pasteInPlace").when(drawn, |menu| menu.command("tagUntagged"));
+             let menu = new_project_menu(menu, &bim_labels(view_state));
+-            menu.when(selected, |menu| menu.destructive_command("deleteSelection")).build()
++            let menu = menu.when(selected, |menu| menu.destructive_command("deleteSelection"));
++            export_menu(menu, &bim_labels(view_state)).build()
+         }
+         _ => Vec::new(),
+     }
+@@ -141,6 +142,17 @@
+         templates.into_iter().fold(rows, |rows, (template, label)| {
+             let args = semio_plugin::DslValue::Object(vec![("template".to_string(), semio_plugin::DslValue::String(template.to_string()))]);
+             rows.item(ContextMenuItemSpec { id: format!("newFromTemplate.{template}"), label: Some(label.as_str().to_string()), action: Some("newFromTemplate".to_string()), args: Some(args), ..Default::default() })
++        })
++    })
++}
++
++/// 📤️ The submenu that downloads the model as a mesh or a handover workbook, reachable with the menu key.
++fn export_menu<'a>(menu: Menu<'a>, labels: &BimLabels) -> Menu<'a> {
++    let formats = [("obj", labels.export_obj.as_str()), ("stl", labels.export_stl.as_str()), ("stl-binary", labels.export_stl_binary.as_str()), ("cobie", labels.export_cobie.as_str())];
++    menu.submenu("bim.export", labels.export_menu.as_str(), "download", |menu| {
++        formats.into_iter().fold(menu, |menu, (format, label)| {
++            let args = DslValue::object([("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))]);
++            menu.item(ContextMenuItemSpec { id: format!("bim.export.{format}"), label: Some(label.to_string()), icon: Some("download".to_string()), action: Some("exportModel".to_string()), args: Some(args), ..Default::default() })
+         })
+     })
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🎮️command-and-argument-labels/🦀️.rs
+@@ -377,6 +377,8 @@
+     export_dwg: "DWG (plan lines)", "DWG (Planlinien)";
+     export_obj: "OBJ mesh (3D)", "OBJ-Netz (3D)";
+     export_stl: "STL mesh (3D)", "STL-Netz (3D)";
++    export_stl_binary: "STL mesh, binary (3D)", "STL-Netz, binär (3D)";
++    export_menu: "Export", "Exportieren";
+     export_cobie: "COBie handover (XLSX)", "COBie-Übergabe (XLSX)";
+     export_png: "PNG picture of the view", "PNG-Bild der Ansicht";
+     export_jpg: "JPEG picture of the view", "JPEG-Bild der Ansicht";
+@@ -390,7 +392,8 @@
+     export_lossy_tables: "Only schedules and diagnostics are written, as values without formulas or units.", "Nur Listen und Diagnosen werden geschrieben, als Werte ohne Formeln und Einheiten.";
+     export_lossy_bcf: "Only issues, comments and one viewpoint per issue are written, without snapshot images.", "Nur Hinweise, Kommentare und ein Blickpunkt je Hinweis werden geschrieben, ohne Bilder.";
+     export_lossy_mesh: "Only triangles are written, without materials, types or properties.", "Nur Dreiecke werden geschrieben, ohne Materialien, Typen oder Eigenschaften.";
+-    export_lossy_cobie: "Only contact, facility, floors, spaces, zones, types, components and systems are written, no geometry.", "Nur Kontakt, Bauwerk, Geschosse, Räume, Zonen, Typen, Komponenten und Anlagen werden geschrieben, keine Geometrie.";
++    export_lossy_obj: "Only triangles with their material colours are written, one group per element, without types or properties.", "Nur Dreiecke mit ihren Materialfarben werden geschrieben, je Element eine Gruppe, ohne Typen oder Eigenschaften.";
++    export_lossy_cobie: "No geometry is written, and the sheets for assemblies, connections, spares, resources, jobs, impacts and documents stay empty.", "Keine Geometrie wird geschrieben, und die Blätter für Baugruppen, Verbindungen, Ersatzteile, Ressourcen, Aufgaben, Auswirkungen und Dokumente bleiben leer.";
+     export_names_english: "Unnamed elements are named in English.", "Unbenannte Bauteile sind auf Englisch benannt.";
+     export_names_german: "Unnamed elements are named in German.", "Unbenannte Bauteile sind auf Deutsch benannt.";
+     cmd_new_from_template: "New Project from Template", "Neues Projekt aus Vorlage";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
+@@ -249,6 +249,7 @@
+     fault_export_view_missing: "The view to export does not exist or draws nothing.", "Die zu exportierende Ansicht fehlt oder hat keine Zeichnung.";
+     fault_export_resolution: "Choose a resolution between 36 and 1200 dpi.", "Wählen Sie eine Auflösung zwischen 36 und 1200 dpi.";
+     fault_export_picture_too_large: "The picture would be too large. Choose a lower resolution.", "Das Bild wäre zu groß. Wählen Sie eine niedrigere Auflösung.";
++    fault_export_download_too_large: "The file is too large to download: more than 32 MiB. Export a smaller model, or choose a format that writes less, such as binary STL.", "Die Datei ist zum Herunterladen zu groß: mehr als 32 MiB. Exportieren Sie ein kleineres Modell oder wählen Sie ein sparsameres Format, etwa binäres STL.";
+     sch_surface_describe: "Table of one schedule; a row selects its element. The definition editor lists columns, sort keys, filters, grouping and scope as rows with buttons.", "Tabelle einer Bauteilliste; eine Zeile wählt ihr Bauteil aus. Der Definitionseditor listet Spalten, Sortierung, Filter, Gruppierung und Umfang als Zeilen mit Schaltflächen.";
+     kind_property_template: "Property template", "Eigenschaftsvorlage";
+     group_property_templates: "Property templates", "Eigenschaftsvorlagen";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+@@ -17,7 +17,7 @@
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, dispatch, history_verb, render_text, view, BimApp};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
+ use semio_ui_locale::{LabelText, Locale};
+-use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app, window_menu, ACTION_CATEGORIES, ARTIFACT_COMMAND_CATEGORIES, picture_rows};
++use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, EXPORT_KEYBINDINGS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app, window_menu, ACTION_CATEGORIES, ARTIFACT_COMMAND_CATEGORIES, picture_rows};
+ 
+ fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
+     result.err().map(|fault| fault.code.0)
+@@ -302,7 +302,7 @@
+ async fn no_key_is_bound_twice_across_the_commands_the_utilities_and_the_gesture_keys() {
+     let bindings = all_keybindings();
+     let mut seen: std::collections::BTreeMap<&str, &str> = std::collections::BTreeMap::new();
+-    for (keys, action) in &bindings {
++    for (keys, action) in bindings.iter().chain(&EXPORT_KEYBINDINGS.iter().map(|(keys, _)| (*keys, "exportModel")).collect::<Vec<_>>()) {
+         if let Some(other) = seen.insert(keys, action) {
+             panic!("the key {keys} is bound to both {other} and {action}");
+         }
+@@ -1220,9 +1220,12 @@
+                 assert!(templates.iter().all(|row| row.action.as_deref() == Some("newFromTemplate") && row.args.is_some() && row.label.as_deref().is_some_and(|label| !label.is_empty())));
+                 let stuck = window_menu(&request("one"), &view(locale, &[("one", kind)], Some("one")), &registry, selected, false);
+                 assert!(stuck.iter().all(|row| !armed.contains(&row.id.as_str())), "a selection the transforms cannot act on offers none of them");
+-                let expected: std::collections::BTreeSet<&str> = common.into_iter().chain(drawn.then_some("armPaste")).chain(drawn.then_some("tagUntagged")).chain(chosen.into_iter().filter(|_| selected)).chain(armed.into_iter().filter(|_| selected && drawn)).chain(["hideInView", "halftoneInView"].into_iter().filter(|_| selected && kind != world::WINDOW_KIND_ID)).chain((kind == world::WINDOW_KIND_ID).then_some("setVisualStyle")).collect();
++                let expected: std::collections::BTreeSet<&str> = common.into_iter().chain(drawn.then_some("armPaste")).chain(drawn.then_some("tagUntagged")).chain(chosen.into_iter().filter(|_| selected)).chain(armed.into_iter().filter(|_| selected && drawn)).chain(["hideInView", "halftoneInView"].into_iter().filter(|_| selected && kind != world::WINDOW_KIND_ID)).chain((kind == world::WINDOW_KIND_ID).then_some("setVisualStyle")).chain(["bim.export"]).collect();
+                 assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<std::collections::BTreeSet<_>>(), expected, "{kind} selected={selected}");
+-                assert!(rows.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && row.action.as_deref() == Some(row.id.as_str())));
++                assert!(rows.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && (row.id == "bim.export" || row.action.as_deref() == Some(row.id.as_str()))));
++                let downloads = rows.iter().find(|row| row.id == "bim.export").and_then(|row| row.children.as_deref()).expect("the export submenu");
++                assert_eq!(downloads.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["bim.export.obj", "bim.export.stl", "bim.export.stl-binary", "bim.export.cobie"]);
++                assert!(downloads.iter().all(|row| row.label.as_deref().is_some_and(|label| !label.is_empty()) && row.action.as_deref() == Some("exportModel")));
+                 assert!(rows.iter().all(|row| (row.destructive == Some(true)) == (row.id == "deleteSelection")));
+             }
+         }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📣️fault-notices/🔣️.json
+@@ -76,6 +76,7 @@
+     "bim.edit.too-large",
+     "bim.edit.unchanged",
+     "bim.export.cancelled",
++    "bim.export.download-too-large",
+     "bim.export.failed",
+     "bim.export.format-unknown",
+     "bim.export.inference",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📒️cobie/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📒️cobie/🦀️.rs
+@@ -1,11 +1,13 @@
+-//! 📒️ `s.bim.model@1/*` → a COBie 2.4 handover workbook (`s.stdio.xlsx@ecma-376/*`): the sheets `Contact`, `Facility`, `Floor`, `Space`, `Zone`, `Type`, `Component` and `System`. The assets are the windows, doors and placed family
+-//! components; a space is named by its number (else its name), a component lies in the space whose outline holds it (an opening: the first space its host wall bounds). Names are unique per sheet; what the model does not record is `n/a`.
+-//! 🔖 `IoFidelity::Lossy`: the other COBie sheets (attributes, assemblies, connections, spares, resources, jobs, documents, coordinates, issues) are not written, and no geometry.
+-//! 📎 https://www.nibs.org/nbims/cobie
++//! 📒️ `s.bim.model@1/*` → a COBie 2.4 handover workbook (`s.stdio.xlsx@ecma-376/*`) with every sheet but the optional `Instruction`. The assets are the windows, doors and placed family components; a space is named by its number (else its
++//! name), a component lies in the space whose outline holds it (an opening: the first space its host wall bounds). `Attribute` lists the property sets and classifications of the rows, `Coordinate` the points of floors and components and the
++//! boxes of spaces (project coordinates in metres), `Issue` the issues, `PickLists` the values used. `Assembly`, `Connection`, `Spare`, `Resource`, `Job`, `Impact` and `Document` carry their columns alone, the model records none of them.
++//! Names are unique per sheet; what the model does not record is `n/a`.
++//! 🔖 `IoFidelity::Lossy`: no geometry, and nothing of walls, slabs and the other elements that are no handover assets.
++//! 📎 https://www.nibs.org/nbims/cobie, https://github.com/IfcOpenShell/IfcOpenShell/blob/v0.8.0/src/ifcfm/ifcfm/cobie24.py, https://github.com/xBimTeam/XbimExchange/tree/master/Xbim.COBie/Rows
+ 
+ use crate::standards::v1::subsets::any::io::export::xlsx::sheet;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, Vertex};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{OpeningKind, PropertyValue, Vertex};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
+ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+@@ -14,6 +16,7 @@
+ use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::decode_zip;
+ use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::stream::StoredZipStream;
+ use std::collections::{BTreeMap, BTreeSet, VecDeque};
++use std::ops::Bound;
+ 
+ const NONE: &str = "n/a";
+ const ARC_PARTS: usize = 8;
+@@ -21,7 +24,7 @@
+ const CELL_LIMIT: usize = 32_767;
+ 
+ /// 🗂️ The columns of every sheet, in COBie 2.4 order.
+-pub const SHEETS: [(&str, &str); 8] = [
++pub const SHEETS: [(&str, &str); 19] = [
+     ("Contact", "Email,CreatedBy,CreatedOn,Category,Company,Phone,ExtSystem,ExtObject,ExtIdentifier,Department,OrganizationCode,GivenName,FamilyName,Street,PostalBox,Town,StateRegion,PostalCode,Country"),
+     ("Facility", "Name,CreatedBy,CreatedOn,Category,ProjectName,SiteName,LinearUnits,AreaUnits,VolumeUnits,CurrencyUnit,AreaMeasurement,ExternalSystem,ExternalProjectObject,ExternalProjectIdentifier,ExternalSiteObject,ExternalSiteIdentifier,ExternalFacilityObject,ExternalFacilityIdentifier,Description,ProjectDescription,SiteDescription,Phase"),
+     ("Floor", "Name,CreatedBy,CreatedOn,Category,ExtSystem,ExtObject,ExtIdentifier,Description,Elevation,Height"),
+@@ -30,6 +33,17 @@
+     ("Type", "Name,CreatedBy,CreatedOn,Category,Description,AssetType,Manufacturer,ModelNumber,WarrantyGuarantorParts,WarrantyDurationParts,WarrantyGuarantorLabor,WarrantyDurationLabor,WarrantyDurationUnit,ExtSystem,ExtObject,ExtIdentifier,ReplacementCost,ExpectedLife,DurationUnit,WarrantyDescription,NominalLength,NominalWidth,NominalHeight,ModelReference,Shape,Size,Color,Finish,Grade,Material,Constituents,Features,AccessibilityPerformance,CodePerformance,SustainabilityPerformance"),
+     ("Component", "Name,CreatedBy,CreatedOn,TypeName,Space,Description,ExtSystem,ExtObject,ExtIdentifier,SerialNumber,InstallationDate,WarrantyStartDate,TagNumber,BarCode,AssetIdentifier"),
+     ("System", "Name,CreatedBy,CreatedOn,Category,ComponentNames,ExtSystem,ExtObject,ExtIdentifier,Description"),
++    ("Assembly", "Name,CreatedBy,CreatedOn,SheetName,ParentName,ChildNames,AssemblyType,ExtSystem,ExtObject,ExtIdentifier,Description"),
++    ("Connection", "Name,CreatedBy,CreatedOn,ConnectionType,SheetName,RowName1,RowName2,RealizingElement,PortName1,PortName2,ExtSystem,ExtObject,ExtIdentifier,Description"),
++    ("Spare", "Name,CreatedBy,CreatedOn,Category,TypeName,Suppliers,ExtSystem,ExtObject,ExtIdentifier,Description,SetNumber,PartNumber"),
++    ("Resource", "Name,CreatedBy,CreatedOn,Category,ExtSystem,ExtObject,ExtIdentifier,Description"),
++    ("Job", "Name,CreatedBy,CreatedOn,Category,Status,TypeName,Description,Duration,DurationUnit,Start,TaskStartUnit,Frequency,FrequencyUnit,ExtSystem,ExtObject,ExtIdentifier,TaskNumber,Priors,ResourceNames"),
++    ("Impact", "Name,CreatedBy,CreatedOn,ImpactType,ImpactStage,SheetName,RowName,Value,ImpactUnit,LeadInTime,Duration,LeadOutTime,ExtSystem,ExtObject,ExtIdentifier,Description"),
++    ("Document", "Name,CreatedBy,CreatedOn,Category,ApprovalBy,Stage,SheetName,RowName,Directory,File,ExtSystem,ExtObject,ExtIdentifier,Description,Reference"),
++    ("Attribute", "Name,CreatedBy,CreatedOn,Category,SheetName,RowName,Value,Unit,ExtSystem,ExtObject,ExtIdentifier,Description,AllowedValues"),
++    ("Coordinate", "Name,CreatedBy,CreatedOn,Category,SheetName,RowName,CoordinateXAxis,CoordinateYAxis,CoordinateZAxis,ExtSystem,ExtObject,ExtIdentifier,ClockwiseRotation,ElevationalRotation,YawRotation"),
++    ("Issue", "Name,CreatedBy,CreatedOn,Type,Risk,Chance,Impact,SheetName1,RowName1,SheetName2,RowName2,Description,Owner,Mitigation,ExtSystem,ExtObject,ExtIdentifier"),
++    ("PickLists", "ApprovalBy,AreaUnit,AssetType,Category-Facility,Category-Space,Category-Element,Category-Product,Category-Role,CoordinateSheet,ConnectionType,CoordinateType,DocumentType,DurationUnit,FloorType,IssueCategory,IssueChance,IssueImpact,IssueRisk,JobStatusType,JobType,objAttribute,objAttributeType,objComponent,objConnection,objContact,objCoordinate,objDocument,objFacility,objFloor,objIssue,objJob,objProject,objResource,objSite,objSpace,objSpare,objSystem,objType,objWarranty,objZone,ResourceType,SheetType,SpareType,StageType,ZoneType,LinearUnit,VolumeUnit,CostUnit,AssemblyType,ImpactType,ImpactStage,ImpactUnit,objAssembly,objImpact"),
+ ];
+ 
+ #[derive(Default)]
+@@ -96,8 +110,40 @@
+         self.rows.push(self.columns.iter().map(|column| values.iter().find(|(name, _)| name == column).map_or_else(|| text(NONE), |(_, value)| value.clone())).collect());
+     }
+ 
++    /// 🗂️ Writes the independent lists of `PickLists`: the values of every column from the top, the cells below the end of a list left empty.
++    fn pick(&mut self, lists: &[(&str, BTreeSet<String>)]) {
++        let columns: Vec<Vec<&String>> = self.columns.iter().map(|column| lists.iter().find(|(name, _)| name == column).map_or_else(Vec::new, |(_, values)| values.iter().collect())).collect();
++        let rows = columns.iter().map(Vec::len).max().unwrap_or(0);
++        self.rows.extend((0..rows).map(|row| columns.iter().map(|values| values.get(row).map_or(XlsxCellValue::Empty, |value| text(value))).collect()));
++    }
++
++    fn values(&self, column: &str) -> BTreeSet<String> {
++        let at = self.columns.iter().position(|name| *name == column);
++        self.rows
++            .iter()
++            .filter_map(|row| match at.and_then(|at| row.get(at)) {
++                Some(XlsxCellValue::InlineString(value)) if value != NONE => Some(value.clone()),
++                _ => None,
++            })
++            .collect()
++    }
++
+     fn rows_with_header(self) -> Vec<Vec<XlsxCellValue>> {
+         std::iter::once(self.columns.iter().map(|column| text(column)).collect()).chain(self.rows).collect()
++    }
++}
++
++/// 🏷️ The cell and unit of a property value.
++fn measure(value: &PropertyValue) -> (XlsxCellValue, &'static str) {
++    match value {
++        PropertyValue::Text { value } => (text(value), NONE),
++        PropertyValue::Real { value } => (number(*value), NONE),
++        PropertyValue::Integer { value } => (number(f64::from(*value)), NONE),
++        PropertyValue::Boolean { value } => (text(value.to_string()), NONE),
++        PropertyValue::Length { value } => (number(*value), "meters"),
++        PropertyValue::Area { value } => (number(*value), "square meters"),
++        PropertyValue::Volume { value } => (number(*value), "cubic meters"),
++        PropertyValue::Angle { value } => (number(value.to_degrees()), "degrees"),
+     }
+ }
+ 
+@@ -128,23 +174,234 @@
+     rings.iter().flat_map(|ring| ring.iter().zip(ring.iter().cycle().skip(1))).filter(|(a, b)| (a[1] > y) != (b[1] > y) && x < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).count() % 2 == 1
+ }
+ 
+-/// 📒️ The COBie workbook of a model whose unnamed elements a reader has named.
+-pub fn cobie_workbook(model: &ModelSnapshot, inferred: &ModelInference) -> XlsxWorkbook {
+-    let project = &model.project;
+-    let author = if project.author.trim().is_empty() { NONE } else { project.author.trim() };
+-    let email = if author.contains('@') { author } else { NONE };
+-    let [mut contact, mut facility, mut floor, mut space, mut zone, mut kind, mut component, mut system] = std::array::from_fn(Table::new);
+-    let by = |values: Vec<(&'static str, XlsxCellValue)>| {
+-        let mut row = vec![("CreatedBy", text(email)), ("CreatedOn", text(NONE)), ("ExtSystem", text("semio BIM")), ("ExternalSystem", text("semio BIM"))];
+-        row.extend(values);
+-        row
+-    };
+-    contact.add(&by(vec![("Email", text(email)), ("Category", text(NONE)), ("Company", text(&project.organization)), ("GivenName", text(author))]));
+-    let mut buildings = Names::default();
+-    for (id, building) in &model.buildings {
++const CONTACT: usize = 0;
++const FACILITY: usize = 1;
++const FLOOR: usize = 2;
++const SPACE: usize = 3;
++const ZONE: usize = 4;
++const TYPE: usize = 5;
++const COMPONENT: usize = 6;
++const SYSTEM: usize = 7;
++const ATTRIBUTE: usize = 15;
++const COORDINATE: usize = 16;
++const ISSUE: usize = 17;
++const PICKS: usize = 18;
++
++/// 🗂️ The lists of `PickLists` that hold the values a column of the workbook uses.
++const USED: [(&str, usize, &str); 14] = [
++    ("Category-Space", SPACE, "Category"),
++    ("Category-Product", TYPE, "Category"),
++    ("IssueCategory", ISSUE, "Type"),
++    ("IssueRisk", ISSUE, "Risk"),
++    ("ZoneType", ZONE, "Category"),
++    ("objAttribute", ATTRIBUTE, "ExtObject"),
++    ("objComponent", COMPONENT, "ExtObject"),
++    ("objCoordinate", COORDINATE, "ExtObject"),
++    ("objFloor", FLOOR, "ExtObject"),
++    ("objIssue", ISSUE, "ExtObject"),
++    ("objSpace", SPACE, "ExtObject"),
++    ("objSystem", SYSTEM, "ExtObject"),
++    ("objType", TYPE, "ExtObject"),
++    ("objZone", ZONE, "ExtObject"),
++];
++
++/// 🗂️ The lists of `PickLists` whose values the exporter itself fixes.
++const FIXED: [(&str, &[&str]); 8] = [
++    ("AreaUnit", &["square meters"]),
++    ("AssetType", &["Fixed", "Movable"]),
++    ("CoordinateSheet", &["Component", "Floor", "Space"]),
++    ("CoordinateType", &["box-lowerleft", "box-upperright", "point"]),
++    ("FloorType", &["Floor"]),
++    ("LinearUnit", &["meters"]),
++    ("SheetType", &["Component", "Facility", "Floor", "Space", "Type", "Zone"]),
++    ("VolumeUnit", &["cubic meters"]),
++];
++
++/// 🪜️ The stages of a workbook in order; a unit of work is one element of a stage.
++#[derive(Clone, Copy)]
++enum Stage {
++    Contact,
++    Facilities,
++    Floors,
++    Spaces,
++    Zones,
++    WindowTypes,
++    DoorTypes,
++    Families,
++    Rooms,
++    Openings,
++    Components,
++    Systems,
++    Properties,
++    Classifications,
++    FloorPoints,
++    SpaceBoxes,
++    ComponentPoints,
++    Issues,
++    Picks,
++}
++
++const STAGES: [Stage; 19] = [
++    Stage::Contact,
++    Stage::Facilities,
++    Stage::Floors,
++    Stage::Spaces,
++    Stage::Zones,
++    Stage::WindowTypes,
++    Stage::DoorTypes,
++    Stage::Families,
++    Stage::Rooms,
++    Stage::Openings,
++    Stage::Components,
++    Stage::Systems,
++    Stage::Properties,
++    Stage::Classifications,
++    Stage::FloorPoints,
++    Stage::SpaceBoxes,
++    Stage::ComponentPoints,
++    Stage::Issues,
++    Stage::Picks,
++];
++
++fn email(model: &ModelSnapshot) -> &str {
++    let author = model.project.author.trim();
++    if author.contains('@') {
++        author
++    } else {
++        NONE
++    }
++}
++
++/// 🌍️ A plan point of `storey` in project coordinates and the turn of its building.
++fn placed(model: &ModelSnapshot, storey: &str, [x, y]: [f64; 2]) -> ([f64; 2], f64) {
++    let building = model.storeys.get(storey).and_then(|row| model.buildings.get(&row.building));
++    building.map_or(([x, y], 0.0), |building| {
++        let (sin, cos) = building.rotation.sin_cos();
++        ([building.origin.x + x * cos - y * sin, building.origin.y + x * sin + y * cos], building.rotation)
++    })
++}
++
++fn level(inferred: &ModelInference, storey: &str) -> f64 {
++    inferred.storey_levels.get(storey).map_or(0.0, |level| level.absolute_elevation)
++}
++
++/// 🏗️ The tables of the workbook built one element a unit. Every unit names the same snapshot and inference.
++struct Builder {
++    tables: Vec<Table>,
++    buildings: Names,
++    floors: Names,
++    spaces: Names,
++    zones: Names,
++    types: Names,
++    components: Names,
++    systems: Names,
++    issues: Names,
++    attributes: BTreeMap<(&'static str, String), Names>,
++    storeys: Vec<String>,
++    rooms: Vec<(String, Vec<Vec<[f64; 2]>>)>,
++    served: BTreeMap<String, Vec<String>>,
++    lists: Vec<(&'static str, BTreeSet<String>)>,
++    stage: usize,
++    at: usize,
++    done: usize,
++    total: usize,
++}
++
++impl Builder {
++    fn new(model: &ModelSnapshot, inferred: &ModelInference) -> Self {
++        let mut storeys: Vec<_> = model.storeys.iter().collect();
++        storeys.sort_by(|a, b| (&a.1.building, a.1.level, a.0).cmp(&(&b.1.building, b.1.level, b.0)));
++        let elements = model.buildings.len() + 2 * model.storeys.len() + model.spaces.len() + model.zones.len() + model.window_types.len() + model.door_types.len() + model.families.len();
++        let placed = 2 * inferred.spaces.len() + model.openings.len() + 2 * model.components.len();
++        let records = model.properties.len() + model.classifications.len() + model.issues.len();
++        Self {
++            tables: (0..SHEETS.len()).map(Table::new).collect(),
++            buildings: Names::default(),
++            floors: Names::default(),
++            spaces: Names::default(),
++            zones: Names::default(),
++            types: Names::default(),
++            components: Names::default(),
++            systems: Names::default(),
++            issues: Names::default(),
++            attributes: BTreeMap::new(),
++            storeys: storeys.into_iter().map(|(id, _)| id.clone()).collect(),
++            rooms: Vec::new(),
++            served: BTreeMap::new(),
++            lists: Vec::new(),
++            stage: 0,
++            at: 0,
++            done: 0,
++            total: 1 + elements + placed + records + USED.len() + 1,
++        }
++    }
++
++    fn fraction(&self) -> f32 {
++        (self.done as f32 / self.total.max(1) as f32).min(1.0)
++    }
++
++    /// ⏩️ Does one unit of work; `true` once every table is whole.
++    fn unit(&mut self, model: &ModelSnapshot, inferred: &ModelInference) -> bool {
++        let Some(stage) = STAGES.get(self.stage).copied() else { return true };
++        let at = self.at;
++        let worked = match stage {
++            Stage::Contact => self.contact(model, at),
++            Stage::Facilities => self.facility(model, at),
++            Stage::Floors => self.floor(model, inferred, at),
++            Stage::Spaces => self.space(model, inferred, at),
++            Stage::Zones => self.zone(model, at),
++            Stage::WindowTypes => self.window_type(model, at),
++            Stage::DoorTypes => self.door_type(model, at),
++            Stage::Families => self.family(model, at),
++            Stage::Rooms => self.room(inferred),
++            Stage::Openings => self.opening(model, inferred, at),
++            Stage::Components => self.component(model, at),
++            Stage::Systems => self.system(model),
++            Stage::Properties => self.properties(model, at),
++            Stage::Classifications => self.classifications(model, at),
++            Stage::FloorPoints => self.floor_point(model, inferred, at),
++            Stage::SpaceBoxes => self.space_box(model, inferred, at),
++            Stage::ComponentPoints => self.component_point(model, inferred, at),
++            Stage::Issues => self.issue(model, at),
++            Stage::Picks => self.pick(at),
++        };
++        if worked {
++            self.at += 1;
++            self.done += 1;
++        } else {
++            self.at = 0;
++            self.stage += 1;
++        }
++        self.stage == STAGES.len()
++    }
++
++    /// ➕️ Adds a row; what `values` do not name takes the defaults of every row.
++    fn add(&mut self, model: &ModelSnapshot, table: usize, mut values: Vec<(&'static str, XlsxCellValue)>) {
++        values.extend([("CreatedBy", text(email(model))), ("CreatedOn", text(NONE)), ("ExtSystem", text("semio BIM")), ("ExternalSystem", text("semio BIM"))]);
++        self.tables[table].add(&values);
++    }
++
++    /// 📇️ The contact of the project, then one for every other author of an issue, so each `CreatedBy` names a row of `Contact`.
++    fn contact(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        if at > 0 {
++            let others: BTreeSet<&str> = model.issues.values().map(|row| row.author.trim()).filter(|author| !author.is_empty() && *author != email(model)).collect();
++            let Some(author) = others.into_iter().nth(at - 1) else { return false };
++            self.add(model, CONTACT, vec![("Email", text(author)), ("Category", text(NONE)), ("GivenName", text(author))]);
++            return true;
++        }
++        let project = &model.project;
++        let author = if project.author.trim().is_empty() { NONE } else { project.author.trim() };
++        self.add(model, CONTACT, vec![("Email", text(email(model))), ("Category", text(NONE)), ("Company", text(&project.organization)), ("GivenName", text(author))]);
++        true
++    }
++
++    fn facility(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, building)) = model.buildings.get_index(at) else { return false };
++        let project = &model.project;
+         let site = model.sites.get(&building.site);
+-        facility.add(&by(vec![
+-            ("Name", text(buildings.give(id, &building.name))),
++        let name = self.buildings.give(id, &building.name);
++        let values = vec![
++            ("Name", text(name)),
+             ("ProjectName", text(&project.name)),
+             ("SiteName", text(site.map_or(NONE, |site| site.name.as_str()))),
+             ("LinearUnits", text("meters")),
+@@ -154,70 +411,268 @@
+             ("ExternalSiteIdentifier", text(&building.site)),
+             ("ExternalFacilityIdentifier", text(id)),
+             ("ProjectDescription", text(&project.description)),
+-        ]));
+-    }
+-    let (mut floors, mut spaces) = (Names::default(), Names::default());
+-    let mut storeys: Vec<_> = model.storeys.iter().collect();
+-    storeys.sort_by(|a, b| (&a.1.building, a.1.level, a.0).cmp(&(&b.1.building, b.1.level, b.0)));
+-    for (id, storey) in &storeys {
++            ("SiteDescription", text(&project.address)),
++            ("Phase", text(&project.status)),
++        ];
++        self.add(model, FACILITY, values);
++        true
++    }
++
++    fn floor(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some(id) = self.storeys.get(at).cloned() else { return false };
++        let Some(storey) = model.storeys.get(id.as_str()) else { return true };
+         let elevation = inferred.storey_levels.get(id.as_str()).map_or(0.0, |level| level.elevation);
+-        floor.add(&by(vec![("Name", text(floors.give(id, &storey.name))), ("Category", text("Floor")), ("ExtObject", text("storey")), ("ExtIdentifier", text(id)), ("Elevation", number(elevation)), ("Height", number(storey.height))]));
+-    }
+-    for (id, row) in &model.spaces {
++        let name = self.floors.give(&id, &storey.name);
++        self.add(model, FLOOR, vec![("Name", text(name)), ("Category", text("Floor")), ("ExtObject", text("storey")), ("ExtIdentifier", text(&id)), ("Elevation", number(elevation)), ("Height", number(storey.height))]);
++        true
++    }
++
++    fn space(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some((id, row)) = model.spaces.get_index(at) else { return false };
+         let wanted = if row.number.trim().is_empty() { &row.name } else { &row.number };
+-        let room = inferred.spaces.get(id);
+-        let mut values = vec![("Name", text(spaces.give(id, wanted))), ("Category", text(&row.usage)), ("FloorName", text(floors.of(&row.storey))), ("Description", text(&row.name)), ("ExtObject", text("space")), ("ExtIdentifier", text(id)), ("RoomTag", text(&row.number))];
+-        if let Some(room) = room {
++        let name = self.spaces.give(id, wanted);
++        let mut values =
++            vec![("Name", text(name)), ("Category", text(&row.usage)), ("FloorName", text(self.floors.of(&row.storey))), ("Description", text(&row.name)), ("ExtObject", text("space")), ("ExtIdentifier", text(id)), ("RoomTag", text(&row.number))];
++        if let Some(room) = inferred.spaces.get(id) {
+             values.extend([("UsableHeight", number(room.clear_height)), ("GrossArea", number(room.area)), ("NetArea", number(room.net_floor_area))]);
+         }
+-        space.add(&by(values));
+-    }
+-    let mut zones = Names::default();
+-    for (id, row) in &model.zones {
+-        let members: Vec<String> = model.spaces.iter().filter(|(_, space)| space.zone.as_deref() == Some(id.as_str())).map(|(space, _)| spaces.of(space)).collect();
++        self.add(model, SPACE, values);
++        true
++    }
++
++    fn zone(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.zones.get_index(at) else { return false };
++        let members: Vec<String> = model.spaces.iter().filter(|(_, space)| space.zone.as_deref() == Some(id.as_str())).map(|(space, _)| self.spaces.of(space)).collect();
+         for members in lists(&members) {
+-            zone.add(&by(vec![("Name", text(zones.give(id, &row.name))), ("Category", text(&row.category)), ("SpaceNames", text(members)), ("ExtObject", text("zone")), ("ExtIdentifier", text(id))]));
+-        }
+-    }
+-    let mut types = Names::default();
+-    for (id, row) in &model.window_types {
+-        kind.add(&by(vec![("Name", text(types.give(id, &row.name))), ("Category", text("Window")), ("AssetType", text("Fixed")), ("ExtObject", text("window type")), ("ExtIdentifier", text(id)), ("NominalWidth", number(row.width)), ("NominalHeight", number(row.height)), ("NominalLength", number(row.frame_depth)), ("Material", text(model.materials.get(&row.material).map_or(NONE, |material| material.name.as_str())))]));
+-    }
+-    for (id, row) in &model.door_types {
+-        kind.add(&by(vec![("Name", text(types.give(id, &row.name))), ("Category", text("Door")), ("AssetType", text("Fixed")), ("ExtObject", text("door type")), ("ExtIdentifier", text(id)), ("NominalWidth", number(row.width)), ("NominalHeight", number(row.height)), ("NominalLength", number(row.frame_depth)), ("Material", text(model.materials.get(&row.material).map_or(NONE, |material| material.name.as_str())))]));
+-    }
+-    for (id, row) in &model.families {
++            let name = self.zones.give(id, &row.name);
++            self.add(model, ZONE, vec![("Name", text(name)), ("Category", text(&row.category)), ("SpaceNames", text(members)), ("ExtObject", text("zone")), ("ExtIdentifier", text(id))]);
++        }
++        true
++    }
++
++    fn window_type(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.window_types.get_index(at) else { return false };
++        let name = self.types.give(id, &row.name);
++        let material = model.materials.get(&row.material).map_or(NONE, |material| material.name.as_str());
++        let values = vec![
++            ("Name", text(name)),
++            ("Category", text("Window")),
++            ("AssetType", text("Fixed")),
++            ("ExtObject", text("window type")),
++            ("ExtIdentifier", text(id)),
++            ("NominalWidth", number(row.width)),
++            ("NominalHeight", number(row.height)),
++            ("NominalLength", number(row.frame_depth)),
++            ("Material", text(material)),
++        ];
++        self.add(model, TYPE, values);
++        true
++    }
++
++    fn door_type(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.door_types.get_index(at) else { return false };
++        let name = self.types.give(id, &row.name);
++        let material = model.materials.get(&row.material).map_or(NONE, |material| material.name.as_str());
++        let values = vec![
++            ("Name", text(name)),
++            ("Category", text("Door")),
++            ("AssetType", text("Fixed")),
++            ("ExtObject", text("door type")),
++            ("ExtIdentifier", text(id)),
++            ("NominalWidth", number(row.width)),
++            ("NominalHeight", number(row.height)),
++            ("NominalLength", number(row.frame_depth)),
++            ("Material", text(material)),
++        ];
++        self.add(model, TYPE, values);
++        true
++    }
++
++    fn family(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.families.get_index(at) else { return false };
+         if model.components.values().any(|component| component.family == *id) {
+-            kind.add(&by(vec![("Name", text(types.give(id, &row.name))), ("Category", text(format!("{:?}", row.category))), ("AssetType", text("Movable")), ("ExtObject", text("family")), ("ExtIdentifier", text(id))]));
+-        }
+-    }
+-    let rooms: Vec<(&String, Vec<Vec<[f64; 2]>>)> = inferred.spaces.iter().map(|(id, room)| (id, std::iter::once(&room.outline).chain(&room.holes).map(|vertices| ring(vertices)).collect())).collect();
+-    let mut components = Names::default();
+-    let mut served: BTreeMap<String, Vec<String>> = BTreeMap::new();
+-    for (id, row) in &model.openings {
++            let name = self.types.give(id, &row.name);
++            self.add(model, TYPE, vec![("Name", text(name)), ("Category", text(format!("{:?}", row.category))), ("AssetType", text("Movable")), ("ExtObject", text("family")), ("ExtIdentifier", text(id))]);
++        }
++        true
++    }
++
++    fn room(&mut self, inferred: &ModelInference) -> bool {
++        let next = match self.rooms.last() {
++            Some((last, _)) => inferred.spaces.range::<str, _>((Bound::Excluded(last.as_str()), Bound::Unbounded)).next(),
++            None => inferred.spaces.iter().next(),
++        };
++        let Some((id, room)) = next else { return false };
++        self.rooms.push((id.clone(), std::iter::once(&room.outline).chain(&room.holes).map(|vertices| ring(vertices)).collect()));
++        true
++    }
++
++    fn opening(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some((id, row)) = model.openings.get_index(at) else { return false };
+         let (type_id, object) = match &row.kind {
+             OpeningKind::Window { window_type } => (window_type, "window"),
+             OpeningKind::Door { door_type } => (door_type, "door"),
+-            OpeningKind::Void { .. } => continue,
++            OpeningKind::Void { .. } => return true,
+         };
+-        let room = inferred.spaces.iter().find(|(_, room)| room.bounding_walls.contains(&row.host)).map(|(space, _)| spaces.of(space));
+-        component.add(&by(vec![("Name", text(components.give(id, &row.name))), ("TypeName", text(types.of(type_id))), ("Space", text(room.unwrap_or_default())), ("ExtObject", text(object)), ("ExtIdentifier", text(id))]));
+-    }
+-    for (id, row) in &model.components {
+-        let room = rooms.iter().find(|(space, rings)| model.spaces.get(space.as_str()).is_some_and(|space| space.storey == row.storey) && inside(rings, [row.position.x, row.position.y])).map(|(space, _)| spaces.of(space));
+-        let name = components.give(id, &row.name);
++        let room = inferred.spaces.iter().find(|(_, room)| room.bounding_walls.contains(&row.host)).map(|(space, _)| self.spaces.of(space));
++        let name = self.components.give(id, &row.name);
++        let values = vec![("Name", text(name)), ("TypeName", text(self.types.of(type_id))), ("Space", text(room.unwrap_or_default())), ("ExtObject", text(object)), ("ExtIdentifier", text(id))];
++        self.add(model, COMPONENT, values);
++        true
++    }
++
++    fn component(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.components.get_index(at) else { return false };
++        let room = self.rooms.iter().find(|(space, rings)| model.spaces.get(space.as_str()).is_some_and(|space| space.storey == row.storey) && inside(rings, [row.position.x, row.position.y])).map(|(space, _)| self.spaces.of(space));
++        let name = self.components.give(id, &row.name);
+         if let Some(service) = row.system {
+-            served.entry(format!("{service:?}")).or_default().push(name.clone());
+-        }
+-        component.add(&by(vec![("Name", text(name)), ("TypeName", text(types.of(&row.family))), ("Space", text(room.unwrap_or_default())), ("ExtObject", text("component")), ("ExtIdentifier", text(id))]));
+-    }
+-    let mut systems = Names::default();
+-    for (service, names) in served {
++            self.served.entry(format!("{service:?}")).or_default().push(name.clone());
++        }
++        let values = vec![("Name", text(name)), ("TypeName", text(self.types.of(&row.family))), ("Space", text(room.unwrap_or_default())), ("ExtObject", text("component")), ("ExtIdentifier", text(id))];
++        self.add(model, COMPONENT, values);
++        true
++    }
++
++    fn system(&mut self, model: &ModelSnapshot) -> bool {
++        let Some((service, names)) = self.served.pop_first() else { return false };
+         for names in lists(&names) {
+-            system.add(&by(vec![("Name", text(systems.give(&service, &service))), ("Category", text(&service)), ("ComponentNames", text(names)), ("ExtObject", text("system")), ("ExtIdentifier", text(&service))]));
+-        }
+-    }
+-    let sheets = SHEETS.iter().zip([contact, facility, floor, space, zone, kind, component, system]).map(|((name, _), table)| sheet((*name).to_string(), table.rows_with_header())).collect();
++            let name = self.systems.give(&service, &service);
++            self.add(model, SYSTEM, vec![("Name", text(name)), ("Category", text(&service)), ("ComponentNames", text(names)), ("ExtObject", text("system")), ("ExtIdentifier", text(&service))]);
++        }
++        true
++    }
++
++    /// 🔎️ The sheet and row name of the element `id`, if it has one.
++    fn row_of(&self, id: &str) -> Option<(&'static str, String)> {
++        [("Facility", &self.buildings), ("Floor", &self.floors), ("Space", &self.spaces), ("Zone", &self.zones), ("Type", &self.types), ("Component", &self.components)]
++            .into_iter()
++            .find_map(|(sheet, names)| names.of.get(id).map(|name| (sheet, name.clone())))
++    }
++
++    fn attribute(&mut self, model: &ModelSnapshot, (sheet, row): (&'static str, &str), (holder, group, name): (&str, &str, &str), value: XlsxCellValue, unit: &str) {
++        let key = format!("{holder}/{group}/{name}");
++        let name = self.attributes.entry((sheet, row.to_string())).or_default().give(&key, name);
++        let values = vec![("Name", text(name)), ("Category", text(group)), ("SheetName", text(sheet)), ("RowName", text(row)), ("Value", value), ("Unit", text(unit)), ("ExtObject", text("property")), ("ExtIdentifier", text(key))];
++        self.add(model, ATTRIBUTE, values);
++    }
++
++    fn properties(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((holder, sets)) = model.properties.get_index(at) else { return false };
++        let Some((sheet, row)) = self.row_of(holder) else { return true };
++        for (set, properties) in sets.iter() {
++            for (name, value) in properties.iter() {
++                let (value, unit) = measure(value);
++                self.attribute(model, (sheet, row.as_str()), (holder.as_str(), set.as_str(), name.as_str()), value, unit);
++            }
++        }
++        true
++    }
++
++    fn classifications(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((holder, codes)) = model.classifications.get_index(at) else { return false };
++        let Some((sheet, row)) = self.row_of(holder) else { return true };
++        for (system, code) in codes.iter() {
++            let name = model.classification_systems.get(system.as_str()).map_or(system.as_str(), |system| system.name.as_str());
++            self.attribute(model, (sheet, row.as_str()), (holder.as_str(), "Classification", name), text(code), NONE);
++        }
++        true
++    }
++
++    fn coordinate(&mut self, model: &ModelSnapshot, sheet: &str, (row, id): (String, &str), category: &str, [x, y, z]: [f64; 3], yaw: Option<f64>) {
++        let mut values = vec![
++            ("Name", text(format!("{row} {category}"))),
++            ("Category", text(category)),
++            ("SheetName", text(sheet)),
++            ("RowName", text(&row)),
++            ("CoordinateXAxis", number(x)),
++            ("CoordinateYAxis", number(y)),
++            ("CoordinateZAxis", number(z)),
++            ("ExtObject", text("point")),
++            ("ExtIdentifier", text(id)),
++        ];
++        if let Some(yaw) = yaw {
++            values.push(("YawRotation", number(yaw.to_degrees())));
++        }
++        self.add(model, COORDINATE, values);
++    }
++
++    fn floor_point(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some(id) = self.storeys.get(at).cloned() else { return false };
++        let ([x, y], _) = placed(model, &id, [0.0, 0.0]);
++        let row = self.floors.of(&id);
++        self.coordinate(model, "Floor", (row, &id), "point", [x, y, level(inferred, &id)], None);
++        true
++    }
++
++    fn space_box(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some((id, rings)) = self.rooms.get(at) else { return false };
++        let (Some(row), Some(room)) = (model.spaces.get(id.as_str()), inferred.spaces.get(id.as_str())) else { return true };
++        let id = id.clone();
++        let points: Vec<[f64; 2]> = rings.iter().flatten().map(|point| placed(model, &row.storey, *point).0).collect();
++        if points.is_empty() {
++            return true;
++        }
++        let (low, high) = points.iter().fold(([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]), |(low, high), [x, y]| ([low[0].min(*x), low[1].min(*y)], [high[0].max(*x), high[1].max(*y)]));
++        let floor_level = level(inferred, &row.storey);
++        let name = self.spaces.of(&id);
++        self.coordinate(model, "Space", (name.clone(), &id), "box-lowerleft", [low[0], low[1], floor_level], None);
++        self.coordinate(model, "Space", (name, &id), "box-upperright", [high[0], high[1], floor_level + room.clear_height], None);
++        true
++    }
++
++    fn component_point(&mut self, model: &ModelSnapshot, inferred: &ModelInference, at: usize) -> bool {
++        let Some((id, row)) = model.components.get_index(at) else { return false };
++        let ([x, y], turn) = placed(model, &row.storey, [row.position.x, row.position.y]);
++        let name = self.components.of(id);
++        self.coordinate(model, "Component", (name, id), "point", [x, y, level(inferred, &row.storey) + row.elevation], Some(turn + row.rotation));
++        true
++    }
++
++    fn issue(&mut self, model: &ModelSnapshot, at: usize) -> bool {
++        let Some((id, row)) = model.issues.get_index(at) else { return false };
++        let found: Vec<(&'static str, String)> = row.elements.iter().filter_map(|element| self.row_of(element)).take(2).collect();
++        let reporter = if row.author.trim().is_empty() { email(model) } else { row.author.trim() };
++        let name = self.issues.give(id, &row.title);
++        let mut values = vec![
++            ("Name", text(name)),
++            ("CreatedBy", text(reporter)),
++            ("CreatedOn", text(&row.created)),
++            ("Type", text(row.labels.first().map_or("Issue", String::as_str))),
++            ("Risk", text(format!("{:?}", row.priority))),
++            ("Description", text(&row.description)),
++            ("Owner", text(&row.assignee)),
++            ("ExtObject", text("issue")),
++            ("ExtIdentifier", text(id)),
++        ];
++        for ((found_sheet, found_name), [sheet, name]) in found.into_iter().zip([["SheetName1", "RowName1"], ["SheetName2", "RowName2"]]) {
++            values.extend([(sheet, text(found_sheet)), (name, text(found_name))]);
++        }
++        self.add(model, ISSUE, values);
++        true
++    }
++
++    /// 🗂️ One unit per used column, then one that writes `PickLists`.
++    fn pick(&mut self, at: usize) -> bool {
++        if let Some(&(list, table, column)) = USED.get(at) {
++            let values = self.tables[table].values(column);
++            self.lists.push((list, values));
++            return true;
++        }
++        if at > USED.len() {
++            return false;
++        }
++        let mut lists = std::mem::take(&mut self.lists);
++        lists.extend(FIXED.iter().map(|(list, values)| (*list, values.iter().map(|value| (*value).to_string()).collect())));
++        self.tables[PICKS].pick(&lists);
++        true
++    }
++}
++
++/// 📒️ The COBie workbook of a model whose unnamed elements a reader has named.
++pub fn cobie_workbook(model: &ModelSnapshot, inferred: &ModelInference) -> XlsxWorkbook {
++    let mut builder = Builder::new(model, inferred);
++    while !builder.unit(model, inferred) {}
++    let sheets = SHEETS.iter().zip(builder.tables).map(|((name, _), table)| sheet((*name).to_string(), table.rows_with_header())).collect();
+     XlsxWorkbook { date_1904: false, sheets, shared_strings: Vec::new() }
+ }
+ 
+@@ -242,34 +697,25 @@
+     Ok((format!("{head}<sheetData>"), row.to_string(), format!("</sheetData>{tail}")))
+ }
+ 
+-/// 🧵️ The XLSX file of a COBie workbook made in slices: a row or a piece of the archive is one unit of work. The members are stored uncompressed.
+-pub struct CobieJob {
++/// 🔢️ The cells of the row `line` (the first is 1).
++fn cells_of(line: u32, values: Vec<XlsxCellValue>) -> Vec<XlsxCell> {
++    values.into_iter().enumerate().filter(|(_, value)| !matches!(value, XlsxCellValue::Empty)).map(|(col, value)| XlsxCell { row: line, col: col as u32, value }).collect()
++}
++
++/// 📦️ The package of a built workbook: its members and the rows the sheets still have to write.
++#[derive(Default)]
++struct Package {
+     members: VecDeque<(String, Member)>,
+-    sheets: Vec<VecDeque<Vec<XlsxCell>>>,
+-    zip: StoredZipStream,
+-    pending: VecDeque<u8>,
+-    open: Option<Option<String>>,
+-    file: Vec<u8>,
++    sheets: Vec<VecDeque<Vec<XlsxCellValue>>>,
+     rows: usize,
+-    done: usize,
+-}
+-
+-impl CobieJob {
+-    /// 🏗️ Lists the rows of the workbook of `model` and the members of its package.
+-    pub fn new(model: &ModelSnapshot, inferred: &ModelInference) -> Result<Self, String> {
+-        let mut workbook = cobie_workbook(model, inferred);
+-        let mut rows = 0;
+-        let sheets: Vec<VecDeque<Vec<XlsxCell>>> = workbook
+-            .sheets
+-            .iter_mut()
+-            .map(|sheet| {
+-                let mut by_row: BTreeMap<u32, Vec<XlsxCell>> = BTreeMap::new();
+-                std::mem::take(&mut sheet.cells).into_iter().for_each(|cell| by_row.entry(cell.row).or_default().push(cell));
+-                rows += by_row.len();
+-                by_row.into_values().collect()
+-            })
+-            .collect();
+-        let package = decode_zip(&written(workbook)?).map_err(|error| format!("{error:?}"))?;
++}
++
++impl Package {
++    /// 🏗️ Takes the members from the codec's package of the same sheets with their header rows alone.
++    fn of(tables: Vec<Table>) -> Result<Self, String> {
++        let sheets: Vec<VecDeque<Vec<XlsxCellValue>>> = tables.into_iter().map(|table| table.rows_with_header().into()).collect();
++        let headers = SHEETS.iter().zip(&sheets).map(|((name, _), rows)| sheet((*name).to_string(), rows.front().cloned().into_iter().collect())).collect();
++        let package = decode_zip(&written(XlsxWorkbook { date_1904: false, sheets: headers, shared_strings: Vec::new() })?).map_err(|error| format!("{error:?}"))?;
+         let members = package
+             .entries
+             .into_iter()
+@@ -279,28 +725,58 @@
+                 (entry.name, member)
+             })
+             .collect();
+-        Ok(Self { members, sheets, zip: StoredZipStream::new(), pending: VecDeque::new(), open: None, file: Vec::new(), rows, done: 0 })
+-    }
+-
+-    /// 📈️ How far the rows are, from 0 to 1.
++        let rows = sheets.iter().map(VecDeque::len).sum();
++        Ok(Self { members, sheets, rows })
++    }
++}
++
++/// 🧵️ The XLSX file of a COBie workbook made in slices: first one element of the model, then one row or piece of the archive is one unit of work. The members are stored uncompressed. A dropped job leaves nothing behind.
++pub struct CobieJob {
++    builder: Option<Builder>,
++    package: Package,
++    zip: StoredZipStream,
++    pending: VecDeque<u8>,
++    open: Option<Option<String>>,
++    file: Vec<u8>,
++    line: u32,
++    done: usize,
++}
++
++impl CobieJob {
++    /// 🏗️ A job for the workbook of `model`; no row is built yet.
++    pub fn new(model: &ModelSnapshot, inferred: &ModelInference) -> Self {
++        Self { builder: Some(Builder::new(model, inferred)), package: Package::default(), zip: StoredZipStream::new(), pending: VecDeque::new(), open: None, file: Vec::new(), line: 0, done: 0 }
++    }
++
++    /// 📈️ How far the job is, from 0 to 1: the tables are the first half, the rows of the file the second.
+     pub fn fraction(&self) -> f32 {
+-        self.done as f32 / self.rows.max(1) as f32
+-    }
+-
+-    /// ⏩️ Writes up to `budget` rows or pieces of at most 4096 bytes; the file once it is whole.
+-    pub fn step(&mut self, budget: usize) -> Result<Option<Vec<u8>>, String> {
++        match &self.builder {
++            Some(builder) => 0.5 * builder.fraction(),
++            None => 0.5 + 0.5 * self.done as f32 / self.package.rows.max(1) as f32,
++        }
++    }
++
++    /// ⏩️ Does up to `budget` units: elements of the model, then rows or pieces of at most 4096 bytes; the file once it is whole. Every call names the same snapshot and inference.
++    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference, budget: usize) -> Result<Option<Vec<u8>>, String> {
+         for _ in 0..budget.max(1) {
+-            if !self.pending.is_empty() {
++            if let Some(builder) = &mut self.builder {
++                if builder.unit(model, inferred) {
++                    if let Some(builder) = self.builder.take() {
++                        self.package = Package::of(builder.tables)?;
++                    }
++                }
++            } else if !self.pending.is_empty() {
+                 let chunk: Vec<u8> = self.pending.drain(..self.pending.len().min(ZIP_CHUNK)).collect();
+                 self.file.extend(self.zip.write_chunk(&chunk)?);
+             } else if let Some(tail) = self.open.take() {
+-                let sheet = self.members.front().and_then(|(_, member)| match member {
++                let sheet = self.package.members.front().and_then(|(_, member)| match member {
+                     Member::Sheet(index) => Some(*index),
+                     Member::Fixed(_) => None,
+                 });
+-                match sheet.and_then(|index| self.sheets[index].pop_front()) {
+-                    Some(cells) => {
+-                        self.pending.extend(row_xml(cells)?.1.into_bytes());
++                match sheet.and_then(|index| self.package.sheets[index].pop_front()) {
++                    Some(values) => {
++                        self.line += 1;
++                        self.pending.extend(row_xml(cells_of(self.line, values))?.1.into_bytes());
+                         self.open = Some(tail);
+                         self.done += 1;
+                     }
+@@ -311,11 +787,11 @@
+                         }
+                         None => {
+                             self.file.extend(self.zip.end_entry()?);
+-                            self.members.pop_front();
++                            self.package.members.pop_front();
+                         }
+                     },
+                 }
+-            } else if let Some((name, member)) = self.members.front_mut() {
++            } else if let Some((name, member)) = self.package.members.front_mut() {
+                 self.file.extend(self.zip.begin_entry(name)?);
+                 match member {
+                     Member::Fixed(data) => {
+@@ -323,8 +799,9 @@
+                         self.open = Some(None);
+                     }
+                     Member::Sheet(index) => {
+-                        let first = self.sheets[*index].front().cloned().ok_or("a COBie sheet has no header")?;
+-                        let (head, _, tail) = row_xml(first)?;
++                        let header = self.package.sheets[*index].front().cloned().ok_or("a COBie sheet has no header")?;
++                        let (head, _, tail) = row_xml(cells_of(1, header))?;
++                        self.line = 0;
+                         self.pending.extend(head.into_bytes());
+                         self.open = Some(Some(tail));
+                     }
+@@ -342,9 +819,9 @@
+ 
+ /// ✍️ The XLSX bytes of the COBie workbook of a model.
+ pub fn export_cobie(model: &ModelSnapshot, inferred: &ModelInference) -> Result<Vec<u8>, String> {
+-    let mut job = CobieJob::new(model, inferred)?;
++    let mut job = CobieJob::new(model, inferred);
+     loop {
+-        if let Some(bytes) = job.step(usize::MAX)? {
++        if let Some(bytes) = job.step(model, inferred, usize::MAX)? {
+             return Ok(bytes);
+         }
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📒️cobie/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📒️cobie/🧪️tests/🔬️unit/🦀️.rs
+@@ -40,6 +40,22 @@
+             assert!(cell.split(',').all(|part| part == "n/a" || known.iter().any(|name| name == part)), "{sheet}.{field}: {cell}");
+         }
+     }
++    for rows in fixture["rows"].as_array().expect("rows") {
++        let [sheet, holder, field] = [0, 1, 2].map(|at| rows[at].as_str().expect("word"));
++        for (target, name) in column(&book, sheet, holder).into_iter().zip(column(&book, sheet, field)) {
++            assert!(target == "n/a" || column(&book, &target, "Name").contains(&name), "{sheet}.{field}: {target} {name}");
++        }
++    }
++    let boxes = inferred.spaces.keys().filter(|id| model.spaces.contains_key(id.as_str())).count();
++    assert_eq!(column(&book, "Coordinate", "Name").len(), model.storeys.len() + 2 * boxes + model.components.len());
++    assert_eq!(column(&book, "Issue", "Name").len(), model.issues.len());
++    let properties: usize = model
++        .properties
++        .iter()
++        .filter(|(holder, _)| [model.storeys.contains_key(holder.as_str()), model.spaces.contains_key(holder.as_str()), model.components.contains_key(holder.as_str())].contains(&true))
++        .flat_map(|(_, sets)| sets.iter().map(|(_, rows)| rows.len()))
++        .sum();
++    assert!(column(&book, "Attribute", "Name").len() >= properties);
+     let fillers = model.openings.values().filter(|row| !matches!(row.kind, OpeningKind::Void { .. })).count();
+     assert_eq!(column(&book, "Component", "Name").len(), fillers + model.components.len());
+     assert_eq!(column(&book, "Floor", "Name").len(), model.storeys.len());
+@@ -62,10 +78,11 @@
+ fn a_workbook_written_one_unit_a_step_is_the_workbook_written_at_once() {
+     let model = house();
+     let inferred = instance::with_inference(None, &model, |inference| inference.clone());
+-    let mut job = CobieJob::new(&model, &inferred).expect("opens");
++    let mut job = CobieJob::new(&model, &inferred);
+     let (mut steps, mut last) = (1, job.fraction());
++    assert_eq!(last, 0.0);
+     let bytes = loop {
+-        if let Some(bytes) = job.step(1).expect("a step") {
++        if let Some(bytes) = job.step(&model, &inferred, 1).expect("a step") {
+             break bytes;
+         }
+         assert!(job.fraction() >= last);
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🔺️mesh/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🔺️mesh/🦀️.rs
+@@ -1,7 +1,7 @@
+-//! 🔺️ `s.bim.model@1/*` → `s.stdio.obj@3.0/*` and `s.stdio.stl@ascii/*`: the triangles of the glTF scene of the model, placed in model coordinates (metres, `z` up). OBJ keeps one object per element with its name and id and a group per
+-//! storey; STL is one solid of bare facets. Triangles without area are left out of both.
+-//! 🔖 `IoFidelity::Lossy`: no materials, types, layers, properties or quantities are written.
+-//! 📎 https://www.loc.gov/preservation/digital/formats/fdd/fdd000507.shtml, https://www.loc.gov/preservation/digital/formats/fdd/fdd000506.shtml
++//! 🔺️ `s.bim.model@1/*` → `s.stdio.obj@3.0/*` and `s.stdio.stl@ascii/*`: the triangles of the glTF scene of the model, placed in model coordinates (metres, `z` up). OBJ keeps one object and group per element with its name, id and storey
++//! and names the material of every face, described by the MTL library beside it; STL, ASCII or binary, is one solid of bare facets. Triangles without area are left out of all. An OBJ download is a ZIP of the OBJ and the MTL file.
++//! 🔖 `IoFidelity::Lossy`: no types, layers, properties or quantities are written, and STL no materials.
++//! 📎 https://www.loc.gov/preservation/digital/formats/fdd/fdd000507.shtml, https://paulbourke.net/dataformats/mtl/, https://www.loc.gov/preservation/digital/formats/fdd/fdd000506.shtml
+ 
+ use crate::standards::v1::subsets::any::io::with_inferred;
+ use semio_framework::io_schema::{IoFidelity, IoOutcome, IoPayload, IoResult};
+@@ -12,21 +12,36 @@
+ use semio_s_artifact_bim_model_family_tests::standards::v1::subsets::any::io::export::gltf::scene;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use std::collections::VecDeque;
+-use std::fmt::Write;
++use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::stream::StoredZipStream;
++use std::collections::{BTreeSet, VecDeque};
++use std::io::Write;
+ 
+ /// 🪪️ The OBJ dialect this leaf writes.
+ pub const OBJ_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.obj", standard: StandardId("3.0"), subset: SubsetId::ANY };
+ /// 🪪️ The STL dialect this leaf writes.
+ pub const STL_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.stl", standard: StandardId("ascii"), subset: SubsetId::ANY };
+ 
+-/// 🔺️ The triangles of one element in model coordinates.
++/// 📏️ The bytes before the first facet of a binary STL file: the header and the facet count.
++const STL_HEAD: usize = 84;
++/// 📏️ The bytes of one facet of a binary STL file.
++const STL_FACET: usize = 50;
++
++/// 🔺️ The triangles of one element in model coordinates, and the material of each.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Part {
+     pub name: String,
+     pub id: String,
+     pub storey: String,
+     pub triangles: Vec<[[f64; 3]; 3]>,
++    pub materials: Vec<usize>,
++}
++
++/// 🎨️ A material of the library: the name faces use, the colour with its opacity and how metallic it is.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Material {
++    pub name: String,
++    pub color: [f32; 4],
++    pub metallic: f32,
+ }
+ 
+ fn model_point([x, y, z]: [f64; 3]) -> [f64; 3] {
+@@ -65,21 +80,22 @@
+ fn part_of(model: &GltfModel, chain: &[usize]) -> Option<Part> {
+     let node = &model.nodes[*chain.last()?];
+     let extra = |key: &str| node.extras.get(key).and_then(|value| value.as_str()).unwrap_or_default().to_string();
+-    let triangles = model.meshes[node.mesh?]
++    let (triangles, materials) = model.meshes[node.mesh?]
+         .primitives
+         .iter()
+         .flat_map(|primitive| {
+-            primitive.indices.chunks_exact(3).map(|indices| -> [[f64; 3]; 3] {
+-                std::array::from_fn(|corner| {
++            primitive.indices.chunks_exact(3).map(|indices| {
++                let corners: [[f64; 3]; 3] = std::array::from_fn(|corner| {
+                     let at = indices[corner] as usize * 3;
+                     let local = [f64::from(primitive.positions[at]), f64::from(primitive.positions[at + 1]), f64::from(primitive.positions[at + 2])];
+                     model_point(chain.iter().rev().fold(local, |point, node| through(&model.nodes[*node], point)))
+-                })
++                });
++                (corners, primitive.material)
+             })
+         })
+-        .filter(|corners| normal(corners).is_some())
+-        .collect();
+-    Some(Part { name: node.name.clone(), id: extra("id"), storey: extra("storey"), triangles })
++        .filter(|(corners, _)| normal(corners).is_some())
++        .unzip();
++    Some(Part { name: node.name.clone(), id: extra("id"), storey: extra("storey"), triangles, materials })
+ }
+ 
+ /// 🌳️ The parts of a scene in node order.
+@@ -89,6 +105,32 @@
+ 
+ fn token(text: &str) -> String {
+     text.split_whitespace().collect::<Vec<_>>().join("_")
++}
++
++/// 🎨️ The materials of a scene in palette order, each under a name no other one has.
++pub fn materials_of(model: &GltfModel) -> Vec<Material> {
++    let mut used = BTreeSet::new();
++    model
++        .materials
++        .iter()
++        .map(|material| {
++            let base = Some(token(&material.name)).filter(|name| !name.is_empty()).unwrap_or_else(|| "material".to_string());
++            let name = std::iter::once(base.clone()).chain((2..).map(|number| format!("{base}_{number}"))).find(|name| !used.contains(name)).expect("an unused name exists");
++            used.insert(name.clone());
++            Material { name, color: material.color, metallic: material.metallic }
++        })
++        .collect()
++}
++
++/// ✍️ The MTL library of the materials.
++pub fn mtl_text(materials: &[Material]) -> String {
++    let mut text = String::from("# semio BIM\n");
++    for material in materials {
++        let [r, g, b, alpha] = material.color;
++        let shine = material.metallic * 0.5;
++        text.push_str(&format!("newmtl {}\nKd {r} {g} {b}\nKs {shine} {shine} {shine}\nd {alpha}\nillum 2\n", material.name));
++    }
++    text
+ }
+ 
+ /// 🗂️ A mesh file format.
+@@ -96,29 +138,47 @@
+ pub enum MeshFormat {
+     Obj,
+     Stl,
++    StlBinary,
+ }
+ 
+ impl MeshFormat {
+-    /// 🔎️ The format a command names: `obj` or `stl`.
++    /// 🔎️ The format a command names: `obj`, `stl` (ASCII) or `stl-binary`.
+     pub fn of(name: &str) -> Option<Self> {
+         match name {
+             "obj" => Some(Self::Obj),
+             "stl" => Some(Self::Stl),
++            "stl-binary" => Some(Self::StlBinary),
+             _ => None,
+         }
+     }
+ 
+-    fn head(self) -> &'static str {
++    fn head(self, library: Option<&str>) -> Vec<u8> {
+         match self {
+-            Self::Obj => "# semio BIM, metres, z up\n",
+-            Self::Stl => "solid semio\n",
+-        }
+-    }
+-
+-    fn tail(self) -> &'static str {
++            Self::Obj => {
++                let mut head = String::from("# semio BIM, metres, z up\n");
++                if let Some(library) = library {
++                    head.push_str(&format!("mtllib {}.mtl\n", token(library)));
++                }
++                head.into_bytes()
++            }
++            Self::Stl => b"solid semio\n".to_vec(),
++            Self::StlBinary => {
++                let mut head = b"semio BIM binary STL, metres, z up".to_vec();
++                head.resize(STL_HEAD, 0);
++                head
++            }
++        }
++    }
++
++    /// 🏁️ Closes a file: the last line of an ASCII STL file, the facet count of a binary one.
++    fn finish(self, file: &mut Vec<u8>) {
+         match self {
+-            Self::Obj => "",
+-            Self::Stl => "endsolid semio\n",
++            Self::Obj => {}
++            Self::Stl => file.extend_from_slice(b"endsolid semio\n"),
++            Self::StlBinary => {
++                let count = ((file.len() - STL_HEAD) / STL_FACET) as u32;
++                file[STL_HEAD - 4..STL_HEAD].copy_from_slice(&count.to_le_bytes());
++            }
+         }
+     }
+ 
+@@ -126,61 +186,85 @@
+     fn length(self, part: &Part) -> usize {
+         match self {
+             Self::Obj => 2 * part.triangles.len(),
+-            Self::Stl => part.triangles.len(),
++            Self::Stl | Self::StlBinary => part.triangles.len(),
+         }
+     }
+ 
+     /// ✍️ Appends the slices `from..to` of a part that follows `written` vertices.
+-    fn write(self, text: &mut String, part: &Part, written: usize, from: usize, to: usize) {
++    fn write(self, file: &mut Vec<u8>, part: &Part, materials: &[Material], written: usize, from: usize, to: usize) {
+         let count = part.triangles.len();
+         for at in from..to {
+             match self {
+                 Self::Obj => {
+                     if at == 0 {
+-                        let _ = writeln!(text, "g {}\no {}_{}", token(&part.storey), token(&part.name), token(&part.id));
++                        let element = format!("{}_{}", token(&part.name), token(&part.id));
++                        let _ = writeln!(file, "g {element} {}\no {element}", token(&part.storey));
+                     }
+                     if at < count {
+                         for [x, y, z] in &part.triangles[at] {
+-                            let _ = writeln!(text, "v {x} {y} {z}");
++                            let _ = writeln!(file, "v {x} {y} {z}");
+                         }
+                     } else {
+-                        let first = written + 3 * (at - count) + 1;
+-                        let _ = writeln!(text, "f {first} {} {}", first + 1, first + 2);
++                        let face = at - count;
++                        if face == 0 || part.materials[face] != part.materials[face - 1] {
++                            if let Some(material) = materials.get(part.materials[face]) {
++                                let _ = writeln!(file, "usemtl {}", material.name);
++                            }
++                        }
++                        let first = written + 3 * face + 1;
++                        let _ = writeln!(file, "f {first} {} {}", first + 1, first + 2);
+                     }
+                 }
+                 Self::Stl => {
+                     let corners = &part.triangles[at];
+                     let Some([nx, ny, nz]) = normal(corners) else { continue };
+-                    let _ = writeln!(text, "facet normal {nx} {ny} {nz}\nouter loop");
++                    let _ = writeln!(file, "facet normal {nx} {ny} {nz}\nouter loop");
+                     for [x, y, z] in corners {
+-                        let _ = writeln!(text, "vertex {x} {y} {z}");
++                        let _ = writeln!(file, "vertex {x} {y} {z}");
+                     }
+-                    text.push_str("endloop\nendfacet\n");
+-                }
+-            }
+-        }
+-    }
+-
+-    fn file(self, parts: &[Part]) -> String {
+-        let mut text = String::from(self.head());
++                    file.extend_from_slice(b"endloop\nendfacet\n");
++                }
++                Self::StlBinary => {
++                    let corners = &part.triangles[at];
++                    let Some(facet) = normal(corners) else { continue };
++                    for value in std::iter::once(&facet).chain(corners).flatten() {
++                        file.extend_from_slice(&(*value as f32).to_le_bytes());
++                    }
++                    file.extend_from_slice(&[0, 0]);
++                }
++            }
++        }
++    }
++
++    fn file(self, parts: &[Part], materials: &[Material], library: Option<&str>) -> Vec<u8> {
++        let mut file = self.head(library);
+         let mut written = 0;
+         for part in parts {
+-            self.write(&mut text, part, written, 0, self.length(part));
++            self.write(&mut file, part, materials, written, 0, self.length(part));
+             written += 3 * part.triangles.len();
+         }
+-        text.push_str(self.tail());
+-        text
+-    }
+-}
+-
+-/// ✍️ The parts as OBJ text.
+-pub fn obj_text(parts: &[Part]) -> String {
+-    MeshFormat::Obj.file(parts)
++        self.finish(&mut file);
++        file
++    }
++}
++
++fn utf8(file: Vec<u8>) -> String {
++    String::from_utf8(file).expect("a mesh text file is written from text")
++}
++
++/// ✍️ The parts as OBJ text that names the materials of the library `<library>.mtl`, if one is named.
++pub fn obj_text(parts: &[Part], materials: &[Material], library: Option<&str>) -> String {
++    utf8(MeshFormat::Obj.file(parts, materials, library))
+ }
+ 
+ /// ✍️ The parts as ASCII STL text.
+ pub fn stl_text(parts: &[Part]) -> String {
+-    MeshFormat::Stl.file(parts)
++    utf8(MeshFormat::Stl.file(parts, &[], None))
++}
++
++/// ✍️ The parts as binary STL.
++pub fn stl_bytes(parts: &[Part]) -> Vec<u8> {
++    MeshFormat::StlBinary.file(parts, &[], None)
+ }
+ 
+ type Notes = Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>;
+@@ -188,47 +272,107 @@
+ struct Written {
+     scene: GltfModel,
+     notes: Notes,
++    materials: Vec<Material>,
+     chains: VecDeque<Vec<usize>>,
+     parts: usize,
+     part: Option<Part>,
+     at: usize,
+     vertices: usize,
+-    text: String,
+-}
+-
+-/// 🧵️ An OBJ or STL file made in slices: first the meshes of the scene, then the text. Every call names the same snapshot and inference.
++    file: Vec<u8>,
++}
++
++struct Bundle {
++    notes: Notes,
++    entries: VecDeque<(String, Vec<u8>)>,
++    entry: Option<(Vec<u8>, usize)>,
++    zip: StoredZipStream,
++    file: Vec<u8>,
++    total: usize,
++    done: usize,
++}
++
++impl Bundle {
++    fn new(name: &str, obj: Vec<u8>, mtl: Vec<u8>, notes: Notes) -> Self {
++        let name = token(name);
++        let total = obj.len() + mtl.len();
++        Self { notes, entries: VecDeque::from([(format!("{name}.obj"), obj), (format!("{name}.mtl"), mtl)]), entry: None, zip: StoredZipStream::new(), file: Vec::new(), total, done: 0 }
++    }
++
++    /// ⏩️ Archives up to `budget` pieces of at most 4096 bytes; whether the archive is whole.
++    fn step(&mut self, budget: usize) -> Result<bool, String> {
++        for _ in 0..budget.max(1) {
++            if let Some((data, at)) = &mut self.entry {
++                if *at < data.len() {
++                    let to = data.len().min(*at + StoredZipStream::MAXIMUM_CHUNK_BYTES);
++                    self.file.extend(self.zip.write_chunk(&data[*at..to])?);
++                    self.done += to - *at;
++                    *at = to;
++                } else {
++                    self.file.extend(self.zip.end_entry()?);
++                    self.entry = None;
++                }
++            } else if let Some((name, data)) = self.entries.pop_front() {
++                self.file.extend(self.zip.begin_entry(&name)?);
++                self.entry = Some((data, 0));
++            } else {
++                match self.zip.finish_one()? {
++                    Some(bytes) => self.file.extend(bytes),
++                    None => return Ok(true),
++                }
++            }
++        }
++        Ok(false)
++    }
++}
++
++/// 🧵️ An OBJ or STL file made in slices: first the meshes of the scene, then the file, then the archive of a bundled OBJ. Every call names the same snapshot and inference.
+ pub struct MeshJob {
+     format: MeshFormat,
++    bundle: Option<String>,
+     scene: Option<scene::SceneJob>,
+     written: Option<Written>,
++    archive: Option<Bundle>,
+ }
+ 
+ impl MeshJob {
+-    /// 🏗️ A job writing `format`.
+-    pub fn new(format: MeshFormat, model: &ModelSnapshot, inferred: &ModelInference) -> Self {
+-        Self { format, scene: Some(scene::SceneJob::new(model, inferred)), written: None }
+-    }
+-
+-    /// 📈️ How far the job is, from 0 to 1: the meshes are the first half, the text the second.
++    /// 🏗️ A job writing `format`. An OBJ job that names a `bundle` writes a ZIP of `<bundle>.obj` and `<bundle>.mtl`, else the OBJ text alone; STL ignores the name.
++    pub fn new(format: MeshFormat, bundle: Option<&str>, model: &ModelSnapshot, inferred: &ModelInference) -> Self {
++        let bundle = bundle.filter(|_| format == MeshFormat::Obj).map(token);
++        Self { format, bundle, scene: Some(scene::SceneJob::new(model, inferred)), written: None, archive: None }
++    }
++
++    /// 📈️ How far the job is, from 0 to 1: the meshes are the first half, the file the second, of which an archive takes the last fifth.
+     pub fn fraction(&self) -> f32 {
+-        match (&self.scene, &self.written) {
+-            (Some(scene), _) => 0.5 * scene.fraction(),
+-            (None, Some(written)) => 0.5 + 0.5 * (written.parts - written.chains.len()) as f32 / written.parts.max(1) as f32,
+-            (None, None) => 1.0,
+-        }
+-    }
+-
+-    /// ⏩️ Meshes up to `budget` elements or writes up to `budget` slices; the file and its notes once it is whole.
+-    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference, budget: usize) -> Option<(String, Notes)> {
++        let span = if self.bundle.is_some() { 0.4 } else { 0.5 };
++        match (&self.scene, &self.written, &self.archive) {
++            (Some(scene), ..) => 0.5 * scene.fraction(),
++            (None, Some(written), _) => 0.5 + span * (written.parts - written.chains.len()) as f32 / written.parts.max(1) as f32,
++            (None, None, Some(archive)) => 0.9 + 0.1 * archive.done as f32 / archive.total.max(1) as f32,
++            (None, None, None) => 1.0,
++        }
++    }
++
++    /// ⏩️ Meshes up to `budget` elements, writes up to `budget` slices or archives up to `budget` pieces; the file and its notes once it is whole.
++    pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference, budget: usize) -> Result<Option<(Vec<u8>, Notes)>, String> {
+         if let Some(job) = &mut self.scene {
+             if job.step(model, inferred, budget) {
+-                let (scene, notes) = self.scene.take()?.finish(model, inferred);
+-                let chains = chains_of(&scene);
+-                self.written = Some(Written { parts: chains.len(), chains, scene, notes, part: None, at: 0, vertices: 0, text: String::from(self.format.head()) });
+-            }
+-            return None;
+-        }
+-        let written = self.written.as_mut()?;
++                if let Some(job) = self.scene.take() {
++                    let (scene, notes) = job.finish(model, inferred);
++                    let chains = chains_of(&scene);
++                    let materials = materials_of(&scene);
++                    let file = self.format.head(self.bundle.as_deref());
++                    self.written = Some(Written { parts: chains.len(), chains, scene, notes, materials, part: None, at: 0, vertices: 0, file });
++                }
++            }
++            return Ok(None);
++        }
++        if let Some(archive) = &mut self.archive {
++            if !archive.step(budget)? {
++                return Ok(None);
++            }
++            return Ok(self.archive.take().map(|archive| (archive.file, archive.notes)));
++        }
++        let Some(written) = self.written.as_mut() else { return Ok(None) };
+         let mut left = budget.max(1);
+         while left > 0 {
+             if written.part.is_none() {
+@@ -240,7 +384,7 @@
+             let Some(part) = &written.part else { continue };
+             let length = self.format.length(part);
+             let to = length.min(written.at.saturating_add(left));
+-            self.format.write(&mut written.text, part, written.vertices, written.at, to);
++            self.format.write(&mut written.file, part, &written.materials, written.vertices, written.at, to);
+             left -= to - written.at;
+             written.at = to;
+             if to == length {
+@@ -249,31 +393,39 @@
+             }
+         }
+         if written.part.is_some() || !written.chains.is_empty() {
+-            return None;
+-        }
+-        let mut written = self.written.take()?;
+-        written.text.push_str(self.format.tail());
+-        Some((written.text, written.notes))
+-    }
+-}
+-
+-fn whole(format: MeshFormat, model: &ModelSnapshot, inferred: &ModelInference) -> (String, Notes) {
+-    let mut job = MeshJob::new(format, model, inferred);
++            return Ok(None);
++        }
++        let Some(mut written) = self.written.take() else { return Ok(None) };
++        self.format.finish(&mut written.file);
++        match &self.bundle {
++            Some(name) => {
++                self.archive = Some(Bundle::new(name, written.file, mtl_text(&written.materials).into_bytes(), written.notes));
++                Ok(None)
++            }
++            None => Ok(Some((written.file, written.notes))),
++        }
++    }
++}
++
++fn whole(format: MeshFormat, model: &ModelSnapshot, inferred: &ModelInference) -> (Vec<u8>, Notes) {
++    let mut job = MeshJob::new(format, None, model, inferred);
+     loop {
+-        if let Some(file) = job.step(model, inferred, usize::MAX) {
++        if let Some(file) = job.step(model, inferred, usize::MAX).expect("a file without an archive cannot fail") {
+             return file;
+         }
+     }
+ }
+ 
+-/// 🗽️ The OBJ file of `model` from its inference, with the notes of the scene.
++/// 🗽️ The OBJ text of `model` from its inference, without a library line, with the notes of the scene.
+ pub fn export_obj(model: &ModelSnapshot, inferred: &ModelInference) -> (String, Notes) {
+-    whole(MeshFormat::Obj, model, inferred)
+-}
+-
+-/// 🔺️ The STL file of `model` from its inference, with the notes of the scene.
++    let (file, notes) = whole(MeshFormat::Obj, model, inferred);
++    (utf8(file), notes)
++}
++
++/// 🔺️ The ASCII STL file of `model` from its inference, with the notes of the scene.
+ pub fn export_stl(model: &ModelSnapshot, inferred: &ModelInference) -> (String, Notes) {
+-    whole(MeshFormat::Stl, model, inferred)
++    let (file, notes) = whole(MeshFormat::Stl, model, inferred);
++    (utf8(file), notes)
+ }
+ 
+ #[path = "../../📤️export/🧵️serializers/🗿️artifacts/🗽️obj/🔖️3.0/✳️any/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🔺️mesh/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🔺️mesh/🧪️tests/🔬️unit/🦀️.rs
+@@ -5,21 +5,58 @@
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::io::export::gltf::testkit::house;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance;
+ 
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔣️.json")).expect("the fixture reads")
++}
++
+ fn parts() -> Vec<Part> {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔣️.json")).expect("the fixture reads");
+     let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
+-    fixture["parts"]
++    fixture()["parts"]
+         .as_array()
+         .expect("parts")
+         .iter()
+-        .map(|part| Part { name: text(&part["name"]), id: text(&part["id"]), storey: text(&part["storey"]), triangles: serde_json::from_value(part["triangles"].clone()).expect("triangles") })
++        .map(|part| Part {
++            name: text(&part["name"]),
++            id: text(&part["id"]),
++            storey: text(&part["storey"]),
++            triangles: serde_json::from_value(part["triangles"].clone()).expect("triangles"),
++            materials: serde_json::from_value(part["materials"].clone()).expect("materials"),
++        })
+         .collect()
++}
++
++fn materials() -> Vec<Material> {
++    fixture()["materials"]
++        .as_array()
++        .expect("materials")
++        .iter()
++        .map(|material| Material {
++            name: material["name"].as_str().expect("name").to_string(),
++            color: serde_json::from_value(material["color"].clone()).expect("color"),
++            metallic: serde_json::from_value(material["metallic"].clone()).expect("metallic"),
++        })
++        .collect()
++}
++
++fn volume_of(triangles: impl Iterator<Item = [[f64; 3]; 3]>) -> f64 {
++    triangles.map(|[a, b, c]| (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0).sum()
++}
++
++fn binary_triangles(file: &[u8]) -> Vec<[[f64; 3]; 3]> {
++    let count = u32::from_le_bytes(file[80..84].try_into().expect("a count")) as usize;
++    assert_eq!(file.len(), 84 + 50 * count);
++    let value = |at: usize| f64::from(f32::from_le_bytes(file[at..at + 4].try_into().expect("a number")));
++    (0..count).map(|facet| std::array::from_fn(|corner| std::array::from_fn(|axis| value(84 + 50 * facet + 12 + 12 * corner + 4 * axis)))).collect()
+ }
+ 
+ #[test]
+ fn the_files_are_those_of_the_independent_writer() {
+-    assert_eq!(obj_text(&parts()), include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🧊️.obj"));
++    assert_eq!(obj_text(&parts(), &materials(), Some("mesh")), include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🧊️.obj"));
++    assert_eq!(mtl_text(&materials()), include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🎨️.mtl"));
+     assert_eq!(stl_text(&parts()), include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔺️.stl"));
++    let hex = include_str!("../../../../../🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔺️binary.stl.hex");
++    let bytes: Vec<u8> = hex.split_whitespace().map(|byte| u8::from_str_radix(byte, 16).expect("a byte")).collect();
++    assert_eq!(stl_bytes(&parts()), bytes);
+ }
+ 
+ #[test]
+@@ -31,27 +68,57 @@
+     let parts = parts_of(&gltf);
+     assert_eq!(parts.len(), volumes.len());
+     for part in &parts {
+-        let volume: f64 = part.triangles.iter().map(|[a, b, c]| (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0).sum();
++        let volume = volume_of(part.triangles.iter().copied());
+         assert!((volume - volumes[&part.id]).abs() < 1e-2, "{}: {volume} against {}", part.id, volumes[&part.id]);
++        assert_eq!(part.materials.len(), part.triangles.len());
+     }
+-    assert_eq!(obj_text(&parts).matches("\no ").count(), parts.iter().filter(|part| !part.triangles.is_empty()).count());
++    let materials = materials_of(&gltf);
++    let obj = obj_text(&parts, &materials, Some("house"));
++    assert_eq!(obj.matches("\no ").count(), parts.iter().filter(|part| !part.triangles.is_empty()).count());
++    let library = mtl_text(&materials);
++    assert!(obj.lines().filter_map(|line| line.strip_prefix("usemtl ")).all(|name| library.lines().any(|line| line.strip_prefix("newmtl ") == Some(name))));
++    let total: f64 = parts.iter().map(|part| volume_of(part.triangles.iter().copied())).sum();
++    assert!((volume_of(binary_triangles(&stl_bytes(&parts)).into_iter()) - total).abs() < 1e-2);
+ }
+ 
+ #[test]
+ fn a_file_written_one_slice_a_step_is_the_file_written_at_once() {
+     let model = house();
+     let inferred = instance::with_inference(None, &model, |inference| inference.clone());
+-    for (format, whole) in [(MeshFormat::Obj, export_obj(&model, &inferred)), (MeshFormat::Stl, export_stl(&model, &inferred))] {
+-        let mut job = MeshJob::new(format, &model, &inferred);
++    for (format, bundle) in [(MeshFormat::Obj, None), (MeshFormat::Obj, Some("house")), (MeshFormat::Stl, None), (MeshFormat::StlBinary, None)] {
++        let at_once = {
++            let mut job = MeshJob::new(format, bundle, &model, &inferred);
++            loop {
++                if let Some(file) = job.step(&model, &inferred, usize::MAX).expect("a step") {
++                    break file;
++                }
++            }
++        };
++        let mut job = MeshJob::new(format, bundle, &model, &inferred);
+         let (mut steps, mut last) = (1, job.fraction());
+         let file = loop {
+-            if let Some(file) = job.step(&model, &inferred, 1) {
++            if let Some(file) = job.step(&model, &inferred, 1).expect("a step") {
+                 break file;
+             }
+             assert!(job.fraction() >= last);
+             (last, steps) = (job.fraction(), steps + 1);
+         };
+         assert!(steps > 10, "{steps}");
+-        assert_eq!(file, whole);
++        assert_eq!(file, at_once);
+     }
+ }
++
++#[test]
++fn a_bundled_obj_is_a_zip_of_the_obj_and_its_material_library() {
++    let model = house();
++    let inferred = instance::with_inference(None, &model, |inference| inference.clone());
++    let mut job = MeshJob::new(MeshFormat::Obj, Some("my house"), &model, &inferred);
++    let (bytes, _) = loop {
++        if let Some(file) = job.step(&model, &inferred, usize::MAX).expect("a step") {
++            break file;
++        }
++    };
++    let package = semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::decode_zip(&bytes).expect("the archive reads");
++    assert_eq!(package.entries.iter().map(|entry| entry.name.as_str()).collect::<Vec<_>>(), ["my_house.obj", "my_house.mtl"]);
++    assert!(String::from_utf8_lossy(&package.entries[0].data).contains("\nmtllib my_house.mtl\n"));
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/📒️cobie/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/📒️cobie/🐍️.py
+@@ -1,5 +1,6 @@
+-"""📒️ Independent reader of the COBie workbook (`zipfile` and `ElementTree`): `python3 🐍️.py <file.xlsx>` checks the sheets, their headers, that names are unique and that every reference names a row, against `🔣️.json`."""
++"""📒️ Independent reader of the COBie workbook (`zipfile` and `ElementTree`): `python3 🐍️.py <file.xlsx>` checks the sheets, their headers, that names are unique, that every reference names a row and that every `SheetName`/`RowName` pair exists, against `🔣️.json`. `python3 🐍️.py` with no file checks that the reader reads a workbook it writes itself."""
+ 
++import io
+ import json
+ import pathlib
+ import re
+@@ -44,19 +45,41 @@
+     if got != wanted:
+         found.append("sheets or headers differ: %r" % got)
+         return found
+-    table = {name: [dict(zip(rows[0], row)) for row in rows[1:]] for name, rows in sheets}
++    table = {name: [dict(zip(rows[0], row + [""] * (len(rows[0]) - len(row)))) for row in rows[1:]] for name, rows in sheets}
+     for name, rows in table.items():
+-        keys = [row[next(iter(row))].lower() for row in rows]
++        if name == "PickLists":
++            continue
++        scope = ("Name", "SheetName", "RowName") if name in ("Attribute", "Coordinate") else (next(iter(rows[0]), "Name") if rows else "Name",)
++        keys = [tuple(row[column].lower() for column in scope) for row in rows]
+         if len(keys) != len(set(keys)):
+             found.append("%s: names repeat" % name)
+     for sheet, column, target in EXPECTED["references"]:
+         known = {row["Name"] for row in table[target]} | {"n/a"}
+         for row in table[sheet]:
+             found.extend("%s %s: %s names no %s" % (sheet, row["Name"], part, target) for part in row[column].split(",") if part not in known)
++    for sheet, holder, column in EXPECTED["rows"]:
++        for row in table[sheet]:
++            if row[holder] != "n/a" and row[column] not in {other["Name"] for other in table.get(row[holder], [])}:
++                found.append("%s %s: %s %s names no row" % (sheet, row["Name"], row[holder], row[column]))
+     return found
+ 
+ 
++def sample(path):
++    cell = lambda row, column, value: '<c r="%s%d" t="inlineStr"><is><t>%s</t></is></c>' % (("" if column < 26 else chr(64 + column // 26)) + chr(65 + column % 26), row, value)
++    names = [sheet["name"] for sheet in EXPECTED["sheets"]]
++    with zipfile.ZipFile(path, "w") as book:
++        book.writestr("xl/workbook.xml", '<workbook xmlns="%s" xmlns:r="%s"><sheets>%s</sheets></workbook>' % (MAIN[1:-1], LINK[1:-3], "".join('<sheet name="%s" sheetId="%d" r:id="r%d"/>' % (name, i, i) for i, name in enumerate(names, 1))))
++        book.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % "".join('<Relationship Id="r%d" Target="worksheets/sheet%d.xml"/>' % (i, i) for i in range(1, len(names) + 1)))
++        for i, sheet in enumerate(EXPECTED["sheets"], 1):
++            book.writestr("xl/worksheets/sheet%d.xml" % i, '<worksheet xmlns="%s"><sheetData><row r="1">%s</row></sheetData></worksheet>' % (MAIN[1:-1], "".join(cell(1, column, name) for column, name in enumerate(sheet["columns"]))))
++
++
+ if __name__ == "__main__":
+-    wrong = problems(sheets_of(sys.argv[1]))
++    if len(sys.argv) > 1:
++        wrong = problems(sheets_of(sys.argv[1]))
++    else:
++        buffer = io.BytesIO()
++        sample(buffer)
++        wrong = problems(sheets_of(buffer))
+     print("\n".join(wrong) or "the workbook agrees")
+     sys.exit(1 if wrong else 0)
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/📒️cobie/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/📒️cobie/🔣️.json
+@@ -1 +1 @@
+-{"sheets":[{"name":"Contact","columns":["Email","CreatedBy","CreatedOn","Category","Company","Phone","ExtSystem","ExtObject","ExtIdentifier","Department","OrganizationCode","GivenName","FamilyName","Street","PostalBox","Town","StateRegion","PostalCode","Country"]},{"name":"Facility","columns":["Name","CreatedBy","CreatedOn","Category","ProjectName","SiteName","LinearUnits","AreaUnits","VolumeUnits","CurrencyUnit","AreaMeasurement","ExternalSystem","ExternalProjectObject","ExternalProjectIdentifier","ExternalSiteObject","ExternalSiteIdentifier","ExternalFacilityObject","ExternalFacilityIdentifier","Description","ProjectDescription","SiteDescription","Phase"]},{"name":"Floor","columns":["Name","CreatedBy","CreatedOn","Category","ExtSystem","ExtObject","ExtIdentifier","Description","Elevation","Height"]},{"name":"Space","columns":["Name","CreatedBy","CreatedOn","Category","FloorName","Description","ExtSystem","ExtObject","ExtIdentifier","RoomTag","UsableHeight","GrossArea","NetArea"]},{"name":"Zone","columns":["Name","CreatedBy","CreatedOn","Category","SpaceNames","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Type","columns":["Name","CreatedBy","CreatedOn","Category","Description","AssetType","Manufacturer","ModelNumber","WarrantyGuarantorParts","WarrantyDurationParts","WarrantyGuarantorLabor","WarrantyDurationLabor","WarrantyDurationUnit","ExtSystem","ExtObject","ExtIdentifier","ReplacementCost","ExpectedLife","DurationUnit","WarrantyDescription","NominalLength","NominalWidth","NominalHeight","ModelReference","Shape","Size","Color","Finish","Grade","Material","Constituents","Features","AccessibilityPerformance","CodePerformance","SustainabilityPerformance"]},{"name":"Component","columns":["Name","CreatedBy","CreatedOn","TypeName","Space","Description","ExtSystem","ExtObject","ExtIdentifier","SerialNumber","InstallationDate","WarrantyStartDate","TagNumber","BarCode","AssetIdentifier"]},{"name":"System","columns":["Name","CreatedBy","CreatedOn","Category","ComponentNames","ExtSystem","ExtObject","ExtIdentifier","Description"]}],"references":[["Space","FloorName","Floor"],["Zone","SpaceNames","Space"],["Component","TypeName","Type"],["Component","Space","Space"],["System","ComponentNames","Component"]]}
++{"sheets":[{"name":"Contact","columns":["Email","CreatedBy","CreatedOn","Category","Company","Phone","ExtSystem","ExtObject","ExtIdentifier","Department","OrganizationCode","GivenName","FamilyName","Street","PostalBox","Town","StateRegion","PostalCode","Country"]},{"name":"Facility","columns":["Name","CreatedBy","CreatedOn","Category","ProjectName","SiteName","LinearUnits","AreaUnits","VolumeUnits","CurrencyUnit","AreaMeasurement","ExternalSystem","ExternalProjectObject","ExternalProjectIdentifier","ExternalSiteObject","ExternalSiteIdentifier","ExternalFacilityObject","ExternalFacilityIdentifier","Description","ProjectDescription","SiteDescription","Phase"]},{"name":"Floor","columns":["Name","CreatedBy","CreatedOn","Category","ExtSystem","ExtObject","ExtIdentifier","Description","Elevation","Height"]},{"name":"Space","columns":["Name","CreatedBy","CreatedOn","Category","FloorName","Description","ExtSystem","ExtObject","ExtIdentifier","RoomTag","UsableHeight","GrossArea","NetArea"]},{"name":"Zone","columns":["Name","CreatedBy","CreatedOn","Category","SpaceNames","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Type","columns":["Name","CreatedBy","CreatedOn","Category","Description","AssetType","Manufacturer","ModelNumber","WarrantyGuarantorParts","WarrantyDurationParts","WarrantyGuarantorLabor","WarrantyDurationLabor","WarrantyDurationUnit","ExtSystem","ExtObject","ExtIdentifier","ReplacementCost","ExpectedLife","DurationUnit","WarrantyDescription","NominalLength","NominalWidth","NominalHeight","ModelReference","Shape","Size","Color","Finish","Grade","Material","Constituents","Features","AccessibilityPerformance","CodePerformance","SustainabilityPerformance"]},{"name":"Component","columns":["Name","CreatedBy","CreatedOn","TypeName","Space","Description","ExtSystem","ExtObject","ExtIdentifier","SerialNumber","InstallationDate","WarrantyStartDate","TagNumber","BarCode","AssetIdentifier"]},{"name":"System","columns":["Name","CreatedBy","CreatedOn","Category","ComponentNames","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Assembly","columns":["Name","CreatedBy","CreatedOn","SheetName","ParentName","ChildNames","AssemblyType","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Connection","columns":["Name","CreatedBy","CreatedOn","ConnectionType","SheetName","RowName1","RowName2","RealizingElement","PortName1","PortName2","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Spare","columns":["Name","CreatedBy","CreatedOn","Category","TypeName","Suppliers","ExtSystem","ExtObject","ExtIdentifier","Description","SetNumber","PartNumber"]},{"name":"Resource","columns":["Name","CreatedBy","CreatedOn","Category","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Job","columns":["Name","CreatedBy","CreatedOn","Category","Status","TypeName","Description","Duration","DurationUnit","Start","TaskStartUnit","Frequency","FrequencyUnit","ExtSystem","ExtObject","ExtIdentifier","TaskNumber","Priors","ResourceNames"]},{"name":"Impact","columns":["Name","CreatedBy","CreatedOn","ImpactType","ImpactStage","SheetName","RowName","Value","ImpactUnit","LeadInTime","Duration","LeadOutTime","ExtSystem","ExtObject","ExtIdentifier","Description"]},{"name":"Document","columns":["Name","CreatedBy","CreatedOn","Category","ApprovalBy","Stage","SheetName","RowName","Directory","File","ExtSystem","ExtObject","ExtIdentifier","Description","Reference"]},{"name":"Attribute","columns":["Name","CreatedBy","CreatedOn","Category","SheetName","RowName","Value","Unit","ExtSystem","ExtObject","ExtIdentifier","Description","AllowedValues"]},{"name":"Coordinate","columns":["Name","CreatedBy","CreatedOn","Category","SheetName","RowName","CoordinateXAxis","CoordinateYAxis","CoordinateZAxis","ExtSystem","ExtObject","ExtIdentifier","ClockwiseRotation","ElevationalRotation","YawRotation"]},{"name":"Issue","columns":["Name","CreatedBy","CreatedOn","Type","Risk","Chance","Impact","SheetName1","RowName1","SheetName2","RowName2","Description","Owner","Mitigation","ExtSystem","ExtObject","ExtIdentifier"]},{"name":"PickLists","columns":["ApprovalBy","AreaUnit","AssetType","Category-Facility","Category-Space","Category-Element","Category-Product","Category-Role","CoordinateSheet","ConnectionType","CoordinateType","DocumentType","DurationUnit","FloorType","IssueCategory","IssueChance","IssueImpact","IssueRisk","JobStatusType","JobType","objAttribute","objAttributeType","objComponent","objConnection","objContact","objCoordinate","objDocument","objFacility","objFloor","objIssue","objJob","objProject","objResource","objSite","objSpace","objSpare","objSystem","objType","objWarranty","objZone","ResourceType","SheetType","SpareType","StageType","ZoneType","LinearUnit","VolumeUnit","CostUnit","AssemblyType","ImpactType","ImpactStage","ImpactUnit","objAssembly","objImpact"]}],"references":[["Space","FloorName","Floor"],["Zone","SpaceNames","Space"],["Component","TypeName","Type"],["Component","Space","Space"],["System","ComponentNames","Component"]],"rows":[["Attribute","SheetName","RowName"],["Coordinate","SheetName","RowName"],["Issue","SheetName1","RowName1"],["Issue","SheetName2","RowName2"]]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🎨️.mtl
+@@ -0,0 +1,16 @@
++# semio BIM
++newmtl Concrete
++Kd 0.5 0.5 0.5
++Ks 0 0 0
++d 1
++illum 2
++newmtl Paint_white
++Kd 1 1 0.75
++Ks 0 0 0
++d 1
++illum 2
++newmtl Steel
++Kd 0.25 0.25 0.5
++Ks 0.5 0.5 0.5
++d 0.5
++illum 2
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🐍️.py
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🐍️.py
+@@ -1,18 +1,20 @@
+-"""🐍️ Independent reference of the OBJ and ASCII STL writers: from two boxes writes the input parts, the files and the hand-computed measures a third-party reader must find."""
++"""🐍️ Independent reference of the OBJ, MTL and STL writers: from two boxes writes the input parts, the files and the hand-computed measures. It then reads every file back with its own readers and checks volume (divergence theorem), bounds and materials."""
+ 
+ import json
+ import pathlib
++import struct
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+ QUADS = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
++MATERIALS = [{"name": "Concrete", "color": [0.5, 0.5, 0.5, 1.0], "metallic": 0.0}, {"name": "Paint_white", "color": [1.0, 1.0, 0.75, 1.0], "metallic": 0.0}, {"name": "Steel", "color": [0.25, 0.25, 0.5, 0.5], "metallic": 1.0}]
+ 
+ 
+-def box(name, ident, storey, low, size):
++def box(name, ident, storey, low, size, materials):
+     x, y, z = low
+     w, d, h = size
+     corners = [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z], [x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]]
+     triangles = [[corners[a], corners[b], corners[c]] for q in QUADS for a, b, c in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]
+-    return {"name": name, "id": ident, "storey": storey, "triangles": triangles}
++    return {"name": name, "id": ident, "storey": storey, "triangles": triangles, "materials": materials}
+ 
+ 
+ def number(value):
+@@ -28,16 +30,29 @@
+     u, v = [b[i] - a[i] for i in range(3)], [c[i] - a[i] for i in range(3)]
+     n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+     length = sum(p * p for p in n) ** 0.5
+-    return [p / length for p in n]
++    return [p / length + 0.0 for p in n]
+ 
+ 
+-def obj(parts):
+-    out, written = "# semio BIM, metres, z up\n", 0
++def obj(parts, library):
++    out, written = "# semio BIM, metres, z up\nmtllib %s.mtl\n" % library, 0
+     for part in parts:
+-        out += "g %s\no %s_%s\n" % (part["storey"], part["name"].replace(" ", "_"), part["id"])
++        element = "%s_%s" % (part["name"].replace(" ", "_"), part["id"])
++        out += "g %s %s\no %s\n" % (element, part["storey"], element)
+         out += "".join(line("v", p) for t in part["triangles"] for p in t)
+-        out += "".join("f %d %d %d\n" % tuple(written + 3 * i + k for k in (1, 2, 3)) for i in range(len(part["triangles"])))
++        for i, material in enumerate(part["materials"]):
++            if i == 0 or material != part["materials"][i - 1]:
++                out += "usemtl %s\n" % MATERIALS[material]["name"]
++            out += "f %d %d %d\n" % tuple(written + 3 * i + k for k in (1, 2, 3))
+         written += 3 * len(part["triangles"])
++    return out
++
++
++def mtl():
++    out = "# semio BIM\n"
++    for material in MATERIALS:
++        red, green, blue, alpha = material["color"]
++        shine = number(material["metallic"] * 0.5)
++        out += "newmtl %s\nKd %s %s %s\nKs %s %s %s\nd %s\nillum 2\n" % (material["name"], number(red), number(green), number(blue), shine, shine, shine, number(alpha))
+     return out
+ 
+ 
+@@ -49,9 +64,57 @@
+     return out + "endsolid semio\n"
+ 
+ 
+-PARTS = [box("Wall north", "w-1", "st-ground", (0.0, 0.0, 0.0), (2.0, 1.0, 0.5)), box("Column", "c-1", "st-ground", (3.0, 0.0, 0.25), (1.0, 1.0, 3.0))]
++def stl_binary(parts):
++    triangles = [t for part in parts for t in part["triangles"]]
++    head = b"semio BIM binary STL, metres, z up".ljust(80, b"\0") + struct.pack("<I", len(triangles))
++    return head + b"".join(struct.pack("<12fH", *normal(*t), *[v for p in t for v in p], 0) for t in triangles)
++
++
++def read_obj(text):
++    points, triangles, groups, used = [], [], [], []
++    for row in text.splitlines():
++        word, _, rest = row.partition(" ")
++        if word == "v":
++            points.append([float(v) for v in rest.split()])
++        elif word == "f":
++            triangles.append([points[int(i.split("/")[0]) - 1] for i in rest.split()])
++        elif word == "o":
++            groups.append(rest)
++        elif word == "usemtl":
++            used.append(rest)
++    return triangles, groups, used
++
++
++def read_stl(text):
++    points = [[float(v) for v in row.split()[1:]] for row in text.splitlines() if row.startswith("vertex ")]
++    return [points[i : i + 3] for i in range(0, len(points), 3)]
++
++
++def read_stl_binary(data):
++    count = struct.unpack_from("<I", data, 80)[0]
++    assert len(data) == 84 + 50 * count
++    return [[list(struct.unpack_from("<3f", data, 84 + 50 * i + 12 + 12 * c)) for c in range(3)] for i in range(count)]
++
++
++def measure(triangles):
++    volume = sum((a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6 for a, b, c in triangles)
++    points = [p for t in triangles for p in t]
++    return volume, [min(p[i] for p in points) for i in range(3)], [max(p[i] for p in points) for i in range(3)]
++
++
++PARTS = [box("Wall north", "w-1", "st-ground", (0.0, 0.0, 0.0), (2.0, 1.0, 0.5), [0] * 10 + [1] * 2), box("Column", "c-1", "st-ground", (3.0, 0.0, 0.25), (1.0, 1.0, 3.0), [2] * 12)]
+ MEASURES = {"objects": 2, "triangles": 24, "volume": 2.0 * 1.0 * 0.5 + 1.0 * 1.0 * 3.0, "area": 2 * (2 * 1 + 2 * 0.5 + 1 * 0.5) + 2 * (1 * 1 + 1 * 3 + 1 * 3), "min": [0.0, 0.0, 0.0], "max": [4.0, 1.0, 3.25], "names": ["Wall_north_w-1", "Column_c-1"]}
+ 
+-(HERE / "🔣️.json").write_text(json.dumps({"parts": PARTS, "measures": MEASURES}, separators=(",", ":")) + "\n", encoding="utf-8")
+-(HERE / "🧊️.obj").write_text(obj(PARTS), encoding="utf-8")
++(HERE / "🔣️.json").write_text(json.dumps({"parts": PARTS, "materials": MATERIALS, "measures": MEASURES}, separators=(",", ":")) + "\n", encoding="utf-8")
++(HERE / "🧊️.obj").write_text(obj(PARTS, "mesh"), encoding="utf-8")
++(HERE / "🎨️.mtl").write_text(mtl(), encoding="utf-8")
+ (HERE / "🔺️.stl").write_text(stl(PARTS), encoding="utf-8")
++(HERE / "🔺️binary.stl.hex").write_text("".join(stl_binary(PARTS)[at:at + 32].hex(" ") + "\n" for at in range(0, len(stl_binary(PARTS)), 32)), encoding="utf-8")
++
++wanted = (MEASURES["volume"], MEASURES["min"], MEASURES["max"])
++faces, objects, used = read_obj((HERE / "🧊️.obj").read_text(encoding="utf-8"))
++declared = [row.split()[1] for row in (HERE / "🎨️.mtl").read_text(encoding="utf-8").splitlines() if row.startswith("newmtl ")]
++assert objects == MEASURES["names"] and used == ["Concrete", "Paint_white", "Steel"] and set(used) <= set(declared), (objects, used, declared)
++for triangles in (faces, read_stl((HERE / "🔺️.stl").read_text(encoding="utf-8")), read_stl_binary(bytes.fromhex((HERE / "🔺️binary.stl.hex").read_text(encoding="utf-8")))):
++    assert len(triangles) == MEASURES["triangles"] and measure(triangles) == wanted, measure(triangles)
++print("the files agree with the boxes")
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔣️.json
+@@ -1 +1 @@
+-{"parts":[{"name":"Wall north","id":"w-1","storey":"st-ground","triangles":[[[0.0,0.0,0.0],[0.0,1.0,0.0],[2.0,1.0,0.0]],[[0.0,0.0,0.0],[2.0,1.0,0.0],[2.0,0.0,0.0]],[[0.0,0.0,0.5],[2.0,0.0,0.5],[2.0,1.0,0.5]],[[0.0,0.0,0.5],[2.0,1.0,0.5],[0.0,1.0,0.5]],[[0.0,0.0,0.0],[2.0,0.0,0.0],[2.0,0.0,0.5]],[[0.0,0.0,0.0],[2.0,0.0,0.5],[0.0,0.0,0.5]],[[2.0,0.0,0.0],[2.0,1.0,0.0],[2.0,1.0,0.5]],[[2.0,0.0,0.0],[2.0,1.0,0.5],[2.0,0.0,0.5]],[[2.0,1.0,0.0],[0.0,1.0,0.0],[0.0,1.0,0.5]],[[2.0,1.0,0.0],[0.0,1.0,0.5],[2.0,1.0,0.5]],[[0.0,1.0,0.0],[0.0,0.0,0.0],[0.0,0.0,0.5]],[[0.0,1.0,0.0],[0.0,0.0,0.5],[0.0,1.0,0.5]]]},{"name":"Column","id":"c-1","storey":"st-ground","triangles":[[[3.0,0.0,0.25],[3.0,1.0,0.25],[4.0,1.0,0.25]],[[3.0,0.0,0.25],[4.0,1.0,0.25],[4.0,0.0,0.25]],[[3.0,0.0,3.25],[4.0,0.0,3.25],[4.0,1.0,3.25]],[[3.0,0.0,3.25],[4.0,1.0,3.25],[3.0,1.0,3.25]],[[3.0,0.0,0.25],[4.0,0.0,0.25],[4.0,0.0,3.25]],[[3.0,0.0,0.25],[4.0,0.0,3.25],[3.0,0.0,3.25]],[[4.0,0.0,0.25],[4.0,1.0,0.25],[4.0,1.0,3.25]],[[4.0,0.0,0.25],[4.0,1.0,3.25],[4.0,0.0,3.25]],[[4.0,1.0,0.25],[3.0,1.0,0.25],[3.0,1.0,3.25]],[[4.0,1.0,0.25],[3.0,1.0,3.25],[4.0,1.0,3.25]],[[3.0,1.0,0.25],[3.0,0.0,0.25],[3.0,0.0,3.25]],[[3.0,1.0,0.25],[3.0,0.0,3.25],[3.0,1.0,3.25]]]}],"measures":{"objects":2,"triangles":24,"volume":4.0,"area":21.0,"min":[0.0,0.0,0.0],"max":[4.0,1.0,3.25],"names":["Wall_north_w-1","Column_c-1"]}}
++{"parts":[{"name":"Wall north","id":"w-1","storey":"st-ground","triangles":[[[0.0,0.0,0.0],[0.0,1.0,0.0],[2.0,1.0,0.0]],[[0.0,0.0,0.0],[2.0,1.0,0.0],[2.0,0.0,0.0]],[[0.0,0.0,0.5],[2.0,0.0,0.5],[2.0,1.0,0.5]],[[0.0,0.0,0.5],[2.0,1.0,0.5],[0.0,1.0,0.5]],[[0.0,0.0,0.0],[2.0,0.0,0.0],[2.0,0.0,0.5]],[[0.0,0.0,0.0],[2.0,0.0,0.5],[0.0,0.0,0.5]],[[2.0,0.0,0.0],[2.0,1.0,0.0],[2.0,1.0,0.5]],[[2.0,0.0,0.0],[2.0,1.0,0.5],[2.0,0.0,0.5]],[[2.0,1.0,0.0],[0.0,1.0,0.0],[0.0,1.0,0.5]],[[2.0,1.0,0.0],[0.0,1.0,0.5],[2.0,1.0,0.5]],[[0.0,1.0,0.0],[0.0,0.0,0.0],[0.0,0.0,0.5]],[[0.0,1.0,0.0],[0.0,0.0,0.5],[0.0,1.0,0.5]]],"materials":[0,0,0,0,0,0,0,0,0,0,1,1]},{"name":"Column","id":"c-1","storey":"st-ground","triangles":[[[3.0,0.0,0.25],[3.0,1.0,0.25],[4.0,1.0,0.25]],[[3.0,0.0,0.25],[4.0,1.0,0.25],[4.0,0.0,0.25]],[[3.0,0.0,3.25],[4.0,0.0,3.25],[4.0,1.0,3.25]],[[3.0,0.0,3.25],[4.0,1.0,3.25],[3.0,1.0,3.25]],[[3.0,0.0,0.25],[4.0,0.0,0.25],[4.0,0.0,3.25]],[[3.0,0.0,0.25],[4.0,0.0,3.25],[3.0,0.0,3.25]],[[4.0,0.0,0.25],[4.0,1.0,0.25],[4.0,1.0,3.25]],[[4.0,0.0,0.25],[4.0,1.0,3.25],[4.0,0.0,3.25]],[[4.0,1.0,0.25],[3.0,1.0,0.25],[3.0,1.0,3.25]],[[4.0,1.0,0.25],[3.0,1.0,3.25],[4.0,1.0,3.25]],[[3.0,1.0,0.25],[3.0,0.0,0.25],[3.0,0.0,3.25]],[[3.0,1.0,0.25],[3.0,0.0,3.25],[3.0,1.0,3.25]]],"materials":[2,2,2,2,2,2,2,2,2,2,2,2]}],"materials":[{"name":"Concrete","color":[0.5,0.5,0.5,1.0],"metallic":0.0},{"name":"Paint_white","color":[1.0,1.0,0.75,1.0],"metallic":0.0},{"name":"Steel","color":[0.25,0.25,0.5,0.5],"metallic":1.0}],"measures":{"objects":2,"triangles":24,"volume":4.0,"area":21.0,"min":[0.0,0.0,0.0],"max":[4.0,1.0,3.25],"names":["Wall_north_w-1","Column_c-1"]}}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🔺️binary.stl.hex
+@@ -0,0 +1,41 @@
++73 65 6d 69 6f 20 42 49 4d 20 62 69 6e 61 72 79 20 53 54 4c 2c 20 6d 65 74 72 65 73 2c 20 7a 20
++75 70 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
++00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 80 bf
++00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 00 00 00 00 40 00 00 80 3f
++00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 bf 00 00 00 00 00 00 00 00 00 00 00 00 00 00
++00 40 00 00 80 3f 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
++00 00 80 3f 00 00 00 00 00 00 00 00 00 00 00 3f 00 00 00 40 00 00 00 00 00 00 00 3f 00 00 00 40
++00 00 80 3f 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 00 00 00 00 00 00 00
++00 3f 00 00 00 40 00 00 80 3f 00 00 00 3f 00 00 00 00 00 00 80 3f 00 00 00 3f 00 00 00 00 00 00
++00 00 80 bf 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00
++00 00 00 40 00 00 00 00 00 00 00 3f 00 00 00 00 00 00 00 00 80 bf 00 00 00 00 00 00 00 00 00 00
++00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 3f 00 00
++00 00 80 3f 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 80 3f
++00 00 00 00 00 00 00 40 00 00 80 3f 00 00 00 3f 00 00 00 00 80 3f 00 00 00 00 00 00 00 00 00 00
++00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 80 3f 00 00 00 3f 00 00 00 40 00 00 00 00 00 00
++00 3f 00 00 00 00 00 00 00 00 80 3f 00 00 00 00 00 00 00 40 00 00 80 3f 00 00 00 00 00 00 00 00
++00 00 80 3f 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 3f 00 00 00 00 00 00 00 00 80 3f 00 00
++00 00 00 00 00 40 00 00 80 3f 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 3f 00 00 00 40 00 00
++80 3f 00 00 00 3f 00 00 00 00 80 bf 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 00
++00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3f 00 00 00 00 80 bf 00 00
++00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3f 00 00
++00 00 00 00 80 3f 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 00 80 bf 00 00 40 40 00 00 00 00
++00 00 80 3e 00 00 40 40 00 00 80 3f 00 00 80 3e 00 00 80 40 00 00 80 3f 00 00 80 3e 00 00 00 00
++00 00 00 00 00 00 00 00 80 bf 00 00 40 40 00 00 00 00 00 00 80 3e 00 00 80 40 00 00 80 3f 00 00
++80 3e 00 00 80 40 00 00 00 00 00 00 80 3e 00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 40 40
++00 00 00 00 00 00 50 40 00 00 80 40 00 00 00 00 00 00 50 40 00 00 80 40 00 00 80 3f 00 00 50 40
++00 00 00 00 00 00 00 00 00 00 00 00 80 3f 00 00 40 40 00 00 00 00 00 00 50 40 00 00 80 40 00 00
++80 3f 00 00 50 40 00 00 40 40 00 00 80 3f 00 00 50 40 00 00 00 00 00 00 00 00 80 bf 00 00 00 00
++00 00 40 40 00 00 00 00 00 00 80 3e 00 00 80 40 00 00 00 00 00 00 80 3e 00 00 80 40 00 00 00 00
++00 00 50 40 00 00 00 00 00 00 00 00 80 bf 00 00 00 00 00 00 40 40 00 00 00 00 00 00 80 3e 00 00
++80 40 00 00 00 00 00 00 50 40 00 00 40 40 00 00 00 00 00 00 50 40 00 00 00 00 80 3f 00 00 00 00
++00 00 00 00 00 00 80 40 00 00 00 00 00 00 80 3e 00 00 80 40 00 00 80 3f 00 00 80 3e 00 00 80 40
++00 00 80 3f 00 00 50 40 00 00 00 00 80 3f 00 00 00 00 00 00 00 00 00 00 80 40 00 00 00 00 00 00
++80 3e 00 00 80 40 00 00 80 3f 00 00 50 40 00 00 80 40 00 00 00 00 00 00 50 40 00 00 00 00 00 00
++00 00 80 3f 00 00 00 00 00 00 80 40 00 00 80 3f 00 00 80 3e 00 00 40 40 00 00 80 3f 00 00 80 3e
++00 00 40 40 00 00 80 3f 00 00 50 40 00 00 00 00 00 00 00 00 80 3f 00 00 00 00 00 00 80 40 00 00
++80 3f 00 00 80 3e 00 00 40 40 00 00 80 3f 00 00 50 40 00 00 80 40 00 00 80 3f 00 00 50 40 00 00
++00 00 80 bf 00 00 00 00 00 00 00 00 00 00 40 40 00 00 80 3f 00 00 80 3e 00 00 40 40 00 00 00 00
++00 00 80 3e 00 00 40 40 00 00 00 00 00 00 50 40 00 00 00 00 80 bf 00 00 00 00 00 00 00 00 00 00
++40 40 00 00 80 3f 00 00 80 3e 00 00 40 40 00 00 00 00 00 00 50 40 00 00 40 40 00 00 80 3f 00 00
++50 40 00 00
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🟦️.ts
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🟦️.ts
+@@ -1,6 +1,6 @@
+ /**
+- * 🔺️ Third-party ORACLE (three.js `OBJLoader` and `STLLoader`) for the OBJ and ASCII STL export: parses the committed files and measures objects, triangles, volume (signed
+- * tetrahedra, positive for outward winding), surface area and bounds against the hand-computed values of `🔣️.json`.
++ * 🔺️ Third-party ORACLE (three.js `OBJLoader`, `MTLLoader` and `STLLoader`) for the OBJ, MTL and ASCII and binary STL export: parses the committed files and measures objects, triangles, volume (signed
++ * tetrahedra, positive for outward winding), surface area and bounds against the hand-computed values of `🔣️.json`, and the colours of the material library.
+  *
+  *     node 🟦️.ts       # exit 1 on any disagreement
+  */
+@@ -8,12 +8,13 @@
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import * as THREE from "three";
++import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
+ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+ import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
+ 
+ const here = dirname(fileURLToPath(import.meta.url));
+ const read = (name: string): string => readFileSync(join(here, name), "utf8");
+-const { measures } = JSON.parse(read("🔣️.json"));
++const { measures, materials } = JSON.parse(read("🔣️.json"));
+ 
+ function measure(geometries: THREE.BufferGeometry[]) {
+   let triangles = 0;
+@@ -47,4 +48,12 @@
+ if (meshes.map((mesh) => mesh.name).join() !== measures.names.join()) throw new Error(`obj objects: ${meshes.map((mesh) => mesh.name)}`);
+ agree("obj", measure(meshes.map((mesh) => mesh.geometry)));
+ agree("stl", measure([new STLLoader().parse(read("🔺️.stl"))]));
+-console.log("obj and stl agree with three.js");
++const binary = Buffer.from(read("🔺️binary.stl.hex").replace(/\s+/g, ""), "hex");
++agree("binary stl", measure([new STLLoader().parse(binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength) as ArrayBuffer)]));
++const library = new MTLLoader().parse(read("🎨️.mtl"), "").materialsInfo as Record<string, { kd: number[] }>;
++for (const { name, color } of materials) {
++  if (library[name]?.kd.join() !== color.slice(0, 3).join()) throw new Error(`mtl ${name}: ${library[name]?.kd}`);
++}
++const used = meshes.flatMap((mesh) => [mesh.material].flat().map((material) => material.name));
++if (used.join() !== materials.map((material: { name: string }) => material.name).join()) throw new Error(`obj materials: ${used}`);
++console.log("obj, mtl and stl agree with three.js");
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🧊️.obj
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️handover/🔺️mesh/🧊️.obj
+@@ -1,5 +1,6 @@
+ # semio BIM, metres, z up
+-g st-ground
++mtllib mesh.mtl
++g Wall_north_w-1 st-ground
+ o Wall_north_w-1
+ v 0 0 0
+ v 0 1 0
+@@ -37,6 +38,7 @@
+ v 0 1 0
+ v 0 0 0.5
+ v 0 1 0.5
++usemtl Concrete
+ f 1 2 3
+ f 4 5 6
+ f 7 8 9
+@@ -47,9 +49,10 @@
+ f 22 23 24
+ f 25 26 27
+ f 28 29 30
++usemtl Paint_white
+ f 31 32 33
+ f 34 35 36
+-g st-ground
++g Column_c-1 st-ground
+ o Column_c-1
+ v 3 0 0.25
+ v 3 1 0.25
+@@ -87,6 +90,7 @@
+ v 3 1 0.25
+ v 3 0 3.25
+ v 3 1 3.25
++usemtl Steel
+ f 37 38 39
+ f 40 41 42
+ f 43 44 45

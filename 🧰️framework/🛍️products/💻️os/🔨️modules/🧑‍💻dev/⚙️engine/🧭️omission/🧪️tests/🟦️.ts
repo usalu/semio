@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { test } from "bun:test";
 import { rollup } from "rollup";
-import { declaredEnginesV1, omittedEngineMessageV1, omittedEnginesV1, omittedEnginesVitePluginV1, OPTIONAL_ENGINES_V1 } from "../🟦️.ts";
+import { distributionArtifactInputsV1 } from "../../../🚚️distribution/🧩️engines/🟦️.ts";
+import { flowBrowserPackageRequestV1 } from "../../../../🌊️flow/🕸️wasm/🌐️browser/📦️publication/📋️contract/🟦️.ts";
+import { playgroundFlowWasmDevStubPlugin } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🪝️playground-stubs/🟦️.ts";
+import { declaredEnginesV1, omittedEngineMessageV1, omittedEnginesV1, omittedEnginesVitePluginV1, selectedEngineDeliveryV1, OPTIONAL_ENGINES_V1 } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 
 test("a declaration leaves out every optional engine it does not name", () => {
@@ -40,4 +43,36 @@ test("the engine loaders of the host drop omitted engines and refuse them by nam
 
 test("the build environment declares engines, and an unset one declares nothing", () => {
   for (const row of fixture.environments) assert.deepEqual(declaredEnginesV1(row.environment) ?? null, row.declared, row.id);
+});
+
+test("only selected Flow resolves its managed delivery", () => {
+  for (const row of fixture.deliveryCases) {
+    let calls = 0;
+    const delivery = selectedEngineDeliveryV1(omittedEnginesV1(row.engines ?? undefined), "flow", () => { calls++; return "published"; });
+    assert.equal(calls, Number(row.resolve), row.id);
+    assert.equal(delivery, row.resolve ? "published" : undefined, row.id);
+  }
+  assert.throws(() => selectedEngineDeliveryV1([], "flow", () => { throw Error("missing Flow receipt"); }), /missing Flow receipt/u);
+});
+
+test("omitting Flow preserves the generic missing-Wasm stub", () => {
+  const plugin = playgroundFlowWasmDevStubPlugin(process.cwd()) as unknown as { resolveId: (id: string, importer: string) => string | undefined; load: (id: string) => string | undefined };
+  const id = plugin.resolveId("@semio-tech/__missing_engine__/pkg/entry.js", import.meta.path);
+  assert.ok(id);
+  assert.ok(plugin.load(id));
+});
+
+test("selected Flow remains a required distribution artifact", () => {
+  const products = resolve(process.cwd(), ".cache/b/p/m"), request = flowBrowserPackageRequestV1(products, { version: 1, mode: "release" });
+  for (const row of fixture.deliveryCases) {
+    const environment = row.engines === null ? {} : { SEMIO_SITE_ENGINES: row.engines.join(",") };
+    const inputs = distributionArtifactInputsV1(products, "release", environment);
+    assert.equal(inputs.some(input => input.path === request.path && input.owner === request.owner), row.resolve, row.id);
+  }
+});
+
+test("selected Flow resolves the declared publication", () => {
+  const root = resolve(process.cwd(), ".cache/b/p/m/browser/release/flow");
+  const plugin = playgroundFlowWasmDevStubPlugin(process.cwd(), { version: 1, kind: "publication", root }) as unknown as { resolveId: (id: string, importer: string) => string | undefined };
+  assert.equal(plugin.resolveId("@semio-tech/flow-core", import.meta.path), join(root, "flow_core.js"));
 });

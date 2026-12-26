@@ -1,4 +1,5 @@
 /** 🧊️ World3d instance layers, batch layer: one instanced draw per {@link ../🧩️instance-batches/🟦️.ts | batch}, filled over frames, styled per instance and picked by draw slot. */
+import { world3dFaceHandles } from "../🧊️instance-node/🟦️.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, MeshStandardMaterial } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
@@ -263,6 +264,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
     return () => void fills.delete(fill);
   }, [fills]);
 
+  const hoveringFace = useRef(false);
   const hit = (slot: number | undefined) => {
     const index = slot === undefined ? undefined : batch.indexes[slot];
     return index === undefined ? null : { index, instance: instances[index]! };
@@ -281,7 +283,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
             onInstancePointerDown(target.instance.id, target.index, event);
             return;
           }
-          if (!pickEnabled) return;
+          if (!pickEnabled || !world3dFaceHandles(targets, false, event.faceIndex, meshData.faceIds)) return;
           event.stopPropagation();
           const face = faceId(event.faceIndex);
           if (face !== undefined) onWorldPick({ granularity: "face", id: face, merge: mergeMode(event), objectId: target.instance.id });
@@ -289,13 +291,17 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
         }}
         onPointerMove={(event: { instanceId?: number; faceIndex?: number | null; stopPropagation: () => void }) => {
           const target = hit(event.instanceId);
-          if (!target || batch.disabled || !pickEnabled) return;
+          const handled = target !== null && !batch.disabled && pickEnabled && world3dFaceHandles({ ...targets, mesh: !targets.exclusive || targets.mesh === true }, false, event.faceIndex, meshData.faceIds);
+          const face = handled ? faceId(event.faceIndex) : undefined;
+          if (face === undefined && hoveringFace.current) onComponentHover(null);
+          hoveringFace.current = face !== undefined;
+          if (!handled) return;
           event.stopPropagation();
-          const face = faceId(event.faceIndex);
           if (face !== undefined) onComponentHover({ objectId: target.instance.id, mode: "face", id: face });
           else onInstancePointerMove(target.instance.id);
         }}
         onPointerOut={() => {
+          hoveringFace.current = false;
           onInstancePointerMove(null);
           onComponentHover(null);
         }}

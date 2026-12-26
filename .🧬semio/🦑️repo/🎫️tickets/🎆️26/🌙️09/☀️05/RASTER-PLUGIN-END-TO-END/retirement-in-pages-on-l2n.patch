@@ -1,0 +1,159 @@
+diff --git a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs
+index 4f6abbc..1e239bf 100644
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs
+@@ -2,6 +2,9 @@
+ use super::*;
+ /// ❄️ The most elements a cold quote walks: a collection of drop-owning elements is cold only while the walk stays this short, so a quote never costs more than a bounded constant.
+ pub const COLD_ELEMENT_SCAN:usize=16;
++/// 📄️ The most payload bytes one slice step quotes and drains. A quote taken under a larger body than the step is funded
++/// with must still be fundable, so it never follows the body past this page.
++pub const RETIREMENT_PAGE_BYTES:usize=65_536;
+ /// 🍰️ The most cold elements one slice step releases: a slice is bounded by this constant, by the body's copy grant and by [`COLD_RELEASE_CEILING_BYTES`], so a quote and its step stay constant-time while a collection of drop-owning elements retires in size over slice steps instead of in several steps per element.
+ pub const COLD_SLICE_ELEMENTS:usize=1024;
+ /// 🍰️ The longest run of cold elements at the tail of a collection that one step may release together, with the bytes it frees: `None` when the tail element is not cold. Every element is quoted by its own cold quote, so the run costs the same as the elements' individual cold releases and moves one item of the grant.
+@@ -12,7 +15,7 @@ pub struct Collection<T:RetireOwned>{original:ManuallyDrop<Vec<T>>,pending:Manua
+ impl<T:RetireOwned> RetirementCursor for Collection<T>{
+  native_retirement_reply!();
+  fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{self.next_demand(body)?;Ok(u64::from(!self.terminal_is_empty()))}
+- fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{if let Some(value)=self.pending.as_ref(){return retirement_cursor_birth_demand(value)}if !self.original.is_empty()&&!std::mem::needs_drop::<T>()&&T::retirement_element_copy_bytes()!=0&&size_of::<T>()!=0{let count=(body.saturating_sub(size_of::<usize>())/size_of::<T>()).max(1).min(self.original.len());return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),depth:1,..Default::default()})}if !self.original.is_empty()&&std::mem::needs_drop::<T>(){if let Some((count,bytes))=cold_slice(self.original.iter().rev(),body){return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),release_bytes:bytes,depth:1,..Default::default()})}}if !self.original.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Option<T>>()+size_of::<Vec<T>>(),depth:1,..Default::default()})}Ok(crate::RetirementDemand{copy_bytes:if self.terminal_is_empty(){0}else{size_of::<Vec<T>>()},release_bytes:self.original.capacity()*size_of::<T>(),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
++ fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{let body=body.min(RETIREMENT_PAGE_BYTES);if let Some(value)=self.pending.as_ref(){return retirement_cursor_birth_demand(value)}if !self.original.is_empty()&&!std::mem::needs_drop::<T>()&&T::retirement_element_copy_bytes()!=0&&size_of::<T>()!=0{let count=(body.saturating_sub(size_of::<usize>())/size_of::<T>()).max(1).min(self.original.len());return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),depth:1,..Default::default()})}if !self.original.is_empty()&&std::mem::needs_drop::<T>(){if let Some((count,bytes))=cold_slice(self.original.iter().rev(),body){return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),release_bytes:bytes,depth:1,..Default::default()})}}if !self.original.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Option<T>>()+size_of::<Vec<T>>(),depth:1,..Default::default()})}Ok(crate::RetirementDemand{copy_bytes:if self.terminal_is_empty(){0}else{size_of::<Vec<T>>()},release_bytes:self.original.capacity()*size_of::<T>(),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
+  
+  fn terminal_is_empty(&self)->bool{self.pending.is_none()&&self.original.is_empty()&&(self.original.capacity()==0||size_of::<T>()==0)}
+  fn next_work_byte_demand(&self)->Result<usize,crate::ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
+@@ -31,7 +34,7 @@ pub struct DequeCollection<T:RetireOwned>{original:ManuallyDrop<std::collections
+ impl<T:RetireOwned> RetirementCursor for DequeCollection<T>{
+  native_retirement_reply!();
+  fn next_computational_work(&self,body:usize)->Result<u64,crate::ValueError>{self.next_demand(body)?;Ok(u64::from(!self.terminal_is_empty()))}
+- fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{if let Some(value)=self.pending.as_ref(){return retirement_cursor_birth_demand(value)}if !self.original.is_empty()&&!std::mem::needs_drop::<T>()&&T::retirement_element_copy_bytes()!=0&&size_of::<T>()!=0{let count=(body.saturating_sub(size_of::<usize>())/size_of::<T>()).max(1).min(self.original.len());return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),depth:1,..Default::default()})}if !self.original.is_empty()&&std::mem::needs_drop::<T>(){if let Some((count,bytes))=cold_slice(self.original.iter().rev(),body){return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),release_bytes:bytes,depth:1,..Default::default()})}}if !self.original.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Option<T>>()+size_of::<std::collections::VecDeque<T>>(),depth:1,..Default::default()})}Ok(crate::RetirementDemand{copy_bytes:if self.terminal_is_empty(){0}else{size_of::<std::collections::VecDeque<T>>()},release_bytes:self.original.capacity()*size_of::<T>(),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
++ fn next_demand(&self,body:usize)->Result<crate::RetirementDemand,crate::ValueError>{let body=body.min(RETIREMENT_PAGE_BYTES);if let Some(value)=self.pending.as_ref(){return retirement_cursor_birth_demand(value)}if !self.original.is_empty()&&!std::mem::needs_drop::<T>()&&T::retirement_element_copy_bytes()!=0&&size_of::<T>()!=0{let count=(body.saturating_sub(size_of::<usize>())/size_of::<T>()).max(1).min(self.original.len());return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),depth:1,..Default::default()})}if !self.original.is_empty()&&std::mem::needs_drop::<T>(){if let Some((count,bytes))=cold_slice(self.original.iter().rev(),body){return Ok(crate::RetirementDemand{copy_bytes:count*size_of::<T>()+size_of::<usize>(),release_bytes:bytes,depth:1,..Default::default()})}}if !self.original.is_empty(){return Ok(crate::RetirementDemand{copy_bytes:size_of::<Option<T>>()+size_of::<std::collections::VecDeque<T>>(),depth:1,..Default::default()})}Ok(crate::RetirementDemand{copy_bytes:if self.terminal_is_empty(){0}else{size_of::<std::collections::VecDeque<T>>()},release_bytes:self.original.capacity()*size_of::<T>(),depth:usize::from(!self.terminal_is_empty()),..Default::default()})}
+  
+  fn terminal_is_empty(&self)->bool{self.pending.is_none()&&self.original.is_empty()&&(self.original.capacity()==0||size_of::<T>()==0)}
+  fn next_work_byte_demand(&self)->Result<usize,crate::ValueError>{Ok(self.next_demand(0)?.copy_bytes)}
+diff --git a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
+index 089c985..b03d7d0 100644
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs
+@@ -391,7 +391,7 @@ pub fn bytes(original:Vec<u8>)->Bytes{Bytes(ManuallyDrop::new(original),false)}
+ /// 📚️ Drains trivial elements as bounded logical work; the original backing allocation remains whole until terminal release.
+ #[path="📋️collection/🦀️.rs"]
+ mod collection;
+-pub use collection::{Collection,DequeCollection,COLD_SLICE_ELEMENTS};
++pub use collection::{Collection,DequeCollection,COLD_SLICE_ELEMENTS,RETIREMENT_PAGE_BYTES};
+ 
+ fn retirement_input_step<T:RetireOwned>(slot:&mut Option<T>,effect:&mut crate::RetainedAllocationEffect<'_>)->RetirementStep{let turn=admit_retirement_cursor(slot,effect);match turn.result{Ok(Some((cursor,progress)))=>RetirementStep::ChildProgress(cursor,progress,turn.work),Ok(None)=>RetirementStep::BudgetExhausted,Err(error)=>RetirementStep::Failure(error.into(),turn.work)}}
+ 
+diff --git a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧫️fixtures/🧮️plain-elements/🔣️.json b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧫️fixtures/🧮️plain-elements/🔣️.json
+index 76d63f5..49c3d6d 100644
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧫️fixtures/🧮️plain-elements/🔣️.json
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧫️fixtures/🧮️plain-elements/🔣️.json
+@@ -2,6 +2,19 @@
+   "schema": "semio.artifact.plain-element-retirement/v1",
+   "law": "A vector whose element has no drop glue and only plain components retires as bounded payload pages: turns <= ceil(count * elementBytes / workBytes) + overheadTurns, independent of the element field count.",
+   "workBytes": 65536,
++  "pageBytes": 65536,
++  "byteSizes": [
++    1048575,
++    1048576,
++    1048577,
++    1468006,
++    67108864
++  ],
++  "turnCopyBytes": [
++    4096,
++    1048576,
++    16777216
++  ],
+   "overheadTurns": 16,
+   "counts": [
+     100000,
+diff --git a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧮️plain-elements/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧮️plain-elements/🦀️.rs
+index 06723fa..7c889fc 100644
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧮️plain-elements/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧮️plain-elements/🦀️.rs
+@@ -154,3 +154,31 @@ fn a_vector_with_an_owning_field_stays_element_wise() {
+     let labeled: Vec<Labeled> = (0..count).map(|index| if index % 2 == 0 { Labeled::Plain(index as u32) } else { Labeled::Text(index.to_string()) }).collect();
+     assert!(drain_turns(labeled, 65536).turns >= minimum);
+ }
++
++#[derive(crate::RetireOwned)]
++struct Operation { text: Option<String>, binary: Option<Vec<u8>> }
++
++/// ⚖️ A loaded pack and an edit carrying an image close in pages under any turn: no quote follows the body or the length.
++#[test]
++fn a_loaded_pack_and_an_edit_with_an_image_close_in_pages_at_every_size() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️plain-elements/🔣️.json")).unwrap();
++    let numbers = |name: &str| fixture[name].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as usize).collect::<Vec<_>>();
++    let page = fixture["pageBytes"].as_u64().unwrap() as usize;
++    let overhead = fixture["overheadTurns"].as_u64().unwrap() as usize;
++    for size in numbers("byteSizes") {
++        for body in [usize::MAX, size + size_of::<usize>(), page] {
++            let demand = std::mem::ManuallyDrop::new(vec![7u8; size].retirement_seed()).next_demand(body).unwrap();
++            assert!(demand.copy_bytes <= page, "{size} bytes under a body of {body}: {} copy", demand.copy_bytes);
++            assert_eq!(demand.release_bytes, 0);
++        }
++        for work in numbers("turnCopyBytes") {
++            let pages = size.div_ceil(work.min(page) - size_of::<usize>());
++            let pack = drain_turns(vec![7u8; size], work);
++            let edit = drain_turns(vec![Operation { text: None, binary: Some(vec![7u8; size]) }], work);
++            for (path, drained) in [("pack", pack), ("edit", edit)] {
++                assert!(drained.turns <= pages + overhead, "{path}: {size} bytes at {work} took {} turns", drained.turns);
++                assert!(drained.released >= size, "{path}: the backing is released");
++            }
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs
+index 7506d9b..2679e2b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs
+@@ -83,6 +83,17 @@ impl MountedOwnerPolicyV1 {
+         RetainedCloneGrant { maximum_items: preparation.maximum_items.saturating_mul(Self::WORKER_TURN_STEPS), maximum_copy_bytes: preparation.maximum_copy_bytes.saturating_mul(Self::WORKER_TURN_COPY_STEPS), ..preparation }
+     }
+ 
++    /// 🚫️ Refuses a demand no turn of this policy can ever lend, naming every figure, instead of letting it wait unfunded.
++    pub fn refuse_unfundable(self, demand: RetirementDemand) -> Result<(), ValueError> {
++        let [turn, preparation, maintenance, close] = [self.worker_turn(), self.preparation, self.maintenance, self.close];
++        let most = |axis: fn(RetainedCloneGrant) -> usize| [preparation, maintenance, close].into_iter().map(axis).fold(axis(turn), usize::max);
++        let (copy, capacity, release, depth) = (most(|grant| grant.maximum_copy_bytes), most(|grant| grant.maximum_capacity_bytes), most(|grant| grant.maximum_release_bytes), most(|grant| grant.maximum_depth));
++        if demand.copy_bytes <= copy && demand.capacity_bytes <= capacity && demand.release_bytes <= release && demand.depth <= depth {
++            return Ok(());
++        }
++        Err(ValueError::new(ValueRefusalKind::WorkLimit, format!("retirement demand no turn can lend: copy {}/{copy} capacity {}/{capacity} release {}/{release} depth {}/{depth}", demand.copy_bytes, demand.capacity_bytes, demand.release_bytes, demand.depth)))
++    }
++
+     /// 📏️ Checks the schema's portable target-width bounds without granting omitted authority.
+     pub fn validate(self) -> Result<Self, ValueError> {
+         for grant in [self.preparation, self.maintenance, self.close] {
+@@ -304,3 +315,19 @@ mod tests;
+ /// 🔗️ Physical alias closure preserves the original final mutable owner and dynamic box shell.
+ #[path="🔗️alias/🦀️.rs"]
+ pub mod alias_retirement;
++
++#[cfg(test)]
++mod unfundable_demand_law {
++    use super::*;
++
++    #[test]
++    fn a_demand_above_every_turn_is_a_typed_fault_on_each_axis() {
++        let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
++        let most = RetirementDemand { copy_bytes: policy.worker_turn().maximum_copy_bytes, capacity_bytes: policy.maintenance.maximum_capacity_bytes, release_bytes: policy.maintenance.maximum_release_bytes, depth: policy.maintenance.maximum_depth };
++        assert!(policy.refuse_unfundable(most).is_ok());
++        for over in [RetirementDemand { copy_bytes: most.copy_bytes + 1, ..most }, RetirementDemand { capacity_bytes: most.capacity_bytes + 1, ..most }, RetirementDemand { release_bytes: most.release_bytes + 1, ..most }, RetirementDemand { depth: most.depth + 1, ..most }] {
++            let refused = policy.refuse_unfundable(over).expect_err("an unfundable demand is refused");
++            assert!(format!("{refused:?}").contains("no turn can lend"));
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs
+index f87164a..e221ea5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs
+@@ -231,6 +231,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static, X
+             }
+             if matches!(unit,MaintenanceUnit::Stage(14)|MaintenanceUnit::Pressure(14)){cx.set_stage("maintenance.store-replacement.quote");}
+             let Some(demand)=self.shared().ladder_ref().maintenance_unit_demand(unit,grant.maximum_copy_bytes,cx.fuel_remaining())?else{cx.consume_fuel(1);continue};
++            self.mounted_policy.refuse_unfundable(demand)?;
+             let (loan,grant)=if semio_plugin_ownership::bounded_ownership::plugin_grant_funds(demand,grant){(loan,grant)}else{let widened=semio_plugin_mounted_owner::covering_grant(loan,demand,live);(widened,RetainedCloneGrant{maximum_items:grant.maximum_items,..live.restricted_by(widened)})};
+             if let Some((resource,_,_))=semio_plugin_ownership::bounded_ownership::plugin_grant_shortfall(demand,grant){trail(TrailEntry::Unfunded(unit.trace(), resource));semio_plugin_reactor_app::maintenance_starved_mark();if matches!(unit,MaintenanceUnit::Stage(14|24)|MaintenanceUnit::Pressure(14|24)){self.maintenance.archive_stall.starve(resource);archive_waited=true}cx.consume_fuel(1);continue}
+             if matches!(unit,MaintenanceUnit::MediaRefusal)&&self.media.quoted_media_refusal_selected(){return self.ladder_ctx().maintenance_unit_step(unit,cx,grant)}

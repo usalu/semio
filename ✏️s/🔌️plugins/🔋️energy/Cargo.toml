@@ -113,6 +113,9 @@ path = "../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳
 [workspace.dependencies.semio-framework-value-snapshot-projection]
 path = "../../../🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust"
 
+[workspace.dependencies.semio-ui-locale]
+path = "../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust"
+
 [workspace.dependencies.semio-framework-value-derive]
 path = "../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust"
 

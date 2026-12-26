@@ -1,0 +1,523 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗒️annotations/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗒️annotations/🦀️.rs
+index 5c886a3..238aa92 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗒️annotations/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗒️annotations/🦀️.rs
+@@ -208,23 +208,37 @@ pub fn plane_grid(plane: &WorkPlane) -> Vec<DslValue> {
+         .collect()
+ }
+ 
++/// 🆕️ The rows of the plane pick list that make a new plane, with the tool each starts.
++pub const NEW_PLANE_TOOLS: [(&str, &str); 2] = [("new.threePoints", "plane.threePoints"), ("new.face", "plane.fromFace")];
++
+ /// 🧭️ The plane switcher of one world window: the world planes and every named plane, the active one pressed.
+ pub fn plane_options(runtime: &CadPlayRuntime, planes: &[CadConstructionPlane], layers: &[CadLayer], pane: CadPaneId, labels: &CadLabels) -> Vec<WindowEngagementOption> {
++    let row = |id: &str, label: String, pressed: bool| WindowEngagementOption {
++        id: format!("cad-plane-{id}"),
++        label: Some(label),
++        icon_id: None,
++        pressed: Some(pressed),
++        disabled: None,
++        action: Some(ActionDescriptor {
++            controller_id: semio_s_artifact_cad_cad_kit::CAD_PLAY_APP_ID.into(),
++            action: "setConstructionPlane".into(),
++            args: Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("planeId".to_string(), DslValue::String(id.to_string()))])),
++        }),
++    };
++    let german = labels.locale() == Locale::De;
+     WORLD_PLANE_IDS
+         .into_iter()
+         .chain(planes.iter().filter(|plane| !entry_layer(layers, &plane.layer).is_some_and(|layer| layer.hidden)).map(|plane| plane.id.as_str()))
+-        .map(|id| WindowEngagementOption {
+-            id: format!("cad-plane-{id}"),
+-            label: Some(plane_name(id, planes, labels)),
+-            icon_id: None,
+-            pressed: Some(runtime.active_plane_id == id || (runtime.active_plane_id.is_empty() && id == WORLD_PLANE_IDS[0])),
+-            disabled: None,
+-            action: Some(ActionDescriptor {
+-                controller_id: semio_s_artifact_cad_cad_kit::CAD_PLAY_APP_ID.into(),
+-                action: "setConstructionPlane".into(),
+-                args: Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("planeId".to_string(), DslValue::String(id.to_string()))])),
+-            }),
+-        })
++        .map(|id| row(id, plane_name(id, planes, labels), runtime.active_plane_id == id || (runtime.active_plane_id.is_empty() && id == WORLD_PLANE_IDS[0])))
++        .chain(NEW_PLANE_TOOLS.iter().map(|(id, _)| {
++            let label = match (*id, german) {
++                ("new.threePoints", false) => "New from three points…",
++                ("new.threePoints", true) => "Neu aus drei Punkten…",
++                (_, false) => "New from a face…",
++                (_, true) => "Neu aus einer Fläche…",
++            };
++            row(id, label.to_string(), false)
++        }))
+         .collect()
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+index 18800ea..087669f 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -355,7 +355,9 @@ pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, en
+         match entry {
+             CadToolEntry::Annotate(annotation) => emit.artifact_mutations.push(CadMutation::CreateAnnotation(semio_s_artifact_cad_cad_mut_documents::create_annotation::CreateAnnotation { annotation: *annotation, index: None })),
+             CadToolEntry::Plane(mut plane) => {
+-                plane.label = format!("P{}", doc.snapshot.construction_planes.len() + 1);
++                if plane.label.is_empty() {
++                    plane.label = format!("P{}", doc.snapshot.construction_planes.len() + 1);
++                }
+                 emit.artifact_mutations.push(CadMutation::CreateConstructionPlane(semio_s_artifact_cad_cad_mut_documents::create_construction_plane::CreateConstructionPlane { plane: *plane, index: None }));
+             }
+             _ => {}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+index 29ed46b..03e9cc3 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_plugin::{app::ChildEmitGenesis, app::ChildEmitPreparation, ArtifactView, Emit, Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_cad_cad_config::CadConfigMutation;
+ use semio_s_artifact_cad_cad_io::import_admission::{CadImportFormat, CadImportRefusal};
+-use semio_s_artifact_cad_cad_io::spatial::{decode_modelspace, foreign_revision, SpatialModelspace};
++use semio_s_artifact_cad_cad_io::spatial::{decode_modelspace, foreign_revision, SpatialModelspace, SPATIAL_MODELSPACE_REVISION};
+ use semio_s_artifact_cad_cad_kit::clipboard::cad_modelspace_paste;
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+ use semio_s_artifact_cad_cad_kit::{cad_element_keep_name, cad_element_set_layer, cad_element_set_node};
+@@ -17,8 +17,9 @@ use semio_s_artifact_stdio_semio_drawing::schema::{mutations::SemioDrawingMutati
+ use semio_ui_locale::{LocalizedLabel, Locale, Terminology};
+ use std::collections::{HashMap, HashSet};
+ 
+-/// 🔖️ The notice code of a modelspace file another version of the editor wrote.
+-pub const CAD_IMPORT_UNKNOWN_VERSION: &str = "cad.import.unknown-version";
++/// 🔖️ The notice codes of a modelspace file an older or a newer version of the editor wrote.
++pub const CAD_IMPORT_OLDER_VERSION: &str = "cad.import.older-version";
++pub const CAD_IMPORT_NEWER_VERSION: &str = "cad.import.newer-version";
+ /// 🈳️ The notice code of a modelspace file without any part.
+ pub const CAD_IMPORT_NOTHING: &str = "cad.import.nothing";
+ 
+@@ -103,7 +104,8 @@ fn mapped(ids: &HashMap<String, String>, id: &str, leftovers: &mut CadImportLeft
+ /// 🗺️ The one step that inserts `value`, and what it had to leave out.
+ pub fn modelspace_import(value: &semio_framework_value::DslValue, doc: &ArtifactView<'_, CadSnapshot>) -> Result<(Emit<CadMutation, CadConfigMutation>, CadImportLeftovers), Fault> {
+     if let Some(revision) = foreign_revision(value) {
+-        return Err(refused(CAD_IMPORT_UNKNOWN_VERSION, "the modelspace file states a revision this editor does not read").with_param("revision", revision));
++        let code = if revision.parse::<u64>().is_ok_and(|revision| revision < SPATIAL_MODELSPACE_REVISION) { CAD_IMPORT_OLDER_VERSION } else { CAD_IMPORT_NEWER_VERSION };
++        return Err(refused(code, "the modelspace file states a revision this editor does not read"));
+     }
+     let mut space = decode_modelspace(value).map_err(|_| unreadable())?;
+     let mut leftovers = CadImportLeftovers::default();
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
+index db68ff7..f17c5da 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🕸️node/🦀️.rs
+@@ -3,7 +3,7 @@
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+-use semio_s_artifact_cad_cad_kit::snapshot_of;
++use semio_s_artifact_cad_cad_kit::{cad_default_name, snapshot_of};
+ use semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode as CreateNodeMutation;
+ use semio_s_artifact_cad_cad_mut_nodes::rename_node::RenameNode as RenameNodeMutation;
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+@@ -27,7 +27,9 @@ pub mod add_node {
+         let document = doc.snapshot;
+         let mut runtime = runtime_of(cfg, &ctx.window_transient);
+         let id = next_cad_id("node");
+-        let node = CadNode { id: id.clone(), label: String::new(), kind: payload.kind.clone() };
++        let (english, german) = if payload.kind == "group" { ("Group", "Gruppe") } else { ("Node", "Knoten") };
++        let label = cad_default_name(english, german, ctx.view_state.as_ref().map(|view| (view.terminology, view.locale)), document.nodes.iter().map(|node| node.label.as_str()));
++        let node = CadNode { id: id.clone(), label, kind: payload.kind.clone() };
+         runtime.selected_node_ids = vec![id];
+         let mut emit = Emit::mutations(vec![CadMutation::CreateNode(CreateNodeMutation { node, index: None })]);
+         emit.config_mutations = vec![snapshot_of(&runtime, cfg.snapshot)?];
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
+index 6db083f..c0cd1fb 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️layer/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+-use semio_s_artifact_cad_cad_kit::{assigned, snapshot_of, CadDispatchCtx};
++use semio_s_artifact_cad_cad_kit::{assigned, cad_default_name, snapshot_of, CadDispatchCtx};
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color, cad_material, CadLayer, CadSnapshot};
+ use semio_s_artifact_cad_cad_modes::windows::config::runtime_of;
+ use semio_s_artifact_cad_cad_mut_layers::change_layer_color::ChangeLayerColor;
+@@ -43,7 +43,7 @@ pub mod add_layer {
+         while addressed(doc.snapshot, &id).is_some() {
+             id = next_cad_id("layer");
+         }
+-        let layer = CadLayer { id: id.clone(), name: payload.name.clone().unwrap_or_default(), ..CadLayer::default() };
++        let layer = CadLayer { id: id.clone(), name: payload.name.clone().unwrap_or_else(|| cad_default_name("Layer", "Ebene", ctx.view_state.as_ref().map(|view| (view.terminology, view.locale)), doc.snapshot.layers.iter().map(|layer| layer.name.as_str()))), ..CadLayer::default() };
+         let mut runtime = runtime_of(cfg, &ctx.window_transient);
+         runtime.selected_node_ids = vec![id];
+         let mut emit = Emit::mutations(vec![CadMutation::CreateLayer(CreateLayer { layer, index: None })]);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
+index f0e8689..9a0c6ef 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗒️annotation/🦀️.rs
+@@ -5,6 +5,8 @@ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_interaction::work_plane::WORLD_PLANE_IDS;
+ use semio_s_artifact_cad_cad_kit::{assigned, command_value_json, resolve_number_edit, snapshot_of, CadDispatchCtx, CadInteractionSnapshot, CadPlayView, CAD_INTERACTION_DOMAIN};
+ use semio_s_artifact_cad_cad_modes::windows::config::{self as window_config, cad_pane_for_command, runtime_of};
++use semio_s_artifact_cad_cad_modes::annotations::NEW_PLANE_TOOLS;
++use crate::engagement::engagement_possible_select;
+ use semio_s_artifact_cad_cad_modes::windows::{building, energy, shape, structure_classic};
+ use semio_s_artifact_cad_cad_modes::{annotations, CAD_WORLD_PICK_GRANULARITY};
+ use semio_s_artifact_cad_cad_mut_documents::create_construction_plane::CreateConstructionPlane;
+@@ -154,6 +156,9 @@ pub mod set_construction_plane {
+     /// picked points were taken on the previous plane.
+     pub fn handle(payload: &SetConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         cad_pane_for_command(ctx, payload.pane.as_deref())?;
++        if let Some((_, tool)) = NEW_PLANE_TOOLS.iter().find(|(row, _)| *row == payload.plane_id) {
++            return engagement_possible_select::handle(&engagement_possible_select::EngagementPossibleSelect { pane: payload.pane.clone(), possible_id: (*tool).to_string() }, doc, cfg, ctx);
++        }
+         let mut config = window_config::current(cfg);
+         let shown = doc.snapshot.construction_planes.iter().filter(|plane| !doc.snapshot.layers.iter().any(|layer| layer.hidden && layer.id == plane.layer));
+         let known: Vec<&str> = WORLD_PLANE_IDS.into_iter().chain(shown.map(|plane| plane.id.as_str())).collect();
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️engagement/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️engagement/🦀️.rs
+index 7a96850..683623c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️engagement/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🤝️engagement/🦀️.rs
+@@ -10,7 +10,7 @@ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_interaction::interaction_by_id;
+ use semio_s_artifact_cad_cad_interaction::work_plane::WorkPlane;
+ use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{cad_labels, object_name};
+-use semio_s_artifact_cad_cad_kit::{cad_pane_offers_tool, CadComposedPanes};
++use semio_s_artifact_cad_cad_kit::{cad_default_name, snapshot_of, cad_pane_offers_tool, CadComposedPanes};
+ use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit, CadToolEntry};
+ use semio_s_artifact_cad_cad_kit::{apply_engagement_transition, cad_active_plane, cad_attach_scene_on, cad_commit_scene_on, cad_resolve_primitive_moves, engagement_submit_entries, publish_engagement, publish_pointer, cancel_tool, CAD_INTERACTION_DOMAIN, result_slot, start_interaction_session, try_commit_session_entries, CadPlayRuntime};
+ use semio_s_artifact_cad_cad_modes::windows::{building, config::{self as window_config, cad_pane_for_command, runtime_of}, energy, shape, structure_classic};
+@@ -30,7 +30,14 @@ fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, Cad
+     let mut emit = if entries.is_empty() {
+         Emit { effects: notice_effects(doc, runtime, ctx), ..Default::default() }
+     } else {
+-        let (entries, notices) = cad_resolve_primitive_moves(doc.snapshot, &doc.children, entries)?;
++        let (mut entries, notices) = cad_resolve_primitive_moves(doc.snapshot, &doc.children, entries)?;
++        let mut born_plane = None;
++        for entry in &mut entries {
++            if let CadToolEntry::Plane(plane) = entry {
++                plane.label = cad_default_name("Construction plane", "Konstruktionsebene", ctx.view_state.as_ref().map(|view| (view.terminology, view.locale)), doc.snapshot.construction_planes.iter().map(|plane| plane.label.as_str()));
++                born_plane = Some(plane.id.clone());
++            }
++        }
+         let mut emit = cad_tool_entries_emit(doc, runtime.last_finalized_interaction_id.as_deref().unwrap_or("engagement"), entries)?;
+         emit.events.extend(notices);
+         let mut window = window_config::current(cfg);
+@@ -38,6 +45,11 @@ fn engagement_emit(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, Cad
+             window.active_plane_id = runtime.active_plane_id.clone();
+             emit.window_config_mutations.push(window_config::addressed_from_context(ctx, window)?);
+         }
++        if let Some(plane) = born_plane {
++            let mut selected = runtime.clone();
++            selected.selected_node_ids = vec![plane];
++            emit.config_mutations.push(snapshot_of(&selected, cfg.snapshot)?);
++        }
+         emit
+     };
+     emit.effects.extend(result_hop(doc, runtime, ctx));
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
+index 8943946..aad9121 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️object/🦀️.rs
+@@ -11,7 +11,7 @@ use semio_s_artifact_cad_cad_transform::{cad_child_leaves_emit, cad_pane_models,
+ use semio_s_artifact_cad_cad_inferences::next_cad_id;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_interaction::{parameters, reshape_parameter};
+-use semio_s_artifact_cad_cad_kit::{axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, cad_live_ids, cad_targets, ids_or_selection, make_object_for_typology, patch_objects_leaves};
++use semio_s_artifact_cad_cad_kit::{cad_default_name, axis3_index, cad_commit_scene, entry_number, entry_unchanged, euler_degrees, CAD_MIXED, element_shape, replacement_entries, create_object_entry, delete_object_leaves, duplicate_object_entries, cad_element_node, cad_element_set_node, cad_whole_groups, cad_live_ids, cad_targets, ids_or_selection, make_object_for_typology, patch_objects_leaves};
+ use semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view;
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_mut_nodes::{create_node::CreateNode, delete_node::DeleteNode};
+@@ -308,7 +308,7 @@ pub mod group_selection {
+         if emit.child_preparations.is_empty() {
+             return Err(refusal("cad.edit.nothing-selected", "no object is named or selected"));
+         }
+-        emit.artifact_mutations.push(CadMutation::CreateNode(CreateNode { node: CadNode { id, label: String::new(), kind: "group".into() }, index: None }));
++        emit.artifact_mutations.push(CadMutation::CreateNode(CreateNode { node: CadNode { id, label: cad_default_name("Group", "Gruppe", ctx.view_state.as_ref().map(|view| (view.terminology, view.locale)), doc.snapshot.nodes.iter().map(|node| node.label.as_str())), kind: "group".into() }, index: None }));
+         Ok(emit)
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+index f0d224b..e20da85 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+@@ -4,6 +4,8 @@ use super::*;
+ use semio_framework_job::{JobOutcomeBorrow, OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ use semio_plugin::original_media::OriginalMediaLoan;
++use semio_plugin::{ArtifactEditor, Emit, Fault};
++use semio_ui_locale::{Locale, Terminology};
+ use semio_plugin::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, EphemeralEmit};
+ use semio_s_artifact_cad_cad_io::import_admission::{cad_import_target_pane, plan_cad_import_objects, CadImportFormat, CadImportRefusal, CadImportRun, CadImportStallWatch, CadImportStep};
+ use semio_s_artifact_cad_cad_io::import_objects::CadObjectImport;
+@@ -48,6 +50,16 @@ fn invalid(reason: &'static str) -> OriginalTurnFailure {
+     ValueError::literal(ValueRefusalKind::InvalidValue, reason).into()
+ }
+ 
++/// 📣️ A refused model space or scene file ends as an edit that changes nothing and says why: the answer to the picker carries no
++/// reason, so a fault would reach the person only as a file that could not be opened. Without a view the fault stands.
++fn refusal_notice(fault: Fault, axes: Option<(Locale, Terminology)>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    let notices = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
++    match axes.and_then(|(locale, terminology)| semio_framework::fault_notice_text(&notices, &fault.code.0, fault.params.as_deref(), terminology, locale)) {
++        Some(message) => Ok(Emit { effects: vec![semio_framework::kernel::Effect::Notify { message }], ..Default::default() }),
++        None => Err(fault),
++    }
++}
++
+ fn pay(cx: &mut StepContext<'_>, copied: usize, capacity: usize, work: u64) -> Result<bool, OriginalTurnFailure> {
+     let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: copied, retained_capacity_bytes: capacity, ..Default::default() };
+     if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
+@@ -154,7 +166,7 @@ impl CadPickedImportWork {
+             cx.set_stage("cad-import-place");
+             let emit = match (self.converting.take(), self.ready.take()) {
+                 (Some((format, import)), _) => import_cad_file::import_objects_emit(format, import.into_objects(), pane, &doc, request.ui_axes),
+-                (None, Some((format, bytes))) => import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc, request.ui_axes).map(|(emit, _)| emit),
++                (None, Some((format, bytes))) => import_cad_file::import_value_emit(format, &semio_framework_value::DslValue::Bytes(bytes), pane, &doc, request.ui_axes).map(|(emit, _)| emit).or_else(|fault| refusal_notice(fault, request.ui_axes)),
+                 (None, None) => return Err(invalid("the picked file was not read before its edit is decided")),
+             };
+             drop(doc);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+index 1605c6a..f1566d7 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -126,6 +126,13 @@ fn action_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, action
+     push(fields, tree_item_with_action(format!("{ROOT}.{id}"), ui_label(label)?, None, action))
+ }
+ 
++/// 🗑️ The row that deletes the selected entry, named by its kind and holding the button that does it.
++fn delete_row(fields: &mut UiFixedList<BuiltNode>, id: &str, entry: &str, label: &str, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
++    let button = ui::button(ui_label(label)?).icon(text("trash-2")?).try_id(format!("{ROOT}.{id}.button")).map_err(|_| control_error())?;
++    let button = bound(button, Trigger::Activate, action, args)?.try_build().map_err(|_| control_error())?;
++    control_row(fields, id, entry, button)
++}
++
+ fn material_options(labels: &CadLabels) -> Vec<(String, String)> {
+     std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(CAD_MATERIALS.iter().map(|material| (material.id.to_string(), material_name(material, labels).to_string()))).collect()
+ }
+@@ -198,7 +205,7 @@ fn selected_layer_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<
+         action_row(&mut fields, "layer.up", labels.move_up.as_str(), "moveLayer", vec![id()?, ("offset", UiValue::Number(-1.0))])?;
+         action_row(&mut fields, "layer.down", labels.move_down.as_str(), "moveLayer", vec![id()?, ("offset", UiValue::Number(1.0))])?;
+         action_row(&mut fields, "layer.assign", labels.assign_selection.as_str(), "patchSelection", vec![("field", ui_value_text("layer")?), ("value", ui_value_text(&layer.id)?)])?;
+-        action_row(&mut fields, "layer.delete", labels.delete.as_str(), "deleteLayer", vec![id()?])?;
++        delete_row(&mut fields, "layer.delete", labels.layer.as_str(), labels.delete.as_str(), "deleteLayer", vec![id()?])?;
+         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.layer"), Some(ui_label(labels.layer.as_str())?), true, fields)?.build()
+     };
+     Some(build())
+@@ -512,7 +519,7 @@ fn selected_annotation_section(envelope: &CadPlayView, labels: &CadLabels) -> Op
+         }
+         let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+         select_row(&mut fields, "annotation.layer", labels.layer.as_str(), if annotation.layer.is_empty() { NONE } else { &annotation.layer }, layers, "patchAnnotation", vec![id()?, ("field", ui_value_text("layer")?)])?;
+-        action_row(&mut fields, "annotation.delete", labels.remove_entry.as_str(), "deleteAnnotation", vec![id()?])?;
++        delete_row(&mut fields, "annotation.delete", annotation_kind_label(&annotation.kind, labels), labels.remove_entry.as_str(), "deleteAnnotation", vec![id()?])?;
+         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.annotation"), Some(ui_label(annotation_kind_label(&annotation.kind, labels))?), true, fields)?.build()
+     };
+     Some(build())
+@@ -529,7 +536,7 @@ fn selected_plane_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<
+         read_only(&mut fields, "plane.origin", labels.plane_origin.as_str(), vec3(plane.origin))?;
+         let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+         select_row(&mut fields, "plane.layer", labels.layer.as_str(), if plane.layer.is_empty() { NONE } else { &plane.layer }, layers, "renameConstructionPlane", vec![("field", ui_value_text("layer")?), id()?])?;
+-        action_row(&mut fields, "plane.delete", labels.remove_entry.as_str(), "deleteConstructionPlane", vec![id()?])?;
++        delete_row(&mut fields, "plane.delete", labels.construction_plane.as_str(), labels.remove_entry.as_str(), "deleteConstructionPlane", vec![id()?])?;
+         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.plane"), Some(ui_label(labels.construction_plane.as_str())?), true, fields)?.build()
+     };
+     Some(build())
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index 7997a45..90a715b 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -6,8 +6,8 @@ use semio_s_artifact_cad_cad_inferences::linked_edit::{CadLinkedEditOutcome, Cad
+ use semio_ui_locale::LocalizedLabel;
+ use std::sync::LazyLock;
+ 
+-/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 45] = [
++/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 46] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+@@ -24,7 +24,8 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 45] = [
+     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
+     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
+     ("cad.import.stalled", "The import stopped making progress and was ended. Nothing was changed.", "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."),
+-    ("cad.import.unknown-version", "This JSON file is version {revision} of the CAD document format, which this editor does not read. Update the application, or export the document again with this one. Nothing was changed.", "Diese JSON-Datei hat die Version {revision} des CAD-Dokumentformats, die dieser Editor nicht liest. Aktualisiere die Anwendung oder exportiere das Dokument erneut mit dieser. Nichts wurde geändert."),
++    ("cad.import.older-version", "This file comes from an older version of the editor and cannot be read by this one. Nothing was changed.", "Diese Datei stammt aus einer älteren Version des Editors und kann von dieser nicht gelesen werden. Nichts wurde geändert."),
++    ("cad.import.newer-version", "This file comes from a newer version of the editor and cannot be read by this one. Update the application. Nothing was changed.", "Diese Datei stammt aus einer neueren Version des Editors und kann von dieser nicht gelesen werden. Aktualisiere die Anwendung. Nichts wurde geändert."),
+     ("cad.import.nothing", "This file holds nothing to import. Nothing was changed.", "Diese Datei enthält nichts zum Importieren. Nichts wurde geändert."),
+     ("cad.import.too-many-objects", "This file holds {created} objects. One import creates at most {step} and a document holds at most {document} (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.", "Diese Datei enthält {created} Objekte. Ein Import erzeugt höchstens {step} und ein Dokument fasst höchstens {document} (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."),
+     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+index b491d50..707e334 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+@@ -103,6 +103,36 @@ impl Editor {
+         panic!("the pick was not answered in {REFUSAL_TURNS} turns")
+     }
+ 
++    /// 📣️ Picks `input` and drives turns until the shell has what the editor tells: every effect and result page, as text.
++    fn told(&mut self, name: &str, input: &[u8]) -> String {
++        let (loan, sequence, extent) = self.pick(name, input);
++        let complete = Event::OriginalMediaControl(OriginalMediaControlEvent { loan: loan.clone(), owner: u64::from(loan.instance_id), seq: sequence, kind: ORIGINAL_MEDIA_COMMAND_KIND, extent, control: OriginalMediaWireControl::Complete });
++        let mut offer = true;
++        let mut acks = std::collections::VecDeque::new();
++        let mut told = String::new();
++        for _ in 0..SETTLING_TURNS * 4 {
++            self.next_event();
++            let event = if offer { Some(complete.clone()) } else { acks.pop_front() };
++            let turn = native_host_turn(&self.runtime, self.state.as_ref(), event, &mut self.host);
++            offer = false;
++            for effect in &turn.effects {
++                match effect {
++                    Effect::Notify { message } => told.push_str(message),
++                    Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } => {
++                        let Some(page) = payload.strip_prefix(RESULT_PAGE) else { continue };
++                        told.push_str(&String::from_utf8_lossy(page));
++                        acks.push_back(Event::Message { source: MessageEndpoint::Shell { instance: instance.clone() }, payload: [RESULT_ACK, &page[..25]].concat() });
++                    }
++                    _ => {}
++                }
++            }
++            if let CommandIngressStatus::OriginalMediaAck(ack) = turn.command_ingress {
++                offer |= ack.phase == OriginalMediaWirePhase::Complete && ack.result == OriginalMediaWireResult::Retry;
++            }
++        }
++        told
++    }
++
+     /// 📥️ Picks `input` as `model.json` and drives turns until the shell gets its receipt.
+     fn import(&mut self, input: &[u8]) {
+         self.import_named("model.json", input);
+@@ -273,3 +303,21 @@ async fn one_body_of_many_separate_parts_stays_one_object() {
+     })
+     .await;
+ }
++
++/// 🔖️ LAW: over the picker route a file of another revision changes nothing and tells the person in their language that another
++/// version of the editor wrote it.
++#[semio_framework_async_macros::async_test]
++async fn a_picked_file_of_another_version_is_named_to_the_person() {
++    for (revision, words) in [(1, ["older version of the editor", "älteren Version des Editors"]), (3, ["newer version of the editor", "neueren Version des Editors"])] {
++        with_editor(async |editor| {
++            let before = editor.shape().await;
++            let mut file: serde_json::Value = serde_json::from_slice(HOUSE).unwrap();
++            file["revision"] = serde_json::json!(revision);
++            let told = editor.told("model.json", &serde_json::to_vec(&file).unwrap());
++            assert!(words.iter().any(|words| told.contains(words)), "{told}");
++            assert_eq!(editor.shape().await, before);
++        })
++        .await;
++    }
++}
++
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs
+index 313e917..79df6d5 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs
+@@ -202,12 +202,50 @@ async fn a_file_of_another_version_is_refused_by_name_and_changes_nothing() {
+     let mut app = new_app().await;
+     let snapshot = app.snapshot().expect("snapshot");
+     let history = semio_plugin::HistoryView::empty();
+-    for revision in [serde_json::json!(1), serde_json::json!(3), serde_json::json!("next")] {
++    for (revision, code) in [(serde_json::json!(1), "cad.import.older-version"), (serde_json::json!(3), "cad.import.newer-version"), (serde_json::json!("next"), "cad.import.newer-version")] {
+         let mut file = copy_file();
+         file["revision"] = revision.clone();
+         let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
+         let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &semio_framework_value::DslValue::String(file.to_string()), CadPaneId::Shape, &doc, None).err().expect("another version is refused");
+-        assert_eq!(fault.code.0, "cad.import.unknown-version", "{revision}");
++        assert_eq!(fault.code.0, code, "{revision}");
+     }
+     close(&mut app);
+ }
++
++async fn act_in(app: &mut CadFixtureApp, locale: Locale, action: &str, args: semio_framework_pack_json::Value) {
++    let mut acting = window_meta("cad-window-shape", shape::WINDOW_KIND_ID);
++    let view = acting.view_state.as_ref().expect("a window view");
++    acting.view_state = Some(std::sync::Arc::new(semio_plugin::ViewModel { locale, ..(**view).clone() }));
++    dispatch_original_fixture_command(&mut app.0, &command_from_action(action, Some(&args)), &acting, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
++    settle(app).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_new_layer_and_group_take_a_counted_name_in_the_viewers_language() {
++    let mut app = new_app().await;
++    for locale in [Locale::En, Locale::De, Locale::En] {
++        act_in(&mut app, locale, "addLayer", json!({})).await;
++    }
++    let ids: Vec<String> = pane_objects(&app, CadPaneId::Shape).await.into_iter().take(2).map(|object| object.id).collect();
++    act_in(&mut app, Locale::De, "groupSelection", json!({ "objectIds": ids })).await;
++    let snapshot = app.snapshot().expect("snapshot");
++    let layers: Vec<&str> = snapshot.layers.iter().rev().take(3).map(|layer| layer.name.as_str()).collect();
++    assert_eq!(layers, ["Layer 2", "Ebene 1", "Layer 1"]);
++    assert_eq!(snapshot.nodes.last().map(|node| node.label.as_str()), Some("Gruppe 1"));
++    close(&mut app);
++}
++
++/// 🧭️ LAW: the plane pick list makes a new plane where one is missed: its last rows start the plane tools, and the plane a tool
++/// makes has a counted name in the viewer's language and is selected, so that its name field shows.
++#[semio_framework_async_macros::async_test]
++async fn a_new_plane_from_the_pick_list_is_named_and_selected() {
++    let mut app = new_app().await;
++    act_in(&mut app, Locale::De, "setConstructionPlane", json!({ "planeId": "new.threePoints" })).await;
++    for position in [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [0.0, 2.0, 0.0]] {
++        act_in(&mut app, Locale::De, "worldPointerDown", json!({ "position": position })).await;
++    }
++    let snapshot = app.snapshot().expect("snapshot");
++    assert_eq!(snapshot.construction_planes.iter().map(|plane| plane.label.as_str()).collect::<Vec<_>>(), ["Konstruktionsebene 1"]);
++    close(&mut app);
++}
++
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index 49a9843..e200956 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -117,7 +117,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .app_command("dragAnnotation", LocalizedLabel::native("Drag Annotation", "Bemaßung oder Notiz ziehen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("patchAnnotation", LocalizedLabel::native("Edit Annotation", "Bemaßung oder Notiz bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("deleteAnnotation", LocalizedLabel::native("Delete Annotation", "Bemaßung oder Notiz löschen"), "document", semio_plugin::ActionKind::Mutation)
+-            .command(CommandDefinition::new("setConstructionPlane", LocalizedLabel::native("Set Construction Plane", "Konstruktionsebene wählen"), "view", "square", ActionKind::View).with_args([cad_view_choice("planeId", LocalizedLabel::native("Plane", "Ebene"), &[("world.xy", "Ground plane (XY)", "Grundebene (XY)"), ("world.xz", "Front plane (XZ)", "Frontebene (XZ)"), ("world.yz", "Side plane (YZ)", "Seitenebene (YZ)"), ("next", "Next construction plane", "Nächste Konstruktionsebene")])]))
++            .command(CommandDefinition::new("setConstructionPlane", LocalizedLabel::native("Set Construction Plane", "Konstruktionsebene wählen"), "view", "square", ActionKind::View).with_args([cad_view_choice("planeId", LocalizedLabel::native("Plane", "Ebene"), &[("world.xy", "Ground plane (XY)", "Grundebene (XY)"), ("world.xz", "Front plane (XZ)", "Frontebene (XZ)"), ("world.yz", "Side plane (YZ)", "Seitenebene (YZ)"), ("next", "Next construction plane", "Nächste Konstruktionsebene"), ("new.threePoints", "New from three points…", "Neu aus drei Punkten…"), ("new.face", "New from a face…", "Neu aus einer Fläche…")])]))
+             .keybinding_with_args("mod+alt+p", "setConstructionPlane", cad_view_args("planeId", "next"))
+             .app_command("renameConstructionPlane", LocalizedLabel::native("Rename Construction Plane", "Konstruktionsebene umbenennen"), "document", semio_plugin::ActionKind::Mutation)
+             .app_command("deleteConstructionPlane", LocalizedLabel::native("Delete Construction Plane", "Konstruktionsebene löschen"), "document", semio_plugin::ActionKind::Mutation)
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index fc7a7e8..c95778c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -533,6 +533,14 @@ pub(crate) fn cad_object_copy(source: &CadObject, offset: [f64; 3]) -> CadObject
+ pub fn delete_object_leaves(models: &CadPaneModels, object_id: &str) -> Vec<CadToolLeaf> {
+     models.pane_of(object_id).map_or_else(Vec::new, |pane| vec![CadToolLeaf { pane, leaf: SemioModelMutation::RemoveElement(RemoveElement { id: object_id.to_string() }) }])
+ }
++/// 🔢️ The default name of a new layer, group or construction plane in the viewer's language: the word and the smallest number no
++/// name of `taken` has yet. Empty without a view, so no language is chosen for a caller that has none.
++pub fn cad_default_name<'a>(english: &str, german: &str, axes: Option<(Terminology, Locale)>, taken: impl Iterator<Item = &'a str>) -> String {
++    let Some((terminology, locale)) = axes else { return String::new() };
++    let stem = LocalizedLabel::native(english, german).resolve(terminology, locale).to_string();
++    let taken: std::collections::HashSet<&str> = taken.collect();
++    (1..).map(|number| format!("{stem} {number}")).find(|name| !taken.contains(name.as_str())).expect("an unused number")
++}
+ /// 🗂️ The node `element` hangs on.
+ pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
+     cad_object_from_model_element(element).styling.node
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+index 31bc73c..710a594 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-command-tools/🦀️.rs
+@@ -189,9 +189,9 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
+     ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Child] },
+-    ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+-    ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+-    ArtifactToolPublicationContract { tool_id: "worldPointerUp", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
++    ArtifactToolPublicationContract { tool_id: "engagementSubmit", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
++    ArtifactToolPublicationContract { tool_id: "worldPointerDown", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
++    ArtifactToolPublicationContract { tool_id: "worldPointerUp", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+     ArtifactToolPublicationContract { tool_id: "worldToolPick", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+     ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+     ArtifactToolPublicationContract { tool_id: "setProjection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+@@ -201,7 +201,7 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
+     ArtifactToolPublicationContract { tool_id: "setReferenceSelection", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
+     ArtifactToolPublicationContract { tool_id: "referenceHover", lanes: &[ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+-    ArtifactToolPublicationContract { tool_id: "engagementPossibleSelect", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
++    ArtifactToolPublicationContract { tool_id: "engagementPossibleSelect", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::WindowConfig, ArtifactToolPublicationLane::WindowTransient] },
+     ArtifactToolPublicationContract { tool_id: "startTool", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+     ArtifactToolPublicationContract { tool_id: "engagementRepeatLast", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
+     ArtifactToolPublicationContract { tool_id: "engagementAbort", lanes: &[ArtifactToolPublicationLane::WindowTransient, ArtifactToolPublicationLane::Interaction] },

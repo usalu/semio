@@ -1,0 +1,7 @@
+{
+  "$comment": "MiB a package's link peaks at: measured where known, else the value of its pass group. link-plan.mjs decides what is reserved (at most 3072). The first Cargo run reserves 1536.",
+  "firstRun": 1536,
+  "lean": 3072,
+  "other": 6144,
+  "measured": {"note": 5600}
+}

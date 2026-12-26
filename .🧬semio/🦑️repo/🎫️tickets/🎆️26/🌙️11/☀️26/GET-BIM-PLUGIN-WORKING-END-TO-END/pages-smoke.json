@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "example": "demo",
+  "mesh": "w-east",
+  "roles": [
+    {
+      "role": "editor",
+      "windows": [
+        {
+          "id": "bim-edit-world",
+          "mesh": true
+        },
+        {
+          "id": "bim-edit-plan",
+          "canvas": true
+        },
+        {
+          "id": "bim-edit-section",
+          "canvas": true
+        },
+        {
+          "id": "bim-edit-schedule"
+        }
+      ]
+    },
+    {
+      "role": "viewer",
+      "windows": [
+        {
+          "id": "bim-view-world",
+          "mesh": true
+        },
+        {
+          "id": "bim-view-plan",
+          "canvas": true
+        }
+      ]
+    }
+  ],
+  "edit": {
+    "before": "Demo House",
+    "after": "Demo House Pages Smoke"
+  }
+}

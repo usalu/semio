@@ -23,7 +23,7 @@ import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVit
 import { semioAgentBridgeRendezvousVitePlugin } from "../../🔌️vite-plugins/🛰️agent-bridge-rendezvous/🟦️.ts";
 import { semioAgentCredentialInstallVitePlugin } from "../../🔌️vite-plugins/🔐️agent-credential-install/🟦️.ts";
 import { distributionEngineModulesV1 } from "../../🚚️distribution/🧩️engines/🟦️.ts";
-import { declaredEnginesV1, omittedEnginesV1, omittedEnginesVitePluginV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
+import { declaredEnginesV1, omittedEnginesV1, omittedEnginesVitePluginV1, selectedEngineDeliveryV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
 import { playgroundOptimizerEntryV1 } from "./📥️entry/🟦️.ts";
 import {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
 export {frameworkOsViteServeAllowV1} from "./📥️artifacts/🌐️allow/🟦️.ts";
@@ -57,16 +57,16 @@ const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
 const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
 const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
 const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
-const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
 const omittedEngines=omittedEnginesV1(options.engines ?? declaredEnginesV1(process.env));
-const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
+const flowDelivery=selectedEngineDeliveryV1(omittedEngines,"flow",()=>flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:process.env.SEMIO_STATIC_SITE==="1"?"serve":command}));
+const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?(sourceEngineFacet==="renderer"?"renderer":"distribution"):cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
 const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
 const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
 const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
 const managedEngineDeliveries=[...engineDeliveries.filter(row=>!lazyPuzzle||row.id!=="puzzle"),...frameworkOsSelectedEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,variant:plugin})];
 const stagedInputs = frameworkOsViteArtifactPathsV1(productsRoot, buildMode);
 const rendererModulesDir = stagedInputs.renderer.directory;
-const distributionLayout = command === "build" ? distributionLayoutForVariantV1(repoRoot, productsRoot, buildMode, plugin) : undefined;
+const distributionLayout = command === "build" && process.env.SEMIO_STATIC_SITE !== "1" ? distributionLayoutForVariantV1(repoRoot, productsRoot, buildMode, plugin) : undefined;
 const runtimeRoot = developmentRuntimeRoot(workspaceRoot, plugin, profile, "react", sourceCut);
 const serveInstance = command === "serve" ? serveInstanceRootsV1(workspaceRoot, profile, process.env, sourceCut) : undefined;
 const testBrowserHost = command === "serve" ? options.inventory.browserHost?.() ?? serveInstance : undefined;
@@ -84,7 +84,7 @@ const brandId = process.env.SEMIO_BRAND ?? playgroundTarget?.brand;
 const brand = resolveShellBrandById(options.brands, brandId);
 const playgroundDistDir = playgroundTarget?.distDir;
 const distributionSource = (source: string) => distributionSourceName(repoRoot, playDir, source);
-const distributionRollupOutput = distributionLayout && {
+const distributionRollupOutput = process.env.SEMIO_STATIC_SITE === "1" ? { entryFileNames: "assets/entry-[hash].js", chunkFileNames: "assets/chunk-[hash].js", assetFileNames: "assets/asset-[hash][extname]" } : distributionLayout && {
   entryFileNames: (chunk: { facadeModuleId: string | null; moduleIds: string[] }) => distributionChunkName(distributionLayout, { facadeModuleId: chunk.facadeModuleId === null ? null : distributionSource(chunk.facadeModuleId), moduleIds: chunk.moduleIds.map(distributionSource) }),
   chunkFileNames: (chunk: { facadeModuleId: string | null; moduleIds: string[] }) => distributionChunkName(distributionLayout, { facadeModuleId: chunk.facadeModuleId === null ? null : distributionSource(chunk.facadeModuleId), moduleIds: chunk.moduleIds.map(distributionSource) }),
   assetFileNames: (asset: { originalFileNames: string[]; names: string[] }) => distributionAssetName(distributionLayout, { originalFileNames: asset.originalFileNames.map(distributionSource), names: asset.names }),

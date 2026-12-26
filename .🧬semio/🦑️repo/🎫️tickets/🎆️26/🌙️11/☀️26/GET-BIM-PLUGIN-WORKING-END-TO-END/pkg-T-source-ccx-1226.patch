@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️view-graphics/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️view-graphics/🦀️.rs
+@@ -203,8 +203,13 @@
+     }
+ }
+ 
++/// 🎯️ The wire form of an assigned optional field: null clears it.
++fn assigned(value: DslValue) -> DslValue {
++    DslValue::object([("value".to_string(), value)])
++}
++
+ fn set_view_template(view: &str, template: Option<&str>) -> Result<ModelMutation, Fault> {
+-    payload::<semio_s_artifact_bim_model_mut_any_28::standards::v1::subsets::any::schema::mutations::set_view::SetView>(vec![("id", view.to_value()), ("template", template.map_or(DslValue::Null, |id| id.to_value()))], view).map(ModelMutation::SetView)
++    payload::<semio_s_artifact_bim_model_mut_any_28::standards::v1::subsets::any::schema::mutations::set_view::SetView>(vec![("id", view.to_value()), ("template", assigned(template.map_or(DslValue::Null, |id| id.to_value())))], view).map(ModelMutation::SetView)
+ }
+ 
+ impl GraphicAction for ViewTemplateEdit {
+@@ -247,7 +252,7 @@
+                     };
+                     parsed.ok_or_else(|| invalid(text))?
+                 };
+-                let set = payload::<leaves::set_view_template::SetViewTemplate>(vec![("id", id.to_value()), (self.field.as_str(), value)], text)?;
++                let set = payload::<leaves::set_view_template::SetViewTemplate>(vec![("id", id.to_value()), (self.field.as_str(), if self.field == "name" { value } else { assigned(value) })], text)?;
+                 Ok(Emit::mutations(vec![ModelMutation::SetViewTemplate(set)]))
+             }
+             "delete" => Ok(Emit::mutations(vec![ModelMutation::DeleteViewTemplate(leaves::delete_view_template::DeleteViewTemplate { id: template()?.to_string() })])),
+@@ -328,7 +333,7 @@
+                     _ => None,
+                 }
+                 .ok_or_else(|| invalid(text))?;
+-                ModelMutation::SetLineStyle(payload::<leaves::set_line_style::SetLineStyle>(vec![("id", self.id.to_value()), (self.field.as_str(), value)], text)?)
++                ModelMutation::SetLineStyle(payload::<leaves::set_line_style::SetLineStyle>(vec![("id", self.id.to_value()), (self.field.as_str(), if self.field == "colour" { assigned(value) } else { value })], text)?)
+             }
+             ("line", "delete") => ModelMutation::DeleteLineStyle(leaves::delete_line_style::DeleteLineStyle { id: self.id.clone() }),
+             ("object", "set") => {

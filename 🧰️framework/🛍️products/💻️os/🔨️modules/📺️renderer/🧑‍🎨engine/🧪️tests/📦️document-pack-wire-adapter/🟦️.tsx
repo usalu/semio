@@ -8,6 +8,29 @@ export async function registerDocumentPackWireAdapterTests(vitest: PluginRuntime
   const { describe, expect, it } = vitest;
   const { adaptPluginHandle, createTurnOutcomeBroadcast, isPluginInstanceRetiredV1 } = dependencies;
     describe("PluginRuntime documentPack/transaction wire adapter", () => {
+      it("preserves a structured media import refusal", async () => {
+        const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/📥️media-refusal.json");
+        const { decodeAppCommand } = await import("@semio-tech/framework-os");
+        const { encodePackValue } = await import("@semio-tech/framework/packs");
+        const { SemioFaultError } = await import("@semio-tech/framework");
+        const broadcast = createTurnOutcomeBroadcast<TurnOutcome>();
+        const lease = { handle: {
+          manifest: { pluginId: "media-fixture", apps: [] } as unknown as import("@semio-tech/framework").PluginManifest,
+          createApp: async () => fixture.instance, destroyApp: async () => {}, takeSegmentedDownloadChunk: async () => undefined,
+          enqueue: (instanceId: number, events: readonly Uint8Array[]) => {
+            const command = decodeAppCommand(events[0]!);
+            const seq = Number(Object.values(command)[0]!.seq);
+            broadcast.push({instanceId, frames:[encodeAppFrame({Error:{in_reply_to:seq, fault:[...encodePackValue(fixture.fault)], report:[]}})]});
+          }, outcomes:broadcast.stream, dispose:async () => {},
+        }, release:async () => {} };
+        const handle = await adaptPluginHandle("media-fixture", lease);
+        const instance = await handle.createApp("fixture");
+        try {
+          const error = await handle.importAppMedia!(instance, "artifact:native", new Uint8Array(), new Uint8Array()).catch(error => error);
+          expect(error).toBeInstanceOf(SemioFaultError);
+          expect(error.fault).toMatchObject(fixture.fault);
+        } finally { await handle.dispose(); }
+      });
       it("keeps the exact channel subscribed through refused close and releases only that channel after retry", async () => {
         const { default: fixture } = await import("../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔒️channel-close.json");
         const { produce } = await import("immer");

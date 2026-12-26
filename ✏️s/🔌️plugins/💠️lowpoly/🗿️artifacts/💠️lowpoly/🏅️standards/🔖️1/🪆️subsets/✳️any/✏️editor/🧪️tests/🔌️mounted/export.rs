@@ -7,6 +7,39 @@ use semio_framework_3d::mesh::{FaceId, VertexId};
 use serde_json::Value;
 
 #[semio_framework_async_macros::async_test]
+async fn hidden_objects_are_omitted_from_geometry_but_preserved_in_document_exports() {
+    let contract: Value = serde_json::from_str(include_str!("export-visibility.json")).unwrap();
+    let mut app = context::app_with_registry().await;
+    let hidden = app.snapshot().unwrap().objects[0].id.clone();
+    context::act(&mut app, "addPrimitive", serde_json::json!({"kind": contract["primitive"]})).await;
+    context::act(&mut app, "toggleObjectHidden", serde_json::json!({"objectId": hidden})).await;
+    let before = app.snapshot().unwrap();
+    let edits = context::committed_edits(&mut app).await;
+    for case in contract["formats"].as_array().unwrap() {
+        let format = case["format"].as_str().unwrap();
+        let arguments = semio_framework_value::DslValue::object([("format".to_string(), semio_framework_value::DslValue::String(format.into()))]);
+        artifact_app_laws::dispatch_fixture_action(&mut app.0, "exportMesh", Some(arguments), &context::action_meta(), &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+        let effects = collect(&mut app).await;
+        let (filename, data, encoding) = effects.iter().find_map(|effect| match effect {
+            Effect::DownloadMediaExport { filename, data, encoding, .. } => Some((filename, data, encoding)),
+            _ => None,
+        }).expect("download");
+        let bytes = semio_framework::kernel::media_export_bytes(data, encoding.as_deref()).unwrap();
+        if format == "json" {
+            let oracle: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(oracle["objects"].as_array().unwrap().len(), case["objects"].as_u64().unwrap() as usize);
+        } else {
+            let decoded = snapshot_from_scene(import_file(filename, &bytes).unwrap()).unwrap();
+            assert_eq!(decoded.objects.len(), case["objects"].as_u64().unwrap() as usize);
+            let mesh = decoded.objects[0].mesh_state.as_ref().unwrap().clone().into_mesh().unwrap();
+            assert_eq!(mesh.face_count(), case["faces"].as_u64().unwrap() as usize);
+        }
+        assert_eq!(app.snapshot().unwrap(), before);
+        assert_eq!(context::committed_edits(&mut app).await, edits);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn public_mesh_exports_publish_exact_downloads_and_preserve_document_and_history() {
     let fixture: Value = serde_json::from_str(include_str!("export.json")).unwrap();
     let mut app = context::app_with_registry().await;

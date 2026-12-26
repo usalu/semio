@@ -13,7 +13,7 @@ where
         if self.terminal_is_empty_unbounded() { return Ok(Default::default()); }
         if self.original_failure.is_some()||self.original_context_failure.is_some()||!self.mutation_domain.terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"hydration retains its complete unreceived original failure"));}
         if !self.fold_protocol.terminal_is_empty(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"fold protocol cause requires its actual original receiver"))}
-        if self.requires_original_close() && !self.mutation_admission.terminal_is_empty() {
+        if !self.mutation_admission.terminal_is_empty() {
             if self.mutation_admission.failure_untaken() {
                 let demand = self.mutation_admission.take_failure_demand();
                 return Ok(RetirementDemand { copy_bytes: demand.copy_bytes, capacity_bytes: demand.capacity_bytes, release_bytes: demand.release_bytes, depth: demand.depth });
@@ -229,11 +229,16 @@ where
     P: semio_os_spr::StoreState,
     M: semio_os_spr::StoreMutationFor<P>+protocol::OpBinaryReceiving,
 {
+    /// 🏗️ Whether the construction of a typed mutation was interrupted; only a turn of its own Source can close it, for every target.
+    pub fn requires_construction_close(&self) -> bool {
+        self.mutation_constructing || !self.mutation_admission.terminal_is_empty()
+    }
+
     /// 🔎️ Names the first original owner this hydration still retains, or `None` once every currency is terminal.
     pub fn remaining_owner(&self) -> Option<&'static str> {
         if !self.mutation_domain.terminal_is_empty(){return Some("mutation_domain")}
         if self.mutation_refusal.is_some(){return Some("mutation_refusal")}
-        if self.mutation_constructing||!self.mutation_admission.terminal_is_empty(){return Some("mutation_admission")}
+        if self.requires_construction_close(){return Some("mutation_admission")}
         if self.original_failure.is_some(){return Some("original_failure")}
         if self.original_context_failure.is_some(){return Some("original_context_failure")}
         if self.mutation_receiving.is_some(){return Some("mutation_receiving")}

@@ -770,7 +770,7 @@ pub fn cad_window_engagement(runtime: &CadPlayRuntime, selected_count: usize, pa
             action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(format!("value.mark:{}", value.event)))])))),
         })
         .collect();
-    let report = CadStep::parse(&runtime.engagement_step).filter(|step| *step != CadStep::Idle);
+    let report = pane_session.and_then(semio_s_artifact_cad_cad_interaction::step_refusal).map(CadStep::Refused).or_else(|| CadStep::parse(&runtime.engagement_step).filter(|step| *step != CadStep::Idle));
     let words = report.as_ref().map(|step| step.words(labels, terminology, locale));
     let complaint = report.as_ref().filter(|step| step.is_complaint()).and(words.as_ref()).map(|words| format!("✗ {words}"));
     let response = words.map(|words| WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.clone().unwrap_or(words) });

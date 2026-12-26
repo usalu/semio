@@ -1,0 +1,20 @@
+# World-space drawing text route
+
+## Existing routes
+
+There is a reusable world-space **image reference plane**, but no identified route that accepts retained Canvas2D drawing layers as a world plane. `World3dScene.referencesJson` reaches the React `WorldReferenceLayer` through `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx`. The native/WGPU world host at `🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🎬️render/🦀️.rs` renders the same kind of reference using retained raster leases and textured instances. Its record (`…/♾️infinite/🌍️world/🗃️model/🧬️scene-records/🦀️.rs`) carries URL, origin, world width, opacity, hidden and locked flags. The world host supplies an identity rotation and width/height scale. This is a useful GPU and image-residency primitive, but the record has neither a retained canvas-layer payload nor an affine basis, live drawing revision or Flow interaction target. React selects reference objects through its reference-selection path; the native record also has no interaction target field. Therefore merely converting a drawing to a URL would not provide equivalent transforms, per-drawing identity, freshness or both-backend behavior.
+
+React's terrain badge (`…/📺️renderer/🧑‍🎨engine/🧱️elements/🗺️WorldTerrainLayer/🗺️overlays/🪧️badge/🟦️.tsx`) paints a canvas to a `CanvasTexture` and can receive pointer callbacks, but it is a camera-facing, screen-sized sprite with a fixed system font and badge styling. It cannot represent the user's world-oriented drawing. The standalone Canvas2D renderer already paints transformed multiline text with the declared font, fill and stroke (`…/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts`); native Canvas2D has its own WGPU draw path in `…/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d`. Neither is currently a World3d scene lane.
+
+## Schema-first direction
+
+Define a bounded, revisioned world drawing-plane lane carrying the existing canvas layer semantics, plane origin and affine basis, stable content identity and per-layer/node interaction identity. Specify plane coordinates, clipping, opacity, hit testing, depth and ordering, font asset availability, lifetime/cancellation and behavior while an updated raster is pending. A raster cache can reuse existing 2D painters and textured-world infrastructure; it must define resolution/zoom behavior and avoid treating a texture pixel as infinitely precise glyph geometry. A direct vector/glyph world renderer is another design, but must preserve multiline shaping, stroke/fill, transforms and picking on both backends. Neither route requires a new external runtime dependency if the existing framework font and rendering facilities suffice; that remains to be demonstrated for native glyph parity.
+
+The minimum ownership surfaces to change are:
+
+- Schema, Rust/TypeScript scene twins and transport: `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema`, `…/🎬️scenes/🌍️world3d/🦀️.rs`, `…/🌐️world3d/🟦️.ts`, and the world3d lane registry and language-neutral fixtures under `…/🛤️lanes` and `…/🧪️tests/🧫️fixtures/🚚️world3d-scene-lanes`.
+- Producer and bounds/pick mapping: `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎬️payload/🦀️.rs` and its Flow scene publication caller, plus fixtures covering text-only and mixed geometry, affine transforms, multiline font/style, selection and bounds.
+- React world host: `…/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts`, `…/🌐️World3dHost/🟦️.tsx`, the canvas painter above, texture retirement and world pointer/interaction routing, with mounted browser tests.
+- Native/WGPU world host: `…/♾️infinite/🌍️world/🌉️bridge/🎞️scene-bridge/🦀️.rs`, world scene records and `…/🎛️host/🎬️render/🦀️.rs`, the native Canvas2D draw/texture pipeline and world pick authority. Retained resources must honor existing admission and retirement rules; native and React should consume the same language-neutral fixtures.
+
+This inventory identifies the main owners rather than a complete generated-code change list. It is source inspection only; no build or runtime parity test was run.

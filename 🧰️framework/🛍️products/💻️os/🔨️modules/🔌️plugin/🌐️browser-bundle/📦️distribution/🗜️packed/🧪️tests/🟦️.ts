@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -17,6 +17,8 @@ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
 
 const quick = { ...policy, retryDelayMs: 1 };
+const testScope = fixture.scopes[0]!;
+const testChannel = policy.channel + ":" + testScope;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 function paddedModule(): Buffer {
@@ -35,12 +37,25 @@ async function site() {
   return root;
 }
 
-async function serve(root: string, broken?: string) {
-  const requests: string[] = [], ranges: string[] = [];
+async function serve(root: string, broken?: string, manifestFailure: number | "stall" = 0) {
+  const requests: string[] = [], ranges: string[] = [], abandoned: string[] = [];
   let breaks = broken ? 1 : 0;
   const server = createServer(async (request, response) => {
     const path = decodeURIComponent(new URL(request.url!, "http://host").pathname).slice(1);
     requests.push(path);
+    if (path === policy.manifestFile && manifestFailure) {
+      const failure = manifestFailure;
+      manifestFailure = 0;
+      const unavailable = (status: number) => response.writeHead(status, { "Content-Type": "text/html" }).end("Unavailable");
+      if (failure === "stall") {
+        const delayed = setTimeout(() => unavailable(503), 900);
+        response.once("close", () => {
+          clearTimeout(delayed);
+          if (!response.writableEnded) abandoned.push(path);
+        });
+      } else unavailable(failure);
+      return;
+    }
     const bytes = await readFile(join(root, path)).catch(() => undefined);
     if (!bytes) response.writeHead(404, { "Content-Type": "text/html" }).end();
     else {
@@ -56,7 +71,7 @@ async function serve(root: string, broken?: string) {
   await once(server, "listening");
   const address = server.address() as { port: number };
   const core = `http://127.0.0.1:${address.port}/${fixture.core.split("/").map(encodeURIComponent).join("/")}?h=1`;
-  return { requests, ranges, core, close: async () => { server.close(); server.closeAllConnections(); await once(server, "close"); } };
+  return { requests, ranges, abandoned, core, close: async () => { const closed = once(server, "close"); server.close(); server.closeAllConnections(); await closed; } };
 }
 
 function memoryCaches() {
@@ -117,19 +132,73 @@ test("packing refuses files above the host limit and leaves the site untouched w
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
+test("an installation below the origin loads the manifest and parts below its asset root", async () => {
+  const root = await mkdtemp(join(process.env.SEMIO_TICKET_DIR ?? tmpdir(), "packed-host-"));
+  const source = await site(), prefix = "/r/release-a/";
+  const destination = join(root, prefix);
+  await mkdir(dirname(destination), { recursive: true });
+  await rename(source, destination);
+  const server = await serve(root);
+  const core = new URL(server.core);
+  core.pathname = prefix + core.pathname.slice(1);
+  const loader = createPackedCoreLoaderV1(quick, undefined, prefix);
+  const nextPrefix = "/r/release-b/";
+  const next = createPackedCoreLoaderV1(quick, undefined, nextPrefix);
+  const previousCaches = globalThis.caches;
+  globalThis.caches = memoryCaches() as unknown as CacheStorage;
+  try {
+    await packStaticSite(destination, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const module = await loader.load(core.href, WebAssembly.compileStreaming);
+    assert.ok(module);
+    assert.equal(await compiled(module), fixture.result);
+    assert.equal(server.requests[0], prefix.slice(1) + policy.manifestFile);
+    assert.ok(server.requests.every(path => path.startsWith(prefix.slice(1))));
+    await cp(destination, join(root, nextPrefix), { recursive: true });
+    server.requests.length = 0;
+    core.pathname = nextPrefix + core.pathname.slice(prefix.length);
+    const warmed = await next.load(core.href, WebAssembly.compileStreaming);
+    assert.ok(warmed);
+    assert.equal(await compiled(warmed), fixture.result);
+    assert.deepEqual(server.requests, [nextPrefix.slice(1) + policy.manifestFile]);
+  } finally {
+    globalThis.caches = previousCaches;
+    next.close();
+    loader.close();
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a stalled manifest is bounded and the next open retries its request", async () => {
+  const root = await site(), server = await serve(root, undefined, "stall");
+  const loader = createPackedCoreLoaderV1({ ...quick, stallMs: 200 });
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    await assert.rejects(loader.load(server.core, WebAssembly.compileStreaming), { code: "network" });
+    const opened = await loader.load(server.core, WebAssembly.compileStreaming);
+    assert.equal(await compiled(opened!), fixture.result);
+    assert.equal(server.requests.filter(path => path === policy.manifestFile).length, 2);
+    assert.deepEqual(server.abandoned, [policy.manifestFile]);
+  } finally {
+    loader.close();
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("the embedded loader compiles packed cores once, serves the second visit from the cache and drops old versions", async () => {
   const root = await site(), server = await serve(root), caches = memoryCaches(), events: PackedLoadEvent[] = [];
-  const listener = new BroadcastChannel(policy.channel);
+  const listener = new BroadcastChannel(testChannel);
   listener.onmessage = (event) => void events.push(event.data);
   Object.assign(globalThis, { caches });
   try {
     const create = evaluateGeneratedSourceV1(createPackedCoreLoaderV1.toString(), "createPackedCoreLoaderV1") as typeof createPackedCoreLoaderV1;
-    const plain = create(quick);
+    const plain = create(quick, testScope);
     assert.equal(await plain.load(server.core, (response) => WebAssembly.compileStreaming(response)), null);
     plain.close();
     await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
     await caches.open(policy.cachePrefix + "old");
-    const first = create(quick), compile = (response: Response) => WebAssembly.compileStreaming(response);
+    const first = create(quick, testScope), compile = (response: Response) => WebAssembly.compileStreaming(response);
     assert.equal(await compiled((await first.load(server.core, compile))!), fixture.result);
     assert.equal(await first.load(server.core.replace("answer.core.wasm", "answer.core2.wasm"), compile), null);
     await settle();
@@ -141,7 +210,7 @@ test("the embedded loader compiles packed cores once, serves the second visit fr
     assert.equal((await caches.keys()).length, 1);
     assert.ok(!caches.stores.has(policy.cachePrefix + "old"));
     server.requests.length = 0;
-    const second = create(quick);
+    const second = create(quick, testScope);
     assert.equal(await compiled((await second.load(server.core, compile))!), fixture.result);
     assert.deepEqual(server.requests, [policy.manifestFile]);
     first.close();
@@ -157,9 +226,9 @@ test("the embedded loader compiles packed cores once, serves the second visit fr
 test("missing, damaged and truncated parts and a cancel end with their own code and event", async () => {
   for (const fault of [...fixture.faults, { damage: "none", code: "cancelled" }]) {
     const root = await site(), server = await serve(root), events: PackedLoadEvent[] = [];
-    const listener = new BroadcastChannel(policy.channel);
+    const listener = new BroadcastChannel(testChannel);
     listener.onmessage = (event) => { events.push(event.data); if (fault.code === "cancelled" && event.data.kind === "load") listener.postMessage({ kind: "cancel" }); };
-    const loader = createPackedCoreLoaderV1(quick);
+    const loader = createPackedCoreLoaderV1(quick, testScope);
     try {
       await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
       const part = join(root, fixture.core + ".gz.001"), bytes = await readFile(part);
@@ -183,7 +252,7 @@ test("missing, damaged and truncated parts and a cancel end with their own code 
 test("a connection broken inside a part continues at that byte and keeps the finished parts", async () => {
   const root = await site(), part = `${fixture.core}.gz.00${fixture.resume.brokenPart}`, server = await serve(root, part), caches = memoryCaches();
   Object.assign(globalThis, { caches });
-  const loader = createPackedCoreLoaderV1({ ...quick, parallelParts: fixture.resume.parallelParts });
+  const loader = createPackedCoreLoaderV1({ ...quick, parallelParts: fixture.resume.parallelParts }, testScope);
   try {
     await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
     assert.equal(await compiled((await loader.load(server.core, (response) => WebAssembly.compileStreaming(response)))!), fixture.result);
@@ -193,6 +262,49 @@ test("a connection broken inside a part continues at that byte and keeps the fin
     assert.equal(parts.length, new Set(parts).size + 1);
   } finally {
     Reflect.deleteProperty(globalThis, "caches");
+    loader.close();
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a failing cache falls back to the network for a valid packed core", async () => {
+  const root = await site(), server = await serve(root);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const create = evaluateGeneratedSourceV1(createPackedCoreLoaderV1.toString(), "createPackedCoreLoaderV1") as typeof createPackedCoreLoaderV1;
+    for (const fault of fixture.cacheFaults) {
+      const loader = create(quick, testScope);
+      const refuse = () => Promise.reject(new Error("Cache Storage unavailable"));
+      server.requests.length = 0;
+      Object.assign(globalThis, { caches: { ...memoryCaches(), open: async () => ({
+        match: fault === "match" ? refuse : async () => fault === "read"
+          ? new Response(new ReadableStream({ start: (stream) => stream.error(new Error("Cache entry unavailable")) }))
+          : new Response("short"),
+        delete: refuse,
+        put: refuse,
+      }) } });
+      try {
+        const module = await loader.load(server.core, (response) => WebAssembly.compileStreaming(response));
+        assert.equal(await compiled(module!), fixture.result, fault);
+        assert.ok(server.requests.some((path) => path.includes(".gz.")), fault);
+      } finally { loader.close(); }
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, "caches");
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a temporary manifest failure can be retried in the same realm", async () => {
+  const root = await site(), server = await serve(root, undefined, fixture.manifestFailureStatus), loader = createPackedCoreLoaderV1(quick, testScope);
+  const compile = (response: Response) => WebAssembly.compileStreaming(response);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    await assert.rejects(loader.load(server.core, compile), { code: "network" });
+    assert.equal(await compiled((await loader.load(server.core, compile))!), fixture.result);
+  } finally {
     loader.close();
     await server.close();
     await rm(root, { recursive: true, force: true });
@@ -232,7 +344,7 @@ test("a browser that cannot run the editors is told so in its language, else in 
 });
 
 test("a stream the engine refuses to compile is collected and compiled whole, a damaged one is not", async () => {
-  const root = await site(), server = await serve(root), loader = createPackedCoreLoaderV1(quick);
+  const root = await site(), server = await serve(root), loader = createPackedCoreLoaderV1(quick, testScope);
   const refuse = async (response: Response) => { await response.body!.cancel(); throw new TypeError("streaming refused"); };
   const whole: number[] = [], collected = (bytes: Uint8Array) => { whole.push(bytes.length); return WebAssembly.compile(bytes as Uint8Array<ArrayBuffer>); };
   try {
@@ -255,7 +367,7 @@ test("the notice names stage, bytes and fault in each language, cancels, retries
     const dom = new JSDOM(`<!doctype html><html${language ? ` lang="${language}"` : ""}><body></body></html>`);
     Object.defineProperty(dom.window.navigator, "languages", { value: ["fr"], configurable: true });
     let reloads = 0;
-    const commands: unknown[] = [], stop = watchPackedLoadsV1(dom.window.document, () => void (reloads += 1)), worker = new BroadcastChannel(policy.channel);
+    const commands: unknown[] = [], stop = watchPackedLoadsV1(dom.window.document, () => void (reloads += 1), testScope), worker = new BroadcastChannel(testChannel);
     worker.onmessage = (event) => void commands.push(event.data);
     const event = { kind: "load", file: "a", stage: "loading", loadedBytes: 1e6, totalBytes: 2e6, unpackedBytes: 3e6, sizeBytes: 1e7 };
     const text = (selector: string) => dom.window.document.querySelector(selector)?.textContent;
@@ -281,5 +393,72 @@ test("the notice names stage, bytes and fault in each language, cancels, retries
       stop();
       worker.close();
     }
+  }
+});
+
+test("cancelling one page does not stop another page's packed load", async () => {
+  const root = await site(), server = await serve(root);
+  const pages = fixture.scopes.map(() => new JSDOM("<!doctype html><body></body>"));
+  const stops = pages.map((page, index) => watchPackedLoadsV1(page.window.document, () => {}, fixture.scopes[index]!));
+  const loaders = fixture.scopes.map((scope) => createPackedCoreLoaderV1(quick, scope));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const loads = loaders.map((loader) => loader.load(server.core, async (response) => { await gate; return WebAssembly.compileStreaming(response); }));
+    const settled = Promise.allSettled(loads);
+    for (let tries = 0; tries < 100 && pages.some((page) => !page.window.document.querySelector("button")); tries++) await settle();
+    assert.ok(pages.every((page) => page.window.document.querySelector("button")));
+    pages[0]!.window.document.querySelector("button")!.click();
+    await settle();
+    release();
+    const results = await settled;
+    assert.equal(results[0]!.status, "rejected");
+    assert.equal((results[0] as PromiseRejectedResult).reason.code, "cancelled");
+    assert.equal(results[1]!.status, "fulfilled");
+    assert.equal(await compiled((results[1] as PromiseFulfilledResult<WebAssembly.Module>).value), fixture.result);
+  } finally {
+    release();
+    loaders.forEach((loader) => loader.close());
+    stops.forEach((stop) => stop());
+    await server.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("cancel interrupts a load waiting for another page's cache lock", async () => {
+  const root = await site(), server = await serve(root), events: PackedLoadEvent[] = [];
+  const channel = new BroadcastChannel(testChannel), loader = createPackedCoreLoaderV1(quick, testScope);
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  let waiting = false, started = false, release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { locks: { request: async (_name: string, options: { signal: AbortSignal }, run: () => Promise<WebAssembly.Module>) => {
+    waiting = true;
+    await Promise.race([held, new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true }))]);
+    started = true;
+    return run();
+  } } } });
+  channel.onmessage = (event) => events.push(event.data);
+  try {
+    await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
+    const load = loader.load(server.core, (response) => WebAssembly.compileStreaming(response));
+    const result = Promise.allSettled([load]);
+    for (let tries = 0; tries < 100 && !waiting; tries++) await settle();
+    assert.equal(waiting, true);
+    channel.postMessage({ kind: "cancel" });
+    const outcome = await Promise.race([result, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000))]);
+    assert.ok(outcome);
+    assert.equal(outcome[0]!.status, "rejected");
+    assert.equal((outcome[0] as PromiseRejectedResult).reason.code, "cancelled");
+    await settle();
+    assert.equal(events.at(-1)!.stage, "cancelled");
+    assert.equal(started, false);
+  } finally {
+    release();
+    loader.close();
+    channel.close();
+    if (original) Object.defineProperty(globalThis, "navigator", original); else Reflect.deleteProperty(globalThis, "navigator");
+    await server.close();
+    await rm(root, { recursive: true, force: true });
   }
 });

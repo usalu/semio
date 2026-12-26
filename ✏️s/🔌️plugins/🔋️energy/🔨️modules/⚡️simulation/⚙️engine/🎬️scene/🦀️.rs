@@ -576,6 +576,9 @@ pub fn energy_model_scene(model: &impl EnergySceneModel, style: &EnergySceneStyl
 }
 //#endregion 🔖️Scene
 
+#[path = "📏️budget/🦀️.rs"]
+pub mod budget;
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

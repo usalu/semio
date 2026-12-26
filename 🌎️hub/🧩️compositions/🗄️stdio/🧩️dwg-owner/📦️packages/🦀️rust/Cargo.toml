@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../.."
+name = "semio-hub-stdio-dwg-owner-component"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "DWG-only composition of the Stdio plugin: owns the DWG artifact kind and ships no app"
+
+[lints]
+workspace = true
+
+[package.metadata.component]
+package = "semio:stdio"
+
+[package.metadata.semio]
+role = "hub"
+deployment-directory = "🗄️stdio"
+
+[lib]
+crate-type = ["cdylib"]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-dispatch-macros = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-pack = { path = "../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-framework-value-derive-root = { path = "../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-plugin-reactor-app = { path = "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-contract = { workspace = true }
+semio-s-artifact-stdio-dwg = { workspace = true }

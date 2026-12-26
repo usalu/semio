@@ -23,6 +23,9 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-layer-order/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-free-placement/schema.json"
     }
   ]
 }

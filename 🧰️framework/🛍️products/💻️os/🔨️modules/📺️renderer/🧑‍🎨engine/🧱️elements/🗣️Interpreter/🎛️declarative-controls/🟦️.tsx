@@ -1,4 +1,4 @@
-import { UI_DECIMAL_QUAD_COMMIT, uiDecimalQuad, uiInputCommitsOnBlur, uiTextWithinMaxLength } from "@semio-tech/ui-contract/component";
+import { UI_DECIMAL_QUAD_COMMIT, uiDecimalQuad, uiInputCommitsOnBlur, uiNumberInputTransport, uiTextWithinMaxLength } from "@semio-tech/ui-contract/component";
 /** 🎛️ The declarative control boundary: control types, their disabled and activity rules, action dispatch and the slider and stepper controls.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
@@ -70,7 +70,7 @@ export function renderUiControl(control: DeclarativeUiControl, onAction: (action
     case "input": {
       const commitOnBlur = uiInputCommitsOnBlur(control.commit);
       const commitValue = (raw: string) => {
-        const value = control.commit === UI_DECIMAL_QUAD_COMMIT ? uiDecimalQuad(raw) : control.inputKind === "number" ? Number(raw) : raw;
+        const value = control.commit === UI_DECIMAL_QUAD_COMMIT ? uiDecimalQuad(raw) : control.inputKind === "number" ? uiNumberInputTransport(raw, Number(raw), control.commit) : raw;
         if (value !== undefined) dispatchDeclarativeControlAction(onAction, control.onChange, { value });
       };
       if (control.inputKind === "longText") {

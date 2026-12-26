@@ -151,12 +151,14 @@ pub mod export_mesh {
     }
 
     pub fn handle(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        export_drawn(payload, &semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, cfg.snapshot), ctx, None)
+        handle_in_view(payload, doc, cfg, ctx, None)
     }
 
     /// 📤️ The download, and in a window the notice of what the format does not hold.
-    pub fn handle_in_view(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, ctx: &mut LowpolyScratch, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        export_drawn(payload, doc.snapshot, ctx, view)
+    pub fn handle_in_view(payload: &ExportMesh, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        let format = payload.format.trim().to_ascii_lowercase();
+        let snapshot = if matches!(format.as_str(), "json" | "txt") { std::borrow::Cow::Borrowed(doc.snapshot) } else { semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, cfg.snapshot) };
+        export_drawn(payload, &snapshot, ctx, view)
     }
 
     fn export_drawn(payload: &ExportMesh, drawn: &LowpolySnapshot, ctx: &mut LowpolyScratch, view: Option<&ViewModel>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {

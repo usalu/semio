@@ -36,6 +36,8 @@ export function applyOpenWindowEffect({ core, effect, baseSession, applyDeferred
   if (request.seed === undefined) return;
   applyDispatchActionEffect({
     loadedPluginsRef: core.loadedPluginsRef,
+    sessionWorkRef: core.sessionWorkRef,
+    awaitOperationSettle: core.awaitOperationSettle,
     documentLoadGateRef: core.documentLoadGateRef,
     isCurrentEffectOwner: core.isCurrentEffectOwner,
     resolvedTargetViewState: core.resolvedTargetViewState,

@@ -145,6 +145,19 @@ async fn set_camera_writes_config_not_mutations() {
     assert_eq!(emit.window_config_mutations[0].window_kind_id(), building::WINDOW_KIND_ID);
 }
 
+/// 🧭️ Aligning the camera with the active construction plane belongs to its exact window instance.
+#[semio_framework_async_macros::async_test]
+async fn look_at_construction_plane_writes_only_the_invoking_window_config() {
+    let app = CadPlayApp::default();
+    let scene = default_document();
+    let emit = drive_in_window(&app, &scene, "setStandardView", Some(json!({ "view": "constructionPlane" })), &CadConfig::default(), "building-right", building::WINDOW_KIND_ID).expect("look at construction plane");
+    assert!(emit.artifact_mutations.is_empty());
+    assert!(emit.config_mutations.is_empty());
+    assert_eq!(emit.window_config_mutations.len(), 1);
+    assert_eq!(emit.window_config_mutations[0].window_id(), "building-right");
+    assert_eq!(emit.window_config_mutations[0].window_kind_id(), building::WINDOW_KIND_ID);
+}
+
 /// 🎯️ A window command naming another pane than its invoking window, or no pane at all, fails typed instead of writing to the invoking window.
 #[semio_framework_async_macros::async_test]
 async fn pane_addressed_window_commands_reject_a_foreign_or_unknown_pane() {
@@ -365,13 +378,17 @@ async fn dislocate_move_and_rotate_options_are_per_pane() {
     assert_eq!(emit.window_config_mutations[0].window_kind_id(), building::WINDOW_KIND_ID);
 }
 
+/// 🎛️ LAW: utility switching lives in the framework utility bar; while no tool runs, the options of a window's engagement
+/// are its construction plane switcher alone.
 #[semio_framework_async_macros::async_test]
 async fn engagement_hud_no_longer_carries_utility_switcher_options() {
     let mut app = new_app().await;
     let engagements = app.window_engagements(&four_pane_view()).await;
     assert_eq!(engagements.len(), CAD_PANE_WINDOW_KIND_IDS.len(), "every pane must project an engagement for this law to say anything");
     for engagement in engagements.values() {
-        assert!(engagement.options.is_none(), "utility switching now lives in the framework utility bar, not the engagement HUD");
+        let actions: Vec<&str> = engagement.options.iter().flatten().filter_map(|option| option.action.as_ref()).map(|action| action.action.as_str()).collect();
+        assert!(!actions.is_empty() && actions.iter().all(|action| *action == "setConstructionPlane"), "only the plane switcher is offered: {actions:?}");
+        assert_eq!(actions.len(), engagement.options.iter().flatten().count(), "every option acts");
     }
     close(&mut app);
 }

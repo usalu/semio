@@ -1,0 +1,120 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+index a2256d7..b565514 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -18,6 +18,7 @@ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-i
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
++import { ORIGINAL_MEDIA_EMPTY } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
+ import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
+@@ -187,7 +188,8 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+       if (status === "cancelled" && pickedName) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
+     } catch (error) {
+       if (!pickedName) throw error;
+-      const code = error instanceof Error && error.message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
++      const message = error instanceof Error ? error.message : "";
++      const code = message === ORIGINAL_MEDIA_EMPTY ? "import-empty" : message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
+       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
+       transfers.notifyDocumentTransfer(code, pickedName, "error", code === "import-size-limit" ? { maximumBytes: request.maximumFileBytes } : undefined);
+     }
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent-cases.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent-cases.json
+new file mode 100644
+index 0000000..b144f08
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent-cases.json
+@@ -0,0 +1,10 @@
++{
++  "maximumBytes": 8388608,
++  "cases": [
++    { "size": 0, "refusal": "import-empty" },
++    { "size": 1, "refusal": null },
++    { "size": 8388608, "refusal": null },
++    { "size": 8388609, "refusal": "import-size-limit" }
++  ],
++  "empty": { "en": "“model.json” is empty, so nothing was imported.", "de": "„model.json“ ist leer, daher wurde nichts importiert." }
++}
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent.test.ts
+new file mode 100644
+index 0000000..14d75a3
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-extent.test.ts
+@@ -0,0 +1,32 @@
++/** 🫙️ A picked file of 0, 1, the limit and one byte more: what is sent and what is refused, whatever its format. */
++import { describe, expect, it } from "vitest";
++import { ORIGINAL_MEDIA_EMPTY, sendOriginalMedia, type OriginalMediaFrame } from "./original-media-sender.ts";
++import { documentTransferNoticeTextV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import fixture from "./original-media-extent-cases.json";
++
++const loan = { operationId: "0000000000000001", generation: "0000000000000001", instanceId: 1, documentId: "doc", baseRevision: "0".repeat(64) };
++const REFUSALS: Record<string, string> = { "import-empty": ORIGINAL_MEDIA_EMPTY, "import-size-limit": "The selected media exceeds its admitted source extent" };
++
++describe("picked media extent", () => {
++  for (const format of ["model.json", "model.step", "model.obj", "model.glb"]) {
++    for (const { size, refusal } of fixture.cases) {
++      it(`${format} of ${size} bytes`, async () => {
++        const content = Buffer.alloc(size, 7);
++        const file = Object.assign(new Blob([content]), { name: format });
++        const frames: OriginalMediaFrame["kind"][] = [], sent: Uint8Array[] = [];
++        const run = sendOriginalMedia(loan, file, fixture.maximumBytes, async (frame, bytes) => { frames.push(frame.kind); if (bytes) sent.push(bytes.slice()); }, { signal: new AbortController().signal, current: () => true, progress: () => {} });
++        if (refusal) {
++          await expect(run).rejects.toThrow(REFUSALS[refusal]);
++          expect(frames).toEqual([]);
++        } else {
++          await run;
++          expect([frames[0], frames.at(-1)]).toEqual(["begin", "complete"]);
++          expect(Buffer.concat(sent).equals(content)).toBe(true);
++        }
++      });
++    }
++  }
++  it("says in both languages that the file is empty", () => {
++    for (const locale of ["en", "de"] as const) expect(documentTransferNoticeTextV1("import-empty", "model.json", locale)).toBe(fixture.empty[locale]);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
+index a005211..0b601a5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
+@@ -50,6 +50,9 @@ function readMediaBody(
+   });
+ }
+ 
++/** 🫙️ The refusal of a picked file without a single byte: there is nothing to import. */
++export const ORIGINAL_MEDIA_EMPTY = "The selected media is empty";
++
+ export async function sendOriginalMedia(
+   loan: OriginalMediaLoan,
+   source: OriginalMediaSource,
+@@ -63,7 +66,8 @@ export async function sendOriginalMedia(
+   };
+   check();
+   const {size, name} = source;
+-  if (!Number.isSafeInteger(size) || !Number.isSafeInteger(maximumFileBytes) || size <= 0 || size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
++  if (size === 0) throw Error(ORIGINAL_MEDIA_EMPTY);
++  if (!Number.isSafeInteger(size) || !Number.isSafeInteger(maximumFileBytes) || size < 0 || size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
+     throw Error("The selected media exceeds its admitted source extent");
+   }
+   const mediaType = source.type || "application/octet-stream";
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+index bd1a617..f07a3d5 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -221,6 +221,7 @@ export type DocumentTransferNoticeV1 =
+   | "import-failed"
+   | "import-cancelled"
+   | "import-size-limit"
++  | "import-empty"
+   | "import-files-too-large"
+   | "import-read-only"
+   | "import-interrupted"
+@@ -250,6 +251,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
++  "import-empty": { en: "“{file}” is empty, so nothing was imported.", de: "„{file}“ ist leer, daher wurde nichts importiert." },
+   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+   "import-read-only": { en: "You can only view this document, so “{file}” was not imported.", de: "Dieses Dokument darf nur angesehen werden, daher wurde „{file}“ nicht importiert." },

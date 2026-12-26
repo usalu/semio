@@ -1,0 +1,428 @@
+{
+ "version": 1,
+ "consumers": [
+  "component-pass-cad-extension-aec-building",
+  "component-pass-cad-extension-aec-building-energy",
+  "component-pass-cad-extension-aec-building-structure",
+  "component-pass-cad-extension-spatial-shape",
+  "component-pass-flow-extension-bim",
+  "component-pass-flow-extension-brep",
+  "component-pass-flow-extension-dictionary",
+  "component-pass-flow-extension-draw",
+  "component-pass-flow-extension-list",
+  "component-pass-flow-extension-logic",
+  "component-pass-flow-extension-math",
+  "component-pass-flow-extension-primitive",
+  "component-pass-flow-extension-text",
+  "component-pass-hub",
+  "component-pass-imperative-extension-control",
+  "component-pass-imperative-extension-effect",
+  "component-pass-imperative-extension-logic",
+  "component-pass-imperative-extension-math",
+  "component-pass-imperative-extension-text",
+  "component-pass-playbook-module-procedural",
+  "component-pass-process-extension-concrete",
+  "component-pass-process-extension-metal",
+  "component-pass-process-extension-robotic",
+  "component-pass-process-extension-wood",
+  "component-pass-sourcing",
+  "component-pass-sourcing-module-beams",
+  "component-pass-sourcing-module-slabs",
+  "component-pass-sourcing-module-windows"
+ ],
+ "source": "semio-tech-play targets half computed with compile role on source snapshot 0bd78481 (26 December)",
+ "count": 65,
+ "declaredNowhereElse": 52,
+ "dependencies": [
+  {
+   "task": "@semio-tech/assets:build",
+   "authoredOnEveryPass": true,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/draw-drawing-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/flow-plugin:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/framework-actor-rs:typegen",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/framework-async-rs:typegen",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/framework-editor-rs:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/framework-graph:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/framework-os-node-graph-rs:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/framework-os-shell-rs:typegen",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/framework-rs:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/framework-schema:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/framework-surface-rs:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/puzzle-2d-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/puzzle-3d-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/puzzle-5d-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/puzzle-plugin:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/reasoning-wires-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/s-cad-composition-rs:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/s-dev-composition:generate",
+   "authoredOnEveryPass": true,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/s-dev-composition:generate-stdio-format-claims",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/s-spatial-kernel-semio-session-rs:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-avi:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-bcf:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-binary:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-bmp:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-csv:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-deflate:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-docx:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-dwg:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-dxf:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-epw:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-gif:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-gltf:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-html:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-ifc:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-jpg:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-json:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-las:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-md:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-mp3:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-mp4:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-obj:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-pdf:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-ply:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-png:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-pptx:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-semio:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-step:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-stl:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-svg:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-tiff:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-tsv:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-txt:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-wav:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-xlsx:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-xml:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/stdio-zip:build",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/trinity-jack-lsp:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/trinity-jack-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/trinity-rewriting-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "@semio-tech/ui-contract-rs:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/ui-rs:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/ui-styling-tokens:generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  },
+  {
+   "task": "@semio-tech/writer-writer-rs:graph-generate",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": false,
+   "declaredNowhereElse": true
+  },
+  {
+   "task": "semio-framework-os-flow-browser-package:wasm",
+   "authoredOnEveryPass": false,
+   "directPrerequisiteOfBuildOrBundle": true,
+   "declaredNowhereElse": false
+  }
+ ]
+}

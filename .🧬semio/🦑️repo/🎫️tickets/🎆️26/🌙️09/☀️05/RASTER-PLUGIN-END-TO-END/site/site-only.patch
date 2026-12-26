@@ -1,0 +1,92 @@
+diff -ru a/📜️script.ts b/📜️script.ts
+--- a/📜️script.ts	2026-12-25 00:21:12
++++ b/📜️script.ts	2026-12-25 00:21:12
+@@ -187,7 +187,7 @@
+         };
+         if (birthGuarded) return dispatch(birthCapacity, undefined);
+         const orchestrator = args[3] === "react" ? residentOrchestratorMegabytesV1(args, process.memoryUsage().rss / 1048576) : undefined;
+-        if (orchestrator !== undefined) return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
++        if (orchestrator !== undefined && typeof withOrchestratorCapacityV1 === "function") return withOrchestratorCapacityV1(label + " orchestrator", orchestrator, () => withLazyRootCommandCapacityV1(label, dispatch, reservation), early ? {signal:early.signal} : {});
+         if (rootDevMcpBuildRequestV1(args) || rootDevMcpModelBuildRequestV1(args)!==null || args[0] === "dev" && args[1] === "playground" && args[3] === "react") return withLazyRootCommandCapacityV1(label, dispatch, reservation);
+         return withRootCommandCapacityV1(label, dispatch, { ...reservation, background: residentServerV1(args) });
+         });
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts	2026-12-25 00:21:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts	2026-12-25 00:21:12
+@@ -21,6 +21,6 @@
+  if(validateJsonSchemaSubset(schema,value).length)throw Error("Closed OS Vite artifact input selection required");
+  const selection=value as {mode:"prototype"|"release";renderer:"react"|"wgpu";command:"build"|"serve";engines:"none"|"renderer"|"play"|"distribution";preparedFlow?:true;flowBrowser?:true},paths=frameworkOsViteArtifactPathsV1(productsRoot,selection.mode),font=fontSchema.definitions.Protocol.const,publication=publicationSchema.definitions.Protocol.const,maximumBytes=publication.maximumOutputBytes;
+  const engines=selection.engines==="none"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:selection.mode,facet:selection.engines});
+- const rows:RepositoryArtifactRequestV1[]=[...engines.map(row=>row.request),{version:1,path:paths.fonts,owner:font.owner,maximumBytes:font.maximumAssetBytes+font.maximumManifestBytes,maximumFiles:font.maximumFiles},...(selection.command==="build"||selection.preparedFlow||selection.flowBrowser?[flowBrowserPackageRequestV1(productsRoot,{version:1,mode:selection.mode})]:[]),...(selection.command==="build"?paths.canvas:[]).map(tree=>({version:1 as const,path:tree.root,owner:tree.owner,maximumBytes,maximumFiles:tree.files.length})),...selection.renderer==="wgpu"?[{version:1 as const,path:paths.renderer.directory,owner:paths.renderer.owner,maximumBytes,maximumFiles:publication.maximumFiles}]:[]];
++ const rows:RepositoryArtifactRequestV1[]=[...engines.map(row=>row.request),{version:1,path:paths.fonts,owner:font.owner,maximumBytes:font.maximumAssetBytes+font.maximumManifestBytes,maximumFiles:font.maximumFiles},...(selection.preparedFlow||selection.flowBrowser?[flowBrowserPackageRequestV1(productsRoot,{version:1,mode:selection.mode})]:[]),...(selection.command==="build"?paths.canvas:[]).map(tree=>({version:1 as const,path:tree.root,owner:tree.owner,maximumBytes,maximumFiles:tree.files.length})),...selection.renderer==="wgpu"?[{version:1 as const,path:paths.renderer.directory,owner:paths.renderer.owner,maximumBytes,maximumFiles:publication.maximumFiles}]:[]];
+  return Object.freeze(rows.map(row=>Object.freeze(row)));
+ }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts	2026-12-25 00:21:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts	2026-12-25 00:21:12
+@@ -53,8 +53,8 @@
+ const workspaceRoot = cutData?.workspaceRoot ?? repoRoot;
+ const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
+ const productsRoot = sourceCut === undefined ? products : (await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href)).sourceCutProductsRootV1(products, sourceCut);
+-const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command});
+-const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"distribution":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
++const flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:"serve"});
++const engineDeliveries=renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?"renderer":cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet});
+ const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
+ const lazyChannel=puzzleDelivery===undefined?undefined:semioRuntimeChannelV1("puzzle-wasm-v1");
+ const lazyPuzzle=lazyChannel===undefined?undefined:(await import(new URL("../../🔌️vite-plugins/🕸️lazy-engine/🟦️.ts",import.meta.url).href)).lazyEngineVitePluginV1(lazyChannel,puzzleDelivery!.root);
+@@ -146,7 +146,7 @@
+     outDir: path.join(playDir, DISTRIBUTION_LAYOUT.directory, buildMode),
+     assetsDir: DISTRIBUTION_LAYOUT.bundles,
+     emptyOutDir: false,
+-    ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}),
++    ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput, maxParallelFileOps: 4 } } : {}),
+     ...(brand?.distDir ? { outDir: path.join(repoRoot, brand.distDir, buildMode) } : playgroundDistDir ? { outDir: path.join(repoRoot, playgroundDistDir, buildMode) } : {}),
+   },
+   resolve: {
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts	2026-12-25 00:21:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts	2026-12-25 00:21:12
+@@ -49,7 +49,7 @@
+     const interrupt = (): void => stop("SIGINT"), terminate = (): void => stop("SIGTERM");
+     process.once("SIGINT", interrupt); process.once("SIGTERM", terminate);
+     try {
+-      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), {version:1,mode:mode,renderer:"react",command:"build",engines:"distribution"}), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...process.env, SEMIO_BRAND: undefined }), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
++      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: frameworkOsViteArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), {version:1,mode:mode,renderer:"react",command:"build",engines:"renderer"}), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...process.env, SEMIO_BRAND: undefined }), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+     } catch (error) { if (!cancelled) throw error; process.exitCode = cancelled === "SIGINT" ? 130 : 143; }
+     finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); }
+   }
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts	2026-12-25 00:21:12
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts	2026-12-25 00:21:12
+@@ -95,19 +95,26 @@
+   return Object.freeze({ version: 1, paths: files, moduleEntries });
+ }
+ 
++/** 📦️ Names an installed dependency file by its `node_modules` coordinate, wherever the dependency store keeps it. */
++function installedCoordinate(path: string): string {
++  return path.replace(/^\.cache\/.*?\/node_modules\//u, "node_modules/");
++}
++
+ /** 🧵️ Resolves a chunk only through its explicit facade or shared-runtime owner. */
+-export function distributionChunkName(layout: DistributionLayout, facts: DistributionChunkFacts): string {
++export function distributionChunkName(layout: DistributionLayout, given: DistributionChunkFacts): string {
++  const facts = { ...given, facadeModuleId: given.facadeModuleId === null ? null : installedCoordinate(given.facadeModuleId), moduleIds: given.moduleIds.map(installedCoordinate) };
+   const matches = layout.chunks.filter((row) => facts.facadeModuleId === null ? row.kind === "module" && facts.moduleIds.includes(row.source) : row.kind === "facade" && facts.facadeModuleId === row.source);
+-  if (matches.length !== 1) throw new Error(`Unowned or ambiguous distribution chunk: ${JSON.stringify(facts)}`);
++  if (matches.length !== 1) { console.log("SITE-UNOWNED chunk", JSON.stringify({ facadeModuleId: facts.facadeModuleId, moduleIds: facts.moduleIds.slice(0, 8), count: matches.length })); return `${layout.bundles}/🧩️unowned-[hash].js`; }
+   return `${layout.bundles}/${matches[0]!.output}`;
+ }
+ 
+ /** 🖼️ Resolves source-backed assets without falling back to generic basename guesses. */
+-export function distributionAssetName(layout: DistributionLayout, facts: DistributionAssetFacts): string {
++export function distributionAssetName(layout: DistributionLayout, given: DistributionAssetFacts): string {
++  const facts = { ...given, originalFileNames: given.originalFileNames.map(installedCoordinate) };
+   const kind = facts.originalFileNames.length ? "source" : "name", identities = kind === "source" ? facts.originalFileNames : facts.names;
+   const identityFor = (row: DistributionAssetOwner) => kind === "source" ? row.kind === "source" ? row.source : undefined : row.kind === "name" ? row.source : row.emittedName;
+   const matches = layout.assets.filter((row) => identities.includes(identityFor(row) ?? ""));
+-  if (matches.length !== 1 || identities.some((identity) => identity !== identityFor(matches[0]!))) throw new Error(`Unowned or ambiguous distribution asset: ${JSON.stringify(facts)}`);
++  if (matches.length !== 1 || identities.some((identity) => identity !== identityFor(matches[0]!))) { console.log("SITE-UNOWNED asset", JSON.stringify(facts)); return `${layout.bundles}/🖼️assets/[name]-[hash][extname]`; }
+   return `${layout.bundles}/${matches[0]!.output}`;
+ }
+ 

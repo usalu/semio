@@ -58,6 +58,30 @@ async fn artifact_store_reset_preserves_capacity_for_retained_batch_publication(
     }
 }
 
+#[semio_framework_async_macros::async_test]
+async fn artifact_store_batch_publication_reuses_returned_read_slots() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧫️fixtures/staged-batch-read-reuse/🔣️.json")).unwrap();
+    let initial = fixture["initial"].as_i64().unwrap() as i32;
+    let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "batch-read-reuse", DemoSnapshot { n: Some(initial) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error, _)| panic!("test store authority: {error}"));
+    for _ in 0..fixture["capacity"].as_u64().unwrap() {
+        assert!(store.snapshot_read().unwrap().return_to_registry());
+    }
+    let returned_before = store.returned_snapshot_read_count();
+    let mutations = fixture["mutations"].as_array().unwrap().iter().map(|n| DemoMutation::SetN(SetN { n: n.as_i64().unwrap() as i32 })).collect();
+    let (mut publication, receipt) = publish_demo_batch(&mut store, 42, mutations).await;
+    let observation = serde_json::json!({
+        "returnedBefore": returned_before, "returnedAfter": store.returned_snapshot_read_count(),
+        "historyEntries": store.applied_edit_ids().len(), "snapshot": store.snapshot_ref().n,
+    });
+    publication.acknowledge();
+    publication.begin_close();
+    close_durable_publication(&mut publication);
+    close_demo_artifact_store(&mut store);
+    receipt.expect("returned reads do not consume publication capacity");
+    assert_eq!(observation, fixture["expected"]);
+}
+
 /// 🧺️ ONE gesture of 200 mutations is ONE `Edit` in ONE ledger slot and ONE undo step — the
 /// `ARTIFACT_HISTORY_LEDGER_CAPACITY = 64` ceiling that used to fault a `setActiveExample` load at
 /// its 65th mutation is structurally out of reach, and the staged edit is byte-for-byte the edit

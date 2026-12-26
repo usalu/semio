@@ -1,6 +1,6 @@
 {
-  "limits": {"geoJsonBytes": 262144, "elevationBytes": 262144, "wireBytes": 528384},
-  "fileActions": ["importElevationGridFile", "importGeoJsonFile"],
+  "limits": {"geoJsonBytes": 262144, "elevationBytes": 16777216, "wireBytes": 528384, "terrainFileWireBytes": 33562624},
+  "fileActions": ["importGeoJsonFile"],
   "callbacks": [
     {"name": "singleton", "args": {"payload": "{}", "chunk": 0, "chunkCount": 1}, "accepted": true},
     {"name": "bare payload", "args": {"payload": "{}"}, "accepted": true},

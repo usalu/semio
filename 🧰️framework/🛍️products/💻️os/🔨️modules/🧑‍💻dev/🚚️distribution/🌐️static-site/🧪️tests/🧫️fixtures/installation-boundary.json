@@ -1,0 +1,11 @@
+{
+  "blockedRoot": "linked",
+  "descendant": "linked/nested/asset.txt",
+  "outsidePath": "nested/asset.txt",
+  "localPath": "entry.txt",
+  "before": "local before",
+  "after": "local after",
+  "outside": "outside before",
+  "incoming": "incoming",
+  "error": "Static site installation ancestor is not a plain directory"
+}

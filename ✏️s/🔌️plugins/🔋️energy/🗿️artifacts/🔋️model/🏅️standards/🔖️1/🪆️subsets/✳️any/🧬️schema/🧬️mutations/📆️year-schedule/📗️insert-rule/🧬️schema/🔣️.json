@@ -152,7 +152,7 @@
           "de": "Tagesprofil, das die Regel anwendet, per ID."
         },
         "ref": {
-          "kind": "schedule",
+          "kind": "dailySchedule",
           "domain": "energyModel",
           "granularity": "schedule"
         },

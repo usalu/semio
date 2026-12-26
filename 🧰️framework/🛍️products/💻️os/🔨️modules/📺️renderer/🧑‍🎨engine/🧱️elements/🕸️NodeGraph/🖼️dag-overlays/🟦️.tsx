@@ -685,13 +685,14 @@ export function GraphNoteEditor({ label, text, at, onClose }: { readonly label: 
   );
 }
 
+/** 📐️ The alignments with their glyph on a 12 unit square: the common line and two bars that meet it. */
 const ALIGN_MODES = [
-  { id: "left", label: "⬅️" },
-  { id: "center-h", label: "↔" },
-  { id: "right", label: "➡️" },
-  { id: "top", label: "⬆️" },
-  { id: "center-v", label: "↕️" },
-  { id: "bottom", label: "⬇️" },
+  { id: "left", glyph: "M1.5 1V11M4 4H11M4 8H8" },
+  { id: "center-h", glyph: "M6 1V11M1.5 4H10.5M3.5 8H8.5" },
+  { id: "right", glyph: "M10.5 1V11M1 4H8M4 8H8" },
+  { id: "top", glyph: "M1 1.5H11M4 4V11M8 4V8" },
+  { id: "center-v", glyph: "M1 6H11M4 1.5V10.5M8 3.5V8.5" },
+  { id: "bottom", glyph: "M1 10.5H11M4 1V8M8 4V8" },
 ] as const;
 
 export function alignModeToDag(mode: string): string {
@@ -711,8 +712,10 @@ export function SelectionAlignChrome({ bounds, onAlign }: { readonly bounds: Dag
   return (
     <SharedBorderRow className="pointer-events-auto absolute z-50" overlay="chip" style={{ left: bounds.x, top: Math.max(0, bounds.y - 28) }}>
       {ALIGN_MODES.map((mode) => (
-        <button key={mode.id} type="button" data-shared-border-cell="" className="size-5 text-xs hover:bg-active-base" aria-label={names[mode.id]} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
-          {mode.label}
+        <button key={mode.id} type="button" data-shared-border-cell="" className="flex size-5 items-center justify-center hover:bg-active-base" title={names[mode.id]} aria-label={names[mode.id]} onPointerDown={(event) => event.stopPropagation()} onClick={() => onAlign(mode.id)}>
+          <svg viewBox="0 0 12 12" className="size-3 fill-none stroke-current" strokeWidth={1.25} aria-hidden="true">
+            <path d={mode.glyph} />
+          </svg>
         </button>
       ))}
     </SharedBorderRow>

@@ -7,7 +7,8 @@ import { isShellMediaExportV1, performShellOwnedTransferV1 } from "../../📨️
 import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { toggleDocumentFullscreen, useShellKeydown } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID, EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
-import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeybindingChords, commandOwnerPluginId, detectCommandPlatform, dispatchOsCommand, isOsCommandAddress } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { buildCommandCategoryTabs, buildToolTabs, commandAddressKey, commandKeybindingChords, commandOwnerPluginId, detectCommandPlatform, dispatchOsCommand, isOsCommandAddress, SHOW_SOURCE_COMMAND_ID } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import sourceOffer from "../../../🛠️ShellHelpers/📇️source-offer/🔣️.json" with { type: "json" };
 import { OPEN_HUB_COMMAND_ID, OPEN_TASK_MANAGER_COMMAND_ID, resolveManifestLabel, shellLabel, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord, resolveKeybindingIntent } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 import { saveCommandUnavailableReasonV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
@@ -45,6 +46,10 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         if (tutorialId) startTutorialRef.current(tutorialId);
         return;
       }
+      if (isOsCommandAddress(address) && commandId === SHOW_SOURCE_COMMAND_ID) {
+        window.open(sourceOffer.url, "_blank", "noopener,noreferrer");
+        return;
+      }
       if (isOsCommandAddress(address) && commandId === "os.recordTutorial") {
         toggleTutorialRecordingRef.current();
         return;
@@ -76,7 +81,7 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
         noteShellCommand(commandId, manifestLabelTextV1(rawCommandLabel ?? commandId, uiTerminology), args);
         return;
       }
-      if (performShellOwnedTransferV1(commandId, documentTransferRef.current)) {
+      if (performShellOwnedTransferV1(commandId, documentTransferRef.current, args)) {
         const transferLabel = resolvedCommands.find((entry) => commandAddressKey(entry.address) === commandAddressKey(address))?.definition.label as LocalizedLabel | string | undefined;
         void noteShellCommand(commandId, manifestLabelTextV1(transferLabel ?? commandId, uiTerminology), args);
         return;

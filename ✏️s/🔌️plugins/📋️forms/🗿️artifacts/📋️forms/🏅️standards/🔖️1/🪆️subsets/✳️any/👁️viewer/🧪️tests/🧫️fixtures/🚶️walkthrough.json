@@ -17,10 +17,10 @@
     { "expr": { "kind": "greater", "left": { "kind": "var", "name": "age" }, "right": { "kind": "const", "value": 17 } }, "en": "“Age” is greater than 17", "de": "„Age“ größer als 17 ist" },
     { "expr": { "kind": "less", "left": { "kind": "var", "name": "age" }, "right": { "kind": "const", "value": 5 } }, "en": "“Age” is less than 5", "de": "„Age“ kleiner als 5 ist" },
     { "expr": { "kind": "contains", "left": { "kind": "var", "name": "gone" }, "right": { "kind": "const", "value": "x" } }, "en": "“gone” contains “x”", "de": "„gone“ „x“ enthält" },
-    { "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, "en": "“Age” is answered", "de": "„Age“ beantwortet ist" },
-    { "expr": { "kind": "not", "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } } }, "en": "“Age” is not answered", "de": "„Age“ nicht beantwortet ist" },
-    { "expr": { "kind": "and", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, { "kind": "or", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } }, { "kind": "const", "value": false } ] } ] }, "en": "“Age” is answered and (“Pet?” is answered or never)", "de": "„Age“ beantwortet ist und („Pet?“ beantwortet ist oder nie)" },
-    { "expr": { "kind": "not", "expr": { "kind": "or", "items": [ { "kind": "const", "value": true }, { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } } ] } }, "en": "not (always or “Pet?” is answered)", "de": "nicht (immer oder „Pet?“ beantwortet ist)" }
+    { "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, "en": "“Age” is true", "de": "„Age“ wahr ist" },
+    { "expr": { "kind": "not", "expr": { "kind": "truthy", "expr": { "kind": "var", "name": "age" } } }, "en": "“Age” is not true", "de": "„Age“ nicht wahr ist" },
+    { "expr": { "kind": "and", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "age" } }, { "kind": "or", "items": [ { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } }, { "kind": "const", "value": false } ] } ] }, "en": "“Age” is true and (“Pet?” is true or never)", "de": "„Age“ wahr ist und („Pet?“ wahr ist oder nie)" },
+    { "expr": { "kind": "not", "expr": { "kind": "or", "items": [ { "kind": "const", "value": true }, { "kind": "truthy", "expr": { "kind": "var", "name": "pet" } } ] } }, "en": "not (always or “Pet?” is true)", "de": "nicht (immer oder „Pet?“ wahr ist)" }
   ],
   "units": [
     { "question": { "id": "q", "label": "Q", "kind": "text" }, "expect": [0] },

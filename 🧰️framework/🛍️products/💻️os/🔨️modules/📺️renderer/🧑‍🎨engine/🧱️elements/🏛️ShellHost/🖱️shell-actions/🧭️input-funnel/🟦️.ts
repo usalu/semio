@@ -1,3 +1,4 @@
+import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
 import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, loadsOutsideEffectsV1, refusesAgentDirectLoadV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
@@ -15,6 +16,8 @@ import { type ActionDispatchLifecycleV1, SURFACE_FAULT_CODES, RECORD_TUTORIAL_AC
 import { FRAMEWORK_SYNC_CONTROLLER_ID } from "@semio-tech/framework/backbone";
 import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
 import { spawnedProgramViewStateV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1, programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { keptWindowConfigsV1 } from "../../../💾️kept-view/🪟️window-configs/🟦️.ts";
+import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
 import { attachmentHoldingV1 } from "../../🫸️first-save/🟦️.ts";
 import { INPUT_IDENTITY_SETTLE_BOUND_MS_V1, inputAwaitsHubIdentityV1, inputIdentitySettleNoticeTextV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
@@ -29,7 +32,7 @@ import { documentTooLargeLabelV1, isViewOnlyV1 } from "../../../🛠️ShellHelp
 import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, holdDroppedPickV1, picksDroppedFileV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
@@ -52,6 +55,9 @@ import { DOCUMENT_LOADING_CODE_V1, documentLoadWaitPolicyV1, passiveCameraLoadCa
 
 /** 🖱️ World gestures the host emits unconditionally; a program that declares no owner for one (a read-only viewer without a selection) refuses it as a quiet ledger entry, never a console fault. */
 const UNOWNED_WORLD_GESTURE_ACTION_IDS_V1: ReadonlySet<string> = new Set(["worldPick"]);
+
+/** ⏳️ How long an undo or redo waits for the edits before it to be recorded; a longer work, such as a run, does not hold it. */
+const HISTORY_WAITS_FOR_EDITS_MS = 800;
 
 /** 🚦️ Runs one shell input through the funnel stages and answers its ledger outcome; a throw is mapped by the caller. */
 export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }: Pick<ShellCoreAfterShellUriAndDocuments, "clipboardFragmentRef" | "primaryPluginId" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "session" | "hubIdentityGateRef" | "showTransientNoticeRef" | "uiLocaleRef" | "hubIdentitySettleRef" | "spawnedIdsRef" | "panel" | "loadedPlugins" | "extraWindowInstancesRef" | "captureDialogOrigin" | "isCurrentDialogOrigin" | "captureEffectOwner" | "startTutorialRef" | "toggleTutorialRecordingRef" | "tutorialPlayingRef" | "tutorialDrivenRef" | "tutorialRecordingRef" | "tutorialRecorderRef" | "completeIntroductionInteraction" | "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "activeToolIdRef" | "writeToolRegister" | "uiTerminologyRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects" | "dispatchCheckpointRef" | "browseSyncBackbonePath" | "syncCardKind" | "syncDraftPath" | "attachSyncTarget" | "detachSyncBackbone" | "hostMode" | "hostControllerId" | "spacePrograms" | "spawnProgram" | "hostApp" | "updateSpacePanel" | "mobile" | "inferenceHistoryByRuntimeKeyRef" | "openDocumentSessionsRef" | "historyCanUndo" | "localHistoryOrderRef" | "verifiedSessionAuthorityRef" | "ensureBackboneWorker" | "directBrowserActorForSession" | "dropForSealedInstance" | "uiLocale" | "uiTerminology" | "identityRef" | "treeWindowSchedulerRef" | "dispatchDirectBrowserActorCommand" | "sessionWorkRef" | "historyStore" | "exampleOptionsRef" | "defaults" | "refreshHistorySnapshot" | "observeLocalInteraction" | "awaitOperationSettle" | "dropForRetiredInstance"> & {
@@ -236,7 +242,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     return applied();
   }
   if (shellPerformsNaturalFileTransferV1(action, { pluginId: dispatchTarget.targetSession.pluginId, app: dispatchTarget.targetSession.app })) {
-    performShellOwnedTransferV1(verb, core.documentTransferRef.current);
+    performShellOwnedTransferV1(verb, core.documentTransferRef.current, action.args);
     return applied();
   }
   if (!action.commandAddress) {
@@ -332,6 +338,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     if (propagateFailure) throw error;
     return outcome;
   }
+  if (action.action === "undo" || action.action === "redo") await quiesceSessionWorkV1(() => core.sessionWorkRef.current.pending(targetSession.pluginId, targetSession.instanceId), { budgetMs: HISTORY_WAITS_FOR_EDITS_MS, pollMs: 15 });
   const spokenHistory = historyAnnouncementV1(action.action, uiLocale);
   if (spokenHistory) announceV1(spokenHistory);
   const historyCommand = action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app });
@@ -450,6 +457,7 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     }
     const directOutcome = await dispatchDirectBrowserActorAction({ dispatchDirectBrowserActorCommand, uiTerminologyRef, directBrowserActor: actor, targetSession, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, inputSeq: entry.provenance.inputSeq, inputOrigin: entry.provenance.origin, applied, refusalReasonForError, core, refuse, operationLifecycle: { lifecycle: stagedLifecycle, current: () => actor !== null && actor.current() && isCurrentEffectOwner(actionOwner), cancel: operation => onAction(typedOperationCancellationActionV1(action, operation), actionOrigin!, false, undefined, actionOwner) }, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
     const outcome = directOutcome ?? await dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwner, applyHistoryPatch, applyLeftoverInteractionView, historyStore, refreshHistorySnapshot, applyHostEffects, observeLocalInteraction, awaitOperationSettle, uiTerminologyRef, uiLocale, dropForSealedInstance, dropForRetiredInstance, targetSession, plugin, dispatchViewState, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision, entry, actionOwner, lifecycle: stagedLifecycle, onAction, actionOrigin, hostWindowId, core, applied, refuse, ...(passiveLoadCancellation ? { passiveLoadCancellation } : {}), refusalReasonForError, propagateFailure: expectedDocumentRevision === undefined ? propagateFailure : true });
+    if (heldKind === "view" && outcome.kind === "applied") keptWindowConfigsV1.touch(plugin, targetSession.instanceId, () => resolveRuntimeKeyV1(core.openDocumentSessionsRef.current, targetSession));
     if (verb === SET_ACTIVE_EXAMPLE_ACTION_ID && outcome.kind === "applied") {
       const currentSession = core.shellStateRef.current.pluginRuntime.session;
       const currentPanel = hostMode && currentSession ? parsePanelState(currentSession.viewState) : null;

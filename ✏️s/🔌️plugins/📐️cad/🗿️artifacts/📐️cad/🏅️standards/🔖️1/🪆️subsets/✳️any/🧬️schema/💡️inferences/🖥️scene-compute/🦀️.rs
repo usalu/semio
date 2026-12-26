@@ -327,7 +327,7 @@ pub fn set_cad_id_source(source: fn() -> String) {
 /// now (camera moved off `CadSnapshot`), matching the pose the document used to carry before the
 /// camera-as-View-action refactor.
 pub fn forest_play_camera() -> CadCamera {
-    CadCamera { position: [12.0, -12.0, 8.0], target: [5.4, 2.34, 1.5], zoom: 1.0, fov: 50.0, projection: CadProjectionDsl::default() }
+    CadCamera { position: [12.0, -12.0, 8.0], target: [5.4, 2.34, 1.5], ..Default::default() }
 }
 
 /// 📐️ Converts `camera.projection`'s local DSL twin into the shared taxonomy config — field-for-field,

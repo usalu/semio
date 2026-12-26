@@ -64,5 +64,17 @@
       "faulted": true,
       "assetMiss": false
     }
-  ]
+  ],
+  "replacement": {
+    "shown": {
+      "width": 256,
+      "height": 128,
+      "shape": "rectangle"
+    },
+    "pending": {
+      "width": 192,
+      "height": 192,
+      "shape": "ellipse"
+    }
+  }
 }

@@ -1,0 +1,22 @@
+{
+  "id": "forms",
+  "host": "forms.semio-tech.com",
+  "panes": ["forms"],
+  "engines": ["editor", "graph"],
+  "languages": ["en", "de"],
+  "titles": ["Forms · semio", "Formulare · semio"],
+  "entry": "index.html",
+  "bundle": "🔌️plugin-modules/📋️forms",
+  "metadata": ["🌉️bridge.js", "semio_hub_forms_component.js", "🛂️.descriptor.semio", "🧾️receipt.json"],
+  "cores": [
+    "semio_hub_forms_component.core.wasm",
+    "semio_hub_forms_component.core2.wasm",
+    "semio_hub_forms_component.core3.wasm"
+  ],
+  "release": {
+    "id": "0123456789ab",
+    "kept": "🖼️assets/form-logo.svg",
+    "omitted": "🖼️assets/🌱️metabolism/model.json",
+    "entry": "/r/0123456789ab/semio-boot.js"
+  }
+}

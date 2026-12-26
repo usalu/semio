@@ -1,0 +1,13 @@
+Merged tree, copy of 24 December 23:34 (c8d6f55c), g1-m02
+Complete logs: .cache/f/remote-operations/day/crates-view-one/cargo.log
+
+framework: 1
+
+
+######## framework (1)
+
+error[E0599]: no associated function or constant named `DOCUMENT` found for struct `HistoryReadLimits` in the current scope
+  --> 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📦️packages/🦀️rust/../../🗄️document-archive-load/🦀️.rs:52:113
+   |
+52 | const DOCUMENT_ARCHIVE_HISTORY_LIMITS: store::os_store::HistoryReadLimits = store::os_store::HistoryReadLimits::DOCUMENT;
+   |                                                                                                                 ^^^^^^^^ associated function or constant not found in `HistoryReadLimits`

@@ -4,7 +4,10 @@
 use semio_plugin::{ActionArgDef, ActionDefinition, ActionKind, CommandDefinition, InteractiveJobClassification};
 use semio_ui_locale::LocalizedLabel;
 
-pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+#[path = "🗺️arrange/🦀️.rs"]
+pub mod arrange;
+
+pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_RESULT_PERIOD_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
 
 /// ⌨️ The keys of a gesture in progress.
 pub const KEYBINDINGS: &[(&str, &str)] = &[("escape", GESTURE_CANCEL_ACTION_ID), ("enter", GESTURE_COMMIT_ACTION_ID)];
@@ -29,6 +32,7 @@ pub fn window_actions() -> Vec<ActionDefinition> {
         window_action(GESTURE_COMMIT_ACTION_ID, "Finish gesture", "Geste abschließen", ActionKind::Mutation, Vec::new()),
         window_action(GESTURE_CANCEL_ACTION_ID, "Cancel gesture", "Geste abbrechen", ActionKind::View, Vec::new()),
         window_action(SET_DRAW_HEIGHT_ACTION_ID, "Set drawing height", "Zeichenhöhe setzen", ActionKind::View, vec![number("height", "Zone height (m)", "Zonenhöhe (m)").required(), number("base", "Floor level (m)", "Bodenhöhe (m)")]),
+        window_action(SET_RESULT_PERIOD_ACTION_ID, "Show results of a month", "Ergebnisse eines Monats zeigen", ActionKind::View, vec![number("period", "Month of the run (0: whole run)", "Monat des Laufs (0: gesamter Lauf)")]),
     ]
 }
 

@@ -4,8 +4,22 @@ import { Component, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { Button, type UiLabel } from "@semio-tech/ui-react";
 import { SemioFaultError, type Fault } from "@semio-tech/framework";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { GPU_UNAVAILABLE_FAULT_CODE, gpuFailureOfV1, gpuUnavailableTextV1 } from "../../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
 
 //#region ErrorBoundary
+/** 🎮️ What stands where a view cannot be drawn: that there is no graphics device, what to do about it, and the raw failure for a report. */
+export function GpuUnavailableNotice({ fault, boundaryId, onRetry }: { readonly fault: Fault; readonly boundaryId?: string; readonly onRetry?: () => void }): React.ReactElement {
+  const { title, advice } = gpuUnavailableTextV1(typeof document === "undefined" ? "" : document.documentElement.lang.split("-")[0]!);
+  return (
+    <div className="p-double" role="alert" data-fault-code={GPU_UNAVAILABLE_FAULT_CODE} data-shell-fault-boundary={boundaryId}>
+      <p className="text-sm font-medium text-destructive">{title}</p>
+      <p className="mt-single text-sm text-foreground">{advice}</p>
+      <p className="mt-single break-words text-xs text-muted-foreground">{fault.message}</p>
+      {onRetry ? <Button className="mt-single" icon="rotate-ccw" text={shellLabel("ui.common.retry")} onClick={onRetry} /> : null}
+    </div>
+  );
+}
+
 type ShellFaultBoundaryProps = {
   readonly boundaryId: string;
   readonly fallbackLabel: UiLabel;
@@ -24,7 +38,7 @@ export class ShellFaultBoundary extends Component<ShellFaultBoundaryProps, Shell
   }
 
   static getDerivedStateFromError(error: Error): ShellFaultBoundaryState {
-    const fault = error instanceof SemioFaultError ? error.fault : null;
+    const fault = gpuFailureOfV1(error) ?? (error instanceof SemioFaultError ? error.fault : null);
     return { hasFault: true, message: fault?.message ?? error.message, fault };
   }
 
@@ -39,6 +53,7 @@ export class ShellFaultBoundary extends Component<ShellFaultBoundaryProps, Shell
 
   render() {
     if (this.state.hasFault) {
+      if (this.state.fault?.code === GPU_UNAVAILABLE_FAULT_CODE) return <GpuUnavailableNotice fault={this.state.fault} boundaryId={this.props.boundaryId} onRetry={this.props.retry ? this.retry : undefined} />;
       return (
         <div className="p-double" role="alert" data-shell-fault-boundary={this.props.boundaryId}>
           <p className="text-sm text-destructive">

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "../../⚛️r
 import { type IconName } from "@semio-tech/ui-react";
 import { worldProjectionDefaults, worldProjectionOrbitConstraints, worldProjectionSpecIconId, worldProjectionSpecLabel, type WorldCameraState, type WorldProjectionSpec } from "@semio-tech/framework/infinite/world/r3f";
 import { world3dAutoFitKey, world3dFitProjectionContent, world3dProjectionContentFrameMounted, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
-import { WORLD_PAINT_IDLE, type WorldPaintEvent, type WorldPaintGesture, type WorldPaintOrigin, worldPaintStep } from "../🧮️gumball-math/🟦️.ts";
+import { type WorldPaintOrigin } from "../🧮️gumball-math/🟦️.ts";
+import { createWorldPaintLaneV1 } from "../🖌️paint-lane/🟦️.ts";
 import { peekPendingWorldProjection } from "../🪟️window-view-store/🟦️.tsx";
 import type { WorldCore4 } from "../👇️hover-and-placement/🟦️.ts";
 
@@ -12,18 +13,9 @@ import type { WorldCore4 } from "../👇️hover-and-placement/🟦️.ts";
 export function useWorldPaintAndProjection(core: WorldCore4) {
   const { activeUtility, adoptViewportCamera, autoFitBounds, cameraNavigating, cameraState, dispatchSettled, dispatchWorldCameraDebounced, externalPendingProjectionSpec, fit, instances, noteUserMovedCamera, pendingProjectionSpecRef, projectionContentFrameSeededRef, projectionFramePending, retainViewport, retainedPendingProjectionSpecRef, sceneCameraAttachJson, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, userMovedFitRevision, viewportOwned, windowInstanceId } = core;
   const paintMode = selection.interactionMode === "paint";
-  /** 🖌️ The paint gesture, stepped by `worldPaintStep`; the release and the cancels listen window-wide, so a release
-   * outside the canvas still commits and a blur or unmount mid-drag leaves zero trace. */
-  const paintGestureRef = useRef<WorldPaintGesture>(WORLD_PAINT_IDLE);
-  const stepPaintGesture = useCallback(
-    (event: WorldPaintEvent) => {
-      const next = worldPaintStep(paintGestureRef.current, event);
-      paintGestureRef.current = next.gesture;
-      if (!next.dispatch) return;
-      void dispatchSettled("paintAt", next.dispatch).catch(() => undefined).finally(() => stepPaintGestureRef.current({ kind: "settled" }));
-    },
-    [dispatchSettled],
-  );
+  const sendPaintRef = useRef(dispatchSettled);
+  sendPaintRef.current = dispatchSettled;
+  const stepPaintGesture = useMemo(() => createWorldPaintLaneV1(args => sendPaintRef.current("paintAt", args)), []);
   const stepPaintGestureRef = useRef(stepPaintGesture);
   stepPaintGestureRef.current = stepPaintGesture;
   const handlePaintAt = useCallback((objectId: string, u: number, v: number, origin: WorldPaintOrigin) => stepPaintGesture({ kind: "dab", origin, objectId, u, v }), [stepPaintGesture]);

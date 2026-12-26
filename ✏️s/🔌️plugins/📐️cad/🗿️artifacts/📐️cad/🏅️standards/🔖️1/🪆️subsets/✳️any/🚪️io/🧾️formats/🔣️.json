@@ -11,7 +11,7 @@
     {"id": "ply", "kind": "ply", "extensions": ["ply"], "mime": "model/ply", "binary": true, "import": true, "export": "tessellated", "label": {"en": "PLY (triangles, tolerance 0.1)", "de": "PLY (Dreiecke, Toleranz 0,1)"}},
     {"id": "dwg", "kind": "dwg", "extensions": ["dwg"], "mime": "image/vnd.dwg", "binary": true, "import": true, "export": "tessellated", "label": {"en": "DWG (triangles, tolerance 0.1)", "de": "DWG (Dreiecke, Toleranz 0,1)"}},
     {"id": "dxf", "kind": "dxf", "extensions": ["dxf"], "mime": "image/vnd.dxf", "binary": false, "import": true, "export": "tessellated", "label": {"en": "DXF (triangles, tolerance 0.1)", "de": "DXF (Dreiecke, Toleranz 0,1)"}},
-    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (model space)", "de": "JSON (Modellraum)"}},
+    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (full copy of the document)", "de": "JSON (vollständige Kopie des Dokuments)"}},
     {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}},
     {"id": "svg", "kind": "svg", "extensions": ["svg"], "mime": "image/svg+xml", "binary": false, "import": false, "export": "drawing", "label": {"en": "SVG (line drawing of this view)", "de": "SVG (Strichzeichnung dieser Ansicht)"}}
   ]

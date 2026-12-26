@@ -1,0 +1,278 @@
+{
+ "✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️writer-play-app-editor-and-constructor/🦀️.rs": [
+  [
+   "            .command_args(\"openDocument\", vec![semio_plugin::ActionArgDef::text(\"uri\", LocalizedLabel::native(\"URI\", \"URI\")).required().hidden(), semio_plugin::ActionArgDef::text(\"text\", LocalizedLabel::native(\"Text\", \"Text\")).required().hidden()])\n            .action_interactive_job(\"openDocument\", InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"openDocument\", vec![semio_plugin::ActionArgDef::text(\"uri\", LocalizedLabel::native(\"URI\", \"URI\")).required().hidden(), semio_plugin::ActionArgDef::text(\"text\", LocalizedLabel::native(\"Text\", \"Text\")).required().hidden()])\n            .action_args(\"openDocument\", vec![semio_plugin::ActionArgDef::shared(\"uri.text\"), semio_plugin::ActionArgDef::shared(\"text.text\")])\n            .action_interactive_job(\"openDocument\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .command_args(\"removeWidget\", vec![semio_plugin::ActionArgDef::text(\"widgetId\", LocalizedLabel::native(\"Widget\", \"Element\")).required().hidden()])\n        .action_interactive_job(\"removeWidget\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"removeWidget\", vec![semio_plugin::ActionArgDef::text(\"widgetId\", LocalizedLabel::native(\"Widget\", \"Element\")).required().hidden()])\n        .action_args(\"removeWidget\", vec![semio_plugin::ActionArgDef::shared(\"widgetId.text\")])\n        .action_interactive_job(\"removeWidget\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"connectMediaPorts\", vec![semio_plugin::ActionArgDef::text(\"sourceNodeId\", LocalizedLabel::native(\"Source node\", \"Quellknoten\")).required().hidden(), semio_plugin::ActionArgDef::text(\"sourcePortId\", LocalizedLabel::native(\"Source port\", \"Quellanschluss\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetNodeId\", LocalizedLabel::native(\"Target node\", \"Zielknoten\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetPortId\", LocalizedLabel::native(\"Target port\", \"Zielanschluss\")).required().hidden()])\n        .action_interactive_job(\"connectMediaPorts\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"connectMediaPorts\", vec![semio_plugin::ActionArgDef::text(\"sourceNodeId\", LocalizedLabel::native(\"Source node\", \"Quellknoten\")).required().hidden(), semio_plugin::ActionArgDef::text(\"sourcePortId\", LocalizedLabel::native(\"Source port\", \"Quellanschluss\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetNodeId\", LocalizedLabel::native(\"Target node\", \"Zielknoten\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetPortId\", LocalizedLabel::native(\"Target port\", \"Zielanschluss\")).required().hidden()])\n        .action_args(\"connectMediaPorts\", vec![semio_plugin::ActionArgDef::shared(\"sourceNodeId.text\"), semio_plugin::ActionArgDef::shared(\"sourcePortId.text\"), semio_plugin::ActionArgDef::shared(\"targetNodeId.text\"), semio_plugin::ActionArgDef::shared(\"targetPortId.text\")])\n        .action_interactive_job(\"connectMediaPorts\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"removeGeneration\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Id\", \"Id\")).required().hidden()])\n        .action_interactive_job(\"removeGeneration\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"removeGeneration\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Id\", \"Id\")).required().hidden()])\n        .action_args(\"removeGeneration\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n        .action_interactive_job(\"removeGeneration\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"renameGeneration\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Id\", \"Id\")).required().hidden(), semio_plugin::ActionArgDef::text(\"name\", LocalizedLabel::native(\"Name\", \"Name\")).required().hidden()])\n        .action_interactive_job(\"renameGeneration\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"renameGeneration\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Id\", \"Id\")).required().hidden(), semio_plugin::ActionArgDef::text(\"name\", LocalizedLabel::native(\"Name\", \"Name\")).required().hidden()])\n        .action_args(\"renameGeneration\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"name.text\")])\n        .action_interactive_job(\"renameGeneration\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"updateGenerationValues\", vec![semio_plugin::ActionArgDef::text(\"generationId\", LocalizedLabel::native(\"Generation\", \"Generation\")).hidden(), semio_plugin::ActionArgDef::text(\"questionId\", LocalizedLabel::native(\"Question\", \"Frage\")).required().hidden(), semio_plugin::ActionArgDef::index(\"fieldIndex\", LocalizedLabel::native(\"Field index\", \"Feldindex\")).hidden(), semio_plugin::ActionArgDef::any(\"value\", LocalizedLabel::native(\"Value\", \"Wert\")).required().hidden()])\n        .action_interactive_job(\"updateGenerationValues\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"updateGenerationValues\", vec![semio_plugin::ActionArgDef::text(\"generationId\", LocalizedLabel::native(\"Generation\", \"Generation\")).hidden(), semio_plugin::ActionArgDef::text(\"questionId\", LocalizedLabel::native(\"Question\", \"Frage\")).required().hidden(), semio_plugin::ActionArgDef::index(\"fieldIndex\", LocalizedLabel::native(\"Field index\", \"Feldindex\")).hidden(), semio_plugin::ActionArgDef::any(\"value\", LocalizedLabel::native(\"Value\", \"Wert\")).required().hidden()])\n        .action_args(\"updateGenerationValues\", vec![semio_plugin::ActionArgDef::shared(\"questionId.text\"), semio_plugin::ActionArgDef::shared(\"value.any\")])\n        .action_interactive_job(\"updateGenerationValues\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::text(\"exampleId\", LocalizedLabel::native(\"Example\", \"Beispiel\")).required().hidden()])\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::text(\"exampleId\", LocalizedLabel::native(\"Example\", \"Beispiel\")).required().hidden()])\n        .action_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::shared(\"exampleId.text\")])\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️manifest/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchPositions\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchPositions\", vec![semio_plugin::ActionArgDef::shared(\"positionsJson.text\")])\n            .action_interactive_job(\"patchPositions\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"patchPositions\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchRoutes\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"patchPositions\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchRoutes\", vec![semio_plugin::ActionArgDef::shared(\"routeIds.textList\"), semio_plugin::ActionArgDef::shared(\"field.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"patchRoutes\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"patchRoutes\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchRoute\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"patchRoutes\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchRoute\", vec![semio_plugin::ActionArgDef::shared(\"routeId.text\"), semio_plugin::ActionArgDef::shared(\"field.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"patchRoute\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️editor-and-manifest/🦀️.rs": [
+  [
+   "            .command_args(\"changeCounter\", vec![semio_plugin::ActionArgDef::text(\"value\", LocalizedLabel::native(\"Counter (integer)\", \"Zähler (Ganzzahl)\")).required()])\n            .action_interactive_job(\"changeCounter\", InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"changeCounter\", vec![semio_plugin::ActionArgDef::text(\"value\", LocalizedLabel::native(\"Counter (integer)\", \"Zähler (Ganzzahl)\")).required()])\n            .action_args(\"changeCounter\", vec![semio_plugin::ActionArgDef::shared(\"value.integer\")])\n            .action_interactive_job(\"changeCounter\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"edit\", vec![semio_plugin::ActionArgDef::text(\"text\", LocalizedLabel::native(\"Document text\", \"Dokumenttext\")).required().hidden()])\n            .action_interactive_job(\"edit\", InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"edit\", vec![semio_plugin::ActionArgDef::text(\"text\", LocalizedLabel::native(\"Document text\", \"Dokumenttext\")).required().hidden()])\n            .action_args(\"edit\", vec![semio_plugin::ActionArgDef::shared(\"text.text\")])\n            .action_interactive_job(\"edit\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️manifest-and-app-constructor/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"addTile\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"deleteTile\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"addTile\", InteractiveJobClassification::Migrated)\n            .action_args(\"deleteTile\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n            .action_interactive_job(\"deleteTile\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"deleteSelection\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"renameTiles\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"deleteSelection\", InteractiveJobClassification::Migrated)\n            .action_args(\"renameTiles\", vec![semio_plugin::ActionArgDef::shared(\"ids.textList\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"renameTiles\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"renameTiles\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchTileCrops\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"renameTiles\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchTileCrops\", vec![semio_plugin::ActionArgDef::shared(\"ids.textList\"), semio_plugin::ActionArgDef::shared(\"field.text\"), semio_plugin::ActionArgDef::shared(\"value.number\")])\n            .action_interactive_job(\"patchTileCrops\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🎪️demonstrator/🗿️artifacts/🎪️playground/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .app_command(\"changeSchema\", LocalizedLabel::native(\"Change Schema\", \"Schema ändern\"), \"document\", semio_plugin::ActionKind::Mutation)\n        .action_interactive_job(\"changeSchema\", InteractiveJobClassification::Migrated)\n",
+   "        .app_command(\"changeSchema\", LocalizedLabel::native(\"Change Schema\", \"Schema ändern\"), \"document\", semio_plugin::ActionKind::Mutation)\n        .action_args(\"changeSchema\", vec![semio_plugin::ActionArgDef::shared(\"newSchema.text\")])\n        .action_interactive_job(\"changeSchema\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .app_command(\"setActiveExample\", LocalizedLabel::native(\"Set Active Example\", \"Beispiel setzen\"), \"document\", semio_plugin::ActionKind::Mutation)\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n",
+   "        .app_command(\"setActiveExample\", LocalizedLabel::native(\"Set Active Example\", \"Beispiel setzen\"), \"document\", semio_plugin::ActionKind::Mutation)\n        .action_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::shared(\"exampleId.text\")])\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎹️app/🦀️.rs": [
+  [
+   "            .command_args(\"removeStep\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n            .action_interactive_job(\"removeStep\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"removeStep\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n            .action_args(\"removeStep\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n            .action_interactive_job(\"removeStep\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"moveStep\", vec![semio_plugin::ActionArgDef::text(\"nodeId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::number(\"x\", LocalizedLabel::native(\"X\", \"X\")).required().hidden(), semio_plugin::ActionArgDef::number(\"y\", LocalizedLabel::native(\"Y\", \"Y\")).required().hidden()])\n            .action_interactive_job(\"moveStep\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"moveStep\", vec![semio_plugin::ActionArgDef::text(\"nodeId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::number(\"x\", LocalizedLabel::native(\"X\", \"X\")).required().hidden(), semio_plugin::ActionArgDef::number(\"y\", LocalizedLabel::native(\"Y\", \"Y\")).required().hidden()])\n            .action_args(\"moveStep\", vec![semio_plugin::ActionArgDef::shared(\"nodeId.text\"), semio_plugin::ActionArgDef::shared(\"x.number\"), semio_plugin::ActionArgDef::shared(\"y.number\")])\n            .action_interactive_job(\"moveStep\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"connectSteps\", vec![semio_plugin::ActionArgDef::text(\"sourceNodeId\", LocalizedLabel::native(\"Source step\", \"Quellschritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetNodeId\", LocalizedLabel::native(\"Target step\", \"Zielschritt\")).required().hidden()])\n            .action_interactive_job(\"connectSteps\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"connectSteps\", vec![semio_plugin::ActionArgDef::text(\"sourceNodeId\", LocalizedLabel::native(\"Source step\", \"Quellschritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"targetNodeId\", LocalizedLabel::native(\"Target step\", \"Zielschritt\")).required().hidden()])\n            .action_args(\"connectSteps\", vec![semio_plugin::ActionArgDef::shared(\"sourceNodeId.text\"), semio_plugin::ActionArgDef::shared(\"targetNodeId.text\")])\n            .action_interactive_job(\"connectSteps\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"disconnectSteps\", vec![semio_plugin::ActionArgDef::text(\"fromId\", LocalizedLabel::native(\"From step\", \"Von Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"toId\", LocalizedLabel::native(\"To step\", \"Zu Schritt\")).required().hidden()])\n            .action_interactive_job(\"disconnectSteps\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"disconnectSteps\", vec![semio_plugin::ActionArgDef::text(\"fromId\", LocalizedLabel::native(\"From step\", \"Von Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"toId\", LocalizedLabel::native(\"To step\", \"Zu Schritt\")).required().hidden()])\n            .action_args(\"disconnectSteps\", vec![semio_plugin::ActionArgDef::shared(\"fromId.text\"), semio_plugin::ActionArgDef::shared(\"toId.text\")])\n            .action_interactive_job(\"disconnectSteps\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"setStepParams\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::any(\"params\", LocalizedLabel::native(\"Parameters\", \"Parameter\")).required().hidden()])\n            .action_args(\"setStepParams\", vec![semio_plugin::ActionArgDef::shared(\"paramsJson.text\")])\n            .action_interactive_job(\"setStepParams\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"setStepParams\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::any(\"params\", LocalizedLabel::native(\"Parameters\", \"Parameter\")).required().hidden()])\n            .action_args(\"setStepParams\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"paramsJson.text\")])\n            .action_interactive_job(\"setStepParams\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .command_args(\"setStepCollapsed\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n            .action_interactive_job(\"setStepCollapsed\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"setStepCollapsed\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n            .action_args(\"setStepCollapsed\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n            .action_interactive_job(\"setStepCollapsed\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .command_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::select(\"exampleId\", LocalizedLabel::native(\"Example\", \"Beispiel\"), vec![semio_plugin::ActionArgOption::new(crate::examples::demo::ID, LocalizedLabel::native(\"Metabolism\", \"Metabolismus\")), semio_plugin::ActionArgOption::new(\"empty\", LocalizedLabel::native(\"Empty board\", \"Leere Tafel\"))]).required().hidden()])\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::select(\"exampleId\", LocalizedLabel::native(\"Example\", \"Beispiel\"), vec![semio_plugin::ActionArgOption::new(crate::examples::demo::ID, LocalizedLabel::native(\"Metabolism\", \"Metabolismus\")), semio_plugin::ActionArgOption::new(\"empty\", LocalizedLabel::native(\"Empty board\", \"Leere Tafel\"))]).required().hidden()])\n        .action_args(\"setActiveExample\", vec![semio_plugin::ActionArgDef::shared(\"exampleId.text\")])\n        .action_interactive_job(\"setActiveExample\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"exportResponses\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"discardResponse\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"exportResponses\", InteractiveJobClassification::Migrated)\n            .action_args(\"discardResponse\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n            .action_interactive_job(\"discardResponse\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"addObject\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchObject\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"addObject\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\"), semio_plugin::ActionArgDef::shared(\"field.text\")])\n            .action_interactive_job(\"patchObject\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"patchObject\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchSelection\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"patchObject\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"field.text\")])\n            .action_interactive_job(\"patchSelection\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"patchSelection\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"deleteObject\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"patchSelection\", InteractiveJobClassification::Migrated)\n            .action_args(\"deleteObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .action_interactive_job(\"deleteObject\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"deleteObject\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"duplicateObject\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"deleteObject\", InteractiveJobClassification::Migrated)\n            .action_args(\"duplicateObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .action_interactive_job(\"duplicateObject\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"duplicateObject\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"addNode\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"duplicateObject\", InteractiveJobClassification::Migrated)\n            .action_args(\"addNode\", vec![semio_plugin::ActionArgDef::shared(\"kind.text\")])\n            .action_interactive_job(\"addNode\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"addNode\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"renameNode\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"addNode\", InteractiveJobClassification::Migrated)\n            .action_args(\"renameNode\", vec![semio_plugin::ActionArgDef::shared(\"nodeId.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"renameNode\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"renameNode\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"translateSelection\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"renameNode\", InteractiveJobClassification::Migrated)\n            .action_args(\"translateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"dx.number\"), semio_plugin::ActionArgDef::shared(\"dy.number\"), semio_plugin::ActionArgDef::shared(\"dz.number\")])\n            .action_interactive_job(\"translateSelection\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"translateSelection\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"rotateSelection\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"translateSelection\", InteractiveJobClassification::Migrated)\n            .action_args(\"rotateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"ax.number\"), semio_plugin::ActionArgDef::shared(\"ay.number\"), semio_plugin::ActionArgDef::shared(\"az.number\"), semio_plugin::ActionArgDef::shared(\"angle.number\")])\n            .action_interactive_job(\"rotateSelection\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"rotateSelection\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"scaleSelection\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"rotateSelection\", InteractiveJobClassification::Migrated)\n            .action_args(\"scaleSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"sx.number\"), semio_plugin::ActionArgDef::shared(\"sy.number\"), semio_plugin::ActionArgDef::shared(\"sz.number\")])\n            .action_interactive_job(\"scaleSelection\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"scaleSelection\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"applyTransformation\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"scaleSelection\", InteractiveJobClassification::Migrated)\n            .action_args(\"applyTransformation\", vec![semio_plugin::ActionArgDef::shared(\"qid.text\")])\n            .action_interactive_job(\"applyTransformation\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"importCadFile\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchCadPlayReference\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"importCadFile\", InteractiveJobClassification::Migrated)\n            .action_args(\"patchCadPlayReference\", vec![semio_plugin::ActionArgDef::shared(\"modelDefinitionId.text\"), semio_plugin::ActionArgDef::shared(\"referenceId.text\"), semio_plugin::ActionArgDef::shared(\"field.text\")])\n            .action_interactive_job(\"patchCadPlayReference\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .command_args(\"removeStep\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n        .action_interactive_job(\"removeStep\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"removeStep\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden()])\n        .action_args(\"removeStep\", vec![semio_plugin::ActionArgDef::shared(\"stepId.text\")])\n        .action_interactive_job(\"removeStep\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"moveStep\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::index(\"index\", LocalizedLabel::native(\"Position\", \"Position\")).required().hidden()])\n        .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"moveStep\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::index(\"index\", LocalizedLabel::native(\"Position\", \"Position\")).required().hidden()])\n        .action_args(\"moveStep\", vec![semio_plugin::ActionArgDef::shared(\"stepId.text\"), semio_plugin::ActionArgDef::shared(\"index.integer\")])\n        .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"removeBlock\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"blockId\", LocalizedLabel::native(\"Block\", \"Block\")).required().hidden()])\n        .action_interactive_job(\"removeBlock\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"removeBlock\", vec![semio_plugin::ActionArgDef::text(\"stepId\", LocalizedLabel::native(\"Step\", \"Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"blockId\", LocalizedLabel::native(\"Block\", \"Block\")).required().hidden()])\n        .action_args(\"removeBlock\", vec![semio_plugin::ActionArgDef::shared(\"stepId.text\"), semio_plugin::ActionArgDef::shared(\"blockId.text\")])\n        .action_interactive_job(\"removeBlock\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"moveBlock\", vec![semio_plugin::ActionArgDef::text(\"blockId\", LocalizedLabel::native(\"Block\", \"Block\")).required().hidden(), semio_plugin::ActionArgDef::text(\"fromStepId\", LocalizedLabel::native(\"From step\", \"Von Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"toStepId\", LocalizedLabel::native(\"To step\", \"Zu Schritt\")).required().hidden(), semio_plugin::ActionArgDef::index(\"index\", LocalizedLabel::native(\"Position\", \"Position\")).required().hidden()])\n        .action_interactive_job(\"moveBlock\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"moveBlock\", vec![semio_plugin::ActionArgDef::text(\"blockId\", LocalizedLabel::native(\"Block\", \"Block\")).required().hidden(), semio_plugin::ActionArgDef::text(\"fromStepId\", LocalizedLabel::native(\"From step\", \"Von Schritt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"toStepId\", LocalizedLabel::native(\"To step\", \"Zu Schritt\")).required().hidden(), semio_plugin::ActionArgDef::index(\"index\", LocalizedLabel::native(\"Position\", \"Position\")).required().hidden()])\n        .action_args(\"moveBlock\", vec![semio_plugin::ActionArgDef::shared(\"blockId.text\"), semio_plugin::ActionArgDef::shared(\"fromStepId.text\"), semio_plugin::ActionArgDef::shared(\"toStepId.text\"), semio_plugin::ActionArgDef::shared(\"index.integer\")])\n        .action_interactive_job(\"moveBlock\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"updatePlaybook\", vec![semio_plugin::ActionArgDef::text(\"value\", LocalizedLabel::native(\"Title\", \"Titel\")).required().hidden()])\n        .action_interactive_job(\"updatePlaybook\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"updatePlaybook\", vec![semio_plugin::ActionArgDef::text(\"value\", LocalizedLabel::native(\"Title\", \"Titel\")).required().hidden()])\n        .action_args(\"updatePlaybook\", vec![semio_plugin::ActionArgDef::shared(\"value.text\")])\n        .action_interactive_job(\"updatePlaybook\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"addStep\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"addStepAt\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"addStep\", InteractiveJobClassification::Migrated)\n            .action_args(\"addStepAt\", vec![semio_plugin::ActionArgDef::shared(\"kind.text\")])\n            .action_interactive_job(\"addStepAt\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"removeStep\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"removeStepAt\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"removeStep\", InteractiveJobClassification::Migrated)\n            .action_args(\"removeStepAt\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n            .action_interactive_job(\"removeStepAt\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"removeStepAt\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"removeStepAt\", InteractiveJobClassification::Migrated)\n            .action_args(\"moveStep\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"index.integer\")])\n            .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"moveStepAt\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"moveStep\", InteractiveJobClassification::Migrated)\n            .action_args(\"moveStepAt\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"index.integer\")])\n            .action_interactive_job(\"moveStepAt\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"moveStepAt\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"setStepParams\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"moveStepAt\", InteractiveJobClassification::Migrated)\n            .action_args(\"setStepParams\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"params.any\")])\n            .action_interactive_job(\"setStepParams\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"setStepParams\", InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"setStepParamsAt\", InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"setStepParams\", InteractiveJobClassification::Migrated)\n            .action_args(\"setStepParamsAt\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"params.any\")])\n            .action_interactive_job(\"setStepParamsAt\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📜️manifest/🦀️.rs": [
+  [
+   "            .command_args(\"importVideoBytesPayload\", vec![semio_plugin::ActionArgDef::text(\"payload\", LocalizedLabel::native(\"Content (data URL)\", \"Inhalt (Data-URL)\")).required().hidden(), semio_plugin::ActionArgDef::text(\"name\", LocalizedLabel::native(\"File name\", \"Dateiname\")).required().hidden()])\n            .action_interactive_job(\"importVideoBytesPayload\", InteractiveJobClassification::Migrated)\n",
+   "            .command_args(\"importVideoBytesPayload\", vec![semio_plugin::ActionArgDef::text(\"payload\", LocalizedLabel::native(\"Content (data URL)\", \"Inhalt (Data-URL)\")).required().hidden(), semio_plugin::ActionArgDef::text(\"name\", LocalizedLabel::native(\"File name\", \"Dateiname\")).required().hidden()])\n            .action_args(\"importVideoBytesPayload\", vec![semio_plugin::ActionArgDef::shared(\"name.text\")])\n            .action_interactive_job(\"importVideoBytesPayload\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "            .action_interactive_job(\"disconnect\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"moveMediaNode\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"disconnect\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_args(\"moveMediaNode\", vec![semio_plugin::ActionArgDef::shared(\"nodeId.text\"), semio_plugin::ActionArgDef::shared(\"x.number\"), semio_plugin::ActionArgDef::shared(\"y.number\")])\n            .action_interactive_job(\"moveMediaNode\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"moveMediaNode\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"renameDagNode\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"moveMediaNode\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_args(\"renameDagNode\", vec![semio_plugin::ActionArgDef::shared(\"oldId.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"renameDagNode\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "            .action_interactive_job(\"renameDagNode\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_interactive_job(\"patchDagNodes\", semio_plugin::InteractiveJobClassification::Migrated)\n",
+   "            .action_interactive_job(\"renameDagNode\", semio_plugin::InteractiveJobClassification::Migrated)\n            .action_args(\"patchDagNodes\", vec![semio_plugin::ActionArgDef::shared(\"nodeIds.textList\"), semio_plugin::ActionArgDef::shared(\"field.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"patchDagNodes\", semio_plugin::InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .command_args(\"copyInviteLink\", vec![semio_plugin::ActionArgDef::text(\"spaceId\", LocalizedLabel::native(\"Space\", \"Space\")).required().hidden(), semio_plugin::ActionArgDef::select(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\"), vec![semio_plugin::ActionArgOption::new(\"author\", LocalizedLabel::native(\"Author\", \"Autor\")), semio_plugin::ActionArgOption::new(\"spectator\", LocalizedLabel::native(\"Spectator\", \"Betrachter\"))]).hidden(), semio_plugin::ActionArgDef::number(\"ttlSecs\", LocalizedLabel::native(\"Valid for (seconds)\", \"Gültig für (Sekunden)\")).hidden()])\n        .action_interactive_job(\"copyInviteLink\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"copyInviteLink\", vec![semio_plugin::ActionArgDef::text(\"spaceId\", LocalizedLabel::native(\"Space\", \"Space\")).required().hidden(), semio_plugin::ActionArgDef::select(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\"), vec![semio_plugin::ActionArgOption::new(\"author\", LocalizedLabel::native(\"Author\", \"Autor\")), semio_plugin::ActionArgOption::new(\"spectator\", LocalizedLabel::native(\"Spectator\", \"Betrachter\"))]).hidden(), semio_plugin::ActionArgDef::number(\"ttlSecs\", LocalizedLabel::native(\"Valid for (seconds)\", \"Gültig für (Sekunden)\")).hidden()])\n        .action_args(\"copyInviteLink\", vec![semio_plugin::ActionArgDef::shared(\"spaceId.text\"), semio_plugin::ActionArgDef::shared(\"role.text\")])\n        .action_interactive_job(\"copyInviteLink\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ],
+ "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs": [
+  [
+   "        .command_args(\"deleteArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_interactive_job(\"deleteArtifact\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"deleteArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_args(\"deleteArtifact\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n        .action_interactive_job(\"deleteArtifact\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"renameArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"newName\", LocalizedLabel::native(\"New name\", \"Neuer Name\")).required().hidden()])\n        .action_interactive_job(\"renameArtifact\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"renameArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"newName\", LocalizedLabel::native(\"New name\", \"Neuer Name\")).required().hidden()])\n        .action_args(\"renameArtifact\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"newName.text\")])\n        .action_interactive_job(\"renameArtifact\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"touchArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::number(\"nowMs\", LocalizedLabel::native(\"Time (ms)\", \"Zeit (ms)\")).hidden(), semio_plugin::ActionArgDef::text(\"actor\", LocalizedLabel::native(\"Actor\", \"Urheber\")).hidden()])\n        .action_interactive_job(\"touchArtifact\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"touchArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::number(\"nowMs\", LocalizedLabel::native(\"Time (ms)\", \"Zeit (ms)\")).hidden(), semio_plugin::ActionArgDef::text(\"actor\", LocalizedLabel::native(\"Actor\", \"Urheber\")).hidden()])\n        .action_args(\"touchArtifact\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"actor.text\")])\n        .action_interactive_job(\"touchArtifact\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"requestDeleteArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_interactive_job(\"requestDeleteArtifact\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"requestDeleteArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_args(\"requestDeleteArtifact\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n        .action_interactive_job(\"requestDeleteArtifact\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"openArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_interactive_job(\"openArtifact\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"openArtifact\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden()])\n        .action_args(\"openArtifact\", vec![semio_plugin::ActionArgDef::shared(\"id.text\")])\n        .action_interactive_job(\"openArtifact\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"openArtifactWith\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\")).required().hidden(), semio_plugin::ActionArgDef::text(\"pluginId\", LocalizedLabel::native(\"Plugin\", \"Plugin\")).required().hidden(), semio_plugin::ActionArgDef::text(\"appId\", LocalizedLabel::native(\"App\", \"App\")).required().hidden()])\n        .action_interactive_job(\"openArtifactWith\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"openArtifactWith\", vec![semio_plugin::ActionArgDef::text(\"id\", LocalizedLabel::native(\"Artifact\", \"Artefakt\")).required().hidden(), semio_plugin::ActionArgDef::text(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\")).required().hidden(), semio_plugin::ActionArgDef::text(\"pluginId\", LocalizedLabel::native(\"Plugin\", \"Plugin\")).required().hidden(), semio_plugin::ActionArgDef::text(\"appId\", LocalizedLabel::native(\"App\", \"App\")).required().hidden()])\n        .action_args(\"openArtifactWith\", vec![semio_plugin::ActionArgDef::shared(\"id.text\"), semio_plugin::ActionArgDef::shared(\"role.text\"), semio_plugin::ActionArgDef::shared(\"pluginId.text\"), semio_plugin::ActionArgDef::shared(\"appId.text\")])\n        .action_interactive_job(\"openArtifactWith\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"inviteMember\", vec![semio_plugin::ActionArgDef::text(\"email\", LocalizedLabel::native(\"Email\", \"E-Mail\")).required().hidden(), semio_plugin::ActionArgDef::select(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\"), vec![semio_plugin::ActionArgOption::new(\"author\", LocalizedLabel::native(\"Author\", \"Autor\")), semio_plugin::ActionArgOption::new(\"spectator\", LocalizedLabel::native(\"Spectator\", \"Betrachter\"))]).hidden()])\n        .action_interactive_job(\"inviteMember\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"inviteMember\", vec![semio_plugin::ActionArgDef::text(\"email\", LocalizedLabel::native(\"Email\", \"E-Mail\")).required().hidden(), semio_plugin::ActionArgDef::select(\"role\", LocalizedLabel::native(\"Role\", \"Rolle\"), vec![semio_plugin::ActionArgOption::new(\"author\", LocalizedLabel::native(\"Author\", \"Autor\")), semio_plugin::ActionArgOption::new(\"spectator\", LocalizedLabel::native(\"Spectator\", \"Betrachter\"))]).hidden()])\n        .action_args(\"inviteMember\", vec![semio_plugin::ActionArgDef::shared(\"email.text\"), semio_plugin::ActionArgDef::shared(\"role.text\")])\n        .action_interactive_job(\"inviteMember\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"removeMember\", vec![semio_plugin::ActionArgDef::text(\"userId\", LocalizedLabel::native(\"Member\", \"Mitglied\")).required().hidden()])\n        .action_interactive_job(\"removeMember\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"removeMember\", vec![semio_plugin::ActionArgDef::text(\"userId\", LocalizedLabel::native(\"Member\", \"Mitglied\")).required().hidden()])\n        .action_args(\"removeMember\", vec![semio_plugin::ActionArgDef::shared(\"userId.text\")])\n        .action_interactive_job(\"removeMember\", InteractiveJobClassification::Migrated)\n"
+  ],
+  [
+   "        .command_args(\"setVisibility\", vec![semio_plugin::ActionArgDef::select(\"visibility\", LocalizedLabel::native(\"Visibility\", \"Sichtbarkeit\"), vec![semio_plugin::ActionArgOption::new(\"private\", LocalizedLabel::native(\"Private\", \"Privat\")), semio_plugin::ActionArgOption::new(\"public\", LocalizedLabel::native(\"Public\", \"Öffentlich\"))]).required().hidden()])\n        .action_interactive_job(\"setVisibility\", InteractiveJobClassification::Migrated)\n",
+   "        .command_args(\"setVisibility\", vec![semio_plugin::ActionArgDef::select(\"visibility\", LocalizedLabel::native(\"Visibility\", \"Sichtbarkeit\"), vec![semio_plugin::ActionArgOption::new(\"private\", LocalizedLabel::native(\"Private\", \"Privat\")), semio_plugin::ActionArgOption::new(\"public\", LocalizedLabel::native(\"Public\", \"Öffentlich\"))]).required().hidden()])\n        .action_args(\"setVisibility\", vec![semio_plugin::ActionArgDef::shared(\"visibility.text\")])\n        .action_interactive_job(\"setVisibility\", InteractiveJobClassification::Migrated)\n"
+  ]
+ ]
+}

@@ -13,8 +13,10 @@ use semio_framework_value_derive::{ToValue,NativeReceive};
 use semio_framework_value::{RetireOwned,SnapshotProjection,CanonicalJsonTree};
 use semio_framework_pack_json as pack_json;
 #[path="🔺️diff/🦀️.rs"]pub mod diff;
+#[path="🏗️direct/🦀️.rs"]pub mod direct;
+use direct::direct_record;
 
-macro_rules! records{($($(#[$meta:meta])* pub struct $name:ident $body:tt)*)=>{$($(#[$meta])* #[derive(Debug,PartialEq,ToValue,NativeReceive,RetireOwned,SnapshotProjection,CanonicalJsonTree)] #[canonical_json(owner=pack_json)] pub struct $name $body)*}}
+macro_rules! records{($($(#[$meta:meta])* pub struct $name:ident $body:tt)*)=>{$($(#[$meta])* #[derive(Debug,PartialEq,ToValue,NativeReceive,RetireOwned,SnapshotProjection,CanonicalJsonTree)] #[canonical_json(owner=pack_json)] pub struct $name $body direct_record!{$name $body})*}}
 records!{
 /// 🪡️ Original Site fields retain independent immutable payload authorities.
 pub struct StateSite {
@@ -478,6 +480,7 @@ macro_rules! state_group {
   #[derive(Debug,PartialEq,ToValue,NativeReceive,RetireOwned,SnapshotProjection,CanonicalJsonTree)]
   #[canonical_json(owner=pack_json)]
   pub struct $name{$(pub $field:$kind,)*}
+  direct_record!{$name {$($field:$kind),*}}
  };
 }
 state_group!(ModelIdentityState{

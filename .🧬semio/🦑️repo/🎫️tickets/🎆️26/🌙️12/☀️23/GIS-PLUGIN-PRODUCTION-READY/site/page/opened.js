@@ -1,0 +1,1 @@
+(async()=>{const h=()=>(document.body.innerText.match(/(-?[\d.,]+) m (?:highest|höchster)/)||[])[1];for(let i=0;i<400;i++){if(h()&&!h().startsWith('252')&&!/Opening your/.test(document.body.innerText))return 'terrain open at '+Math.round(performance.now())+' '+h();await new Promise(r=>setTimeout(r,50));}return 'never '+h();})()

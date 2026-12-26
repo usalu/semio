@@ -481,7 +481,7 @@ impl PluginArtifactChannel {
     fn read_revision_stamp(&mut self, instance: u32, scope: &ActivationScope) -> Result<RevisionStamp, Fault> {
         let bytes = self.read_state_whole(instance, serde_json::json!({ "part": "revision" }), scope)?;
         let (head_edit_id, cursor) = revision_of(&bytes).ok_or_else(|| Self::not_wired("ReadState", "the revision part is not a revision"))?;
-        Ok(RevisionStamp { artifact_id: self.stamped_artifact_id(), head_edit_id, cursor })
+        Ok(RevisionStamp { artifact_id: self.stamped_artifact_id(), head_edit_id, cursor, line: None })
     }
 
     fn read_history_patch(&mut self, instance: u32, scope: &ActivationScope) -> Result<serde_json::Value, Fault> {

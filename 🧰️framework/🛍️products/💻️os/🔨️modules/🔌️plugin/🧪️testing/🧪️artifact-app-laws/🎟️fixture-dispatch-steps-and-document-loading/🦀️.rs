@@ -143,6 +143,17 @@ pub fn fixture_next_host_turn(cx:&mut semio_framework_job::StepContext<'_>)->Res
     Ok(())
 }
 
+/// 🎫️ Starts the next host turn of a law that spans many turns: once half of the event's stock is spent, a new host event brings its own, as every native event does.
+pub fn fixture_next_event_turn(cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_value::ValueError>{
+    let (stock,left)=(OriginalFixtureCaller::event_stock(),cx.original_total_retained_grant());
+    if left.maximum_items>=stock.maximum_items/2&&left.maximum_copy_bytes>=stock.maximum_copy_bytes/2&&left.maximum_capacity_bytes>=stock.maximum_capacity_bytes/2&&left.maximum_release_bytes>=stock.maximum_release_bytes/2{return fixture_next_host_turn(cx)}
+    fixture_end_turn(cx)?;
+    if semio_framework_job::testkit::return_budget_is_bound(cx){fixture_succeed_event_stock(cx,stock)?}else{semio_framework_job::testkit::issue_initiating_event(cx,stock)?}
+    fixture_renew_turn(cx,OriginalFixtureCaller::turn_fuel(),stock)?;
+    semio_framework_job::testkit::renew_payload_page_grant(cx);
+    Ok(())
+}
+
 /// 🧪 Settles one reserved admission of `app` with every job step and commit unit funded by its own [`fixture_next_host_turn`], the way the reactor issues one turn per unit.
 pub async fn settle_framework_reserved_admission<A:semio_plugin_decl_app::ArtifactApp,M:store::ReferenceSpaceMember+store::MemberFactory+Send+'static>(app:&mut semio_plugin_instance_app::VcsArtifactApp<A,M>,admitted:semio_framework::kernel::InvocationResult,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
     semio_plugin_instance_app::settle_framework_reserved_admission(app,admitted,cx,&mut fixture_next_host_turn).await
@@ -222,16 +233,22 @@ pub async fn dispatch_fixture_command<P:PluginApp>(app:&mut P,address:&semio_fra
 
 /// 📤️ Exports one media port through the real original-caller loop: each pending turn funds one maintenance step under the authored close loan until the port answers.
 pub async fn export_fixture_media<P:PluginApp>(app:&mut P,port:&str,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::Media,semio_framework_job::OriginalTurnFailure>{
+    let (grant,fuel)=(cx.original_turn_ceiling().0,OriginalFixtureCaller::turn_fuel());
+    fixture_renew_turn(cx,fuel,grant)?;
+    ensure_fixture_cancellation_issuer(app,cx)?;
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
+        fixture_renew_turn(cx,fuel,grant).map_err(semio_framework_job::OriginalTurnFailure::from)?;
         if let Some(media)=app.export_media(port,cx).await?{return Ok(media)}
         if let Err(failure)=app.maintenance_step(cx,close_loan){return Err(failure.into())}
     }
     Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"original media export fixture exceeded its authored turn bound").into())
 }
 
-/// 💾️ Produces one natural media artifact through the real original caller: each pending turn funds one maintenance step under the authored close loan until the port answers.
+/// 💾️ Produces one natural media artifact through the real original caller: each pending host turn funds one maintenance step under the authored close loan until the port answers.
 pub async fn produce_fixture_media<P:PluginApp>(app:&mut P,port:&str,owner:&mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_plugin_document_media::MediaArtifact,semio_plugin_decl_app::MediaArtifactOperationFailure>{
+    let (grant,fuel)=(cx.original_turn_ceiling().0,OriginalFixtureCaller::turn_fuel());
     for _ in 0..OriginalFixtureCaller::maximum_turns(){
+        fixture_renew_turn(cx,fuel,grant).map_err(semio_framework_job::OriginalTurnFailure::from)?;
         if let Some(artifact)=app.produce_media(port,owner,cx).await?{return Ok(artifact)}
         if let Err(failure)=app.maintenance_step(cx,close_loan){return Err(semio_framework_job::OriginalTurnFailure::from(failure).into())}
     }

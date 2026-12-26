@@ -62,6 +62,20 @@ fn the_run_is_started_while_work_is_owed_and_finalized_once_complete() {
 }
 
 #[test]
+fn an_apply_right_after_an_edit_is_refused_until_the_preview_caught_up() {
+    let working = graph();
+    let mut owner = RewritingInstanceOwner::default();
+    refresh_request(&mut owner, &state(), &working);
+    settle(&mut owner);
+    let mut edited = state();
+    let leaf = crate::editor::rewriting::rule_gestures::set_condition(&edited.rule, "a.name = 'x'").remove(0);
+    apply_rewrite_rule_mutation(&mut edited, &leaf).unwrap();
+    assert!(!owner.preview.outdated(), "no poll has seen the edit");
+    assert_eq!(crate::editor::rewriting::commands::preview_controls::ready(&mut owner, &edited, &working, true), Err(Message::ApplyNotReady), "a stale result is not applied");
+    assert!(owner.preview.outdated() && owner.preview.owes_work(), "the preview is on its way to the edited rule");
+}
+
+#[test]
 fn a_start_the_host_lost_is_asked_again() {
     let mut owner = RewritingInstanceOwner::default();
     refresh_request(&mut owner, &state(), &graph());

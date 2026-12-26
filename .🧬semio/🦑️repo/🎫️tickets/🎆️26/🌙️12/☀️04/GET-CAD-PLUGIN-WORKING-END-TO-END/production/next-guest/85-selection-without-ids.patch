@@ -1,0 +1,136 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+index 8af611e..8ad63cd 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -339,7 +339,8 @@ fn owner_id<'a>(id: &'a str, objects: &[CadObject]) -> &'a str {
+ 
+ /// 🕹️ The scene's selection lane: the `"cad"` domain's selected/hovered ids RESTRICTED TO THIS PANE's
+ /// objects, plus the gumball and engagement flags. The gumball stands on the movable selected objects of a pane where no tool
+-/// runs, until its handles are switched off. The four panes share one domain, but
++/// runs, until its handles are switched off. The gumball names no targets: its commands act on the selection and the editor
++/// derives the movable objects from it, so the size of a selection never meets the size a command may carry. The four panes share one domain, but
+ /// `World3dHost` reads the lane's `hoveredId` as "the target THIS pane is publishing" (its
+ /// background click re-picks it instead of clearing), so a hover that lives in another pane must not
+ /// leak into this one's lane.
+@@ -374,9 +375,7 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
+         dsl_object_upsert(entries, "gumballActive", DslValue::Bool(!gumball_objects.is_empty()));
+         if let Some(target) = gumball_objects.first() {
+             dsl_object_upsert(entries, "gumballTarget", f64_array_value(&target.origin));
+-            if gumball_objects.len() != ids.len() {
+-                dsl_object_upsert(entries, "gumballSelectionIds", DslValue::Array(gumball_objects.iter().map(|object| DslValue::String(object.id.clone())).collect()));
+-            }
++            dsl_object_upsert(entries, "gumballSelectionIds", DslValue::Array(Vec::new()));
+         }
+         dsl_object_upsert(entries, "engagementSessionActive", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane)));
+         dsl_object_upsert(entries, "engagementDrag", DslValue::Bool(runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane && takes_release(session))));
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
+index 91912f3..cd473a1 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform/🦀️.rs
+@@ -19,12 +19,14 @@ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+ //#region 🔖️Motion
+ /// 🔒️ One rigid motion of `ids` as a transform-tool transaction. A locked object, or one on a locked layer, stays where it
+-/// is: the others move and a notice says how many stayed; a motion of locked objects alone is refused.
+-fn moved(doc: &ArtifactView<'_, CadSnapshot>, ctx: &CadDispatchCtx, verb: &str, ids: Vec<String>, entry: impl FnOnce(Vec<String>) -> CadTransformRecord) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++/// is: the others move and a notice says how many stayed; a motion of locked objects alone is refused. Targets `derived`
++/// from the selection leave hidden objects where they are.
++fn moved(doc: &ArtifactView<'_, CadSnapshot>, ctx: &CadDispatchCtx, verb: &str, ids: Vec<String>, derived: bool, entry: impl FnOnce(Vec<String>) -> CadTransformRecord) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     let models = cad_pane_models(doc.snapshot, &doc.children);
+     let named: std::collections::HashSet<&str> = ids.iter().chain(&ctx.interaction.ids).map(String::as_str).collect();
+     let held: std::collections::HashSet<String> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| named.contains(element.id.as_str())).map(cad_object_from_model_element).filter(|object| object.locked || doc.snapshot.layers.iter().any(|layer| layer.locked && object.styling.layer.as_ref() == Some(&layer.id))).map(|object| object.id).collect();
+-    let movable: Vec<String> = ids.into_iter().filter(|id| !held.contains(id)).collect();
++    let unseen: std::collections::HashSet<String> = if derived { models.0.iter().flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| !object.visible || doc.snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))).map(|object| object.id).collect() } else { Default::default() };
++    let movable: Vec<String> = ids.into_iter().filter(|id| !held.contains(id) && !unseen.contains(id)).collect();
+     if movable.is_empty() {
+         return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.object.locked"), "every object to move is locked"));
+     }
+@@ -52,7 +54,7 @@ pub mod translate_selection {
+ 
+     pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+-        moved(doc, ctx, "translateSelection", ids, |ids| CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))
++        moved(doc, ctx, "translateSelection", ids, payload.object_ids.is_empty(), |ids| CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))
+     }
+ }
+ //#endregion 🔖️TranslateSelection
+@@ -73,7 +75,7 @@ pub mod rotate_selection {
+ 
+     pub fn handle(payload: &RotateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+-        moved(doc, ctx, "rotateSelection", ids, |ids| CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))
++        moved(doc, ctx, "rotateSelection", ids, payload.object_ids.is_empty(), |ids| CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))
+     }
+ }
+ //#endregion 🔖️RotateSelection
+@@ -93,7 +95,7 @@ pub mod scale_selection {
+ 
+     pub fn handle(payload: &ScaleSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+-        moved(doc, ctx, "scaleSelection", ids, |ids| CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))
++        moved(doc, ctx, "scaleSelection", ids, payload.object_ids.is_empty(), |ids| CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))
+     }
+ }
+ //#endregion 🔖️ScaleSelection
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
+index ad1640c..4c09860 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
+@@ -40,7 +40,7 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
+     let mixed_target: [f64; 3] = serde_json::from_value(mixed_lane["gumballTarget"].clone()).expect("mixed selection pivot");
+     assert_eq!(mixed_target, mixed[1].origin);
+     assert_eq!(mixed_lane["ids"], serde_json::json!([first, second]));
+-    assert_eq!(mixed_lane["gumballSelectionIds"], serde_json::json!([second]));
++    assert_eq!(mixed_lane["gumballSelectionIds"], serde_json::json!([]), "a locked object in the selection is left to the editor, not listed by the page");
+     let other_pane = edit::world_selection_json(&view, CadPaneId::Energy, &scene.energy_objects, CadDislocateOptions::default());
+     assert!(!other_pane.contains("\"gumballTarget\""));
+     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+index 1bce332..58b3c06 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🗃️ Laws of everyday edits over five hundred objects of one shared model: each publishes whole through the private child group.
+ 
+ use super::*;
++use semio_plugin::ArtifactView;
+ 
+ const HOUSE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
+ 
+@@ -50,3 +51,36 @@ async fn move_property_duplicate_and_delete_run_over_five_hundred_objects() {
+     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), held + 520);
+     close(&mut app);
+ }
++
++/// 🔒️ LAW: with a thousand objects selected, three of them locked, a move, a nudge, a colour, a layer and a deletion each
++/// name no ids, publish the shared model in one step, and a motion says that the locked ones stayed.
++#[semio_framework_async_macros::async_test]
++async fn edits_of_a_thousand_selected_objects_name_no_ids_and_are_one_step_each() {
++    let mut app = new_app().await;
++    let held = pane_objects(&app, CadPaneId::Shape).await.len();
++    for round in 0..50 {
++        run(&mut app, CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "model.json".into(), payload: portion(round) })).await;
++    }
++    let ids: Vec<String> = pane_objects(&app, CadPaneId::Shape).await.into_iter().skip(held).map(|object| object.id).collect();
++    assert_eq!(ids.len(), 1000);
++    run(&mut app, command_from_action("patchSelection", Some(&json!({ "objectIds": ids[..3].to_vec(), "field": "locked", "value": "true" })))).await;
++    run(&mut app, command_from_action("addLayer", Some(&json!({ "name": "Walls" })))).await;
++    let snapshot = app.snapshot().expect("snapshot");
++    let layer = snapshot.layers.last().expect("layer").id.clone();
++    let selected: Vec<&str> = ids.iter().map(String::as_str).collect();
++    let history = empty_history();
++    let config = CadConfig::default();
++    for (action, args, moves) in [("translateSelection", json!({ "ids": [], "dx": 1.0, "dy": 0.0, "dz": 0.0 }), true), ("translateSelection", json!({ "ids": [], "dx": 0.1, "dy": 0.0, "dz": 0.0 }), true), ("patchSelection", json!({ "objectIds": [], "field": "color", "value": "#ff0000" }), false), ("patchSelection", json!({ "objectIds": [], "field": "layer", "value": layer }), false), ("deleteObject", json!({}), false)] {
++        let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
++        let cfg = ConfigView { snapshot: &config, window: None };
++        let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++        let mut ctx = CadDispatchCtx::new(selecting(&selected), Some(view), CadWorldWindowTransient::default());
++        let emit = command_from_action(action, Some(&args)).dispatch(&doc, &cfg, &mut ctx).unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
++        assert_eq!(emit.child_preparations.len(), 1, "{action} is one step of the shared model");
++        if moves {
++            assert!(emit.effects.iter().any(|effect| matches!(effect, semio_framework::kernel::Effect::Notify { message } if message.starts_with("3 locked"))), "{action} says the locked objects stayed");
++        }
++    }
++    close(&mut app);
++}
++

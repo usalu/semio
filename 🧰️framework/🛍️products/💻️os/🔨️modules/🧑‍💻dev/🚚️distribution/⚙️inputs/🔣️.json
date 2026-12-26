@@ -7,7 +7,8 @@
     "S_HUB_URL",
     "S_DATA_DIR",
     "GIS_MAP_TILE_SERVE_MODE",
-    "SEMIO_SITE_ENGINES"
+    "SEMIO_SITE_ENGINES",
+    "SEMIO_STATIC_SITE"
   ],
   "files": [
     ".env",

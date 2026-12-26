@@ -1,0 +1,47 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 18:33:32
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 18:33:32
+@@ -194,6 +194,43 @@
+     std::mem::forget(app);
+ }
+ 
++/// 🖌️ One released brush stroke on the demo's first layer, dispatched as given: the document changes, History gains one
++/// row and undo restores the document.
++async fn released_stroke_is_one_undoable_edit(gesture: Option<String>) {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::{paint_stroke::PaintStroke, set_active_example::SetActiveExample};
++    let retire = semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++    let mut app = mounted::mounted_app();
++    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
++    let before = app.snapshot().expect("the booted demo");
++    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
++    let rows = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
++    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![40.5, 60.5, 80.5, 100.5], ys: vec![40.5, 60.5, 50.5, 70.5], phase: None, reason: None, gesture: gesture.clone() })).await;
++    let edited = app.snapshot().expect("the painted demo");
++    assert_ne!(edited, before, "gesture {gesture:?}: the released stroke edits the document");
++    retire(edited);
++    let painted = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
++    assert_eq!(painted, rows + 1, "gesture {gesture:?}: one stroke, one history row");
++    mounted::history(&mut app, "undo").await;
++    let undone = app.snapshot().expect("the demo after undo");
++    assert_eq!(undone, before, "gesture {gesture:?}: undo restores the pixels");
++    retire(undone);
++    retire(before);
++    std::mem::forget(app);
++}
++
++/// 🌐️ The arguments the browser sends at pointer up: a gesture and no phase.
++#[semio_framework_async_macros::async_test]
++async fn mounted_stroke_sent_as_the_browser_sends_it_is_one_undoable_edit() {
++    released_stroke_is_one_undoable_edit(Some("press-1".into())).await;
++}
++
++/// 🔬️ The control: the same stroke without a gesture, which takes no window transient.
++#[semio_framework_async_macros::async_test]
++async fn mounted_stroke_without_a_gesture_is_one_undoable_edit() {
++    released_stroke_is_one_undoable_edit(None).await;
++}
++
+ //#endregion 🔖️MountedBoot
+ 
+ #[semio_framework_async_macros::async_test]

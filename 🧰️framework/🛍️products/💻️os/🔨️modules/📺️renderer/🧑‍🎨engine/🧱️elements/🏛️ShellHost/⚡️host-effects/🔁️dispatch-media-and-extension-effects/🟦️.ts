@@ -3,11 +3,12 @@
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { SemioFaultError, resolveWindowActions, type Effect } from "@semio-tech/framework";
 import { DOCUMENT_LOADING_CODE_V1, dispatchAfterDocumentLoadV1 } from "../../⏳️document-load-gate/🟦️.ts";
-import { startedTypedOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+import { runFollowUpUntilSettledV1, startedTypedOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { makeEffectDispatchOne, ownedEffectInvocationV1, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
 import { declaredProgramCommandV1 } from "../../📨️program-invocation/🟦️.ts";
+import { attachmentHoldingV1 } from "../../🫸️first-save/🟦️.ts";
 import { mediaImportNoticeSeverityV1, mediaImportNoticeTextV1, requestMediaFramesSourceV1, runMediaFramesV1, scheduleDispatchAction, type MediaImportNoticeV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -17,7 +18,7 @@ import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
 import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
 
 /** 🔂️ Schedules the program's self re-dispatch through the host continuation scheduler. */
-export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+export function applyDispatchActionEffect({ loadedPluginsRef, sessionWorkRef, awaitOperationSettle, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "sessionWorkRef" | "awaitOperationSettle" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
   readonly effect: Extract<Effect, Readonly<Record<"dispatchAction", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly applyDeferredResponse: EffectInvocationSink;
@@ -30,7 +31,17 @@ export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRe
     return;
   }
   const current = () => isCurrentEffectOwner(effectOwner);
-  const dispatch = makeEffectDispatchOne(pluginEntry, baseSession, applyDeferredResponse, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
+  let started: bigint | undefined;
+  const dispatchOnce = makeEffectDispatchOne(pluginEntry, baseSession, async (response, target) => {
+    started = startedTypedOperationV1(response.output)?.operation;
+    await applyDeferredResponse(response, target);
+  }, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null });
+  const { pluginId, instanceId } = baseSession;
+  const dispatch = (action: string, args?: Record<string, unknown>) => runFollowUpUntilSettledV1(() => sessionWorkRef.current.begin(pluginId, instanceId, "typed-operation"), async () => {
+    started = undefined;
+    await dispatchOnce(action, args);
+    return started;
+  }, (operation) => awaitOperationSettle(pluginEntry.handle, instanceId, operation));
   const toolRunStartArgs = (args: Record<string, unknown> | undefined) => {
     const view = resolvedTargetViewState(baseSession);
     const named = typeof args?.windowId === "string" ? args.windowId : undefined;
@@ -48,6 +59,7 @@ export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRe
     return windowId === undefined ? args : { ...args, windowId };
   };
   scheduleDispatchAction(dispatchActionId, dispatchArgs as Record<string, unknown> | undefined, delayMs, async (action, requestedArgs) => {
+    await attachmentHoldingV1(baseSession.pluginId, baseSession.instanceId, "view", false);
     if (!current()) return;
     const args = action === TOOL_RUN_START_ACTION_ID ? toolRunStartArgs(requestedArgs) : requestedArgs;
     const gate = documentLoadGateRef.current;

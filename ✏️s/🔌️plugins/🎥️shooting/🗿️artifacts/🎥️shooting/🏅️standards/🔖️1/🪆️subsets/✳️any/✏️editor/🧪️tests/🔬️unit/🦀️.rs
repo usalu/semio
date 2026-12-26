@@ -445,10 +445,27 @@ async fn the_largest_picked_model_fits_its_import_command() {
     assert!(encoded > SHOOTING_BOUNDED_RAW_BYTES && encoded <= SHOOTING_FILE_IMPORT_RAW_BYTES);
 }
 
+#[test]
+fn action_bridge_uses_the_declared_import_limit() {
+    use protocol::OpBinary;
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json")).unwrap();
+    let model_bytes = fixture["limits"]["fileImport"]["bundledModelBytes"].as_u64().unwrap() as usize;
+    let model = ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: format!("data:model/gltf-binary;base64,{}", semio_framework_value::bytes::encode_base64(&vec![0; model_bytes])), name: Some("hexagonal-cut-concrete-forest-left.glb".into()) });
+    let maximum = shooting_command_maximum_raw_bytes(&model);
+    let wire = model.encode_op().unwrap().len();
+    assert!(wire > semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM && wire <= maximum);
+    assert_eq!(maximum, SHOOTING_FILE_IMPORT_RAW_BYTES);
+    let oversized = ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "x".repeat(maximum), name: Some("large.glb".into()) });
+    assert!(oversized.encode_op().unwrap().len() > shooting_command_maximum_raw_bytes(&oversized));
+    let ordinary = ShootingCommand::SetActiveShotLabel(set_active_shot_label::SetActiveShotLabel { value: "x".repeat(semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM) });
+    assert_eq!(shooting_command_maximum_raw_bytes(&ordinary), semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM);
+    assert!(ordinary.encode_op().unwrap().len() > shooting_command_maximum_raw_bytes(&ordinary));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json");
-    let expected = ["importSnapshotJson", "setActiveExample", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["importSnapshotJson", "setActiveExample", "addAsset", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(SerdeJsonShootingRetainedCatalogOracle.summarize(fixture).host_only_ids, expected);
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importAssetRequest\"", "\"forgedRequest\"", 1);
@@ -504,7 +521,7 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::PatchShots(patch_shots::PatchShots { shot_ids: vec!["s1".into(), "s2".into()], field: "label".into(), value: "Hero".into() }),
         ShootingCommand::PatchAssets(patch_assets::PatchAssets { asset_ids: vec!["a1".into()], field: "name".into(), value: "Renamed".into() }),
         ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() }),
-        ShootingCommand::AddAsset(add_asset::AddAsset { format: "glb".into() }),
+        ShootingCommand::AddAsset(add_asset::AddAsset {}),
         ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: TRIANGLE_GLB.into(), name: Some("Imported".into()) }),
         ShootingCommand::ResetSnapshot(reset_snapshot::ResetSnapshot {}),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into(), "a2".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
@@ -870,7 +887,7 @@ async fn export_import_and_download_operations() {
     let result = dispatch(&mut app, ShootingCommand::SaveDownload(save_download::SaveDownload {})).await;
     match &result.requested_effects[0] {
         Effect::DownloadMediaExport { filename, data, .. } => {
-            assert_eq!(filename, "shooting.shooting.ops");
+            assert_eq!(filename, "shooting.snapshot.json");
             let round_trip: ShootingSnapshot = semio_framework_pack_json::from_json_str(data, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
             assert_eq!(round_trip.schema, SHOOTING_DOCUMENT_SCHEMA);
         }

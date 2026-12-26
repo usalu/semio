@@ -150,3 +150,29 @@ fn authored_glyph_image_shader_paints_the_actual_affine_quad() {
     }
     assert!(semio_framework_async::block_on(validation.pop()).is_none());
 }
+
+#[test]
+fn measured_affine_text_bounds_enclose_the_actual_atlas_quads() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🧊️wgpu/↗️affine/🔣️.json")).unwrap();
+    let mut atlas = FontAtlas::builtin();
+    for sample in fixture["cases"].as_array().unwrap() {
+        let matrix = std::array::from_fn(|index| sample["matrix"][index].as_f64().unwrap() as f32);
+        let mut draw = DrawList::default();
+        draw_text_face_affine_on(&mut draw, &mut atlas, TextFace::Sans, "AV Ä", (2.0,24.0), 18.0, Rgba::new(1.0,1.0,1.0,1.0), matrix);
+        assert!(draw.layers.iter().any(|layer| !layer.ui_instances.is_empty()));
+        let bounds = text_face_affine_bounds_on(&mut atlas, TextFace::Sans, "AV Ä", (2.0,24.0), 18.0, matrix).unwrap();
+        let oracle = tiny_skia::Transform::from_row(matrix[0],matrix[1],matrix[2],matrix[3],matrix[4],matrix[5]);
+        let mut plain = DrawList::default();
+        draw_text_face_on(&mut plain,&mut atlas,TextFace::Sans,"AV Ä",2.0,24.0,18.0,Rgba::new(1.0,1.0,1.0,1.0));
+        let mut expected = [f32::INFINITY,f32::INFINITY,f32::NEG_INFINITY,f32::NEG_INFINITY];
+        for glyph in plain.layers.iter().flat_map(|layer| layer.ui_instances.iter()) {
+            for [x,y] in [[0.0,0.0],[1.0,0.0],[1.0,1.0],[0.0,1.0]] {
+                let mut point = tiny_skia::Point::from_xy(glyph.rect[0]+x*glyph.rect[2],glyph.rect[1]+y*glyph.rect[3]);
+                oracle.map_point(&mut point);
+                expected = [expected[0].min(point.x),expected[1].min(point.y),expected[2].max(point.x),expected[3].max(point.y)];
+            }
+        }
+        for (actual, expected) in bounds.into_iter().zip(expected) { assert!((actual-expected).abs()<0.0001, "{}", sample["name"]); }
+    }
+    assert!(text_face_affine_bounds_on(&mut atlas, TextFace::Sans, "", (0.0,0.0), 18.0, [1.0,0.0,0.0,1.0,0.0,0.0]).is_none());
+}

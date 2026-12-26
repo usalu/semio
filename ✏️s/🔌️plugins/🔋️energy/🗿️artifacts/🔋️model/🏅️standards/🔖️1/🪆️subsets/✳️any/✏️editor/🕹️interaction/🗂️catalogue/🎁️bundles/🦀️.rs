@@ -56,10 +56,35 @@ fn held(view: &EnergyModelView<'_>, families: &[&str], zone: u32) -> Vec<Vec<Vec
     families.iter().map(|family| of_zone(view, family, zone).into_iter().map(|row| row.into_iter().filter(|(field, _)| field != "id" && field != "name").collect()).collect()).collect()
 }
 
-fn advance(working: &mut EnergyModelSnapshot, steps: &[EnergyModelMutation]) -> Result<(), Refusal> {
+/// ♻️ A scratch snapshot of the plan: however the plan ends, it is retired instead of dropped.
+struct Scratch(std::mem::ManuallyDrop<EnergyModelSnapshot>);
+
+impl Scratch {
+    fn new(snapshot: EnergyModelSnapshot) -> Self {
+        Self(std::mem::ManuallyDrop::new(snapshot))
+    }
+}
+
+impl std::ops::Deref for Scratch {
+    type Target = EnergyModelSnapshot;
+    fn deref(&self) -> &EnergyModelSnapshot {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let snapshot = unsafe { std::mem::ManuallyDrop::take(&mut self.0) };
+        snapshot.retire().expect("a scratch energy snapshot retires within its bridge budget");
+    }
+}
+
+fn advance(working: &mut Scratch, steps: &[EnergyModelMutation]) -> Result<(), Refusal> {
     for step in steps {
-        let outcome = step.diff(working);
-        *working = protocol::apply_diff_cold(outcome.diff(), working).map_err(|error| Refusal::new(format!("The bundle does not apply: {error:?}"), format!("Das Paket lässt sich nicht anwenden: {error:?}")))?;
+        let (diff, _) = step.diff(&**working).into_parts();
+        let next = protocol::apply_diff_cold(&diff, &**working);
+        protocol::MutationDiff::<EnergyModelSnapshot>::retire_cold(diff);
+        *working = Scratch::new(next.map_err(|error| Refusal::new(format!("The bundle does not apply: {error:?}"), format!("Das Paket lässt sich nicht anwenden: {error:?}")))?);
     }
     Ok(())
 }
@@ -73,10 +98,10 @@ pub fn apply(snapshot: &EnergyModelSnapshot, key: &str, selection: &[String], lo
         return Err(Refusal::new("Select at least one zone.", "Mindestens eine Zone auswählen."));
     }
     let families = bundle.zone_families();
-    let mut working = snapshot.clone();
+    let mut working = Scratch::new(snapshot.clone());
     let mut steps = Vec::new();
     for zone in zones {
-        let mut next = working.clone();
+        let mut next = Scratch::new((*working).clone());
         let mut own = Vec::new();
         for family in &families {
             let old: Vec<u32> = of_zone(&next.model.read(), family, zone).iter().filter_map(|row| number_of(row, "id")).collect();

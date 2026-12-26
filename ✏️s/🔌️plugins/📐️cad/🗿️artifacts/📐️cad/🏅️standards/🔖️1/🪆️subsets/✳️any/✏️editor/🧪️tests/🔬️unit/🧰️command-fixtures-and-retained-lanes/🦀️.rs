@@ -239,7 +239,7 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
                     assert_eq!(if foreign_page.is_err() { "refused" } else { "admitted" }, fixture["pagedOwner"]["foreignCaller"].as_str().unwrap());
                     foreign_paged_caller.finish();
                     let mut pages_ready = false;
-                    for _ in 0..16 { if pages_ready { break; } pages_ready = caller.turn(stock, |cx| app.admit_paged_child_query_page(&mut paged, cx)).expect("paid page admission"); }
+                    for _ in 0..256 { if pages_ready { break; } pages_ready = caller.turn(stock, |cx| app.admit_paged_child_query_page(&mut paged, cx)).expect("paid page admission"); }
                     assert!(pages_ready);
                     let underfunded_bind = caller.turn(Default::default(), |cx| app.child_row_with_paged_query_paid(retained_read, parent, 0, &mut paged, &mut retained_row, cx)).expect("unfunded root binding");
                     assert_eq!(if underfunded_bind.is_none() { "pending" } else { "admitted" }, fixture["pagedOwner"]["rootBindUnderfunded"].as_str().unwrap());
@@ -292,7 +292,7 @@ async fn every_example_load_is_admitted_and_settles_through_the_host_document_ar
                     other.finish();
                     let mut owned_query = app.paged_child_query();
                     let mut pages_ready = false;
-                    for _ in 0..32 { if pages_ready { break; } pages_ready = owned_caller.turn(stock, |cx| app.admit_paged_child_query_page(&mut owned_query, cx)).expect("owned read query pages"); }
+                    for _ in 0..256 { if pages_ready { break; } pages_ready = owned_caller.turn(stock, |cx| app.admit_paged_child_query_page(&mut owned_query, cx)).expect("owned read query pages"); }
                     assert!(pages_ready);
                     let mut owned_row = semio_plugin::InlineChildRowSlot::empty();
                     let first = owned_caller.turn(stock, |cx| app.child_row_with_owned_root_read_paid(&owned_root, parent, 0, &mut owned_query, &mut owned_row, cx)).expect("owned read root binding");

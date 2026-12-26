@@ -24,9 +24,8 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       await expect(forms.node("forms-responses.position")).toContainText(`1 / ${before + 1}`);
       for (const answer of answers) await expect(forms.node("forms-responses")).toContainText(answer);
     } finally {
-      console.log(`known issues (${locale}): ${forms.complaints.known.length ? `\n${forms.complaints.known.join("\n")}` : "none"}`);
       console.log(`console errors (${locale}): ${forms.complaints.list.length ? `\n${forms.complaints.list.join("\n")}` : "none"}`);
     }
-    expect(forms.complaints.list).toEqual([]);
+    await forms.expectHealthy("smoke");
   });
 });

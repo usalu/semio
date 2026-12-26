@@ -85,15 +85,15 @@ export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: stri
 /** 🗃️ The further file extensions an editor's Open File declares beside its natural format's own, in lower case: the hidden argument `openExtensions`, comma separated. Empty for an editor without one. */
 export function naturalFileOpenExtensionsV1(app: AppDefinition): readonly string[] {
   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
-  const declared = verbs.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID)?.args?.find((argument) => argument.id === "openExtensions")?.default;
+  const declared = verbs.filter((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID).flatMap((candidate) => candidate.args ?? []).find((argument) => argument.id === "openExtensions")?.default;
   return typeof declared === "string" ? declared.split(",").map((extension) => extension.trim().toLowerCase()).filter((extension) => /^\.[a-z0-9]+$/u.test(extension)) : [];
 }
 
-/** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. */
+/** 📄️ Reads a native codec only from the paired Open/Save declaration — an action of the app or a window kind, or an app or mode command, whichever the program declares — and matching App I/O lists. A window that opens files of its own, such as a weather file, repeats the action without a format and is passed over. */
 export function naturalFileFormatV1(app: AppDefinition): NaturalFileFormatV1 | null {
   const verbs: readonly Readonly<{ id: string; args?: ActionDefinition["args"] }>[] = [...(app.actions ?? []), ...app.windowKinds.flatMap((kind) => kind.actions ?? []), ...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])];
-  const save = verbs.find((candidate) => candidate.id === SAVE_ARTIFACT_FILE_ACTION_ID);
-  const open = verbs.find((candidate) => candidate.id === OPEN_ARTIFACT_FILE_ACTION_ID);
+  const declaring = (actionId: string) => verbs.find((candidate) => candidate.id === actionId && candidate.args?.some((argument) => argument.id === "formatKind"));
+  const [save, open] = [declaring(SAVE_ARTIFACT_FILE_ACTION_ID), declaring(OPEN_ARTIFACT_FILE_ACTION_ID)];
   if (save === undefined || open === undefined) return null;
   const read = (action: Readonly<{ args?: ActionDefinition["args"] }>): NaturalFileFormatV1 | null => {
     const defaults = new Map((action.args ?? []).map((argument) => [argument.id, argument.default]));

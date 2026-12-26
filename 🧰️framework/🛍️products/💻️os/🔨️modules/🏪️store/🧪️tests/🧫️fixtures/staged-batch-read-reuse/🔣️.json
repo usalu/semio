@@ -1,0 +1,11 @@
+{
+  "capacity": 1024,
+  "initial": 0,
+  "mutations": [7, 9],
+  "expected": {
+    "returnedBefore": 1024,
+    "returnedAfter": 0,
+    "historyEntries": 1,
+    "snapshot": 9
+  }
+}

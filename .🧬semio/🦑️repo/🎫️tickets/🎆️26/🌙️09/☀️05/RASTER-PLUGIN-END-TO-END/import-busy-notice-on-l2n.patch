@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🟦️.ts
+@@ -6,6 +6,10 @@
+ type Operation = Readonly<{ operation: bigint; generation: bigint }>;
+ type Slot<Entry> = { owner: Entry; current: () => boolean; ready: Promise<void>; resolve: () => void; admitted: boolean; operation?: Operation; finished: boolean; terminal: Set<bigint>; loads: Set<bigint>; ended: Set<bigint>; claimed: boolean; overflow: boolean; dispose?: () => void };
+ const EARLY_TERMINAL_LIMIT = 64;
++const ADMISSION_BUSY = "selected-file.admission-busy";
++
++/** 🗣️ Which notice a refused import shows: one still running has its own words. */
++export const selectedFileRefusalNoticeV1 = (error: unknown): "import-busy" | "import-failed" => (error instanceof Error && error.message === ADMISSION_BUSY ? "import-busy" : "import-failed");
+ 
+ /** 🪦️ An operation that ended, cancelled ones too, and announced no load leaves its slot to the next picker. */
+ const endedWithoutLoad = (slot: Slot<unknown>): boolean => slot.finished && slot.operation !== undefined && slot.ended.has(slot.operation.operation) && !slot.loads.has(slot.operation.operation);
+@@ -64,7 +68,7 @@
+     const [key, owner] = matches[0]!;
+     const exact = () => current() && sessions.get(key) === owner && owner.plugin === plugin && owner.session.instanceId === receiver;
+     const lease = registry.begin(plugin, receiver, owner, exact);
+-    if (!lease) throw new Error("selected-file.admission-busy");
++    if (!lease) throw new Error(ADMISSION_BUSY);
+     try {
+       const disposeEnded = plugin.subscribeOperationTerminals(receiver, token => { if (token.receiver === receiver) lease.ended(token.operation); });
+       const disposeCompleted = plugin.subscribeOperationCompletions(receiver, completion => lease.terminal(completion.operation, completion.requestedEffects.some(effect => typeof effect === "object" && "loadDocument" in effect && effect.operationOrigin?.receiver === receiver && effect.operationOrigin.operation === completion.operation)));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -219,6 +219,7 @@
+   | "no-document"
+   | "import-unreadable"
+   | "import-failed"
++  | "import-busy"
+   | "import-cancelled"
+   | "import-size-limit"
+   | "import-files-too-large"
+@@ -249,6 +250,7 @@
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
++  "import-busy": { en: "Another import is still running. Wait for it or cancel it.", de: "Ein anderer Import läuft noch. Darauf warten oder ihn abbrechen." },
+   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+   "import-files-too-large": { en: "Not imported, larger than {limit} per file: {file}", de: "Nicht importiert, größer als {limit} je Datei: {file}" },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -27,7 +27,7 @@
+ import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+ import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+-import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
++import { selectedFileRefusalNoticeV1, selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+ 
+ /** 🧵️ Dispatches one import action and keeps the operation it starts as a cancellable task until that operation ends. An aborted `signal` cancels the operation too, also when it is admitted only afterwards. */
+ async function dispatchOwnedImportV1({ core, handle, session, effectOwner, current, title, action, signal, apply, dispatch }: {
+@@ -253,7 +253,7 @@
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
++      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : selectedFileRefusalNoticeV1(error), picked[0]!.name, cancelled ? "info" : "error");
+     }
+   } finally {
+     task.finish();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🧪️tests/🟦️.test.ts
+@@ -90,3 +90,10 @@
+   await expect(replaceAttachedDocumentV1(lane, "owner", () => true, { retired: undefined, load: async () => { events.push("load"); }, bind: async () => { events.push("bind"); throw new Error("bind failed"); }, onCommitted: async () => { events.push("save"); } })).rejects.toThrow("bind failed");
+   expect(events).toEqual(["load", "bind", "detach"]);
+ });
++
++test("a refused import says when another one is still running", async () => {
++  const { selectedFileRefusalNoticeV1 } = await import("../🟦️.ts");
++  expect(selectedFileRefusalNoticeV1(new Error("selected-file.admission-busy"))).toBe("import-busy");
++  expect(selectedFileRefusalNoticeV1(new Error("selected-file.owner-retired"))).toBe("import-failed");
++  expect(selectedFileRefusalNoticeV1("selected-file.admission-busy")).toBe("import-failed");
++});

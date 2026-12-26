@@ -1,0 +1,631 @@
+--- a/✏️s/Cargo.lock
++++ b/✏️s/Cargo.lock
+@@ -16740,7 +16740,6 @@
+  "semio-s-artifact-stdio-svg-snapshot",
+  "semio-s-artifact-stdio-xml",
+  "semio-ui-contract",
+- "semio-ui-locale",
+ ]
+ 
+ [[package]]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -25678,7 +25678,6 @@
+  "semio-s-artifact-stdio-svg-snapshot",
+  "semio-s-artifact-stdio-xml",
+  "semio-ui-contract",
+- "semio-ui-locale",
+  "serde",
+  "serde_json",
+ ]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🦀️.rs
+@@ -1,7 +1,6 @@
+ //! 📊️ `s.bim.model@1/*` → `s.stdio.csv@rfc4180/*`: the schedules and the diagnostics of a [`ModelSnapshot`] as RFC 4180 tables. A schedule table has one header record (the heading of each column, the token of
+ //! its key where it has none) and one record per row of the inferred table, group and total rows included; numbers are written with at most six decimals, texts and enumerations as their stable
+-//! tokens, so the file is the same in every language. A project in other than the default units writes every measured number in its unit and names the unit in the heading; angles are always
+-//! written in the project unit. The diagnostics table has one record per finding (severity, code, storey, elements, missing ids, English and German message).
++//! tokens, so the file is the same in every language. Every measured number (length, area, volume, angle) is written in the unit of the project, which its heading names. The diagnostics table has one record per finding (severity, code, storey, elements, missing ids, English and German message).
+ //! 🔖 `IoFidelity::Lossy`: the table keeps no structure beyond its rows. The serializer writes one report: a section per schedule in id order, then the diagnostics, separated by an empty record;
+ //! [`schedule_csv`] and [`diagnostics_csv`] write one table each.
+ //! 📎 https://www.rfc-editor.org/rfc/rfc4180
+@@ -38,26 +37,25 @@
+     }
+ }
+ 
+-/// 📏️ What column `index` of `table` measures where the export converts its numbers: every length, area and volume in a project of other than the default units, and every angle.
+-pub fn converted(table: &ScheduleTable, index: usize, units: &ProjectUnits) -> Option<Quantity> {
+-    let quantity = match table.keys.get(index).map(|_| table.unit(index))? {
+-        "m" => Quantity::Length,
+-        "m²" => Quantity::Area,
+-        "m³" => Quantity::Volume,
+-        "rad" => Quantity::Angle,
+-        _ => return None,
+-    };
+-    (quantity == Quantity::Angle || !units.is_default()).then_some(quantity)
++/// 📏️ What column `index` of `table` measures, when its numbers are a length, area, volume or angle.
++pub fn measured(table: &ScheduleTable, index: usize) -> Option<Quantity> {
++    match table.keys.get(index).map(|_| table.unit(index))? {
++        "m" => Some(Quantity::Length),
++        "m²" => Some(Quantity::Area),
++        "m³" => Some(Quantity::Volume),
++        "rad" => Some(Quantity::Angle),
++        _ => None,
++    }
+ }
+ 
+-/// 🏷️ The sign of the unit a converted column is written in.
++/// 🏷️ The sign of the unit the numbers of a measured column are written in.
+ pub fn column_unit(table: &ScheduleTable, index: usize, units: &ProjectUnits) -> Option<&'static str> {
+-    converted(table, index, units).map(|quantity| in_unit(0.0, quantity, units).1)
++    measured(table, index).map(|quantity| in_unit(0.0, quantity, units).1)
+ }
+ 
+ /// 🔢️ The number the export writes for `value` in column `index`.
+ pub fn column_value(table: &ScheduleTable, index: usize, value: f64, units: &ProjectUnits) -> f64 {
+-    converted(table, index, units).map_or(value, |quantity| in_unit(value, quantity, units).0)
++    measured(table, index).map_or(value, |quantity| in_unit(value, quantity, units).0)
+ }
+ 
+ /// 🧾️ The records of one schedule table: the header, then a record per row; the label `total` fills the first empty cell of the grand total row.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🧪️tests/🐍️headings.py
+@@ -0,0 +1,41 @@
++"""🔮️ Independent oracle of `🧫️fixtures/🔣️headings.json`: the unit each measured column names and its number, from the international foot."""
++
++import json
++import sys
++from pathlib import Path
++
++FOOT = 0.3048
++UNITS = {
++    "metre": ("m", 1.0),
++    "centimetre": ("cm", 100.0),
++    "millimetre": ("mm", 1000.0),
++    "footInch": ("ft", 1.0 / FOOT),
++    "squareMetre": ("m²", 1.0),
++    "squareFoot": ("ft²", 1.0 / FOOT**2),
++    "cubicMetre": ("m³", 1.0),
++    "litre": ("L", 1000.0),
++    "cubicFoot": ("ft³", 1.0 / FOOT**3),
++}
++
++
++def number(value: float) -> str:
++    text = f"{value:.6f}".rstrip("0").rstrip(".")
++    return "0" if text in ("", "-0") else text
++
++
++def main() -> int:
++    table = json.loads((Path(__file__).parent / "🧫️fixtures" / "🔣️headings.json").read_text(encoding="utf-8"))
++    failed = 0
++    for row in table["rows"]:
++        chosen = [UNITS[row[kind]] for kind in ("length", "area", "volume")]
++        headings = [f"{name} ({sign})" for name, (sign, _) in zip("LAV", chosen)]
++        values = [number(stored * factor) for stored, (_, factor) in zip(table["stored"], chosen)]
++        if headings != row["headings"] or values != row["values"]:
++            failed += 1
++            print(f"{row} != {headings} {values}")
++    print(f"{len(table['rows']) - failed}/{len(table['rows'])} ok")
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🧪️tests/🔬️unit/🦀️.rs
+@@ -77,7 +77,8 @@
+     assert!(text.contains("\r\n") && !text.replace("\r\n", "").contains('\n'), "CRLF line endings throughout");
+     let records = read_records(&text);
+     assert_eq!(records.len(), inferred.schedules["sch-walls"].rows.len() + 1);
+-    assert_eq!(records[0], snapshot.schedules["sch-walls"].columns.iter().map(|column| column.key.token()).collect::<Vec<_>>(), "a column without a heading speaks its key token");
++    assert_eq!(records[0].iter().map(|heading| heading.split(" (").next().unwrap_or_default().to_string()).collect::<Vec<_>>(), snapshot.schedules["sch-walls"].columns.iter().map(|column| column.key.token()).collect::<Vec<_>>(), "a column without a heading speaks its key token");
++    assert!(records[0].iter().any(|heading| heading.ends_with(" (m)")), "a measured column names its unit: {:?}", records[0]);
+     assert!(records.iter().all(|record| record.len() == records[0].len()), "every record has one field per column");
+     assert_eq!(records.last().expect("records")[0], "total", "the grand total row is labelled");
+     assert_eq!(schedule_csv(&snapshot, &inferred, "no-such-schedule"), None);
+@@ -179,7 +180,10 @@
+ fn a_placed_schedule_writes_into_the_sheet_svg_what_the_csv_export_holds() {
+     let (snapshot, inferred) = placed(&[("vp-list", TableFrame { width: 600.0, ..TableFrame::standard() })]);
+     let svg = sheet_svg(&snapshot, &inferred, "sh-0", &TitleLabels::english()).expect("a layout").expect("an SVG");
+-    let records = read_records(&schedule_csv(&snapshot, &inferred, "sch-walls").expect("the schedule"));
++    let mut records = read_records(&schedule_csv(&snapshot, &inferred, "sch-walls").expect("the schedule"));
++    for heading in &mut records[0] {
++        *heading = heading.split(" (").next().unwrap_or_default().to_string();
++    }
+     let csv: String = records.iter().flatten().flat_map(|cell| cell.chars()).filter(|letter| !letter.is_whitespace()).collect();
+     assert_eq!(schedule_texts(&svg), csv);
+ }
+@@ -214,7 +218,7 @@
+     let metres = read_records(&schedule_csv(&snapshot, &inferred, "sch-walls").expect("the schedule"));
+     snapshot.project.units.length = LengthUnit::Millimetre;
+     let millimetres = read_records(&schedule_csv(&snapshot, &inferred, "sch-walls").expect("the schedule"));
+-    let converted: Vec<usize> = (0..metres[0].len()).filter(|column| millimetres[0][*column] == format!("{} (mm)", metres[0][*column])).collect();
++    let converted: Vec<usize> = (0..metres[0].len()).filter(|column| metres[0][*column].strip_suffix(" (m)").is_some_and(|heading| millimetres[0][*column] == format!("{heading} (mm)"))).collect();
+     assert!(!converted.is_empty(), "{:?}", millimetres[0]);
+     for (before, after) in metres.iter().zip(&millimetres).skip(1) {
+         for column in &converted {
+@@ -223,6 +227,38 @@
+                 assert!((metre * 1000.0 - millimetre).abs() < 1e-2, "{metre} m is {millimetre} mm");
+             }
+         }
++    }
++}
++
++#[test]
++fn every_measured_column_names_its_unit_in_the_heading_and_stays_a_number() {
++    use semio_s_artifact_bim_model_io::standards::v1::subsets::any::io::export::csv::schedule_records;
++    use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::schedules::ScheduleRow;
++    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AreaUnit, LengthUnit, ProjectUnits, ScheduleColumn, ScheduleField, ScheduleKey, VolumeUnit};
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️headings.json")).expect("the table is JSON");
++    let mut schedule = preset("wall", "Walls").expect("the wall preset");
++    schedule.columns = [("L", ScheduleField::Length), ("A", ScheduleField::GrossSideArea), ("V", ScheduleField::NetVolume)].into_iter().map(|(heading, field)| ScheduleColumn { key: ScheduleKey::field(field), heading: Some(heading.into()), total: false }).collect();
++    let cells = law["stored"].as_array().expect("stored").iter().map(|value| ScheduleCell::number(value.as_f64().expect("a number"))).collect();
++    let table = ScheduleTable { keys: schedule.columns.iter().map(|column| column.key.clone()).collect(), rows: vec![ScheduleRow { cells, ..Default::default() }], ..Default::default() };
++    for row in law["rows"].as_array().expect("rows") {
++        let mut units = ProjectUnits::default();
++        units.length = match row["length"].as_str().expect("length") {
++            "metre" => LengthUnit::Metre,
++            "centimetre" => LengthUnit::Centimetre,
++            "millimetre" => LengthUnit::Millimetre,
++            "footInch" => LengthUnit::FootInch,
++            other => panic!("unknown length {other}"),
++        };
++        units.area = if row["area"] == "squareFoot" { AreaUnit::SquareFoot } else { AreaUnit::SquareMetre };
++        units.volume = match row["volume"].as_str().expect("volume") {
++            "cubicMetre" => VolumeUnit::CubicMetre,
++            "litre" => VolumeUnit::Litre,
++            "cubicFoot" => VolumeUnit::CubicFoot,
++            other => panic!("unknown volume {other}"),
++        };
++        let records = schedule_records(&schedule, &table, &units);
++        let strings = |key: &str| row[key].as_array().expect("a list").iter().map(|text| text.as_str().expect("a text").to_string()).collect::<Vec<_>>();
++        assert_eq!(records, vec![strings("headings"), strings("values")], "{row}");
+     }
+ }
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📊️csv/🧪️tests/🧫️fixtures/🔣️headings.json
+@@ -0,0 +1,9 @@
++{
++  "stored": [2.5, 7.5, 1.2],
++  "rows": [
++    { "length": "metre", "area": "squareMetre", "volume": "cubicMetre", "headings": ["L (m)", "A (m²)", "V (m³)"], "values": ["2.5", "7.5", "1.2"] },
++    { "length": "centimetre", "area": "squareMetre", "volume": "litre", "headings": ["L (cm)", "A (m²)", "V (L)"], "values": ["250", "7.5", "1200"] },
++    { "length": "millimetre", "area": "squareFoot", "volume": "cubicFoot", "headings": ["L (mm)", "A (ft²)", "V (ft³)"], "values": ["2500", "80.729328", "42.3776"] },
++    { "length": "footInch", "area": "squareFoot", "volume": "cubicFoot", "headings": ["L (ft)", "A (ft²)", "V (ft³)"], "values": ["8.2021", "80.729328", "42.3776"] }
++  ]
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🧵️ `s.bim.model@1/*` → `s.stdio.xlsx@ecma-376/*`: the tables of the CSV leaf (one sheet per schedule, then the diagnostics) as a workbook of typed cells written by the stdio XLSX codec.
+-//! 🔖 `IoFidelity::Lossy`: cells keep values only, not formulas or styling; measured numbers are in the units of the project, which the headings of a converted column name.
++//! 🔖 `IoFidelity::Lossy`: cells keep values only, not formulas or styling; measured numbers are numeric cells in the units of the project, which the headings of their columns name.
+ 
+ use crate::standards::v1::subsets::any::io::export::csv::{column_unit, column_value, diagnostics_records, named_table};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ProjectUnits;
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🎯️spots/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🎯️spots/🦀️.rs
+@@ -5,7 +5,7 @@
+ 
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::ElementSolid;
+ use semio_s_artifact_bim_model_georeference::standards::v1::subsets::any::schema::inferences::georeference::{site_of, to_map};
+-use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{marks_of, print, StyleMarks};
++use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{drawing_language, fixed, marks_of, print, StyleMarks};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Point2, Point3, SlopeFormat, SpotKind};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{ModelSnapshot, Spot};
+ 
+@@ -59,13 +59,14 @@
+     best
+ }
+ 
+-/// 🔢️ A slope of `rise` over one of run in `format`.
+-pub fn slope_text(rise: f64, format: SlopeFormat) -> String {
++/// 🔢️ A slope of `rise` over one of run in `format`, with the decimal mark of the drawing of `snapshot`.
++pub fn slope_text(snapshot: &ModelSnapshot, rise: f64, format: SlopeFormat) -> String {
++    let written = |value: f64| fixed(value, 2, drawing_language(snapshot));
+     match format {
+-        SlopeFormat::Percent => format!("{:.2} %", rise * 100.0),
+-        SlopeFormat::Ratio if rise > 1e-9 => format!("1 : {:.2}", 1.0 / rise),
++        SlopeFormat::Percent => format!("{} %", written(rise * 100.0)),
++        SlopeFormat::Ratio if rise > 1e-9 => format!("1 : {}", written(1.0 / rise)),
+         SlopeFormat::Ratio => "1 : ∞".to_string(),
+-        SlopeFormat::Degrees => format!("{:.2}°", rise.atan().to_degrees()),
++        SlopeFormat::Degrees => format!("{}°", written(rise.atan().to_degrees())),
+     }
+ }
+ 
+@@ -78,11 +79,12 @@
+     };
+     let height = surface.map_or(elevation, |found| found.height);
+     let at = Point2 { x: spot.position.x + spot.offset.x, y: spot.position.y + spot.offset.y };
+-    let printed = |value: f64| print(value, style.unit, style.precision);
++    let language = drawing_language(snapshot);
++    let printed = |value: f64| print(value, style.unit, style.precision, language);
+     let (lines, value, downhill) = match spot.kind {
+         SpotKind::Elevation => {
+             let text = printed(height);
+-            let signed = if text.trim_start_matches(['0', '.']).is_empty() { format!("±{text}") } else if height > 0.0 { format!("+{text}") } else { text };
++            let signed = if text.trim_start_matches(['0', '.', ',']).is_empty() { format!("±{text}") } else if height > 0.0 { format!("+{text}") } else { text };
+             (vec![signed], height, None)
+         }
+         SpotKind::Coordinate => {
+@@ -92,7 +94,7 @@
+             let lines = match site.and_then(|site| site.georeference.as_ref()) {
+                 Some(reference) => {
+                     let map = to_map(reference, placed);
+-                    vec![format!("E {:.3}", map.easting), format!("N {:.3}", map.northing)]
++                    vec![format!("E {}", fixed(map.easting, 3, language)), format!("N {}", fixed(map.northing, 3, language))]
+                 }
+                 None => vec![format!("X {}", printed(placed.x)), format!("Y {}", printed(placed.y))],
+             };
+@@ -102,7 +104,7 @@
+             let [dx, dy] = surface?.gradient;
+             let rise = dx.hypot(dy);
+             let downhill = (rise > 1e-9).then(|| Point2 { x: -dx / rise, y: -dy / rise });
+-            (vec![slope_text(rise, spot.slope_format)], rise, downhill)
++            (vec![slope_text(snapshot, rise, spot.slope_format)], rise, downhill)
+         }
+     };
+     Some(SpotLayout { style, position: spot.position, at, lines, value, downhill })
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🎯️spots/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🎯️spots/🧪️tests/🔬️unit/🦀️.rs
+@@ -2,10 +2,14 @@
+ 
+ #[test]
+ fn a_slope_reads_in_percent_ratio_and_degrees() {
+-    assert_eq!(slope_text(0.1, SlopeFormat::Percent), "10.00 %");
+-    assert_eq!(slope_text(0.1, SlopeFormat::Ratio), "1 : 10.00");
+-    assert_eq!(slope_text(0.1, SlopeFormat::Degrees), "5.71°");
+-    assert_eq!(slope_text(0.0, SlopeFormat::Ratio), "1 : ∞");
++    let mut snapshot = ModelSnapshot::default();
++    for (language, percent, ratio, degrees) in [("en", "10.00 %", "1 : 10.00", "5.71°"), ("de", "10,00 %", "1 : 10,00", "5,71°")] {
++        snapshot.project.language = language.into();
++        assert_eq!(slope_text(&snapshot, 0.1, SlopeFormat::Percent), percent);
++        assert_eq!(slope_text(&snapshot, 0.1, SlopeFormat::Ratio), ratio);
++        assert_eq!(slope_text(&snapshot, 0.1, SlopeFormat::Degrees), degrees);
++        assert_eq!(slope_text(&snapshot, 0.0, SlopeFormat::Ratio), "1 : ∞");
++    }
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/📦️packages/🦀️rust/Cargo.toml
+@@ -45,7 +45,6 @@
+ semio-framework-schema-registry = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
+ semio-framework-schema-state = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
+ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust", optional = true }
+-semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-authored = { path = "../../../../📏️authored/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🛝️ramps/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🛝️ramps/🦀️.rs
+@@ -2,6 +2,7 @@
+ 
+ use crate::standards::v1::subsets::any::schema::inferences::plan_linework::{classify, outline_style, Context, PlanKind, PlanStyle, PlanVertex, Sheet};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::ramp_runs::{strip_of, LENGTH_EPS};
++use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{drawing_language, fixed};
+ use semio_framework_geometry::bulge::BulgeSeg;
+ use semio_framework_geometry::Point;
+ 
+@@ -52,8 +53,9 @@
+         let (_, _, middle) = strip.section_at(run.length / 2.0);
+         let (index, t) = strip.locate(run.length / 2.0);
+         let tangent = strip.centre[index].tangent_at(t);
+-        let label = format!("{:.1} %", run.slope * 100.0);
+-        let detail = if run.slope > LENGTH_EPS { format!("1:{:.1}", 1.0 / run.slope) } else { String::new() };
++        let language = drawing_language(cx.snapshot);
++        let label = format!("{} %", fixed(run.slope * 100.0, 1, language));
++        let detail = if run.slope > LENGTH_EPS { format!("1:{}", fixed(1.0 / run.slope, 1, language)) } else { String::new() };
+         sheet.text(id, PlanKind::RampTag, PlanStyle::Annotation, middle, tangent.y.atan2(tangent.x), &label, &detail, None);
+     }
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🦀️.rs
+@@ -36,13 +36,9 @@
+ use semio_framework_geometry::Point;
+ use semio_framework_value::DslValue;
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{self, Quantity};
+-use semio_ui_locale::Locale;
+ use std::collections::BTreeMap;
+ 
+-/// 🌐️ The language of the texts a drawing carries: the project's, which is part of the document.
+-pub fn drawing_language(snapshot: &ModelSnapshot) -> Locale {
+-    if snapshot.project.language == "de" { Locale::De } else { Locale::En }
+-}
++pub use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::drawing_language;
+ 
+ /// 📏️ A quantity as a drawing prints it: in the unit, the decimals and the language of the project.
+ pub fn printed(snapshot: &ModelSnapshot, value: f64, quantity: Quantity) -> String {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🌀️curves/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🌀️curves/🦀️.rs
+@@ -4,10 +4,9 @@
+ 
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::anchors::{resolve, Reason, Reference, EPS};
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::dimensions::readable;
+-use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{text_width, AnchorLayout, DimensionCurve, DimensionLayout, DimensionSegment, DimensionTip, Inputs, Line, TextAnchor};
++use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{drawing_language, print, text_width, AnchorLayout, DimensionCurve, DimensionLayout, DimensionSegment, DimensionTip, Inputs, Line, TextAnchor};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationAnchor, Axis, DimensionKind, Point2, Profile, ProjectUnits, WallSide};
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{self, Quantity};
+-use semio_ui_locale::Locale;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Dimension, ModelSnapshot};
+ use std::f64::consts::{PI, TAU};
+ 
+@@ -82,8 +81,8 @@
+     best.map(|(_, start, sweep)| (vertex, start, sweep)).ok_or(Reason::Parallel)
+ }
+ 
+-fn length_text(layout: &DimensionLayout, kind: DimensionKind, metres: f64) -> String {
+-    let value = crate::standards::v1::subsets::any::schema::inferences::annotation_layout::print(metres, layout.style.unit, layout.style.precision);
++fn length_text(snapshot: &ModelSnapshot, layout: &DimensionLayout, kind: DimensionKind, metres: f64) -> String {
++    let value = print(metres, layout.style.unit, layout.style.precision, drawing_language(snapshot));
+     match kind {
+         DimensionKind::Diameter => format!("Ø {value}"),
+         _ => format!("R {value}"),
+@@ -147,7 +146,7 @@
+     }
+     let middle = start + sweep / 2.0;
+     let printed = ProjectUnits { angle_precision: layout.style.precision, ..snapshot.project.units.clone() };
+-    let text = units::format(sweep, Quantity::Angle, &printed, Locale::En);
++    let text = units::format(sweep, Quantity::Angle, &printed, drawing_language(snapshot));
+     let at = text_at(&layout, polar(vertex, radius, middle), middle - PI / 2.0, &text);
+     let tips = vec![DimensionTip { at: from, inward: point(-start.sin(), start.cos()) }, DimensionTip { at: to, inward: point((start + sweep).sin(), -(start + sweep).cos()) }];
+     let curve = DimensionCurve { from, to, bulge: (sweep / 4.0).tan(), tips };
+@@ -175,7 +174,7 @@
+     }
+     layout.anchors.push(AnchorLayout { reason: None, foot: near, mark: near, position: radius, extension: None });
+     let total = if across { 2.0 * radius } else { radius };
+-    let text = length_text(&layout, dimension.kind, total);
++    let text = length_text(snapshot, &layout, dimension.kind, total);
+     let at = text_at(&layout, point((near.x + to.x) / 2.0 + angle.cos() * text_width(&text, layout.style.text_height) / 2.0, (near.y + to.y) / 2.0 + angle.sin() * text_width(&text, layout.style.text_height) / 2.0), angle, &text);
+     finish(layout, dimension, total, text, at, DimensionCurve { from, to, bulge: 0.0, tips })
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/📏️dimensions/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/📏️dimensions/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::anchors::{resolve, Reason, Reference, EPS};
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::curves;
+-use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{marks_of, print, text_width, AnchorLayout, DimensionLayout, DimensionSegment, Inputs, Line, TextAnchor};
++use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{drawing_language, marks_of, print,text_width, AnchorLayout, DimensionLayout, DimensionSegment, Inputs, Line, TextAnchor};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Dimension, ModelSnapshot};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::Point2;
+ 
+@@ -86,12 +86,12 @@
+         let length = (pair[1].position - pair[0].position).abs();
+         let middle = point((pair[0].mark.x + pair[1].mark.x) / 2.0, (pair[0].mark.y + pair[1].mark.y) / 2.0);
+         let raised = point(middle.x + lift.0 * layout.style.text_height * 0.6, middle.y + lift.1 * layout.style.text_height * 0.6);
+-        let text = print(length, layout.style.unit, layout.style.precision);
++        let text = print(length, layout.style.unit, layout.style.precision, drawing_language(snapshot));
+         layout.segments.push(DimensionSegment { from: pair[0].mark, to: pair[1].mark, length, text: text.clone(), text_at: TextAnchor { at: raised, rotation: reading, width: text_width(&text, layout.style.text_height) } });
+     }
+     let (first, last) = (&layout.anchors[0], &layout.anchors[layout.anchors.len() - 1]);
+     layout.total = (last.position - first.position).abs();
+-    layout.total_text = print(layout.total, layout.style.unit, layout.style.precision);
++    layout.total_text = print(layout.total, layout.style.unit, layout.style.precision, drawing_language(snapshot));
+     layout.lock_difference = dimension.lock.map(|lock| layout.total - lock);
+     layout
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🔤️texts/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🔤️texts/🦀️.rs
+@@ -4,7 +4,7 @@
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{keynote_of, type_id};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::mark;
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::anchors::{reference_point, resolve, Reason};
+-use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{marks_of, print, text_width, Inputs, LeaderLayout, NoteLayout, StyleMarks, TagLayout, TextAnchor};
++use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::{drawing_language, marks_of, print,text_width, Inputs, LeaderLayout, NoteLayout, StyleMarks, TagLayout, TextAnchor};
+ use semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::inferences::element_solids::plan_kit::extents_of;
+ use semio_s_artifact_bim_model_authored::standards::v1::subsets::any::schema::authored::sizes::resolve_size;
+ use semio_s_artifact_bim_model_wall_layout::standards::v1::subsets::any::schema::inferences::wall_layout::thickness_of;
+@@ -19,21 +19,25 @@
+     type_id(snapshot, id).and_then(|kind| mark(snapshot, kind)).or_else(|| snapshot.spaces.get(id).map(|space| space.usage.clone()).filter(|usage| !usage.is_empty()))
+ }
+ 
+-fn across(width: f64, depth: f64, style: &StyleMarks) -> String {
+-    format!("{} \u{d7} {}", print(width, style.unit, style.precision), print(depth, style.unit, style.precision))
++fn printed(snapshot: &ModelSnapshot, metres: f64, style: &StyleMarks) -> String {
++    print(metres, style.unit, style.precision, drawing_language(snapshot))
++}
++
++fn across(snapshot: &ModelSnapshot, width: f64, depth: f64, style: &StyleMarks) -> String {
++    format!("{} \u{d7} {}", printed(snapshot, width, style), printed(snapshot, depth, style))
+ }
+ 
+ fn size_of(snapshot: &ModelSnapshot, id: &str, style: &StyleMarks) -> Option<String> {
+     if let Some(opening) = snapshot.openings.get(id) {
+         let size = resolve_size(snapshot, opening);
+-        return Some(across(size.width, size.height, style));
++        return Some(across(snapshot, size.width, size.height, style));
+     }
+     if let Some(wall) = snapshot.walls.get(id) {
+-        return Some(print(thickness_of(snapshot, wall), style.unit, style.precision));
++        return Some(printed(snapshot, thickness_of(snapshot, wall), style));
+     }
+     let profile = snapshot.columns.get(id).and_then(|row| snapshot.column_types.get(&row.column_type)).map(|row| &row.profile).or_else(|| snapshot.beams.get(id).and_then(|row| snapshot.beam_types.get(&row.beam_type)).map(|row| &row.profile))?;
+     let (width, depth) = extents_of(profile);
+-    Some(across(width, depth, style))
++    Some(across(snapshot, width, depth, style))
+ }
+ 
+ /// 🏷️ The text a tag prints: empty when the element has no such property (a number on a wall).
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🦀️.rs
+@@ -17,7 +17,7 @@
+ use crate::standards::v1::subsets::any::schema::inferences::annotation_layout::anchors::{Reason, EPS};
+ use semio_framework_value::DslValue;
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{self, Quantity};
+-use semio_ui_locale::Locale;
++use semio_ui_locale::{localized_text, Locale, NumberShape};
+ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -190,11 +190,26 @@
+     snapshot.annotation_styles.get(style).map_or_else(|| StyleMarks::standard(scale), |row| StyleMarks { text_height: metres(row.text_height), terminator: row.terminator, unit: row.unit, precision: row.precision, mark_size: metres(row.mark_size), gap: metres(row.gap), overshoot: metres(row.overshoot) })
+ }
+ 
+-/// 🔢️ A length in metres printed in a unit with a number of decimals; negative zero prints as zero.
+-pub fn print(metres: f64, unit: DimensionUnit, precision: u32) -> String {
++/// 🌐️ The language of the texts a drawing carries: the project's, which is part of the document.
++pub fn drawing_language(snapshot: &ModelSnapshot) -> Locale {
++    if snapshot.project.language == "de" { Locale::De } else { Locale::En }
++}
++
++/// 🔟️ A number with a fixed number of decimals and the decimal mark of `language`; negative zero prints as zero.
++pub fn fixed(value: f64, precision: u32, language: Locale) -> String {
++    let text = format!("{:.*}", precision as usize, value);
++    let text = match text.strip_prefix('-') {
++        Some(rest) if rest.chars().all(|letter| letter == '0' || letter == '.') => rest.to_string(),
++        _ => text,
++    };
++    localized_text(&text, NumberShape::Single, language)
++}
++
++/// 🔢️ A length in metres printed in a unit with a number of decimals and the decimal mark of `language`; negative zero prints as zero.
++pub fn print(metres: f64, unit: DimensionUnit, precision: u32, language: Locale) -> String {
+     if unit == DimensionUnit::FootInch {
+         let units = ProjectUnits { length: LengthUnit::FootInch, length_precision: precision, ..ProjectUnits::default() };
+-        return units::format(metres, Quantity::Length, &units, Locale::En);
++        return units::format(metres, Quantity::Length, &units, language);
+     }
+     let scaled = metres
+         * match unit {
+@@ -202,11 +217,7 @@
+             DimensionUnit::Centimetre => 100.0,
+             DimensionUnit::Millimetre | DimensionUnit::FootInch => 1000.0,
+         };
+-    let text = format!("{:.*}", precision as usize, scaled);
+-    match text.strip_prefix('-') {
+-        Some(rest) if rest.chars().all(|letter| letter == '0' || letter == '.') => rest.to_string(),
+-        _ => text,
+-    }
++    fixed(scaled, precision, language)
+ }
+ 
+ /// 🔤️ The estimated advance width in metres of a text of the given height: the plan font is proportional, 0.55 em per character is its measured mean.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🧪️tests/🐍️numbers.py
+@@ -0,0 +1,38 @@
++"""🔮️ Independent oracle of `🧫️fixtures/🔣️numbers.json`: the printed text of a drawing length, from exact rationals and the international inch."""
++
++import json
++import sys
++from decimal import ROUND_HALF_EVEN, Decimal
++from fractions import Fraction
++from pathlib import Path
++
++SCALE = {"metre": 1, "centimetre": 100, "millimetre": 1000}
++INCH = Decimal("0.0254")
++
++
++def printed(metres: float, unit: str, precision: int, language: str) -> str:
++    if unit == "footInch":
++        parts = 2**precision
++        total = int((Decimal(abs(metres)) / INCH * parts).to_integral_value(ROUND_HALF_EVEN))
++        feet, rest = divmod(total, 12 * parts)
++        inches, fraction = divmod(rest, parts)
++        tail = "" if fraction == 0 else f" {Fraction(fraction, parts)}"
++        sign = "-" if metres < 0 and total else ""
++        return f"{sign}{feet}' {inches}{tail}\""
++    value = (Decimal(metres * SCALE[unit])).quantize(Decimal(1).scaleb(-precision), ROUND_HALF_EVEN)
++    text = f"{value.copy_abs() if value.is_zero() else value:f}"
++    return text.replace(".", ",") if language == "de" else text
++
++
++def main() -> int:
++    rows = json.loads((Path(__file__).parent / "🧫️fixtures" / "🔣️numbers.json").read_text(encoding="utf-8"))["rows"]
++    wrong = [(row, printed(row["metres"], row["unit"], row["precision"], row["language"])) for row in rows]
++    wrong = [(row, text) for row, text in wrong if text != row["text"]]
++    for row, text in wrong:
++        print(f"{row} != {text!r}")
++    print(f"{len(rows) - len(wrong)}/{len(rows)} ok")
++    return 1 if wrong else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,7 +16,7 @@
+ #[allow(unused_imports)]
+ use std::collections::{BTreeMap, BTreeSet};
+ use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::finding;
+-use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{StoreyAnnotations, dimensions, print, StyleMarks, is_annotated, face_walls, metrics_json};
++use semio_s_artifact_bim_model_quantities::standards::v1::subsets::any::schema::inferences::annotation_layout::{StoreyAnnotations, dimensions, drawing_language, print,StyleMarks, is_annotated, face_walls, metrics_json};
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::DiagnosticCode;
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::ModelInferenceSession;
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanKind;
+@@ -89,11 +89,30 @@
+ }
+ 
+ #[test]
+-fn a_value_prints_in_the_unit_and_the_precision_of_its_style() {
+-    assert_eq!(print(3.5, DimensionUnit::Metre, 2), "3.50");
+-    assert_eq!(print(3.5, DimensionUnit::Centimetre, 1), "350.0");
+-    assert_eq!(print(3.5, DimensionUnit::Millimetre, 0), "3500");
+-    assert_eq!(print(-0.0001, DimensionUnit::Metre, 2), "0.00", "negative zero prints as zero");
++fn a_value_prints_in_the_unit_the_precision_and_the_decimal_mark_of_its_drawing() {
++    let table: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️numbers.json")).expect("the table is JSON");
++    let mut snapshot = room();
++    for row in table["rows"].as_array().expect("rows") {
++        snapshot.project.language = row["language"].as_str().expect("a language").into();
++        let unit = match row["unit"].as_str().expect("a unit") {
++            "metre" => DimensionUnit::Metre,
++            "centimetre" => DimensionUnit::Centimetre,
++            "millimetre" => DimensionUnit::Millimetre,
++            "footInch" => DimensionUnit::FootInch,
++            other => panic!("unknown unit {other}"),
++        };
++        let printed = print(row["metres"].as_f64().expect("metres"), unit, row["precision"].as_u64().expect("precision") as u32, drawing_language(&snapshot));
++        assert_eq!(printed, row["text"].as_str().expect("a text"), "{row}");
++    }
++}
++
++#[test]
++fn a_german_drawing_prints_its_dimensions_with_a_decimal_comma() {
++    let mut snapshot = room();
++    snapshot.project.language = "de".into();
++    let set = annotations(&snapshot);
++    assert_eq!(set.dimensions["dim-south"].segments[0].text, "8,00");
++    assert_eq!(set.dimensions["dim-chain"].total_text, "8,00");
+ }
+ 
+ #[test]
+@@ -241,6 +260,6 @@
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📏️feet-inches/🔣️.json")).expect("fixture");
+     for case in fixture["cases"].as_array().expect("cases") {
+         let (metres, precision) = (case["metres"].as_f64().expect("metres"), case["precision"].as_u64().expect("precision") as u32);
+-        assert_eq!(print(metres, DimensionUnit::FootInch, precision), case["text"].as_str().expect("text"), "{metres} at {precision}");
++        assert_eq!(print(metres, DimensionUnit::FootInch, precision, drawing_language(&room())), case["text"].as_str().expect("text"), "{metres} at {precision}");
+     }
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪧️annotation-layout/🧪️tests/🧫️fixtures/🔣️numbers.json
+@@ -0,0 +1,16 @@
++{
++  "rows": [
++    { "language": "en", "unit": "metre", "metres": 3.5, "precision": 2, "text": "3.50" },
++    { "language": "de", "unit": "metre", "metres": 3.5, "precision": 2, "text": "3,50" },
++    { "language": "en", "unit": "centimetre", "metres": 3.5, "precision": 1, "text": "350.0" },
++    { "language": "de", "unit": "centimetre", "metres": 3.5, "precision": 1, "text": "350,0" },
++    { "language": "en", "unit": "millimetre", "metres": 3.5, "precision": 0, "text": "3500" },
++    { "language": "de", "unit": "millimetre", "metres": 3.5, "precision": 0, "text": "3500" },
++    { "language": "en", "unit": "metre", "metres": -0.0001, "precision": 2, "text": "0.00" },
++    { "language": "de", "unit": "metre", "metres": -0.0001, "precision": 2, "text": "0,00" },
++    { "language": "de", "unit": "metre", "metres": -12.3456, "precision": 3, "text": "-12,346" },
++    { "language": "de", "unit": "millimetre", "metres": 1.23456, "precision": 1, "text": "1234,6" },
++    { "language": "en", "unit": "footInch", "metres": 3.5, "precision": 3, "text": "11' 5 3/4\"" },
++    { "language": "de", "unit": "footInch", "metres": 3.5, "precision": 3, "text": "11' 5 3/4\"" }
++  ]
++}
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -40867,7 +40867,6 @@
+  "semio-s-artifact-stdio-svg-snapshot",
+  "semio-s-artifact-stdio-xml",
+  "semio-ui-contract",
+- "semio-ui-locale",
+ ]
+ 
+ [[package]]

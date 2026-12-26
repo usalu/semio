@@ -47,6 +47,8 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batc
     }
     let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation, generation, stock, || Some(1), u64::MAX, 1 << 50);
+    caller.retain_dispatch().expect("original load dispatch");
+    let mut decoder = caller.admitted_decoder();
     let mut opening = Opening::default();
     let mut hydrated = None;
     let started = std::time::Instant::now();
@@ -54,7 +56,7 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batc
     while hydrated.is_none() && opening.stopped.is_none() {
         let phase = format!("{:?}", hydration.phase);
         let before = std::time::Instant::now();
-        let step = caller.turn(grant, |cx| Ok(hydration.step(cx, grant)));
+        let step = caller.turn_with_decoder(grant, &mut decoder, |cx| Ok(hydration.step(cx, grant)));
         opening.units += 1;
         if phase.starts_with("DecodeForward") || phase.starts_with("DecodeInverse") {
             opening.decode_marks.insert(hydration.progress_mark().to_vec());
@@ -80,6 +82,7 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batc
     opening.spent = started.elapsed();
     match hydrated {
         Some(hydrated) => {
+            caller.close_decoder(&mut decoder, grant);
             caller.retire(grant);
             let hydrated = ArtifactStore(hydrated, Some(close_test_store::<DemoSnapshot, DemoMutation>));
             if hydrated.snapshot_ref().n != Some(i32::try_from(count).unwrap() * i32::try_from(batch).unwrap()) || hydrated.0.content_revision() != store.0.content_revision() {
@@ -88,6 +91,7 @@ async fn open_saved_pair(turn: &str, grant: RetainedCloneGrant, count: u64, batc
         }
         None => {
             std::mem::forget(hydration);
+            std::mem::forget(decoder);
             std::mem::forget(caller);
         }
     }

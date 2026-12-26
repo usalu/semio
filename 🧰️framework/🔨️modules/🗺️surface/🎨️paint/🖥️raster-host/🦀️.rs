@@ -275,7 +275,7 @@ impl RasterHost {
     pub fn set_brush_color(&mut self, color: [u8; 4]) { self.brush_color = color; }
     pub fn set_brush_hardness(&mut self, hardness: f32) { self.brush_hardness = hardness.clamp(0.0, 1.0); }
 
-    pub(super) fn layer_pixel_buffer_key(id: &str) -> String { format!("layer:{id}") }
+    pub(super) fn layer_pixel_buffer_key(id: &str) -> String { semio_framework_surface_paint_model::layer_pixel_buffer_key(id) }
 
     pub fn sync_document_json(&mut self, json: &str) -> Result<(), FrameworkSurfacePaintError> {
         if self.document_json.as_deref()==Some(json){return Ok(());}

@@ -33,6 +33,7 @@ use semio_plugin_window_kits::AppActionRegistry;
         let meta = ActionMeta { expected_document_revision: None, actor: "fixture".into(), instance_id: 7, view_state: None };
         admit_fixture_typed_action(&mut app, verb, Box::new(command("foreign-context", 1)), &meta, identity, cx).await;
         let id = *app.tools.latest_wins_order.items.front().expect("pending command");
+        await_fixture_lease(&mut app, id, mounted_policy, cx).await;
         app.tools.latest_wins_commands.get_mut(id).unwrap().lease.as_ref().unwrap().cancel();
         for _ in 0..100_000 {
             let ready = app.tools.latest_wins_commands.get(id).is_some_and(|p| p.closing && p.command_owners_are_empty() && p.authorities_are_empty() && p.receipt.is_none() && p.construction.terminal_is_empty());
@@ -93,6 +94,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
             let next = Box::new(command(case["nextTarget"].as_str().unwrap(), case["nextValue"].as_i64().unwrap() as i32));
             admit_fixture_typed_action(&mut app, "compositeEdit", next, &meta, identity, cx).await;
             let next_id = *app.tools.latest_wins_order.items.front().unwrap();
+            await_fixture_lease(&mut app, next_id, mounted_policy, cx).await;
             let old_key = app.tools.latest_wins_commands.get(next_id).unwrap().lease.as_ref().unwrap().key.clone();
             app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation(13)], transaction: None }, identity).await.unwrap();
             let fresh_revision = app.stores.store.content_revision_now();
@@ -228,6 +230,7 @@ pub async fn test_retained_keyed_dispatch<A, F, R>(
             let name = case["id"].as_str().unwrap();
             admit_fixture_typed_action(&mut app, verb, Box::new(command(name, 1)), &meta, identity, cx).await;
             let id = *app.tools.latest_wins_order.items.front().expect("pending command");
+            await_fixture_lease(&mut app, id, mounted_policy, cx).await;
             let pending = app.tools.latest_wins_commands.get_mut(id).unwrap();
             pending.cancel_requested = case["userCancel"].as_bool().unwrap();
             if case["cancelled"].as_bool().unwrap() { pending.lease.as_ref().unwrap().cancel(); }
@@ -297,6 +300,7 @@ pub async fn test_typed_operation_slot_preadmission<A: ArtifactApp + Default>(re
                 app.tools.typed_operation_reservations[slot] = None;
             }
         }
+        await_fixture_lease(&mut app, operation_id, mounted_policy, cx).await;
         app.tools.latest_wins_commands.get_mut(operation_id).expect("the pending keyed command").lease.as_ref().expect("pending cancellation lease").cancel();
         for _ in 0..100_000 {
             if app.tools.tool_operations.get(operation_id).is_some() {
@@ -363,17 +367,25 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         let mounted_id = *app.tools.latest_wins_order.items.front().expect("mounted cancellation owns its pending slot");
         for _ in 0..100_000 {
             if app.tools.tool_operations.get(mounted_id).is_some() { break; }
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.unwrap();
             if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
         }
         for _ in 0..100_000 {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             let mounted = app.tools.tool_operations.get_mut(mounted_id).expect("mounted worker owner");
             if mounted.session.is_some() && mounted.session_rejected.is_none() { break; }
             cx.with_retained_loan(mounted_policy.maintenance, |same| mounted.drive_worker_step(same)).unwrap();
         }
-        let generation = app.tools.tool_operations.get(mounted_id).expect("mounted operation").operation.generation.0;
-        let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{mounted_id:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
-        let mut result = Some(app.tools.dispatch_operation_cancellation(Some(&args), &meta).await.expect("exact mounted cancellation"));
+        let generation = app.tools.tool_operations.get(mounted_id).expect("mounted operation").admission_generation;
+        let mounted = app.tools.tool_operations.get_mut(mounted_id).unwrap();
+        mounted.operation.generation.0 = generation.checked_add(1).unwrap();
+        mounted.progress = Some(1);
+        assert_eq!(app.tools.operation_progress_snapshot().iter().find(|item| item.operation_id == mounted_id).expect("mounted progress").generation, generation);
+        let args = |generation| semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{mounted_id:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+        assert!(app.tools.dispatch_operation_cancellation(Some(&args(generation + 1)), &meta).await.is_err(), "a different generation is not the admitted authority");
+        let mut result = Some(app.tools.dispatch_operation_cancellation(Some(&args(generation)), &meta).await.expect("admitted cancellation after rebase"));
+        app.tools.tool_operations.get_mut(mounted_id).unwrap().operation.generation.0 = generation;
         retire_fixture_invocation(&mut result, mounted_policy.close, cx);
         let mounted = app.tools.tool_operations.get_mut(mounted_id).expect("cancelled mounted operation");
         assert!(mounted.session.is_some() && mounted.session_rejected.is_none());
@@ -386,11 +398,17 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         admit_fixture_typed_action(&mut app, verb, Box::new(command("cancelled", 4)), &meta, identity, cx).await;
         let pending = *app.tools.latest_wins_order.items.front().expect("the admitted keyed command owns its exact pending slot");
         let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔗️tool-latest-wins-integration.json")).unwrap();
+        await_fixture_lease(&mut app, pending, mounted_policy, cx).await;
         stale_view.window_id = Some(fixture["cancelBeforeCapture"]["windowId"].as_str().unwrap().into());
         let entry = app.tools.latest_wins_commands.get_mut(pending).expect("the admitted keyed command");
         entry.meta.as_mut().expect("pending metadata").view_state = Some(std::sync::Arc::new(stale_view));
-        entry.cancel_requested = true;
-        entry.lease.as_ref().expect("pending cancellation lease").cancel();
+        let pending_generation = entry.admission_generation;
+        entry.operation.generation.0 = pending_generation.checked_add(1).unwrap();
+        let pending_args = |generation| semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{pending:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
+        assert!(app.tools.dispatch_operation_cancellation(Some(&pending_args(pending_generation + 1)), &meta).await.is_err());
+        let mut result = Some(app.tools.dispatch_operation_cancellation(Some(&pending_args(pending_generation)), &meta).await.expect("admitted pending cancellation after rebase"));
+        retire_fixture_invocation(&mut result, mounted_policy.close, cx);
+        app.tools.latest_wins_commands.get_mut(pending).unwrap().operation.generation.0 = pending_generation;
         app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.expect("cancelled admission must not capture a retired window");
         assert_eq!(serde_json::json!(app.tools.latest_wins_commands.get(pending).expect("cancelled admission retains its bounded owner").closing), fixture["cancelBeforeCapture"]["pendingCloses"]);
         if let Some((_, grant, progress, _)) = app.take_typed_operation_preparation_receipt() { assert!(progress.fits(grant)); }
@@ -412,6 +430,16 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         assert!(pending.is_none() && active.is_none());
     }
 
+    /// 🎟️ Advances the keyed lane until the runtime has admitted the pending command's cancellation lease, which its first funded units do.
+    async fn await_fixture_lease<A: ArtifactApp>(app: &mut VcsArtifactApp<A>, id: u64, mounted_policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, cx: &mut semio_framework_job::StepContext<'_>) {
+        for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            if app.tools.latest_wins_commands.get(id).is_some_and(|pending| pending.lease.is_some()) { return; }
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
+            app.typed_ctx().advance_latest_wins_command_one(mounted_policy.preparation, cx).await.expect("original keyed lease admission");
+            if let Some((_,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,mounted_policy.preparation);assert!(progress.fits(grant));}
+        }
+        panic!("the pending keyed command never admits its cancellation lease");
+    }
     async fn admit_fixture_typed_action<A: ArtifactApp + Default>(app: &mut VcsArtifactApp<A>, verb: &str, command: Box<A::Command>, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx: &mut semio_framework_job::StepContext<'_>) {
         assert_eq!(A::command_id(command.as_ref()).await, verb);
         artifact_app_laws::ensure_fixture_cancellation_issuer(app, cx).expect("original fixture issuer admission");
@@ -422,6 +450,7 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         let mut qualified = false;
         let mut completed = false;
         for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             let grant = artifact_app_laws::fixture_mounted_policy().preparation;
             let mut result = None;
             cx.with_retained_loan(grant, |same| { result = ::semio_framework_async::poll::resolve_ready(app.dispatch_ctx().drive_runtime_typed_command(&mut source, || command.take(), &mut tag, &mut metadata, identity, same))?; Ok(()) }).expect("original typed fixture ingress");
@@ -445,6 +474,7 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         let mut ownership_receipts = Vec::new();
         artifact_app_laws::retain_original_ownership_receipts(app, mounted_policy, &mut ownership_receipts).expect("original fixture admission receipts");
         for _ in 0..continuations {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             if !app.has_runnable_typed_operations() {
                 return ownership_receipts;
             }
@@ -480,6 +510,7 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         let mut history_patches = 0usize;
         let mut terminal: Option<(TypedOperationResultLane, String)> = None;
         while spent < continuations {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             for token in std::mem::take(&mut acknowledgements) {
                 app.acknowledge_typed_operation_result(token).expect("a presented result page accepts its exact token");
             }

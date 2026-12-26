@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "an ASCII Grid",
+      "action": "importElevationGridFile",
+      "args": {
+        "payload": "ncols 2 nrows 2 xllcorner 6 yllcorner 46 cellsize 0.01\n1 2\n3 4\n"
+      },
+      "frames": true
+    },
+    {
+      "name": "a mesh",
+      "action": "importTerrainFile",
+      "args": {
+        "name": "plane.obj",
+        "payload": "data:model/obj;base64,diAwIDAgMQp2IDEwMCAwIDIKdiAwIDEwMCAzCmYgMSAyIDMK"
+      },
+      "frames": true
+    },
+    {
+      "name": "GeoJSON overlays",
+      "action": "importGeoJsonFile",
+      "args": {
+        "payload": "{\"type\": \"FeatureCollection\", \"features\": [{\"type\": \"Feature\", \"id\": \"p\", \"properties\": {}, \"geometry\": {\"type\": \"Point\", \"coordinates\": [8, 47]}}]}"
+      },
+      "frames": false
+    }
+  ]
+}

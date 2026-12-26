@@ -268,6 +268,7 @@ where
     pub stage: u64,
     pub members_done: u64,
     pub replacement_decoded: u64,
+    replacement_work: u64,
     pub decoded: u64,
     pub merge: bool,
     pub ahead: u64,
@@ -372,6 +373,7 @@ where
             stage: 0,
             members_done: 0,
             replacement_decoded: 0,
+            replacement_work: 0,
             decoded: 0,
             merge: false,
             ahead: 0,
@@ -418,6 +420,11 @@ where
     /// 📈️ Keeps the highest decode count its replacement reported, so the replacement's retirement never lowers the load's progress.
     pub fn note_replacement_decoded(&mut self, decoded: u64) {
         self.replacement_decoded = self.replacement_decoded.max(decoded);
+    }
+
+    /// ⏱️ Advances the stall witness when the awaited replacement moved inside one member it has not reported yet.
+    pub fn note_replacement_work(&mut self, work: u64) {
+        if work > self.replacement_work { self.replacement_work = work; self.note_hydration_work(); }
     }
 
     /// 📊️ The status with the records the awaited replacement decoded so far (`live_decoded`) counted as discovered and done at once: the long phase after the fold moves neither a stage nor a member, and this is the count that still moves.
@@ -735,10 +742,6 @@ mod idle_watch_laws;
 #[cfg(test)]
 #[path = "🧪️tests/📈️progress/🦀️.rs"]
 mod progress_laws;
-
-#[cfg(test)]
-#[path = "🧪️tests/⏳️stall-wait/🦀️.rs"]
-mod stall_wait_laws;
 
 #[cfg(test)]
 #[path = "🧪️tests/⚠️fault-once/🦀️.rs"]

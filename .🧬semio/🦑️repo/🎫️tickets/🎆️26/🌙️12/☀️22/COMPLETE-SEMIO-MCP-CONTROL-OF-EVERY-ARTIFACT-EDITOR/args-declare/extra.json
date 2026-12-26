@@ -1,0 +1,1 @@
+[["camera", "cameraPose"], ["camera", "cadCamera"], ["camera", "any"], ["camera", "perspective"], ["camera", "viewport2d"], ["camera", "orbit"], ["position", "vector3"], ["target", "vector3"], ["zoom", "number"], ["format", "text"], ["id", "text"], ["machineId", "text"], ["capabilityId", "text"]]

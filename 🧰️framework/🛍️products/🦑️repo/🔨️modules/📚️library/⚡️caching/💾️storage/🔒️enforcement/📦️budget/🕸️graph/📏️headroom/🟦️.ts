@@ -41,12 +41,13 @@ async function publicationGraphV1(image:NativeImageStorageV1,row:LeafV1,control:
  checkResourceLeaseControl(control);unchanged(image,row);await control.publish({resource:"repository:graph-receipt-authentication",mode:"exclusive",elapsedMs:0});const output=await captureOwnedCommandV1(runtimeExecutableForV1("node"),["--max-old-space-size="+protocol.receiptHeapMiB,"-e",authorityProgramV1,JSON.stringify({path:row.path,stamp:row.stamp,kinds:authorityKindsV1,version:authoritySchema.properties.version.const,maximumUnitUnits:protocol.chunkBytes*16,chunkBytes:protocol.chunkBytes})],image.root,{control,output:{maximumBytes:8192,maximumLines:64}}),value=JSON.parse(output.trim());if(!value||Object.keys(value).join()!=="graph"||typeof value.graph!=="string"||!/^[a-f0-9]{64}$/u.test(value.graph))throw Error("Closed graph receipt child result required");checkResourceLeaseControl(control);unchanged(image,row);return value.graph;
 }
 function selectedPublicationScopeV1(name:string):string|undefined{return new RegExp(schema.definitions.SelectedPublicationFile.pattern,"u").exec(name)?.[1];}
-/** 🗑️ Retires the `selected/<scope>.admission.json` of every scope that has no publication (neither `<scope>.json` nor `<scope>.authority.json`) once no writer holds it: each retirement runs inside `held(scope,…)` (it is skipped when a live writer holds the scope), requires the publication to be still absent and the leaf stamp to be unchanged right before the unlink, and refuses when it changed. */
+/** 🗑️ Retires orphan admission memos and partial segments only while their scope has no publication or writer, and their observed leaf stamp remains unchanged. */
 export async function retireOrphanSelectedAdmissionsV1(image:NativeImageStorageV1,directory:string,names:readonly string[],control:ResourceLeaseControl,held:<T>(scope:string,body:()=>Promise<T>)=>Promise<T|undefined>,enough:(retiredBytes:number)=>boolean|Promise<boolean>):Promise<Readonly<{bytes:number;files:number}>>{
- const present=new Set(names),pattern=/^([a-f0-9]{64})\.admission\.json$/u;let bytes=0,files=0;
+ const present=new Set(names),pattern=new RegExp(schema.definitions.SelectedOrphanFile.pattern,"u");let bytes=0,files=0;
  const absent=(path:string)=>{try{lstatSync(path);return false;}catch(error){if((error as NodeJS.ErrnoException|undefined)?.code==="ENOENT")return true;throw error;}};
- for(const scope of names.map(name=>pattern.exec(name)?.[1]).filter((value):value is string=>value!==undefined).filter(value=>!present.has(value+".json")&&!present.has(value+".authority.json")).sort()){
-  if(await enough(bytes))break;checkResourceLeaseControl(control);const path=join(directory,scope+".admission.json");let row:LeafV1;
+ for(const name of [...names].sort()){
+  const scope=pattern.exec(name)?.[1];if(scope===undefined||present.has(scope+".json")||present.has(scope+".authority.json"))continue;
+  if(await enough(bytes))break;checkResourceLeaseControl(control);const path=join(directory,name);let row:LeafV1;
   try{row=leaf(image,path,protocol.maximumSnapshotBytes);}catch(error){if((error as NodeJS.ErrnoException|undefined)?.code==="ENOENT")continue;throw error;}
   await held(scope,async()=>{
    checkResourceLeaseControl(control);await image.recheck();

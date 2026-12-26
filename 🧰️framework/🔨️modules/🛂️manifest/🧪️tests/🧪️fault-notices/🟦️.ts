@@ -60,6 +60,10 @@ describe("📢️ app fault notices", () => {
     }
   });
 
+  test("a fault its app worded in both languages is told in those words", () => {
+    for (const row of fixture.worded) expect(faultNotice({ code: "app.command.invalid-payload", params: row.params as Readonly<Record<string, string>> }, appNotices, "native", row.locale as ShellLocale), row.id).toEqual(row.expected);
+  });
+
   test("a notice fills only named params and is never half-filled", () => {
     expect(fillFaultNotice("Die Widget-Art {kind} fehlt.", { kind: "brep.mesh.translate" }, "de")).toBe("Die Widget-Art brep.mesh.translate fehlt.");
     expect(fillFaultNotice("{objects}", { "objects.en": "skipped", "objects.de": "übersprungen" }, "de")).toBe("übersprungen");

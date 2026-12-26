@@ -1,6 +1,7 @@
 import {strict as assert} from "node:assert";
 import {Buffer} from "node:buffer";
-import {ReservationLinkedReads,readLinkedArtifactJson,readLinkedSnapshotBlob} from "../🟦️.ts";
+import {ReservationLinkedReads,readLinkedSnapshotBlob} from "../🟦️.ts";
+import {readLinkedArtifactJson} from "../../../../../../../../🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/📥️decode/🟦️.ts";
 import {artifacts} from "../../../🧾️document-state/🟦️.ts";
 import {documentRuntimeKeyV1,decodePackValue} from "../../../../../../🟦️.ts";
 import fixture from "./🔣️.json";

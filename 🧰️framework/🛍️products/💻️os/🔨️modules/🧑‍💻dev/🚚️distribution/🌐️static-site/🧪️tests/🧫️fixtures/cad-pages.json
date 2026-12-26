@@ -1,0 +1,28 @@
+{
+  "host": "cad.semio-tech.com",
+  "documentStorage": "application",
+  "versioned": { "stableRoots": ["cad-assets"] },
+  "invalidStableRoots": ["", ".", "..", ".git", "/cad-assets", "cad-assets/", "assets/model", "assets\\model", "C:assets", " assets", "assets ", "assets.", "assets*", "assets\n"],
+  "panes": ["cad"],
+  "languages": ["en", "de"],
+  "required": [
+    "index.html",
+    "cad-assets/🎮️play/🔣️.json",
+    "🔌️plugin-modules/📐️cad/🌉️bridge.js",
+    "🔌️plugin-modules/📐️cad/semio_hub_cad_component.js",
+    "🔌️plugin-modules/📐️cad/🧾️receipt.json"
+  ],
+  "corePairs": [
+    ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core.wasm.gz.bin"],
+    ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core2.wasm.gz.bin"],
+    ["🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm", "🔌️plugin-modules/📐️cad/semio_hub_cad_component.core3.wasm.gz.bin"]
+  ],
+  "preserved": [
+    "cad-assets/🏗️modelDefinitions/📐️spatial.shape/🔣️modelDefinition.json",
+    "cad-assets/🏠️house-plan/🖼️.png",
+    "🧩️extension-modules/🏢️cad-extension-aec-building/🌉️bridge.js",
+    "renderer-modules/wasm-packages/semio_spatial_session.wasm",
+    "🖼️assets/🔣️icons/🤖️generated/🔣️.json"
+  ],
+  "unsafe": ["/cad-assets/demo.json", "../cad-assets/demo.json", "cad-assets/../demo.json", "cad-assets//demo.json", "cad-assets/./demo.json", "cad-assets\\demo.json", "C:/demo.json"]
+}

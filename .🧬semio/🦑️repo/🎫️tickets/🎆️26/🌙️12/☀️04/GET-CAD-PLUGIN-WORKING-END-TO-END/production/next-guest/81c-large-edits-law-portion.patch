@@ -1,0 +1,30 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+index 642c998..1bce332 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗃️large-edits/🦀️.rs
+@@ -4,14 +4,14 @@ use super::*;
+ 
+ const HOUSE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
+ 
+-/// 🧩️ One inline import of forty copies of the house's shape objects, small enough for one command.
++/// 🧩️ One inline import of twenty copies of the house's shape objects, small enough for one command.
+ fn portion(round: usize) -> String {
+     let mut file: serde_json::Value = serde_json::from_str(HOUSE).unwrap();
+     let mut model = file["models"][0].clone();
+     let originals = model["semioModel"]["elements"].as_array().unwrap().clone();
+     let elements = model["semioModel"]["elements"].as_array_mut().unwrap();
+     elements.clear();
+-    for at in 0..40 {
++    for at in 0..20 {
+         let mut copy = originals[at % originals.len()].clone();
+         copy["id"] = serde_json::Value::String(format!("object-{round}-{at}"));
+         elements.push(copy);
+@@ -33,7 +33,7 @@ async fn run(app: &mut CadFixtureApp, command: CadCommand) {
+ async fn move_property_duplicate_and_delete_run_over_five_hundred_objects() {
+     let mut app = new_app().await;
+     let held = pane_objects(&app, CadPaneId::Shape).await.len();
+-    for round in 0..13 {
++    for round in 0..26 {
+         run(&mut app, CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "model.json".into(), payload: portion(round) })).await;
+     }
+     let objects = pane_objects(&app, CadPaneId::Shape).await;

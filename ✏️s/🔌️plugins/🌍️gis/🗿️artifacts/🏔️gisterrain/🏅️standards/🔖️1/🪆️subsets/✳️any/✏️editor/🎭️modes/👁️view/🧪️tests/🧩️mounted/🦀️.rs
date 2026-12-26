@@ -131,6 +131,9 @@ async fn editor_utilities_and_the_data_panel_project_the_mounted_artifact() {
     assert!(panel.contains("33 × 33"));
     assert!(panel.contains("r_sart_tilman"));
     assert!(panel.contains("Elevation Range"));
+    for mut owned in [view, sections] {
+        std::mem::take(&mut owned.active_utility_by_window_id).retire_cold();
+    }
     close(&mut mounted);
 }
 }
@@ -197,6 +200,16 @@ async fn gis3d_config_dsl_round_trips_default_and_populated() {
     };
     semio_os_store_test_support::assert_dsl_round_trip(&populated);
     semio_os_store_test_support::assert_dsl_pack_equivalence(&populated);
+}
+
+/// 🔢️ Reads every number as one double, so a whole height is the same value with and without its decimal point.
+fn numbers(value: &Value) -> Value {
+    match value {
+        Value::Number(number) => json!(number.as_f64()),
+        Value::Array(items) => items.iter().map(numbers).collect(),
+        Value::Object(fields) => Value::Object(fields.iter().map(|(key, value)| (key.clone(), numbers(value))).collect()),
+        other => other.clone(),
+    }
 }
 
 fn without_fit(camera_json: &str) -> Value {
@@ -340,7 +353,7 @@ fn block_on_terrain_window_config<F: std::future::Future>(future: F) -> F::Outpu
 fn gis_terrain_window_config_isolates_two_registered_windows_and_reloads() {
     std::thread::Builder::new()
         .name("gis-terrain-window-config-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(32 * 1024 * 1024)
         .spawn(|| {
             block_on_terrain_window_config(async {
                 use crate::artifact::editor::gis3d::commands::view::set_camera;
@@ -412,8 +425,8 @@ fn gis_terrain_window_config_isolates_two_registered_windows_and_reloads() {
                 let right_scene = decode_scene(&right_json);
                 assert_eq!(left_scene.camera_json, fixture["cases"][0]["cameraJson"].as_str().expect("left expected"));
                 assert_eq!(right_scene.camera_json, fixture["cases"][1]["cameraJson"].as_str().expect("right expected"));
-                assert_eq!(brush_action(&left_scene), brush["expectedTarget"]);
-                assert_eq!(brush_action(&right_scene), brush["expectedOther"]);
+                assert_eq!(numbers(&brush_action(&left_scene)), numbers(&brush["expectedTarget"]));
+                assert_eq!(numbers(&brush_action(&right_scene)), numbers(&brush["expectedOther"]));
 
                 let packs = running.window_config_packs().await.expect("window packs");
                 assert_eq!(packs.len(), 2);
@@ -424,8 +437,8 @@ fn gis_terrain_window_config_isolates_two_registered_windows_and_reloads() {
                 let reopened_right = decode_scene(&render_at(&mut reopened, crate::artifact::editor::gis3d::modes::view::windows::terrain::GIS3D_PLAY_BODY_COMPOSITE, &right).await);
                 assert_eq!(reopened_left.camera_json, left_scene.camera_json);
                 assert_eq!(reopened_right.camera_json, right_scene.camera_json);
-                assert_eq!(brush_action(&reopened_left), brush["expectedTarget"]);
-                assert_eq!(brush_action(&reopened_right), brush["expectedOther"]);
+                assert_eq!(numbers(&brush_action(&reopened_left)), numbers(&brush["expectedTarget"]));
+                assert_eq!(numbers(&brush_action(&reopened_right)), numbers(&brush["expectedOther"]));
 
                 close(&mut reopened);
                 close(&mut running);

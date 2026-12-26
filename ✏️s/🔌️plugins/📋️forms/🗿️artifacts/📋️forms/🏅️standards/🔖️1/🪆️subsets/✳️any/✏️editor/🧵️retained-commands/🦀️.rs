@@ -190,7 +190,7 @@ fn drained_answers(
     let lease = try_window::transient::FormsTryWindowLease::capture(context.window_transient.as_ref())?;
     let published = try_window::transient::from_snapshot(context.window_transient.as_ref());
     let window = try_window::config::from_snapshot(context.window_config.as_ref());
-    let restored = if published.try_values.is_empty() { try_window::persisted_answers(&window.answers_json) } else { Default::default() };
+    let restored = if published.try_values.is_empty() { try_window::persisted_answers(&snapshot.definition, &window.answers_json) } else { Default::default() };
     Ok(match set_try_value::drain(snapshot, operation, &lease, &published, &restored)? {
         Some(values) => (values.clone(), Some(values)),
         None => (published, None),
@@ -326,7 +326,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 let lease = try_window::transient::FormsTryWindowLease::capture(context.window_transient.as_ref())?;
                 let window = try_window::config::from_snapshot(context.window_config.as_ref());
                 let working = try_window::transient::from_snapshot(context.window_transient.as_ref());
-                let restored = if working.try_values.is_empty() { try_window::persisted_answers(&window.answers_json) } else { Default::default() };
+                let restored = if working.try_values.is_empty() { try_window::persisted_answers(&input.snapshot.definition, &window.answers_json) } else { Default::default() };
                 let output = set_try_value::advance_restored(input.snapshot, payload, input.operation, &working, &lease, &restored)?;
                 emit = output.emit;
                 if let Some(next) = &output.transient {
@@ -387,16 +387,17 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 if view.window_id.as_deref() != Some(payload.window_id.as_str()) || payload.window_kind_id != responses::results::WINDOW { return Err(Fault::from("forms-results-window-route-stale")); }
                 let labels = forms_play_labels(view);
                 let words = responses::results::report_words(labels, view.locale);
+                let revision = &input.operation.canonical_base_revision;
                 let finished = if let Some((state, mut builder)) = self.report.take() {
                     if builder.advance(&input.snapshot.responses, &words, FORMS_REPORT_STEP) {
-                        Some(responses::results::keep(input.snapshot, state, &builder.finish(), view.locale))
+                        Some(responses::results::keep(revision, state, &builder.finish(), view.locale))
                     } else {
                         self.report = Some((state, builder));
                         None
                     }
                 } else {
-                    let state = responses::results::change(input.snapshot, responses::results::transient::from_snapshot(context.window_transient.as_ref()), payload.field.as_deref(), payload.value.as_deref(), payload.id.as_deref(), view.locale);
-                    if responses::results::needs_report(input.snapshot, &state, view.locale) {
+                    let state = responses::results::change(input.snapshot, revision, responses::results::transient::from_snapshot(context.window_transient.as_ref()), payload.field.as_deref(), payload.value.as_deref(), payload.id.as_deref(), view.locale);
+                    if responses::results::needs_report(input.snapshot, revision, &state, view.locale) {
                         let builder = crate::schema::response::report::ReportBuilder::new(&input.snapshot.definition, responses::results::query_of(&state), &words);
                         self.report = Some((state, builder));
                         None

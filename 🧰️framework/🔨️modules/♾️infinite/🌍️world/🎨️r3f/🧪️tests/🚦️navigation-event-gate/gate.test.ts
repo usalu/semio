@@ -10,12 +10,14 @@ const harness = (enabled = true) => {
 describe("navigation event gate", () => {
   test("a click (no camera change) never touches the scene events", () => {
     const { state, gate } = harness();
+    gate.start();
     gate.end();
     expect(state.writes).toEqual([]);
   });
 
   test("a wheel notch (one change) never touches the scene events", () => {
     const { state, gate } = harness();
+    gate.start();
     gate.change();
     gate.end();
     expect(state.writes).toEqual([]);
@@ -23,6 +25,7 @@ describe("navigation event gate", () => {
 
   test("a drag turns the events off once and gives them back at its end", () => {
     const { state, gate } = harness();
+    gate.start();
     for (let move = 0; move < 30; move += 1) gate.change();
     expect(state.writes).toEqual([false]);
     gate.end();
@@ -30,8 +33,17 @@ describe("navigation event gate", () => {
     expect(state.enabled).toBe(true);
   });
 
+  test("camera changes outside a gesture never hold the events", () => {
+    const { state, gate } = harness();
+    gate.start();
+    gate.end();
+    for (let pose = 0; pose < 3; pose += 1) gate.change();
+    expect(state.writes).toEqual([]);
+  });
+
   test("events somebody else switched off stay off", () => {
     const { state, gate } = harness(false);
+    gate.start();
     gate.change();
     gate.change();
     gate.end();
@@ -41,8 +53,10 @@ describe("navigation event gate", () => {
 
   test("the next gesture counts from zero again", () => {
     const { state, gate } = harness();
+    gate.start();
     gate.change();
     gate.end();
+    gate.start();
     gate.change();
     gate.end();
     expect(state.writes).toEqual([]);

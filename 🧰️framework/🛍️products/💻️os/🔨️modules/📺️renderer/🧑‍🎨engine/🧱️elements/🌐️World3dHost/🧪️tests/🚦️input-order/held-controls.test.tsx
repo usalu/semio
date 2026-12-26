@@ -70,6 +70,28 @@ describe("keys and buttons behind a command", () => {
     expect(view.container.querySelector("input")!.value).toBe("a");
   });
 
+  it("lets no arrow overtake a held key inside a widget that arrows move in", async () => {
+    const { barrier, seen, view, root, key } = mounted();
+    const canvas = root.appendChild(document.createElement("div"));
+    canvas.setAttribute("role", "application");
+    key("ArrowRight", canvas);
+    const command = deferred();
+    barrier.track("startTool", "user", command.promise);
+    key("ArrowRight", canvas);
+    key("Enter", canvas);
+    key("ArrowLeft", canvas);
+    key("ArrowDown");
+    key("ArrowUp", view.container.querySelector("input")!);
+    expect(seen).toEqual(["key ArrowRight", "key ArrowRight", "key ArrowDown", "key ArrowUp"]);
+    seen.length = 0;
+    await act(async () => {
+      command.resolve({ kind: "applied" });
+      await command.promise;
+    });
+    await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+    expect(seen).toEqual(["key Enter", "key ArrowLeft"]);
+  });
+
   it("delivers into listeners that a parent puts back in the same commit", async () => {
     const barrier = createInputBarrierV1();
     const heard: string[] = [];
@@ -121,6 +143,39 @@ describe("keys and buttons behind a command", () => {
     });
     await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
     expect(seen).toEqual(["viewport", "button", "key z", "viewport"]);
+  });
+
+  it("says whether a held click met a switched-off or a missing button", async () => {
+    for (const [change, english, german] of [
+      [(button: HTMLButtonElement) => void (button.disabled = true), "switched off", "ausgeschaltet"],
+      [(button: HTMLButtonElement) => button.remove(), "no longer there", "nicht mehr da"],
+    ] as const) {
+      for (const [language, words] of [["en", english], ["de", german]] as const) {
+        const barrier = createInputBarrierV1();
+        const said: string[] = [];
+        let clicks = 0;
+        function Row() {
+          const root = useRef<HTMLDivElement>(null);
+          useShellHeldControlsV1(root, language, (text) => said.push(text), barrier);
+          return <div ref={root} />;
+        }
+        const view = render(<Row />);
+        const button = view.container.firstElementChild!.appendChild(document.createElement("button"));
+        button.addEventListener("click", () => (clicks += 1));
+        const command = deferred();
+        barrier.track("setOption", "user", command.promise);
+        button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        change(button);
+        await act(async () => {
+          command.resolve({ kind: "applied" });
+          await command.promise;
+        });
+        await act(async () => void (await new Promise((done) => setTimeout(done, 5))));
+        expect([clicks, said.length]).toEqual([0, 1]);
+        expect(said[0]).toContain(words);
+        view.unmount();
+      }
+    }
   });
 
   it("delivers a held click with the modifiers it was made with", async () => {

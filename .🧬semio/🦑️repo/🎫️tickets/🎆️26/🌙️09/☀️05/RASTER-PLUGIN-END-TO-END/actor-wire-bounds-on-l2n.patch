@@ -1,0 +1,86 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs
+@@ -115,10 +115,15 @@
+ pub const BACKBONE_CHANNEL_MAXIMUM_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES;
+ 
+ pub fn decode_backbone_message_exact(bytes: &[u8]) -> Result<BackboneMessage, VcsError> {
+-    if bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES {
+-        return Err(VcsError::Deserialize("backbone message exceeds its fixed byte cap".into()));
+-    }
+-    BackboneMessage::decode_op(bytes).map_err(|error| VcsError::Deserialize(error.to_string()))
++    let over = || VcsError::Deserialize("backbone message exceeds its fixed byte cap".into());
++    if bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES.max(BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES) {
++        return Err(over());
++    }
++    let message = BackboneMessage::decode_op(bytes).map_err(|error| VcsError::Deserialize(error.to_string()))?;
++    if matches!(message, BackboneMessage::Genesis { .. }) && bytes.len() > BACKBONE_GENESIS_MESSAGE_MAXIMUM_BYTES {
++        return Err(over());
++    }
++    Ok(message)
+ }
+ 
+ pub fn decode_hot_backbone_message_exact(bytes: &[u8]) -> Result<BackboneMessage, VcsError> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json
+@@ -6,28 +6,38 @@
+       "accepted": true
+     },
+     {
+-      "name": "largest edit the store admits",
+-      "bytes": 983040,
++      "name": "one byte under the three-byte length",
++      "bytes": 2097151,
+       "accepted": true
+     },
+     {
+-      "name": "store limit and one byte",
+-      "bytes": 983041,
++      "name": "first four-byte length",
++      "bytes": 2097152,
++      "accepted": true
++    },
++    {
++      "name": "16 MiB edit",
++      "bytes": 16777216,
++      "accepted": true
++    },
++    {
++      "name": "48 MiB edit",
++      "bytes": 50331648,
+       "accepted": true
+     },
+     {
+       "name": "the largest body one hot message carries",
+-      "bytes": 1048567,
++      "bytes": 67108854,
+       "accepted": true
+     },
+     {
+       "name": "one byte past it",
+-      "bytes": 1048568,
++      "bytes": 67108855,
+       "accepted": false
+     },
+     {
+       "name": "one byte past one hot message",
+-      "bytes": 1048577,
++      "bytes": 67108865,
+       "accepted": false
+     }
+   ]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs
+@@ -184,7 +184,12 @@
+             refused = test_effect::funded(grant, |effect| delivery.advance_ordinary_wire(&body, &endpoint, effect).is_err());
+         }
+         assert_eq!(!refused, row["accepted"].as_bool().unwrap(), "{}", row["name"]);
+-        assert_eq!(host.take_outbound().unwrap().is_some(), !refused, "{}", row["name"]);
++        let wire = host.take_outbound().unwrap();
++        assert_eq!(wire.is_some(), !refused, "{}", row["name"]);
++        if let Some(wire) = wire {
++            let BackboneMessage::Mutations { envelopes } = decode_hot_backbone_message_exact(&wire).unwrap_or_else(|error| panic!("{}: {error}", row["name"])) else { panic!("{}: not its mutation wire", row["name"]) };
++            assert_eq!(envelopes.to_vec_owner().len(), body.byte_len(), "{}", row["name"]);
++        }
+         if refused {
+             let close = semio_framework_value::RetainedCloneGrant { maximum_release_bytes: delivery.close_demand().release_bytes, ..grant };
+             test_effect::funded(close, |effect| delivery.close(effect).unwrap());

@@ -1,0 +1,125 @@
+diff --git a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🦀️.rs
+index 72c4dd1..7af8099 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🦀️.rs
+@@ -45,8 +45,10 @@ pub trait OpBinaryReceivingCursor<M:OpBinaryReceiving>:semio_framework_value::re
+         };
+         match native.with_effect(grant,work,|control,effect|self.step_in(source,control,body,effect)){Ok(Some(turn))=>turn,Ok(None)=>semio_framework_value::RetainedWorkOutcome{result:Ok(Default::default()),work:0},Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}}
+     }
+-    /// 🧺️ One step under the whole Work the caller offers: a batching cursor repeats bounded actions inside it, every other cursor steps once.
+-    fn step_batched(&mut self,source:&[u8],native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,body:usize,grant:semio_framework_value::RetainedCloneGrant,_maximum_work_units:u64)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>{self.step(source,native,body,grant)}
++    /// 🧺️ One step under the whole Work the caller offers. A batching cursor repeats bounded actions inside
++    /// it; a cursor that cannot says so by forwarding to [`Self::step`]. There is no default, so a cursor
++    /// that moves one value per call is a visible choice and never an omission.
++    fn step_batched(&mut self,source:&[u8],native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,body:usize,grant:semio_framework_value::RetainedCloneGrant,maximum_work_units:u64)->semio_framework_value::RetainedWorkOutcome<semio_framework_value::RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>;
+     fn domain_failure(&self)->Option<&M::DomainFailure>;
+     fn domain_failure_demand(&self)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>;
+     fn domain_failure_work_demand(&self)->Result<u64,semio_framework_value::ValueError>;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔬️probe-document/📥️receiving/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔬️probe-document/📥️receiving/🦀️.rs
+index 88a2a28..c682c14 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔬️probe-document/📥️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔬️probe-document/📥️receiving/🦀️.rs
+@@ -84,6 +84,8 @@ impl OpBinaryReceivingCursor<ProbeMutation> for ProbeMutationReceiving{
+   let mut demand=self.parser.value.as_ref().ok_or_else(||invalid("probe mutation lost its parser"))?.normal_step_demands(&source[self.range.0..self.range.1]).map_err(|error|ValueError::literal(error.kind(),"probe JSON demand refused"))?;
+   demand.copy_bytes=demand.copy_bytes.checked_add(Self::metadata()).ok_or_else(||invalid("probe mutation metadata extent overflow"))?;Ok(demand)
+  }
++ /// 🐢️ This cursor does not batch: one call performs one step.
++ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,_:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step(source,native,body,grant)}
+  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+   let result=self.step_action(source,native,body,effect);RetainedWorkOutcome{result,work:effect.performed_work()}
+  }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🧪️tests/🦀️.rs
+index 6e86137..f73e054 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🧪️tests/🦀️.rs
+@@ -19,6 +19,8 @@ impl protocol::OpBinaryReceiving for OriginalMutation{
+ }
+ impl protocol::OpBinaryReceivingCursor<OriginalMutation> for OriginalMutationReceiving{
+  fn demands(&self,source:&[u8],copy:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{self.field.as_ref().map_or(Ok(semio_framework_value::RetirementDemand{depth:1,..Default::default()}),|field|field.demands(source,copy))}
++ /// 🐢️ This cursor does not batch: one call performs one step.
++ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,_:u64)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>{self.step(source,native,body,grant)}
+  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<RetainedCloneProgress,semio_framework_value_native_owned::OriginalReceivingPrimary>{let grant=effect.grant();let result=(||->Result<RetainedCloneProgress,ValueError>{let field=self.field.as_mut().unwrap();let result=if field.is_ready(){field.take_text_into(&mut self.text,grant)}else{native.charge(field.demands(source,body)?.capacity_bytes)?;field.advance(source,grant)};let progress=field.take_receipt().map_or(Default::default(),|(_,progress)|progress);result?;if field.terminal_is_empty(){self.field.take();}Ok(progress)})();let work=u64::from(result.is_ok());let result=result.and_then(|progress|if effect.performed(work)?{Ok(progress)}else{Err(ValueError::invariant("test step work is not funded"))});semio_framework_value::RetainedWorkOutcome{result:result.map_err(Into::into),work:effect.performed_work()}}
+  fn domain_failure(&self)->Option<&ValueError>{None}
+  fn domain_failure_demand(&self)->Result<semio_framework_value::RetirementDemand,ValueError>{Ok(Default::default())}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+index f8ee6b2..6624658 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs
+@@ -37,6 +37,8 @@ mod pack_value;
+ mod decoded;
+ pub use decoded::{DecodedOperationRetirement,OriginalDecodedOperationReceiving};
+ pub use pack_value::{OriginalPackValueReceiving,OriginalTaggedPackValueReceiving,PackValueRetirement,decoded_value_retained_bytes,pack_value_conversion_quote};
++/// 🧺️ The most Work one batched operation receiving turn spends under one scope.
++const OPERATION_BATCH_WORK:u64=1<<16;
+ pub struct OriginalOperationReceiving<M:DslOwnedReceivingVariants+BorrowedDslVariants>{
+  source:(usize,usize),range:(usize,usize),position:usize,phase:u8,tag:u64,shift:u8,tags:Option<&'static[u64]>,ordinal:usize,
+  record:Option<RetainedRecordReceiving>,generic:OwnedSlot<FieldValue>,binding:Option<M::Cursor>,output:OwnedSlot<M>,closing:u8,closed:bool,failed:bool,
+@@ -114,6 +116,40 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants> OriginalOperationReceiving
+    }
+   }
+  }
++/// ⏩️ Whether the next actions may repeat under one scope: record reading, or binding steps that move
++ /// their own bytes; nested bindings, phase changes and closing stay single steps.
++ fn batches(&self,body:usize,work:u64)->bool{
++  if self.failed||self.closing!=0||work<RetainedRecordReceiving::action_work_ceiling(){return false}
++  match self.phase{
++   4=>self.record.as_ref().is_some_and(|record|!record.is_ready()),
++   5=>matches!(self.binding_selection(body),Ok(Some(OwnedAdvanceSelection::Local{..}))),
++   _=>false,
++  }
++ }
++ fn batch(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneProgress,OriginalReceivingPrimary>{
++  let grant=effect.grant();let demand=self.demands_inner(source,body)?;
++  if !funded(grant,demand){return Ok(Default::default())}
++  if self.phase==4{
++   let record=self.record.as_mut().ok_or_else(||ValueError::invariant("record absent"))?;
++   let work=effect.remaining_work_units()?;
++   return record.advance(source,native,&mut effect.nested(grant_child(grant)),work).result;
++  }
++  let mut total=RetainedCloneProgress::default();
++  loop{
++   let left=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
++   let remaining=effect.remaining_work_units()?;
++   let binding=self.binding.as_mut().ok_or_else(||ValueError::invariant("binding absent"))?;
++   if binding.is_ready(){break}
++   let OwnedAdvanceSelection::Local{work}=binding.select_advance(&self.generic.value,body,remaining)? else{break};
++   let mut next=binding.demands(&self.generic.value,body)?;next.depth+=2;
++   if work>remaining||!funded(left,next){break}
++   let step=unpoll(binding.advance_local(&mut self.generic.value,body,&mut effect.nested_within(grant_child(left),remaining))).result?;
++   if step==RetainedCloneProgress::default(){break}
++   total=RetainedCloneProgress{copied_items:1,..total.checked_add(step)?};
++   if effect.actual().is_some(){break}
++  }
++  Ok(total)
++ }
+  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{
+   if self.closed{return Ok(Default::default())}if self.closing==0{return Ok(metadata::<()>())}if !self.output.terminal_is_empty(){return self.output.close_demands(body).map(|mut demand|{demand.depth+=1;demand})}
+   if let Some(binding)=&self.binding{if !binding.terminal_is_empty(){return binding.close_demands(body).map(|mut demand|{demand.depth+=1;demand})}return Ok(RetirementDemand{depth:1,..Default::default()})}
+@@ -195,6 +231,14 @@ impl<M:DslOwnedReceivingVariants+BorrowedDslVariants+OpBinaryReceiving<DomainFai
+   }
+  }
+  fn step_in(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step_inner(source,native,body,effect)}
++ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,maximum_work_units:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
++  if !self.batches(body,maximum_work_units){return self.step(source,native,body,grant)}
++  match native.with_effect(grant,maximum_work_units.min(OPERATION_BATCH_WORK),|control,effect|{let result=self.batch(source,control,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}}){
++   Ok(Some(turn))=>turn,
++   Ok(None)=>RetainedWorkOutcome{result:Ok(Default::default()),work:0},
++   Err(error)=>RetainedWorkOutcome{result:Err(error.into()),work:0},
++  }
++ }
+  fn domain_failure(&self)->Option<&ValueError>{None}
+  fn domain_failure_demand(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+  fn domain_failure_work_demand(&self)->Result<u64,ValueError>{Ok(0)}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧾️decoded/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧾️decoded/🦀️.rs
+index aea28bb..9585397 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧾️decoded/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧾️decoded/🦀️.rs
+@@ -89,6 +89,8 @@ impl<M:OpBinary+RetireOwned> RetirementCursor for DecodedOperationRetirement<M>{
+ impl<M:OpBinary+RetireOwned> Drop for DecodedOperationRetirement<M>{fn drop(&mut self){assert!(std::thread::panicking()||self.0.closed,"original decoded operation retirement lost its output");if self.0.closed{unsafe{ManuallyDrop::drop(&mut self.0)}}}}
+ impl<M:OpBinaryReceiving<DomainFailure=ValueError,Receiving=OriginalDecodedOperationReceiving<M>>> OpBinaryReceivingCursor<M> for OriginalDecodedOperationReceiving<M>{
+  fn demands(&self,source:&[u8],body:usize)->Result<RetirementDemand,ValueError>{self.demands_inner(source,body)}
++ /// 🐢️ This cursor does not batch: one call performs one step.
++ fn step_batched(&mut self,source:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,grant:RetainedCloneGrant,_:u64)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{self.step(source,native,body,grant)}
+  fn step_in(&mut self,source:&[u8],_native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalReceivingPrimary>{
+   let result=self.step_action(source,body,effect);if result.is_err(){self.failed=true}RetainedWorkOutcome{result,work:effect.performed_work()}
+  }

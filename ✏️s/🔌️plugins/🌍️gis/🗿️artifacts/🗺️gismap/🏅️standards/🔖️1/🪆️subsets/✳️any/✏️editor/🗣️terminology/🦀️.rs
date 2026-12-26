@@ -63,6 +63,10 @@ semio_ui_locale::app_labels! {
         delete_feature: native_en "Delete Feature", native_de "Objekt löschen", reuse_en "Delete Feature", reuse_de "Objekt löschen";
         delete_selection: native_en "Delete Selection", native_de "Auswahl löschen", reuse_en "Delete Selection", reuse_de "Auswahl löschen";
         properties: native_en "Properties", native_de "Eigenschaften", reuse_en "Properties", reuse_de "Eigenschaften";
+        new_attribute: native_en "New attribute (name = value)", native_de "Neues Attribut (Name = Wert)", reuse_en "New attribute (name = value)", reuse_de "Neues Attribut (Name = Wert)";
+        remove_attribute: native_en "Remove attribute", native_de "Attribut entfernen", reuse_en "Remove attribute", reuse_de "Attribut entfernen";
+        snapping: native_en "Snapping", native_de "Einrasten", reuse_en "Snapping", reuse_de "Einrasten";
+        imported_renamed: native_en "Imported features renamed because their id was already in use: {count}", native_de "Importierte Objekte, die umbenannt wurden, weil ihre Id schon vergeben war: {count}", reuse_en "Imported features renamed because their id was already in use: {count}", reuse_de "Importierte Objekte, die umbenannt wurden, weil ihre Id schon vergeben war: {count}";
         style_color: native_en "Colour", native_de "Farbe", reuse_en "Colour", reuse_de "Farbe";
         style_width: native_en "Width", native_de "Breite", reuse_en "Width", reuse_de "Breite";
         style_opacity: native_en "Opacity", native_de "Deckkraft", reuse_en "Opacity", reuse_de "Deckkraft";

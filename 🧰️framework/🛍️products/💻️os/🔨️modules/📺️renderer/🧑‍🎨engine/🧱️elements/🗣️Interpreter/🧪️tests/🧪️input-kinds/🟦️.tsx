@@ -45,6 +45,49 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
       }
     });
 
+    it("keeps exact authored number text while preserving the number input", async () => {
+      const { fireEvent, waitFor } = await import("@semio-tech/ui-react/test");
+      const { view, received } = await mount(input("number", { commit: "numberText" }, "change"));
+      const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      fireEvent.input(field, { target: { value: "9007199254740993" } });
+      expect(field.value).toBe("9007199254740993");
+      fireEvent.blur(field);
+      await waitFor(() => expect(received().at(-1)).toMatchObject({ value: "9007199254740993" }));
+      view.unmount();
+      const normal = await mount(input("number", {}, "change"));
+      const standard = normal.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      fireEvent.input(standard, { target: { value: "42" } });
+      fireEvent.blur(standard);
+      await waitFor(() => expect(normal.received().at(-1)).toMatchObject({ value: 42 }));
+      normal.view.unmount();
+    });
+
+    it("restores exact number text when a control mounts again", async () => {
+      const restored = await mount(input("number", { commit: "numberText", value: "9007199254740993" }, "change"));
+      const field = restored.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      expect(field.value).toBe("9007199254740993");
+      restored.view.unmount();
+      const reopened = await mount(input("number", { commit: "numberText", value: "9007199254740993" }, "change"));
+      expect(reopened.view.container.querySelector<HTMLInputElement>('input[type="number"]')!.value).toBe("9007199254740993");
+      reopened.view.unmount();
+    });
+
+    it("sends an empty numeric text when a filled field is cleared", async () => {
+      const { fireEvent, waitFor } = await import("@semio-tech/ui-react/test");
+      const { view, received } = await mount(input("number", { commit: "numberText", value: "42" }, "change"));
+      const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      fireEvent.input(field, { target: { value: "" } });
+      fireEvent.blur(field);
+      await waitFor(() => expect(received().at(-1)).toMatchObject({ value: "" }));
+      view.unmount();
+      const normal = await mount(input("number", { value: "42" }, "change"));
+      const standard = normal.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      fireEvent.input(standard, { target: { value: "" } });
+      fireEvent.blur(standard);
+      expect(normal.received()).toEqual([]);
+      normal.view.unmount();
+    });
+
     it("keeps a bounded field within its length of Unicode scalar values", async () => {
       const user = userEvent.setup();
       const { view, received } = await mount(input("text", { maxLength: 2 }));

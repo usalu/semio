@@ -1,23 +1,31 @@
 import type { FormsDefinition } from "../../../../../🧬️schema/📝️definition/🟦️.ts";
 import type { FormsResponse } from "../../../../../🧬️schema/📨️response/🟦️.ts";
 import { answerText, definitionColumns, extendColumns, isoTimestamp, type ReportColumn, type ReportResponse, type ReportWords } from "../../../../../🧬️schema/📨️response/📊️report/🟦️.ts";
-import { formsDefinitionJson, formsResponseJson } from "../../🔣️json/🟦️.ts";
+import { formsDefinitionJson, formsDefinitionReport, formsResponseReport, formsResponseJsonText } from "../../🔣️json/🟦️.ts";
 import { score, type ScoreDefinition } from "../../../../../🧬️schema/📨️response/📊️report/💯️scoring/🟦️.ts";
 
 export type FormsResponseExportFormat = "json" | "csv";
 export const RESPONSE_COLUMNS = ["responseId", "submittedAt"] as const;
 /** 💯️ Added after the fixed columns when the form scores a question. */
 export const SCORE_COLUMNS = ["score", "maximumScore"] as const;
-const scoring = (definition: FormsDefinition): ScoreDefinition | undefined => definition.steps.some(step => step.blocks.some(question => question.score)) ? formsDefinitionJson(definition) as ScoreDefinition : undefined;
+const scoring = (definition: FormsDefinition): ScoreDefinition | undefined => definition.steps.some(step => step.blocks.some(question => question.score)) ? formsDefinitionReport(definition) as ScoreDefinition : undefined;
 const WORDS: ReportWords = { yes: "true", no: "false", signature: "signature", dayFirst: false };
 
 /** 🛡️ Text that a spreadsheet would run as a formula is prefixed with an apostrophe. */
 export const safeCell = (text: string): string => /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
 
+function displayValue(value: unknown): unknown {
+  if (typeof value === "bigint") return String(value);
+  if (Array.isArray(value)) return value.map(displayValue);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, member]) => [key, displayValue(member)]));
+  return value;
+}
+
 function cell(column: ReportColumn, value: unknown): string {
+  if (typeof value === "bigint") return String(value);
   if (typeof value === "number") return answerText(column, value, WORDS);
   if (typeof value === "string" && ["date", "dateTime", "time"].includes(column.kind)) return safeCell(value);
-  return safeCell(answerText(column, value, WORDS));
+  return safeCell(answerText(column, displayValue(value), WORDS));
 }
 
 /** 🧾️ The byte order mark that makes Excel read a CSV file as UTF-8. */
@@ -80,7 +88,7 @@ function csvRecord(row: readonly string[]): string {
 
 function prepared(definition: FormsDefinition, responses: readonly FormsResponse[]) {
   const table = responseTable(definition);
-  const plain = responses.map(response => formsResponseJson(response) as ReportResponse);
+  const plain = responses.map(response => formsResponseReport(response) as ReportResponse);
   for (const response of plain) scanResponse(table, response);
   return { table, plain };
 }
@@ -97,8 +105,8 @@ export function* exportResponseChunks(definition: FormsDefinition, responses: re
     yield "[";
     const scored = scoring(definition);
     for (let index = 0; index < responses.length; index++) {
-      const record = formsResponseJson(responses[index]!) as ReportResponse, reached = scored && score(scored, record.answers);
-      yield (index ? "," : "") + JSON.stringify(reached ? { ...record, score: reached } : record);
+      const response = responses[index]!, record = formsResponseReport(response) as ReportResponse, reached = scored && score(scored, record.answers);
+      yield (index ? "," : "") + formsResponseJsonText(response, reached);
     }
     yield "]";
     return;

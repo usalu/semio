@@ -28,3 +28,18 @@ fn an_envelope_opens_again() {
     assert_eq!(envelope["mode"], "fill");
     assert_eq!(open(envelope["payload"].as_str().expect("payload"), ""), Some(form));
 }
+
+#[test]
+fn exact_integers_survive_shared_link_and_answer_file() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️precision.json")).expect("fixture");
+    let payload = fixture["payload"].as_str().expect("payload");
+    let form = open(payload, "").expect("form");
+    assert_eq!(form.definition.steps[0].blocks[0].default, Some(DslValue::uint(9_007_199_254_740_993)));
+    let encoded: serde_json::Value = serde_json::from_str(&envelope(form.title.clone(), form.definition.clone())).expect("envelope");
+    let reopened = open(encoded["payload"].as_str().expect("payload"), "").expect("reopen");
+    assert_eq!(reopened, form);
+    let prefilled = open(payload, &fixture["parameters"].to_string()).expect("prefilled");
+    assert_eq!(prefilled.definition.steps[0].blocks[0].default, Some(DslValue::uint(9_007_199_254_740_993)));
+    let answers = semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::answer_file(fixture["answer"].as_str().expect("answer")).expect("answer file").expect("responses");
+    assert_eq!(answers[0].answers[0].value, DslValue::uint(9_007_199_254_740_993));
+}

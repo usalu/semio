@@ -6,6 +6,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}. */
 import { GLB_MESH_LOCAL_BOUNDS } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { world3dAutoFitOwed, type WorldInstanceRecord, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
+import type { WorldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
 import { worldFitBoundsV1, type WorldBoundsV1 } from "../🔍️view-fit/🟦️.ts";
 
 /** ⏱️ How long a fit waits for the whole document before it frames what has arrived. */
@@ -21,7 +22,7 @@ export const WORLD_AUTO_FIT_UNFITTED_V1: WorldAutoFitMemoryV1 = { whole: "", par
 type RecordedCorners = ReadonlyMap<string, readonly (readonly [number, number, number])[]>;
 
 /** 📐️ The vertices a delivered mesh spans; `undefined` while its content or GLB is still on the way. */
-function arrivedPositions(mesh: WorldMeshRecord, recorded: RecordedCorners): number[] | undefined {
+function arrivedPositions(mesh: WorldMeshRecord, recorded: RecordedCorners): readonly number[] | undefined {
   if (mesh.data) return mesh.data.positions.length ? mesh.data.positions : (mesh.data.edgePositions ?? []);
   if (mesh.url) return recorded.get(mesh.url)?.flat();
   return mesh.content ? undefined : [];
@@ -57,6 +58,19 @@ export function worldAutoFitBoundsV1(instances: readonly WorldInstanceRecord[], 
     arrived.push({ ...instance, meshId });
   }
   return worldFitBoundsV1(arrived, [...shapes.values()], null);
+}
+
+/** 📐️ The content a projection pane frames. Shapes that all sit at one place carry their extent in their geometry, so the
+ * places alone would frame a point; every other scene keeps the box of its places. */
+export function worldShapedContentBoundsV1(places: WorldSceneContentBounds | null, instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], recorded: RecordedCorners = GLB_MESH_LOCAL_BOUNDS): WorldSceneContentBounds | null {
+  const place = (instance: WorldInstanceRecord) => (instance.position ?? [instance.x ?? 0, instance.y ?? 0, instance.z ?? 0]).join(",");
+  if (!places || instances.length === 0 || instances.some((instance) => place(instance) !== place(instances[0]!))) return places;
+  const shapes = worldAutoFitBoundsV1(instances, meshes, recorded);
+  if (!shapes) return places;
+  const referenced = places.halfExtent.some((half) => half > 0.5);
+  const low = shapes[0].map((value, axis) => (referenced ? Math.min(value, places.center[axis]! - places.halfExtent[axis]!) : value));
+  const high = shapes[1].map((value, axis) => (referenced ? Math.max(value, places.center[axis]! + places.halfExtent[axis]!) : value));
+  return { center: [0, 1, 2].map((axis) => (low[axis]! + high[axis]!) / 2) as [number, number, number], halfExtent: [0, 1, 2].map((axis) => Math.max((high[axis]! - low[axis]!) / 2, 0.5)) as [number, number, number] };
 }
 
 /** 🎯️ Which framing is owed now, with the memory carried on. */

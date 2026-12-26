@@ -14,7 +14,7 @@ function setup() {
   const options = {
     scope: { storage }, openDocumentSessionsRef: { current: documents }, shellStateRef: { current: shellState },
     resolveSyncTargetSession: () => null, loadedPlugins: [], syncBackboneUri: "actor://a",
-    closeDocumentRef: { current: null }, localDocumentOwnerRegistry: {}, core: { admitProgramRetirementRef: { current: null } }, dispatch: vi.fn(),
+    closeDocumentRef: { current: null }, localDocumentOwnerRegistry: {}, core: { admitProgramRetirementRef: { current: null }, keptDocumentFolderRef: { current: null } }, dispatch: vi.fn(),
   } as unknown as Parameters<typeof useCloseDocumentState>[0];
   const hook = renderHook(() => useCloseDocumentState(options));
   return { ...hook, storage, documents, shellState, entry };

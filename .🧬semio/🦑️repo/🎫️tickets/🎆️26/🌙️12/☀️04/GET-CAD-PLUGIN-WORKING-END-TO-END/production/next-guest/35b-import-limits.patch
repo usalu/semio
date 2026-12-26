@@ -1,0 +1,307 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -343,6 +343,15 @@
+ /// 🧊️ [`cad_transform_tool_emit`] for entries that may carry derived topology: every [`CadToolEntry::CreateDerived`]
+ /// and every [`CadToolEntry::Reshape`] with geometry lands with a topology child of its own, published in the same exact tool transaction as the model leaves.
+ pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    cad_entries_emit(doc, verb, entries, true)
++}
++
++/// 📄️ [`cad_tool_entries_emit`] for the objects of a document's own full copy, which is never refused for their number.
++pub fn cad_copy_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++    cad_entries_emit(doc, verb, entries, false)
++}
++
++fn cad_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>, counted: bool) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+     let held = cad_pane_models(doc.snapshot, &doc.children);
+     if entries.iter().any(|entry| matches!(entry, CadToolEntry::Create { element, .. } | CadToolEntry::CreateDerived { element, .. } if held.pane_of(&element.id).is_some())) {
+@@ -350,7 +359,7 @@
+     }
+     let (brep_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().filter(|entry| !matches!(entry, CadToolEntry::MovePrimitives { .. })).partition(|entry| matches!(entry, CadToolEntry::BrepLeaves { .. }));
+     let (document_entries, entries): (Vec<CadToolEntry>, Vec<CadToolEntry>) = entries.into_iter().partition(|entry| matches!(entry, CadToolEntry::Annotate(_) | CadToolEntry::Plane(_)));
+-    let mut emit = if entries.is_empty() { Emit::default() } else { cad_model_entries_emit(doc, verb, entries)? };
++    let mut emit = if entries.is_empty() { Emit::default() } else { cad_model_entries_emit(doc, verb, entries, counted)? };
+     for entry in document_entries {
+         match entry {
+             CadToolEntry::Annotate(annotation) => emit.artifact_mutations.push(CadMutation::CreateAnnotation(semio_s_artifact_cad_cad_mut_documents::create_annotation::CreateAnnotation { annotation: *annotation, index: None })),
+@@ -381,9 +390,29 @@
+         .with_param("document", CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT.to_string()))
+ }
+ 
+-/// 📥️ [`cad_admit_new_topologies`] for a file: the refusal names what its sender can do.
++/// 🔢️ The most objects with a topology of their own that one import of a foreign file creates, for now: a document that holds more takes too long to open.
++pub const CAD_FOREIGN_IMPORT_OBJECTS: usize = 100;
++/// 🔢️ The most topology children of its own objects a document holds after such an import, for now; drawn primitives have none.
++pub const CAD_FOREIGN_DOCUMENT_OBJECTS: usize = 200;
++
++/// 🧮️ The topology children `snapshot` holds for single objects: every child but the panes' own topologies.
++pub fn cad_owned_topologies(snapshot: &CadSnapshot) -> usize {
++    let panes: Vec<String> = CadPaneId::all().into_iter().filter_map(|pane| semio_s_artifact_cad_cad_model::snapshot::cad_pane_model(snapshot, pane)).map(|model| semio_s_artifact_cad_cad_model::snapshot::cad_pane_topology_child_id(&model.child_id)).collect();
++    snapshot.breps.iter().filter(|child| !panes.contains(&child.child_id)).count()
++}
++
++/// 📥️ Whether a foreign file of `parts` objects may be imported into a document that holds `held` ([`cad_owned_topologies`]);
++/// the refusal says how many fit, so it is asked before anything is converted or written.
+ pub fn cad_admit_import_topologies(held: usize, parts: usize) -> Result<(), Fault> {
+-    cad_admit_new_topologies(held, parts).map_err(|fault| Fault { code: semio_framework_diagnostic::FaultCode::new("cad.import.too-many-objects"), message: "cad.import.too-many-objects".into(), ..fault })
++    if parts <= CAD_FOREIGN_IMPORT_OBJECTS && held + parts <= CAD_FOREIGN_DOCUMENT_OBJECTS {
++        return Ok(());
++    }
++    let code = if parts > CAD_FOREIGN_IMPORT_OBJECTS { "cad.import.too-many-objects" } else { "cad.import.document-full" };
++    Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new(code), code)
++        .with_param("created", parts.to_string())
++        .with_param("total", (held + parts).to_string())
++        .with_param("step", CAD_FOREIGN_IMPORT_OBJECTS.to_string())
++        .with_param("document", CAD_FOREIGN_DOCUMENT_OBJECTS.to_string()))
+ }
+ 
+ /// 🔢️ The most solids with a topology of their own one commit creates; the import keeps parts separate up to here.
+@@ -391,7 +420,7 @@
+ /// 🗄️ The most topology children one document holds, below the framework's ceiling of declared children.
+ pub const CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT: usize = 1_000;
+ 
+-fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
++fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entries: Vec<CadToolEntry>, counted: bool) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+     use {semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot, semio_s_artifact_stdio_semio_brep::schema::mutations::SemioBrepMutation};
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+     if !entries.iter().any(|entry| matches!(entry, CadToolEntry::CreateDerived { .. } | CadToolEntry::Reshape { geometry: Some(_), .. })) {
+@@ -421,7 +450,9 @@
+     if births.iter().any(|(child_id, _)| doc.snapshot.breps.iter().any(|child| child.child_id == *child_id)) {
+         return Err(refused("a derived solid requires a fresh topology identity"));
+     }
+-    cad_admit_new_topologies(doc.snapshot.breps.len(), births.len())?;
++    if counted {
++        cad_admit_new_topologies(doc.snapshot.breps.len(), births.len())?;
++    }
+     let mut emit = cad_transform_tool_emit(doc, verb, entries);
+     if emit.child_preparations.is_empty() {
+         return Err(refused("a derived solid requires an available composed model"));
+@@ -442,7 +473,7 @@
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
+     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
+     let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
+-    cad_admit_import_topologies(doc.snapshot.breps.len(), imported.len())?;
++    cad_admit_import_topologies(cad_owned_topologies(doc.snapshot), imported.len())?;
+     let mut births = Vec::new();
+     let entries: Vec<CadToolEntry> = imported
+         .into_iter()
+@@ -467,7 +498,7 @@
+             CadToolEntry::CreateDerived { pane, element: object.element, geometry: object.geometry }
+         })
+         .collect();
+-    let mut emit = cad_model_entries_emit(doc, verb, entries).map_err(|_| refused("geometry import requires an available composed model and fresh topology identities"))?;
++    let mut emit = cad_model_entries_emit(doc, verb, entries, true).map_err(|_| refused("geometry import requires an available composed model and fresh topology identities"))?;
+     for layer in births {
+         emit.artifact_mutations.push(CadMutation::CreateLayer(semio_s_artifact_cad_cad_mut_layers::create_layer::CreateLayer { layer, index: None }));
+     }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color, cad_material, cad_pane_model_slot, CadLayer, CadNode, CadSnapshot, CAD_DRAWINGS_SLOT};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+-use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit};
++use semio_s_artifact_cad_cad_transform::{cad_copy_entries_emit, cad_owned_topologies, cad_pane_models, CAD_FOREIGN_DOCUMENT_OBJECTS};
+ use semio_s_artifact_stdio_semio_drawing::schema::{mutations::SemioDrawingMutation, snapshot::SemioDrawingSnapshot};
+ use semio_ui_locale::{LocalizedLabel, Locale, Terminology};
+ use std::collections::{HashMap, HashSet};
+@@ -29,6 +29,8 @@
+     pub lost_anchors: usize,
+     pub cleared_references: usize,
+     pub spatial_structure: usize,
++    /// ⏳️ The solids the document holds afterwards, when they are more than it opens quickly with.
++    pub slow_to_open: usize,
+ }
+ 
+ impl CadImportLeftovers {
+@@ -41,11 +43,16 @@
+             (self.spatial_structure, "spatial containers or relations were not taken over", "räumliche Gliederungen oder Beziehungen wurden nicht übernommen"),
+         ];
+         let listed = |pick: fn(&(usize, &'static str, &'static str)) -> &'static str| parts.iter().filter(|part| part.0 > 0).map(|part| format!("{} {}", part.0, pick(part))).collect::<Vec<_>>().join("; ");
+-        parts.iter().any(|part| part.0 > 0).then(|| {
+-            let en = format!("Imported with differences: {}.", listed(|part| part.1));
+-            let de = format!("Mit Abweichungen importiert: {}.", listed(|part| part.2));
+-            LocalizedLabel::native(&en, &de).resolve(terminology, locale).to_string()
+-        })
++        let (mut en, mut de) = (Vec::new(), Vec::new());
++        if parts.iter().any(|part| part.0 > 0) {
++            en.push(format!("Imported with differences: {}.", listed(|part| part.1)));
++            de.push(format!("Mit Abweichungen importiert: {}.", listed(|part| part.2)));
++        }
++        if self.slow_to_open > 0 {
++            en.push(format!("This document now holds {} imported or edited solids. For now, opening it will take long.", self.slow_to_open));
++            de.push(format!("Dieses Dokument enthält jetzt {} importierte oder bearbeitete Körper. Vorerst wird das Öffnen lange dauern.", self.slow_to_open));
++        }
++        (!en.is_empty()).then(|| LocalizedLabel::native(&en.join(" "), &de.join(" ")).resolve(terminology, locale).to_string())
+     }
+ }
+ 
+@@ -136,7 +143,9 @@
+         _ => unreadable(),
+     })?;
+     let object_ids: HashMap<String, String> = old_ids.into_iter().zip(paste.ids).collect();
+-    let mut emit = if paste.entries.is_empty() { Emit::default() } else { cad_tool_entries_emit(doc, "importCadFile", paste.entries)? };
++    let mut emit = if paste.entries.is_empty() { Emit::default() } else { cad_copy_entries_emit(doc, "importCadFile", paste.entries)? };
++    let held = cad_owned_topologies(document) + emit.artifact_mutations.iter().filter(|mutation| matches!(mutation, CadMutation::CreateBrep(_))).count();
++    leftovers.slow_to_open = if held > CAD_FOREIGN_DOCUMENT_OBJECTS { held } else { 0 };
+     if !object_ids.is_empty() && emit.child_preparations.is_empty() {
+         return Err(refused("cad.import.object-refused", "an addressed pane composes no model child"));
+     }
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+@@ -130,7 +130,7 @@
+             if let Some((format, bytes)) = self.ready.take_if(|(format, _)| *format != CadImportFormat::Scene) {
+                 cx.set_stage("cad-import-decode");
+                 let plan = plan_cad_import_objects(format, &semio_framework_value::DslValue::Bytes(bytes)).map_err(|refusal| refusal.fault())?;
+-                semio_s_artifact_cad_cad_transform::cad_admit_import_topologies(request.snapshot.breps.len(), plan.progress().1)?;
++                semio_s_artifact_cad_cad_transform::cad_admit_import_topologies(semio_s_artifact_cad_cad_transform::cad_owned_topologies(&request.snapshot), plan.progress().1)?;
+                 self.converting = Some((format, plan));
+                 cx.consume_fuel(1);
+                 return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,7 +7,7 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 45] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 46] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+@@ -26,7 +26,8 @@
+     ("cad.import.stalled", "The import stopped making progress and was ended. Nothing was changed.", "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."),
+     ("cad.import.unknown-version", "This JSON file is version {revision} of the CAD document format, which this editor does not read. Update the application, or export the document again with this one. Nothing was changed.", "Diese JSON-Datei hat die Version {revision} des CAD-Dokumentformats, die dieser Editor nicht liest. Aktualisiere die Anwendung oder exportiere das Dokument erneut mit dieser. Nichts wurde geändert."),
+     ("cad.import.nothing", "This file holds nothing to import. Nothing was changed.", "Diese Datei enthält nichts zum Importieren. Nichts wurde geändert."),
+-    ("cad.import.too-many-objects", "This file holds {created} objects. One import creates at most {step} and a document holds at most {document} (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.", "Diese Datei enthält {created} Objekte. Ein Import erzeugt höchstens {step} und ein Dokument fasst höchstens {document} (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."),
++    ("cad.import.too-many-objects", "This file holds {created} objects. For now one import creates at most {step} and a document holds at most {document} imported or edited solids (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.", "Diese Datei enthält {created} Objekte. Vorerst erzeugt ein Import höchstens {step} und ein Dokument fasst höchstens {document} importierte oder bearbeitete Körper (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."),
++    ("cad.import.document-full", "This file holds {created} objects. For now one import creates at most {step} and a document holds at most {document} imported or edited solids (it would hold {total}). Nothing was changed. Split the file, or export fewer objects. Imported objects that were deleted still count; a new document starts empty.", "Diese Datei enthält {created} Objekte. Vorerst erzeugt ein Import höchstens {step} und ein Dokument fasst höchstens {document} importierte oder bearbeitete Körper (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte. Gelöschte importierte Objekte zählen weiter mit; ein neues Dokument beginnt leer."),
+     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
+     ("cad.media.input-shape", "The geometry must arrive as text or bytes, not as an external address.", "Die Geometrie muss als Text oder Bytes eintreffen, nicht als externe Adresse."),
+     ("cad.media.input-capacity", "The geometry file exceeds the CAD import limit.", "Die Geometriedatei überschreitet die Grenze des CAD-Imports."),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -527,22 +527,58 @@
+     let mut frozen = CadImportStallWatch::<usize>::default();
+     let stalled = (1..=2 * CAD_IMPORT_IDLE_TURNS).find(|_| frozen.idle(7)).unwrap();
+     assert_eq!(u64::from(stalled - 1), law["cases"][1]["stalledAt"].as_u64().unwrap(), "the first turn moves to the value, then the budget runs");
++}
++
++/// 🧊️ `count` tetrahedra on the same four corners, one object each.
++fn tetrahedra(count: usize) -> String {
++    let mut text = String::from("v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n");
++    (0..count).for_each(|at| text.push_str(&format!("o part{at}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n")));
++    text
++}
++
++async fn import_parts(app: &mut CadFixtureApp, count: usize) -> Result<(), String> {
++    let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&tetrahedra(count)));
++    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|fault| format!("{fault:?}"))?;
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.map(|_| ()).map_err(|fault| format!("{fault:?}"))
++}
++
++/// 🚧️ LAW: at the edge of one import and of the document, with drawn objects present, which count for neither: an import that fits
++/// lands, one more object is refused and nothing changes.
++#[semio_framework_async_macros::async_test]
++async fn an_import_is_held_to_its_own_and_the_documents_limit_and_drawn_objects_do_not_count() {
++    use semio_s_artifact_cad_cad_transform::{cad_owned_topologies, CAD_FOREIGN_DOCUMENT_OBJECTS, CAD_FOREIGN_IMPORT_OBJECTS};
++    let mut app = new_app().await;
++    for _ in 0..fixture()["partLimits"]["drawn"].as_u64().unwrap() {
++        dispatch_original_fixture_command(&mut app.0, &command_from_action("addObject", None), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("a drawn box");
++        settle(&mut app).await;
++    }
++    let owned = |app: &CadFixtureApp| cad_owned_topologies(&app.snapshot().expect("snapshot"));
++    assert_eq!(owned(&app), 0, "drawn objects have no topology of their own");
++    for (count, accepted) in [(CAD_FOREIGN_IMPORT_OBJECTS + 1, false), (CAD_FOREIGN_IMPORT_OBJECTS, true), (CAD_FOREIGN_DOCUMENT_OBJECTS - CAD_FOREIGN_IMPORT_OBJECTS - 1, true), (2, false), (1, true), (1, false)] {
++        let held = (owned(&app), pane_objects(&app, CadPaneId::Shape).await.len());
++        let landed = import_parts(&mut app, count).await;
++        assert_eq!(landed.is_ok(), accepted, "{count} objects into {held:?}: {landed:?}");
++        let now = (owned(&app), pane_objects(&app, CadPaneId::Shape).await.len());
++        assert_eq!(now, if accepted { (held.0 + count, held.1 + count) } else { held }, "{count} objects into {held:?}");
++    }
++    close(&mut app);
+ }
+ 
+ #[test]
+ fn a_file_with_more_parts_than_one_import_creates_is_refused_with_the_numbers_that_fit() {
+-    use semio_s_artifact_cad_cad_transform::{cad_admit_import_topologies, CAD_OBJECTS_PER_COMMIT, CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT};
++    use semio_s_artifact_cad_cad_transform::{cad_admit_import_topologies, CAD_FOREIGN_DOCUMENT_OBJECTS, CAD_FOREIGN_IMPORT_OBJECTS};
+     let law = &fixture()["partLimits"];
+-    assert_eq!((law["perImport"].as_u64(), law["perDocument"].as_u64()), (Some(CAD_OBJECTS_PER_COMMIT as u64), Some(CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT as u64)));
++    assert_eq!((law["perImport"].as_u64(), law["perDocument"].as_u64()), (Some(CAD_FOREIGN_IMPORT_OBJECTS as u64), Some(CAD_FOREIGN_DOCUMENT_OBJECTS as u64)));
+     let table = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
+     for case in law["cases"].as_array().unwrap() {
+         let (held, parts) = (case["held"].as_u64().unwrap() as usize, case["parts"].as_u64().unwrap() as usize);
+         let admitted = cad_admit_import_topologies(held, parts);
+         assert_eq!(admitted.is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
+         if let Err(fault) = admitted {
++            assert_eq!(Some(fault.code.0.as_str()), case["code"].as_str(), "{case}");
+             for locale in [Locale::En, Locale::De] {
+                 let shown = semio_framework::fault_notice_text(&table, &fault.code.0, fault.params.as_deref(), Terminology::Native, locale).expect("the refusal has a notice");
+-                assert!(shown.contains(&parts.to_string()) && shown.contains("512") && !shown.contains('{'), "{shown}");
++                assert!(shown.contains(&parts.to_string()) && shown.contains(&CAD_FOREIGN_IMPORT_OBJECTS.to_string()) && shown.contains(&CAD_FOREIGN_DOCUMENT_OBJECTS.to_string()) && !shown.contains('{'), "{shown}");
+             }
+         }
+     }
+@@ -786,23 +822,27 @@
+     assert_eq!(CadImportFormat::sniff(&head, 84 + 150), Some(CadImportFormat::Stl));
+ }
+ 
+-/// 🧱️ LAW: a file of many separate solids lands as that many objects in one commit, and the document that holds that commit opens again
+-/// with all of them: its one edit has more operations than any declared-field bound, and its publication many prepared members.
++/// 🧱️ LAW: a file of many separate parts lands as that many objects in one commit, and the document that holds that commit opens again
++/// with all of them: its one edit has more operations than any declared-field bound, a topology and a layer for each part, and its
++/// publication many prepared members.
+ #[semio_framework_async_macros::async_test]
+ async fn a_file_of_many_objects_imports_in_one_commit_and_reopens() {
+-    const OBJECTS: usize = 150;
+-    let obj: String = (0..OBJECTS)
++    const OBJECTS: usize = semio_s_artifact_cad_cad_transform::CAD_FOREIGN_IMPORT_OBJECTS;
++    let faces: String = (0..OBJECTS)
+         .map(|at| {
+-            let (x, first) = (2 * at, 4 * at + 1);
+-            format!("o part{at}\nv {x} 0 0\nv {} 0 0\nv {x} 1 0\nv {x} 0 1\nf {first} {} {}\nf {first} {} {}\nf {first} {} {}\nf {} {} {}\n", x + 1, first + 2, first + 1, first + 1, first + 3, first + 3, first + 2, first + 1, first + 2, first + 3)
++            let (low, high) = (2 * at, 2 * at + 1);
++            format!("0\n3DFACE\n8\nlayer{at}\n10\n{low}\n20\n0\n30\n0\n11\n{high}\n21\n0\n31\n0\n12\n{low}\n22\n1\n32\n0\n13\n{low}\n23\n1\n33\n0\n")
+         })
+         .collect();
++    let dxf = format!("0\nSECTION\n2\nENTITIES\n{faces}0\nENDSEC\n0\nEOF\n");
+     let mut app = new_app().await;
+     let before = pane_objects(&app, CadPaneId::Shape).await.len();
+-    let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&obj));
+-    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
++    let layers = app.snapshot().expect("snapshot").layers.len();
++    let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&dxf));
++    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.dxf".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
+     semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.expect("the import publishes");
+     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + OBJECTS);
++    assert_eq!(app.snapshot().expect("snapshot").layers.len(), layers + OBJECTS);
+     let archive = app.0.document_archive().await.expect("export the archive");
+     let mut reopened = new_app().await;
+     admit_document_archive_load(&mut reopened.0, 1, archive, reopened.1.cx()).expect("admit the archive");
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json
+@@ -664,14 +664,19 @@
+     }
+   ],
+   "stall": { "idleTurns": 16384, "cases": [ { "turns": "moving", "stalledAt": null }, { "turns": "frozen", "stalledAt": 16384 } ] },
+-  "partLimits": { "perImport": 512, "perDocument": 1000, "cases": [ { "held": 0, "parts": 511, "accepted": true }, { "held": 0, "parts": 512, "accepted": true }, { "held": 0, "parts": 513, "accepted": false }, { "held": 0, "parts": 1001, "accepted": false }, { "held": 489, "parts": 511, "accepted": true }, { "held": 490, "parts": 511, "accepted": false } ] },
++  "partLimits": { "perImport": 100, "perDocument": 200, "drawn": 40, "cases": [ { "held": 0, "parts": 99, "accepted": true }, { "held": 0, "parts": 100, "accepted": true }, { "held": 0, "parts": 101, "accepted": false, "code": "cad.import.too-many-objects" }, { "held": 100, "parts": 100, "accepted": true }, { "held": 101, "parts": 99, "accepted": true }, { "held": 101, "parts": 100, "accepted": false, "code": "cad.import.document-full" }, { "held": 200, "parts": 1, "accepted": false, "code": "cad.import.document-full" } ] },
+   "notices": [
+     {
+       "code": "cad.import.too-many-objects",
+-      "en": "This file holds {created} objects. One import creates at most {step} and a document holds at most {document} (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.",
+-      "de": "Diese Datei enthält {created} Objekte. Ein Import erzeugt höchstens {step} und ein Dokument fasst höchstens {document} (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."
++      "en": "This file holds {created} objects. For now one import creates at most {step} and a document holds at most {document} imported or edited solids (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.",
++      "de": "Diese Datei enthält {created} Objekte. Vorerst erzeugt ein Import höchstens {step} und ein Dokument fasst höchstens {document} importierte oder bearbeitete Körper (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."
+     },
+     {
++      "code": "cad.import.document-full",
++      "en": "This file holds {created} objects. For now one import creates at most {step} and a document holds at most {document} imported or edited solids (it would hold {total}). Nothing was changed. Split the file, or export fewer objects. Imported objects that were deleted still count; a new document starts empty.",
++      "de": "Diese Datei enthält {created} Objekte. Vorerst erzeugt ein Import höchstens {step} und ein Dokument fasst höchstens {document} importierte oder bearbeitete Körper (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte. Gelöschte importierte Objekte zählen weiter mit; ein neues Dokument beginnt leer."
++    },
++    {
+       "code": "cad.import.stalled",
+       "en": "The import stopped making progress and was ended. Nothing was changed.",
+       "de": "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."

@@ -249,8 +249,9 @@ where
             self.last_work = 1;
             let base = self.owners.base.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "GIS map retained preparation lost its exact base root"))?;
             let mutation = self.owners.mutation.as_ref().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "GIS map retained preparation lost its mutation owner"))?;
+            let protocol::MutationAdmission::Admitted(outcome) = mutation.diff(base.get()).admit() else { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "GIS map retained preparation refused a rejected mutation")) };
             let inverse = mutation.inverse(base.get())?;
-            let post = protocol::apply_diff_cold(mutation.diff(base.get()).diff(), base.get()).map_err(|_| ValueError::literal(ValueRefusalKind::InvalidValue, "preparation retained the original mutation application refusal"))?;
+            let post = protocol::apply_diff_cold(outcome.diff(), base.get()).map_err(|_| ValueError::literal(ValueRefusalKind::InvalidValue, "preparation retained the original mutation application refusal"))?;
             let mutation = self.owners.mutation.take().ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "GIS map retained preparation lost its mutation owner"))?;
             *self.owners.candidate = Some((post, inverse, mutation));
             self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor: 1, completed_items: 1, completed_bytes: 1, digest: [0; 32] };

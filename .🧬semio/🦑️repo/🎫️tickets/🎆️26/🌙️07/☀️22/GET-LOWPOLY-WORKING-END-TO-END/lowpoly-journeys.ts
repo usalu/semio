@@ -1,9 +1,10 @@
 /** 🧊️ Headless user journeys of the lowpoly editor against an already served static site of the lowpoly playground: boot, primitives, picking, gumball, extrude, history, paint, UV, mesh export and import, reload.
- * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name …] [name …] [--url=http://127.0.0.1:6079/] [--timeout=300] [--list]`; `en` unless `--lang` says otherwise; one browser for the run, a fresh context per journey, one journey at a time.
+ * Usage: `bun lowpoly-journeys.ts [--lang=en|de] [--only=name,name …] [name …] [--url=http://127.0.0.1:6079/] [--run-id=release] [--timeout=300] [--list]`; `en` unless `--lang` says otherwise; one browser for the run, a fresh context per journey, one journey at a time.
  * Screenshots, downloads and `results.json` (merged by journey name) go to `🗑️generated/journeys/<lang>`.
  * Every journey fails on a guest crash, on an input refusal it did not announce in `seat.expected`, on a page error, console error, failed request or HTTP status from 400.
  * @see ./lowpoly-journeys.md */
 import assert from "node:assert/strict";
+import { calibrateGumball } from "./gumball-calibration";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createRequire } from "node:module";
@@ -29,7 +30,9 @@ const url = option("url") ?? process.env.LOWPOLY_URL ?? "http://127.0.0.1:6079/"
 const timeoutMs = Number(option("timeout") ?? 300) * 1000;
 const ticket = import.meta.dir;
 const root = resolve(ticket, "../../../../../../..");
-const generated = join(ticket, "🗑️generated", "journeys");
+const runId = option("run-id");
+assert(runId === undefined || /^[a-z0-9][a-z0-9-]{0,31}$/u.test(runId), "--run-id uses 1–32 lowercase letters, digits or hyphens");
+const generated = join(ticket, "🗑️generated", "journeys", runId ?? "");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
 const { repoPlaywrightBrowsersPath } = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts"));
@@ -183,9 +186,7 @@ function bounds(state: Scene) {
 }
 
 /** 📐️ Client coordinates of a world point, from the perspective camera the surface publishes. */
-async function project(seat: Seat, point: Vector): Promise<{ x: number; y: number }> {
-  const view = await camera(seat);
-  const box = (await seat.page.locator(`${MODEL} canvas`).first().boundingBox())!;
+function projectPoint(view: Camera, box: { x: number; y: number; width: number; height: number }, point: Vector): { x: number; y: number } {
   const forward = unit(sub(view.target, view.position));
   const right = unit(cross(forward, view.up ?? [0, 0, 1]));
   const up = cross(right, forward);
@@ -193,6 +194,10 @@ async function project(seat: Seat, point: Vector): Promise<{ x: number; y: numbe
   const half = Math.tan(((view.fov ?? 45) * Math.PI) / 360) / (view.zoom || 1);
   const depth = dot(relative, forward);
   return { x: box.x + (box.width * (1 + dot(relative, right) / (depth * half * (box.width / box.height)))) / 2, y: box.y + (box.height * (1 - dot(relative, up) / (depth * half))) / 2 };
+}
+
+async function project(seat: Seat, point: Vector): Promise<{ x: number; y: number }> {
+  return projectPoint(await camera(seat), (await seat.page.locator(`${MODEL} canvas`).first().boundingBox())!, point);
 }
 
 /** 🎯️ The largest-looking unoccluded triangle of the scene, with the face, a real mesh edge and a vertex on it. */
@@ -285,8 +290,11 @@ async function grip(seat: Seat, mode: "move" | "rotate" | "scale") {
     const centre = hit("origin"), tip = hit("moveX"), pivot = (await selection(seat)).gumballTarget;
     if (!centre || !tip || !pivot) return null;
     const axis = { x: (tip.x - centre.x) / 0.85, y: (tip.y - centre.y) / 0.85 };
-    const unitLength = length(sub((await camera(seat)).position, pivot)) / 8;
-    const along = (offset: Vector) => project(seat, add(pivot, times(offset, unitLength)));
+    const view = await camera(seat);
+    const estimate = length(sub(view.position, pivot)) / 8;
+    const projectAt = (offset: Vector, scale: number) => projectPoint(view, box, add(pivot, times(offset, scale)));
+    const unitLength = calibrateGumball(distance => projectAt([distance, 0, 0], 1), centre, tip, estimate);
+    const along = async (offset: Vector) => projectAt(offset, unitLength);
     const candidates = mode === "move" ? [0.4, 0.3, 0.5, 0.2].map(reach => ({ x: centre.x + axis.x * reach, y: centre.y + axis.y * reach }))
       : mode === "scale" ? [await along([1.45, 0, 0])]
       : await Promise.all([45, 135, 225, 315, 20, 70].map(degrees => along([0, 1.06 * Math.cos((degrees * Math.PI) / 180), 1.06 * Math.sin((degrees * Math.PI) / 180)])));

@@ -1,0 +1,149 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -123,6 +123,7 @@
+   { code: "interactive-job.task-resume-queue", en: "Too many background-task results are waiting to be applied — try again in a moment.", de: "Zu viele Ergebnisse von Hintergrundaufgaben warten auf ihre Anwendung — gleich erneut versuchen." },
+   { code: "interactive-job.task-resume-delivery", en: "The result of a background task could not be applied.", de: "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden." },
+   { code: "interactive-job.admission-capacity", en: "Too many operations are running at once — try again in a moment.", de: "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen." },
++  { code: "interactive-job.publication-receipt", en: "This change could not be processed completely and was stopped. Check the document; if the change is missing, make it in smaller parts.", de: "Diese Änderung konnte nicht vollständig verarbeitet werden und wurde abgebrochen. Prüfe das Dokument; fehlt die Änderung, führe sie in kleineren Teilen aus." },
+   { code: "interactive-job.publication-stalled", en: "The result of an operation could not be shown in time — try again.", de: "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen." },
+   { code: "interactive-job.stale", en: "The document changed while this action was being applied — try again.", de: "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen." },
+   { code: "interactive-job.media-output-limit", en: "The exported file is too large.", de: "Die exportierte Datei ist zu groß." },
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -475,3 +475,3 @@
+ /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
+-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 125] = [
++pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 126] = [
+     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
+@@ -559,6 +559,7 @@
+     ("interactive-job.task-resume-queue", "Too many background-task results are waiting to be applied — try again in a moment.", "Zu viele Ergebnisse von Hintergrundaufgaben warten auf ihre Anwendung — gleich erneut versuchen."),
+     ("interactive-job.task-resume-delivery", "The result of a background task could not be applied.", "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden."),
+     ("interactive-job.admission-capacity", "Too many operations are running at once — try again in a moment.", "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen."),
++    ("interactive-job.publication-receipt", "This change could not be processed completely and was stopped. Check the document; if the change is missing, make it in smaller parts.", "Diese Änderung konnte nicht vollständig verarbeitet werden und wurde abgebrochen. Prüfe das Dokument; fehlt die Änderung, führe sie in kleineren Teilen aus."),
+     ("interactive-job.publication-stalled", "The result of an operation could not be shown in time — try again.", "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."),
+     ("interactive-job.stale", "The document changed while this action was being applied — try again.", "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen."),
+     ("interactive-job.media-output-limit", "The exported file is too large.", "Die exportierte Datei ist zu groß."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -422,6 +422,11 @@
+       "de": "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen."
+     },
+     {
++      "code": "interactive-job.publication-receipt",
++      "en": "This change could not be processed completely and was stopped. Check the document; if the change is missing, make it in smaller parts.",
++      "de": "Diese Änderung konnte nicht vollständig verarbeitet werden und wurde abgebrochen. Prüfe das Dokument; fehlt die Änderung, führe sie in kleineren Teilen aus."
++    },
++    {
+       "code": "interactive-job.publication-stalled",
+       "en": "The result of an operation could not be shown in time — try again.",
+       "de": "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🦀️.rs
+@@ -70,3 +70,19 @@
+         assert_eq!(output.preparation_receipt, Some((1, grant, progress(admission))));
+     }
+ }
++
++/// 🧾️ LAW: a preparation receipt that reports less on any axis than its window posted names its operation; one that covers the
++/// window names none.
++#[test]
++fn a_receipt_smaller_than_what_its_window_posted_names_its_operation() {
++    use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
++    use crate::ops_ingress::PluginExchangeOutput;
++    let grant = RetainedCloneGrant { maximum_items: 1 << 16, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 30, maximum_depth: 8 };
++    let receipt = RetainedCloneProgress { copied_items: 56, copied_bytes: 752_991, retained_capacity_bytes: 249_864, released_bytes: 0 };
++    for (posted, short) in [(receipt, false), (RetainedCloneProgress { copied_items: 57, ..receipt }, true), (RetainedCloneProgress { retained_capacity_bytes: 249_865, ..receipt }, true), (RetainedCloneProgress { copied_bytes: 1, ..Default::default() }, false)] {
++        let mut output = PluginExchangeOutput::default();
++        output.preparation_receipt = Some((9, grant, receipt));
++        output.bind_window_posting(Default::default(), posted, Default::default(), grant, 7, false).unwrap();
++        assert_eq!(output.short_receipt_operation(), short.then_some(9), "{posted:?}");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
+@@ -55,6 +55,27 @@
+         let posted=RetainedCloneProgress{copied_items:subtract(after.copied_items,before.copied_items)?,copied_bytes:subtract(after.copied_bytes,before.copied_bytes)?,retained_capacity_bytes:subtract(after.retained_capacity_bytes,before.retained_capacity_bytes)?,released_bytes:subtract(after.released_bytes,before.released_bytes)?};
+         if posted!=RetainedCloneProgress::default(){self.original_receiving=Some(OriginalPublicationReceiving{family:self.original_receipt_family(),before,posted,grant,recipient});}
+         Ok(())
++    }
++    /// 🧮️ The operation whose preparation or retirement receipt reports less, on some axis, than the window it was bound to has
++    /// already posted to the recipient; `None` when the receipts add up or name no operation.
++    pub(crate) fn short_receipt_operation(&self)->Option<u64>{
++        let receiving=self.original_receiving.as_ref()?;
++        let (operation,progress)=match receiving.family?{
++            OriginalPublicationFamily::Preparation=>self.preparation_receipt.map(|(operation,_,progress)|(operation,progress))?,
++            OriginalPublicationFamily::Retirement=>self.retirement_receipt.map(|(operation,_,progress)|(operation,progress))?,
++            _=>return None,
++        };
++        let posted=receiving.posted;
++        (posted.copied_items>progress.copied_items||posted.copied_bytes>progress.copied_bytes||posted.retained_capacity_bytes>progress.retained_capacity_bytes||posted.released_bytes>progress.released_bytes).then_some(operation)
++    }
++    /// ✂️ Ends the one operation whose receipt does not add up and drops that receipt, so the turn goes on: everything the window
++    /// posted is already with the recipient. `false` when the operation can no longer take a fault.
++    fn refuse_short_receipt<PA:PluginApp>(&mut self,app:&mut PA)->Result<bool,semio_framework::Fault>{
++        let Some(operation)=self.short_receipt_operation()else{return Ok(false)};
++        semio_plugin_reactor_app::debug_runtime_line(format_args!("[plugin-runtime] publication receipt of operation {operation} is short: posted {:?}, preparation {:?}, retirement {:?}",self.original_receiving.as_ref().map(|receiving|receiving.posted),self.preparation_receipt.map(|(_,_,progress)|progress),self.retirement_receipt.map(|(_,_,progress)|progress)));
++        if !app.refuse_typed_operation_receipt(operation)?{return Ok(false)}
++        self.original_receiving=None;self.preparation_receipt=None;self.retirement_receipt=None;
++        Ok(true)
+     }
+     fn original_receipt_family(&self)->Option<OriginalPublicationFamily>{let mut families=[self.constructor_receipt.is_some().then_some(OriginalPublicationFamily::Constructor),self.preparation_receipt.is_some().then_some(OriginalPublicationFamily::Preparation),self.retirement_receipt.is_some().then_some(OriginalPublicationFamily::Retirement),self.history_command_receipt.is_some().then_some(OriginalPublicationFamily::History),self.tool_run_receipt.is_some().then_some(OriginalPublicationFamily::Tool)].into_iter().flatten();let first=families.next()?;families.next().is_none().then_some(first)}
+ }
+@@ -152,6 +173,7 @@
+     if output.ownership_receipt_pending() {
+         let reserved = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(reserved_before, cx.reserved_return_progress())?;
+         output.bind_window_posting(before,cx.retained_progress(),reserved,original,recipient,pending_admission)?;
++        output.refuse_short_receipt(app)?;
+         return Ok((output, None));
+     }
+     if projection { return Ok((output, None)); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs
+@@ -178,7 +178,7 @@
+  for (family,grant,progress) in actual.into_iter().flatten(){
+   let remaining=receipts.receiving.map_or_else(||cx.retained_grant(),|receiving|receiving.grant);
+   if (grant.maximum_items>remaining.maximum_items||grant.maximum_copy_bytes>remaining.maximum_copy_bytes||grant.maximum_capacity_bytes>remaining.maximum_capacity_bytes||grant.maximum_release_bytes>remaining.maximum_release_bytes||grant.maximum_depth>remaining.maximum_depth||!progress.fits(grant))&&refusal.is_none(){refusal=Some(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication receipt exceeds its producer or remaining caller authority").with_retained_progress(progress));}
+-  let unposted=if let Some(receiving)=receipts.receiving.filter(|receiving|receiving.family==Some(family)){let subtract=|whole:usize,posted:usize|whole.checked_sub(posted).ok_or_else(||{semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication full receipt is smaller than its already received effects").with_retained_progress(progress)});match (||Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneProgress{copied_items:subtract(progress.copied_items,receiving.posted.copied_items)?,copied_bytes:subtract(progress.copied_bytes,receiving.posted.copied_bytes)?,retained_capacity_bytes:subtract(progress.retained_capacity_bytes,receiving.posted.retained_capacity_bytes)?,released_bytes:subtract(progress.released_bytes,receiving.posted.released_bytes)?}))(){Ok(progress)=>progress,Err(error)=>return Err(OriginalPublicationReceiptRefusal{receipts,error:error.into()})}}else{progress};
++  let unposted=if let Some(receiving)=receipts.receiving.filter(|receiving|receiving.family==Some(family)){let subtract=|whole:usize,posted:usize|whole.checked_sub(posted).ok_or_else(||{semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvariantViolated,format!("original publication full receipt is smaller than its already received effects: family {family:?}, receipt {progress:?}, received {:?}",receiving.posted)).with_retained_progress(progress)});match (||Ok::<_,semio_framework_value::ValueError>(semio_framework_value::RetainedCloneProgress{copied_items:subtract(progress.copied_items,receiving.posted.copied_items)?,copied_bytes:subtract(progress.copied_bytes,receiving.posted.copied_bytes)?,retained_capacity_bytes:subtract(progress.retained_capacity_bytes,receiving.posted.retained_capacity_bytes)?,released_bytes:subtract(progress.released_bytes,receiving.posted.released_bytes)?}))(){Ok(progress)=>progress,Err(error)=>return Err(OriginalPublicationReceiptRefusal{receipts,error:error.into()})}}else{progress};
+   if let Err(error)=cx.consume_retained(unposted){if refusal.is_none(){refusal=Some(error)}else if receipt_refusal.is_none(){receipt_refusal=Some(error)}}
+  }
+  match refusal{Some(error)=>Err(OriginalPublicationReceiptRefusal{receipts,error:{let original=semio_framework_job::OriginalTurnFailure::from(error);semio_framework_job::OriginalTurnFailure{receipt_refusal,context_refusal:None,..original}}}),None=>Ok(())}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -199,6 +199,8 @@
+     async fn advance_typed_operation_publication(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>;
+     /// 🧾️ Returns one exact preparation receipt and whether its producer is the pending admission queue, which has yet to post its effects.
+     fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress, bool)>;
++    /// ✂️ Ends `operation` with the notice that its publication receipt does not add up; `false` when it can no longer take a fault.
++    fn refuse_typed_operation_receipt(&mut self, operation: u64) -> Result<bool, semio_framework::Fault>;
+     /// ♻️ Transfers one original mounted Close receipt before another ownership producer.
+     fn take_typed_operation_retirement_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)>;
+     /// 🧾️ Transfers the exact original history command grant and receipt without assigning a job identity.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -445,6 +445,11 @@
+ 
+     fn take_typed_operation_preparation_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress, bool)> { self.tools.take_typed_operation_preparation_receipt() }
+ 
++    fn refuse_typed_operation_receipt(&mut self, operation: u64) -> Result<bool, semio_framework::Fault> {
++        let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("interactive-job.publication-receipt"), "typed-operation publication receipt is smaller than the effects it has already posted");
++        self.tools.fault_typed_operation_publication_with(operation, &fault)
++    }
++
+     fn take_typed_operation_retirement_receipt(&mut self) -> Option<(semio_framework_job::OperationId, RetainedCloneGrant, RetainedCloneProgress)> {
+         if self.tools.detached_retirement_receipt.is_some(){return self.tools.detached_retirement_receipt.take()}
+         for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS{let Some((_,owner))=self.tools.tool_operations.entry_mut(index)else{continue;};if let Some((grant,progress))=owner.original_retirement_receipt.take(){return Some((owner.operation.operation,grant,progress));}}None
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🏃️mounted-run-and-pump/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🏃️mounted-run-and-pump/🦀️.rs
+@@ -234,8 +234,11 @@
+     async fn publish_mounted_typed_operation_run_admitted(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, identity: Option<&mut EntityIdentityAuthority<'_>>,cx:&mut semio_framework_job::StepContext<'_>, retained:RetainedCloneGrant) -> Result<bool,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+         if mounted.publication_ownership_progress.is_some(){return Ok(false);}
+         let mut spent = RetainedCloneProgress::default();
++        let (before, reserved_before) = (cx.retained_progress(), cx.reserved_return_progress());
+         let outcome = self.publish_mounted_typed_operation_pump(mounted, identity, retained, &mut spent,cx).await;
+         if spent != RetainedCloneProgress::default() {
++            let posted = semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(before, semio_plugin_ownership::bounded_ownership::original_lifecycle_net_after(cx.retained_progress(), reserved_before, cx.reserved_return_progress()))?;
++            spent = RetainedCloneProgress { copied_items: spent.copied_items.max(posted.copied_items), copied_bytes: spent.copied_bytes.max(posted.copied_bytes), retained_capacity_bytes: spent.retained_capacity_bytes.max(posted.retained_capacity_bytes), released_bytes: spent.released_bytes.max(posted.released_bytes) };
+             assert!(mounted.publication_ownership_progress.is_none(), "typed preparation cannot overwrite an unreturned original receipt");
+             mounted.publication_ownership_progress = Some((semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(self.mounted_policy.preparation, retained), spent));
+         }

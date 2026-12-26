@@ -12,7 +12,7 @@ import { faultNotice } from "../../../../../../../../🔨️modules/🎠️kerne
 const operation = { grant: fixture.stock.grant, fuel: fixture.stock.fuel, maximumElapsedUs: 3_600_000_000n };
 const packs = new URL("../../../../../../../../🔨️modules/🎁️packs/🟦️.ts", import.meta.url).href;
 
-async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit") {
+async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit", pendingUntilRenewed = false) {
   const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
   const { pluginComponentBridgeSource } = await import("../../🌉️component-bridge-source/🟦️.ts");
   const { hostShimSource } = await import("../../🪢️host-shim-source/🟦️.ts");
@@ -32,6 +32,7 @@ async function host(operations: number, command: typeof fixture.run.command, con
     const command = ${JSON.stringify(command)};
     const contextClose = ${JSON.stringify(contextClose)};
     let pollFailure = ${JSON.stringify(pollFailure)};
+    const pendingUntilRenewed = ${JSON.stringify(pendingUntilRenewed)};
     let closeStep = 0;
     const number = (value) => packUIntSafeOrNull(value);
     let staged, left, fuel, epoch = 0n, source, tenure, input, document = 0, successions = 0;
@@ -77,7 +78,8 @@ async function host(operations: number, command: typeof fixture.run.command, con
           pollFailure = undefined;
           throw Object.assign(new Error("guest poll refused"), { payload: { ...receipt, failure } });
         }
-        return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
+        const pending = pendingUntilRenewed && successions === 0;
+        return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: pending ? "more-work" : "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: pending ? 3 : 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
       },
       closeActorContext: async () => {
         const budget = staged;
@@ -113,7 +115,7 @@ async function host(operations: number, command: typeof fixture.run.command, con
   const stock = new KernelOriginalBootstrapStock({ version: 1, operation, stock: { grant: { maximumItems: operation.grant.maximumItems * operations, maximumCopyBytes: operation.grant.maximumCopyBytes * operations, maximumCapacityBytes: operation.grant.maximumCapacityBytes * operations, maximumReleaseBytes: operation.grant.maximumReleaseBytes * operations, maximumDepth: operation.grant.maximumDepth }, fuel: operation.fuel * operations, maximumElapsedUs: operation.maximumElapsedUs } });
   const owner = new RootOriginalBootstrapOwner(stock), shards: any[] = [];
   const state: any = { shards, pending: new Map(), originalClosures: new Map(), originalReturns: new Map(), actorActivations: new Map(), actorsPastFirstTurn: new Set(), actorShard: new Map(), originalWorkStock: owner, now: () => performance.now(), heartbeatSabView: null, requestSeq: 0, onActorTrap: () => {}, createWorker: () => { const port: any = { postMessage: (message: unknown) => worker.postMessage(message) }; worker.on("message", (data) => port.onmessage({ data })); worker.on("error", (error) => port.onerror(error)); return port; } };
-  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation(slot: unknown, actorId: string, generation: bigint) { const actor = state.actorActivations.get(actorId); return actor?.available && actor.slot === slot && actor.generation === generation ? actor : undefined; } }, routing: { recycleIdle() {} }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
+  const transport = new ShardRequestTransport({ state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, activations: { inboundActivation(slot: unknown, actorId: string, generation: bigint) { const actor = state.actorActivations.get(actorId); return actor?.available && actor.slot === slot && actor.generation === generation ? actor : undefined; }, bury(activation: { dead?: boolean }) { activation.dead = true; } }, routing: { recycleIdle() {} }, effects: { handleInboundFrame() {}, abortOutstandingEffects() {} } } as never);
   shards.push(transport.spawnShard(0));
   const originalAdmission = await owner.admit();
   state.actorActivations.set("a", { originalAdmission, slot: shards[0], actorId: "a", generation: 1n, available: true });
@@ -184,6 +186,20 @@ test("one generated actor runs past several stocks and keeps every turn and ever
     expect(jobs).toBeGreaterThan(1);
     await Promise.all(actor.state.originalReturns.values());
     expect([actor.stock.liveSources, actor.stock.fuelRemaining, actor.stock.retainedRemaining.maximumCopyBytes]).toEqual([1, 0, 0]);
+  } finally { await actor.close(); }
+}, 60_000);
+
+test("a command that stays pending on a guest short of stock is renewed and completes", async () => {
+  const actor = await host(2, fixture.run.command, undefined, undefined, true);
+  try {
+    let turns = 0, last: any;
+    do {
+      if (turns > 600) throw new Error("the pending command was never renewed");
+      last = await actor.turn(); turns += 1;
+    } while (last.commandIngress.tag !== "idle");
+    expect(last.probe.successions).toBe(1);
+    expect(turns).toBeGreaterThan(256);
+    expect(turns).toBeLessThan(280);
   } finally { await actor.close(); }
 }, 60_000);
 

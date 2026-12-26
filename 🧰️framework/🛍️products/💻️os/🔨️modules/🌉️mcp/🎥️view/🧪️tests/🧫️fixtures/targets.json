@@ -1,0 +1,249 @@
+{
+  "document": {
+    "id": "doc",
+    "blocks": [
+      {
+        "id": "a",
+        "name": "Title"
+      },
+      {
+        "id": "g",
+        "label": "Group",
+        "children": [
+          {
+            "id": "b"
+          }
+        ]
+      }
+    ],
+    "faces": [
+      {
+        "id": "f"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "topology",
+      "guest": {
+        "domains": [
+          {
+            "domainId": "blocks",
+            "hierarchy": "topology",
+            "granularities": [
+              "block"
+            ],
+            "targets": [
+              {
+                "id": "row:a",
+                "granularity": "block",
+                "parent": null
+              },
+              {
+                "id": "row:g",
+                "granularity": "block",
+                "parent": null
+              },
+              {
+                "id": "row:b",
+                "granularity": "block",
+                "parent": "row:g"
+              },
+              {
+                "id": "elsewhere",
+                "granularity": "block",
+                "parent": null
+              }
+            ]
+          }
+        ]
+      },
+      "reasons": [
+        null
+      ],
+      "items": [
+        [
+          "row:a",
+          "a",
+          "Title"
+        ],
+        [
+          "row:g",
+          "g",
+          "Group"
+        ],
+        [
+          "row:b",
+          "b",
+          null
+        ],
+        [
+          "elsewhere",
+          null,
+          null
+        ]
+      ],
+      "picks": [
+        {
+          "input": {
+            "domainId": "blocks",
+            "targets": "[{\"granularity\": \"block\", \"id\": \"a\"}]",
+            "merge": "replace"
+          },
+          "dropped": [
+            "a"
+          ],
+          "mapped": {
+            "a": "row:a"
+          }
+        },
+        {
+          "input": {
+            "domainId": "blocks",
+            "targets": "[{\"granularity\": \"block\", \"id\": \"zz\"}]",
+            "merge": "replace"
+          },
+          "dropped": [
+            "zz"
+          ],
+          "mapped": null
+        }
+      ]
+    },
+    {
+      "id": "flat",
+      "guest": {
+        "domains": [
+          {
+            "domainId": "faces",
+            "hierarchy": "flat",
+            "granularities": [
+              "block"
+            ],
+            "targets": [
+              {
+                "id": "f",
+                "granularity": "block",
+                "parent": null
+              },
+              {
+                "id": "face:f",
+                "granularity": "block",
+                "parent": null
+              }
+            ]
+          },
+          {
+            "domainId": "tiles",
+            "hierarchy": "flat",
+            "granularities": [
+              "block"
+            ],
+            "targets": []
+          }
+        ]
+      },
+      "reasons": [
+        null,
+        "app-lists-none"
+      ],
+      "items": [
+        [
+          "f",
+          "f",
+          null
+        ],
+        [
+          "face:f",
+          "f",
+          null
+        ]
+      ],
+      "picks": [
+        {
+          "input": {
+            "domainId": "faces",
+            "targets": "[{\"granularity\": \"block\", \"id\": \"x:f\"}]",
+            "merge": "replace"
+          },
+          "dropped": [
+            "f"
+          ],
+          "mapped": null
+        }
+      ]
+    },
+    {
+      "id": "uiTree",
+      "guest": {
+        "domains": [
+          {
+            "domainId": "nodes",
+            "hierarchy": "uiTree",
+            "granularities": [
+              "block"
+            ],
+            "targets": []
+          }
+        ]
+      },
+      "reasons": [
+        "rendered-tree-only"
+      ],
+      "items": [],
+      "picks": [
+        {
+          "input": {
+            "domainId": "nodes",
+            "targets": "[{\"granularity\": \"block\", \"id\": \"a\"}]",
+            "merge": "replace"
+          },
+          "dropped": [
+            "a"
+          ],
+          "mapped": null
+        }
+      ]
+    },
+    {
+      "id": "pathDelimited",
+      "guest": {
+        "domains": [
+          {
+            "domainId": "paths",
+            "hierarchy": "pathDelimited",
+            "granularities": [
+              "block"
+            ],
+            "targets": []
+          }
+        ]
+      },
+      "reasons": [
+        "not-enumerable"
+      ],
+      "items": [],
+      "picks": []
+    },
+    {
+      "id": "empty-topology",
+      "guest": {
+        "domains": [
+          {
+            "domainId": "blocks",
+            "hierarchy": "topology",
+            "granularities": [
+              "block"
+            ],
+            "targets": []
+          }
+        ]
+      },
+      "reasons": [
+        "document-has-none"
+      ],
+      "items": [],
+      "picks": []
+    }
+  ]
+}

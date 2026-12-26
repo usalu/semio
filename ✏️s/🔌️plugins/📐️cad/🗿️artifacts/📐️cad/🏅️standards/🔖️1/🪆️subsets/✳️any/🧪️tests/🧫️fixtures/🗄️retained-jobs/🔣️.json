@@ -2,12 +2,12 @@
   "owner": "CadPlayApp",
   "documentSchema": "cad.scene",
   "payloadSchema": "cad.scene.tool-command.v1",
-  "routeCount": 73,
+  "routeCount": 75,
   "excludedFrameworkRoutes": [],
   "activation": {
     "controller": "s.cad.cad@1/*#editor",
     "factory": "CadRetainedCommandJobFactory",
-    "proofRows": 73,
+    "proofRows": 75,
     "injectedTool": "addNode",
     "closeItems": 1,
     "closeBytes": 4096
@@ -57,6 +57,8 @@
     "patchSelection",
     "deleteObject",
     "duplicateObject",
+    "groupSelection",
+    "ungroupSelection",
     "translateSelection",
     "rotateSelection",
     "scaleSelection",
@@ -112,6 +114,8 @@
     "patchSelection",
     "deleteObject",
     "duplicateObject",
+    "groupSelection",
+    "ungroupSelection",
     "translateSelection",
     "rotateSelection",
     "scaleSelection",
@@ -167,6 +171,22 @@
     },
     {
       "id": "duplicateObject",
+      "intendedLanes": [
+        "artifact"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "groupSelection",
+      "intendedLanes": [
+        "artifact"
+      ],
+      "disposition": "migrated",
+      "blocker": "none"
+    },
+    {
+      "id": "ungroupSelection",
       "intendedLanes": [
         "artifact"
       ],

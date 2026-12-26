@@ -1,0 +1,30 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/📦️coverage/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/📦️coverage/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/📦️coverage/🦀️.rs	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/📦️coverage/🦀️.rs	2026-12-24 22:15:14
+@@ -48,7 +48,7 @@
+             let step=self.builder.advance(effect)?.transpose()?;
+             return Ok((false,step.map_or_else(Default::default,|step|step.progress())));
+         }
+-        let maximum=(effect.remaining_work_units()? as usize).min(grant.maximum_copy_bytes/32).min(1024);
++        let maximum=(effect.remaining_work_units()? as usize).min(grant.maximum_copy_bytes/32).min(16384);
+         let mut work=0;
+         while self.cursor<coverage.len()&&work<maximum&&continue_work()&&effect.performed(1)?{
+             let alpha=coverage[self.cursor];work+=1;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/execution.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/execution.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/execution.json	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/execution.json	2026-12-24 22:07:39
+@@ -1 +1 @@
+-{"maximumRawBytes":2236416,"maximumPathBytes":1048576,"maximumOwnedFieldBytes":4096,"maximumEscapedFieldBytesPerByte":6,"maximumEscapedPathBytesPerByte":2,"fixedEnvelopeBytes":65536,"maximumPoints":4096,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":1073750016,"maximumStepMicros":7500,"cancellation":"perOperation","publication":"config"}
++{"maximumRawBytes":2236416,"maximumPathBytes":1048576,"maximumOwnedFieldBytes":4096,"maximumEscapedFieldBytesPerByte":6,"maximumEscapedPathBytesPerByte":2,"fixedEnvelopeBytes":65536,"maximumPoints":4096,"maximumWorkUnitsPerStep":65536,"maximumOutputBytes":1073750016,"maximumStepMicros":7500,"cancellation":"perOperation","publication":"config"}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-24 22:07:47
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-24 22:07:47
+@@ -50,7 +50,7 @@
+ pub(super) const RASTER_RETAINED_RAW_BYTES: usize = 65_536;
+ pub const RASTER_SELECT_PIXELS_RAW_BYTES:usize=2*1_048_576+3*4096*6+65_536;
+ pub const RASTER_SELECT_PIXELS_OUTPUT_BYTES:usize=16_777_216*64+8192;
+-pub fn raster_select_pixels_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,1024,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
++pub fn raster_select_pixels_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_SELECT_PIXELS_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_SELECT_PIXELS_OUTPUT_BYTES,7500,64,1)}
+ pub const RASTER_MASK_SELECTION_RAW_BYTES:usize=3*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+65_536;
+ pub const RASTER_MASK_SELECTION_OUTPUT_BYTES:usize=16_777_216*4*4+4*semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES*6+8192;
+ pub fn raster_mask_selection_contract()->ToolExecutionContract{

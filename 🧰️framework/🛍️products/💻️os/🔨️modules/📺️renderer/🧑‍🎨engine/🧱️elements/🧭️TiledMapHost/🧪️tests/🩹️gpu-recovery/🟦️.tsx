@@ -45,6 +45,7 @@ function stubSession() {
     cameraJson: () => JSON.stringify(camera),
     cameraLimitsJson: () => '{"min":0.05,"max":64}',
     fitWorldCamera: vi.fn(),
+    frameCamera: vi.fn(),
     pointerDownScreen: vi.fn(),
     syncMapJson: vi.fn(),
     lonLatAtScreenJson: () => "null",

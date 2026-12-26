@@ -16,3 +16,17 @@ test("no new question arrives answered", () => {
     if (kind !== "note" && kind !== "image" && kind !== "vector") expect(answerError(question, initialAnswer(question))).toBeNull();
   }
 });
+
+import numericDefault from "../🧫️fixtures/🔣️numeric-default.json";
+import {patchQuestion} from "../../🟦️.ts";
+import {parseFormsJsonValue,formsValueJson} from "../../../../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
+
+test("numeric default text is preserved through authoring",()=>{
+ const question=defaultQuestionForKind("number","q");
+ for(const row of numericDefault){
+  const patch=()=>patchQuestion(question,"default",parseFormsJsonValue(row.input));
+  if(row.error){expect(patch,row.input).toThrow(row.error);continue;}
+  if(row.expected===undefined)throw new Error("missing expected default");
+  const result=patch();expect(result.default===undefined?"null":formsValueJson(result.default),row.input).toBe(row.expected);
+ }
+});

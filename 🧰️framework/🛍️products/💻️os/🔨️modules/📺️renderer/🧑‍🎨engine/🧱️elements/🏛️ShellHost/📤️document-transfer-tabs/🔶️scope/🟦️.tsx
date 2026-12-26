@@ -1,4 +1,5 @@
 /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
+import { boundPickedFileFlowV1, type NaturalBindV1 } from "../../📥️open-and-bind/🟦️.ts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { programRetirementKeepsDocumentV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
@@ -9,7 +10,7 @@ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/�
 import { NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES } from "../../../🔌️PluginRuntime/📚️natural-source/🟦️.ts";
 import { archiveExcessV1, documentTooLargeLabelV1, documentTooLargeTextV1, encodedArchiveExcessV1, holdViewOnlyV1, isViewOnlyV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
-import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalFileOpenExtensionsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalFileConvertsV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, documentExportFailureNoticeV1, DOCUMENT_TRANSFER_RETRY_LABEL_V1, type DocumentTransferNoticeV1, type DocumentTransferDetailV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { naturalFileEntryV1, naturalFileRefusalV1, naturalFileToldV1 } from "../../⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🟦️.ts";
 import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
@@ -19,8 +20,8 @@ import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } fro
 import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { documentTransferTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerArchiveLoadV1 } from "../../../🧵️TaskManager/🟦️.tsx";
 import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { openExtensionRouteV1, openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
-import { openPickedFileV1, pickedFileOtherEntryTextV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1, PickedFileRefusedV1 } from "../../📂️picked-file-opening/🟦️.ts";
+import { openExtensionRouteV1, openFileExtensionsV1, openWithCandidatesV1, openWithOwnerIdV1 } from "../../🧭️open-with/🟦️.ts";
+import { openPickedFileV1, type PickedFileFlowPortV1, pickedFileOtherEntryTextV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1, PickedFileRefusedV1 } from "../../📂️picked-file-opening/🟦️.ts";
 import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
@@ -552,7 +553,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
   };
   const settleProgramRetirements = (): Promise<void> => settleProgramRetirementsV1(core.programRetirementsInFlightRef.current);
   /** 📂️ Reopens the kept archive and exact selected surface under its persisted document identity. */
-  const openKeptFile = async (document: LocalDocument, signal: AbortSignal): Promise<void> => {
+  const openKeptFile = async (document: LocalDocument, signal: AbortSignal, show = true): Promise<void> => {
     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", document.name, "info");
     const task = trackDocumentTransfer(document.name, document.surface?.pluginId ?? "open-file");
     const cancel = (): void => task.cancel();
@@ -594,6 +595,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         existing = core.openDocumentSessionsRef.current.get(document.documentId);
       }
       if (existing !== undefined) {
+        if (!show) return;
         if (existing.plugin !== handle || existing.session.app.id !== app.id || !await publishOpenedProgram({ handle, app, instanceId: existing.session.instanceId, label: document.name, breadcrumb: app.breadcrumb }, task, keptOwnerHeld)) throw new Error("natural-file.kept-document-owner-mismatch");
         published = true;
         return notifyDocumentTransfer("file-opened", document.name, "info");
@@ -611,10 +613,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       if (identity.parent_document_id !== document.documentId) throw new Error("natural-file.kept-archive-identity-mismatch");
       receipt = await core.openDocumentRef.current({ documentId: document.documentId, schema: document.schema }, [localCatalogBindingV1(document)], { plugin: handle, session: { pluginId: surface!.pluginId, app, instanceId, viewState: spawnedProgramViewStateV1(hostOwner!.viewState, app) } });
       checkpoint(3);
-      if (receipt === null || !await publishOpenedProgram({ handle, app, instanceId, label: document.name, breadcrumb: app.breadcrumb }, task, keptOwnerHeld)) throw new Error("natural-file.kept-open-refused");
+      if (receipt === null || (show && !await publishOpenedProgram({ handle, app, instanceId, label: document.name, breadcrumb: app.breadcrumb }, task, keptOwnerHeld))) throw new Error("natural-file.kept-open-refused");
       published = true;
       task.progress(4, 4);
-      notifyDocumentTransfer("file-opened", document.name, "info");
+      if (show) notifyDocumentTransfer("file-opened", document.name, "info");
     } catch (error) {
       if (receipt !== null) core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId);
       if (instanceId !== null && handle !== null && !published) {
@@ -712,17 +714,23 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       transferInFlightRef.current = false;
     }
   };
-  const openNaturalFile = (dropped?: File): Promise<void> => {
+  const returnToProgram = (program: ActiveSession | null): void => {
+    const primary = core.sessionRef.current;
+    if (program !== null && program.instanceId !== primary?.instanceId) focusSpawnedProgram({ pluginId: program.pluginId, appId: program.app.id, instanceId: program.instanceId, label: undefined, breadcrumb: undefined });
+  };
+  const openNaturalFile = (dropped?: File, bind: NaturalBindV1 | null = null): Promise<void> => {
     const catalog = core.hostPorts?.formatCatalog;
-    const acceptedExtensions = catalog === undefined ? "" : [...new Set([...catalog.descriptors().flatMap((descriptor) => descriptor.extensions), ...core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps.flatMap((app) => app.role === "editor" ? naturalFileOpenExtensionsV1(app) : []))])].join(",");
+    const acceptedExtensions = catalog === undefined ? "" : openFileExtensionsV1(catalog.descriptors().flatMap((descriptor) => descriptor.extensions), core.loadedPluginsRef.current.flatMap((entry) => entry.manifest.apps)).join(",");
     if (session === null) return Promise.resolve(notifyDocumentTransfer("no-document", "", "info"));
     const hostSession = core.sessionRef.current;
     let pickedName = "";
     let converted = false;
     let viewOnly = false;
-    return openPickedFileV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File>({
+    let refusal: ReturnType<typeof settledFaultNoticeV1> | null = null;
+    const invoking = resolveSyncTargetSession();
+    const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
       select: async () => {
-        const picked = dropped ?? (await requestFileSelectionV1(acceptedExtensions))[0];
+        const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
         await settleProgramRetirements();
         return picked;
       },
@@ -803,6 +811,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
           retire: (freshInstanceId) => owner.handle.destroyApp(freshInstanceId),
           requestSecret: core.openSecretPrompts.request,
           cancel: task.cancel,
+        }).catch((error: unknown) => {
+          const told = naturalFileRefusalV1(error);
+          if (told !== null && !isOpenSecretRefusalV1(error)) refusal = settledFaultNoticeV1(told, owner.app, core.uiTerminologyRef.current);
+          throw error;
         });
       },
       commit: async (owner, instanceId, task) => {
@@ -829,6 +841,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
       destroy: (owner, instanceId) => owner.handle.destroyApp(instanceId),
       report: (message, error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("file-open-failed")} ${message}`, error),
       notify: (outcome) => {
+        if (outcome.kind === "failed" && refusal !== null) return showTransientNoticeRef.current(refusal.text, refusal.kind, refusal.code);
         if (outcome.kind === "opened" && viewOnly) return showTransientNoticeRef.current(documentTooLargeLabelV1("viewOnly", outcome.name, uiLocaleRef.current), "warning", "shell.document-view-only");
         if (outcome.kind === "refused") {
           const app = session.app.role === "viewer" || (outcome.reason !== "format-unresolved" && outcome.reason !== "owner-unavailable") ? null : session.app;
@@ -839,7 +852,28 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         const notice: DocumentTransferNoticeV1 = outcome.kind === "opened" ? (converted ? "file-opened-converted" : "file-opened") : outcome.kind === "cancelled" ? "open-cancelled" : outcome.kind === "busy" ? "transfer-busy" : "file-open-failed";
         notifyDocumentTransfer(notice, outcome.name, outcome.kind === "failed" ? "error" : "info");
       },
-    });
+    };
+      return openPickedFileV1(bind === null ? flow : boundPickedFileFlowV1(flow, bind, {
+        invokingAlive: () => {
+          const host = core.sessionRef.current;
+          return hostSession !== null && host?.pluginId === hostSession.pluginId && host.app.id === hostSession.app.id && host.instanceId === hostSession.instanceId;
+        },
+        keep: async (owner, instanceId, task) => {
+          const { parent_document_id: documentId } = await owner.handle.readAppDocumentIdentity(instanceId);
+          const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId), () => true);
+          return kept ? documentId : null;
+        },
+        show: async (owner, instanceId, task) => {
+          if (!hostMode) return false;
+          const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
+          return publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label ?? pickedName, breadcrumb: program?.breadcrumb }, task, () => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
+        },
+        returnToInvoker: () => returnToProgram(invoking),
+        dispatch: (action, args) => onActionStable({ controllerId: hostSession!.app.controllerId, action, args }),
+        tell: (text, kind) => showTransientNoticeRef.current(text, kind),
+        report: (message, error) => console.warn(`[os-shell] ${message}`, error),
+        locale: () => uiLocaleRef.current,
+      }));
   };
-  return { openKeptFile, exportDocumentArchive, importDocumentArchive, importDocumentArchiveFile, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
+  return { returnToProgram, openKeptFile, exportDocumentArchive, importDocumentArchive, importDocumentArchiveFile, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable, focusedPanelBodyStores, treeWindowHost, panelTreeConfigCacheRef, hostMode, hostAppId, openWithFocusRole, openArtifactWithAppRef, dispatchClearDefaultApp, dispatchSetDefaultApp, openWithEntries, treeWindowGeneration, frameworkSettingsTab };
 }

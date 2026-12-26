@@ -15,6 +15,9 @@ use semio_framework_value::DslValue;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, IconRenderExportItem};
 use semio_framework_value_derive::{FromValue, ToValue};
 
+#[path = "🗺️modelspace/🦀️.rs"]
+pub mod modelspace;
+
 //#region 🔖️ImportCadFile
 pub mod import_cad_file {
     use super::*;
@@ -27,7 +30,7 @@ pub mod import_cad_file {
     }
 
     /// 📥️ The ONE emission of every CAD import route — the inline command below and the paged picker job both end here: the objects of a geometry file land as ONE transaction on the composed model child
-    /// of the pane (the shape pane without an addressed window, design §20.15); a whole spatial scene replaces
+    /// of the pane (the shape pane without an addressed window, design §20.15), everything a model space file holds where the file places it; a whole CAD scene replaces
     /// the document through the host's `LoadDocument`, and the flag says so. Selecting the imported object is the host's follow-up
     /// `interactionSelect` — selection is framework-owned.
     pub fn import_value_emit(format: CadImportFormat, payload: &DslValue, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, axes: Option<(Locale, Terminology)>) -> Result<(Emit<CadMutation, CadConfigMutation>, bool), Fault> {
@@ -35,8 +38,16 @@ pub mod import_cad_file {
             CadImportDecoded::Objects(imported) => import_objects_emit(format, imported, pane, doc, axes).map(|emit| (emit, false)),
             CadImportDecoded::Document(value) => {
                 let unwrapped = unwrap_spatial_load_payload(&value).unwrap_or(value);
-                if matches!(unwrapped.get("schema").and_then(DslValue::as_str), Some("spatial.modelspace" | "spatial.model")) {
-                    return Err(Fault::new(FaultOrigin::App, FaultCode::new(CadImportRefusal::UNREADABLE_CODE), "This spatial document needs an archive-capable import route to preserve its model and topology.").with_param("format", "spatial JSON"));
+                match unwrapped.get("schema").and_then(DslValue::as_str) {
+                    Some("spatial.modelspace") => {
+                        let (mut emit, leftovers) = modelspace::modelspace_import(&unwrapped, doc)?;
+                        if let Some(message) = axes.and_then(|(locale, terminology)| leftovers.notice(locale, terminology)) {
+                            emit.effects.push(semio_framework::kernel::Effect::Notify { message });
+                        }
+                        return Ok((emit, false));
+                    }
+                    Some("spatial.model") => return Err(Fault::new(FaultOrigin::App, FaultCode::new(CadImportRefusal::UNREADABLE_CODE), "A single spatial model carries no model space: import a spatial model space file.").with_param("format", "spatial JSON")),
+                    _ => {}
                 }
                 let scene = <CadSnapshot as semio_framework_value::FromValue>::from_value(unwrapped).ok();
                 let scene = scene.ok_or_else(|| CadImportRefusal::Unreadable(format).fault())?;
@@ -86,6 +97,9 @@ pub mod save_selected {
         let pane = cad_pane_from_view(ctx.view_state.as_ref().ok_or_else(|| Fault::from("cad.window.invalid: selected export has no host view context"))?)?;
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), ctx.interaction.clone());
         let export = export_spatial_json(&view, &doc.children, "selected", Some(pane))?;
+        if export.get("models").and_then(semio_framework_value::DslValue::as_array).is_none_or(|models| models.is_empty()) {
+            return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-selection"), "nothing in the addressed pane is selected"));
+        }
         Ok(Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.json")))
     }
 }
@@ -245,7 +259,7 @@ pub mod save_current {
         pub format: Option<String>,
     }
 
-    /// 🧭️ The current pane in the chosen format: spatial JSON at once, every geometry format turn by turn.
+    /// 🧭️ The chosen format: spatial JSON as a full copy of the document at once, every geometry format the current pane turn by turn.
     pub fn plan(payload: &SaveCurrent, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<CadExportPlan, Fault> {
         if payload.format.as_deref() == Some("pdf") {
             return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.export.pdf-unavailable"), "PDF export is not available; export SVG and print it to PDF"));
@@ -262,8 +276,8 @@ pub mod save_current {
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
         let stem = format!("cad-{}", pane.model_definition_id().replace('.', "-"));
         if format.id == "json" {
-            let export = export_spatial_json(&view, &doc.children, "current", Some(pane))?;
-            return Ok(CadExportPlan::Ready(Emit::effect(cad_spatial_export_effect(&export, &format!("{stem}.spatial.json")))));
+            let export = export_spatial_json(&view, &doc.children, "modelspace", None)?;
+            return Ok(CadExportPlan::Ready(Emit::effect(cad_spatial_export_effect(&export, "cad.modelspace.spatial.json"))));
         }
         let drawing = (format.export == Some(CadExportFidelity::Drawing)).then(|| (stem.clone(), cad_pane_camera_runtime(&view.runtime, pane).clone()));
         let written = if drawing.is_some() { "glb" } else { format.id };

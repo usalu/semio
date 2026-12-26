@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-gis-gismap-gis2d-features"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "GIS map feature editing and geometry"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-value-derive = { workspace = true }
+semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }
+semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-mut-family = { path = "../../../../../🧬️schema/🧬️mutations/🆕create-position/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-mut-any = { path = "../../../../../🧬️schema/🧬️mutations/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-mutations = { path = "../../../../../🧬️schema/🔺️diff/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-snapshot = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gismap-tile-coordinates = { path = "../../../../../../../../../🗺️tiles/🌍️gis-policy/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+semio-framework-dsl = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+geo = { version = "0.31.0", default-features = false }
+serde_json = { workspace = true }

@@ -1,0 +1,287 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+index 411b28d..18800ea 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🧭️transform/🦀️.rs
+@@ -369,6 +369,23 @@ pub fn cad_tool_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, en
+     Ok(emit)
+ }
+ 
++/// 🚧️ Whether one step may add `created` solids to a document that holds `held`; the refusal says how many fit, so it is asked before anything is converted or written.
++pub fn cad_admit_new_topologies(held: usize, created: usize) -> Result<(), Fault> {
++    if created <= CAD_OBJECTS_PER_COMMIT && held + created <= CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT {
++        return Ok(());
++    }
++    Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.document.too-many-objects"), "cad.document.too-many-objects")
++        .with_param("created", created.to_string())
++        .with_param("total", (held + created).to_string())
++        .with_param("step", CAD_OBJECTS_PER_COMMIT.to_string())
++        .with_param("document", CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT.to_string()))
++}
++
++/// 📥️ [`cad_admit_new_topologies`] for a file: the refusal names what its sender can do.
++pub fn cad_admit_import_topologies(held: usize, parts: usize) -> Result<(), Fault> {
++    cad_admit_new_topologies(held, parts).map_err(|fault| Fault { code: semio_framework_diagnostic::FaultCode::new("cad.import.too-many-objects"), message: "cad.import.too-many-objects".into(), ..fault })
++}
++
+ /// 🔢️ The most solids with a topology of their own one commit creates; the import keeps parts separate up to here.
+ pub const CAD_OBJECTS_PER_COMMIT: usize = 512;
+ /// 🗄️ The most topology children one document holds, below the framework's ceiling of declared children.
+@@ -404,13 +421,7 @@ fn cad_model_entries_emit(doc: &ArtifactView<'_, CadSnapshot>, verb: &str, entri
+     if births.iter().any(|(child_id, _)| doc.snapshot.breps.iter().any(|child| child.child_id == *child_id)) {
+         return Err(refused("a derived solid requires a fresh topology identity"));
+     }
+-    if births.len() > CAD_OBJECTS_PER_COMMIT || doc.snapshot.breps.len() + births.len() > CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT {
+-        return Err(Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.document.too-many-objects"), "cad.document.too-many-objects")
+-            .with_param("created", births.len().to_string())
+-            .with_param("total", (doc.snapshot.breps.len() + births.len()).to_string())
+-            .with_param("step", CAD_OBJECTS_PER_COMMIT.to_string())
+-            .with_param("document", CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT.to_string()));
+-    }
++    cad_admit_new_topologies(doc.snapshot.breps.len(), births.len())?;
+     let mut emit = cad_transform_tool_emit(doc, verb, entries);
+     if emit.child_preparations.is_empty() {
+         return Err(refused("a derived solid requires an available composed model"));
+@@ -431,6 +442,7 @@ pub fn cad_import_objects_emit(doc: &ArtifactView<'_, CadSnapshot>, pane: CadPan
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
+     let refused = |message| Fault::new(semio_framework_diagnostic::FaultOrigin::App, semio_framework_diagnostic::FaultCode::new("cad.import.object-refused"), message);
+     let mut layers: Vec<(String, String)> = doc.snapshot.layers.iter().map(|layer| (layer.name.clone(), layer.id.clone())).collect();
++    cad_admit_import_topologies(doc.snapshot.breps.len(), imported.len())?;
+     let mut births = Vec::new();
+     let entries: Vec<CadToolEntry> = imported
+         .into_iter()
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+index d2d2b19..f0d224b 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📂️picked-import-job/🦀️.rs
+@@ -130,6 +130,7 @@ impl CadPickedImportWork {
+             if let Some((format, bytes)) = self.ready.take_if(|(format, _)| *format != CadImportFormat::Scene) {
+                 cx.set_stage("cad-import-decode");
+                 let plan = plan_cad_import_objects(format, &semio_framework_value::DslValue::Bytes(bytes)).map_err(|refusal| refusal.fault())?;
++                semio_s_artifact_cad_cad_transform::cad_admit_import_topologies(request.snapshot.breps.len(), plan.progress().1)?;
+                 self.converting = Some((format, plan));
+                 cx.consume_fuel(1);
+                 return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index a1256fb..7997a45 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,7 +7,7 @@ use semio_ui_locale::LocalizedLabel;
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 44] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 45] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+@@ -26,6 +26,7 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 44] = [
+     ("cad.import.stalled", "The import stopped making progress and was ended. Nothing was changed.", "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."),
+     ("cad.import.unknown-version", "This JSON file is version {revision} of the CAD document format, which this editor does not read. Update the application, or export the document again with this one. Nothing was changed.", "Diese JSON-Datei hat die Version {revision} des CAD-Dokumentformats, die dieser Editor nicht liest. Aktualisiere die Anwendung oder exportiere das Dokument erneut mit dieser. Nichts wurde geändert."),
+     ("cad.import.nothing", "This file holds nothing to import. Nothing was changed.", "Diese Datei enthält nichts zum Importieren. Nichts wurde geändert."),
++    ("cad.import.too-many-objects", "This file holds {created} objects. One import creates at most {step} and a document holds at most {document} (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.", "Diese Datei enthält {created} Objekte. Ein Import erzeugt höchstens {step} und ein Dokument fasst höchstens {document} (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."),
+     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
+     ("cad.media.input-shape", "The geometry must arrive as text or bytes, not as an external address.", "Die Geometrie muss als Text oder Bytes eintreffen, nicht als externe Adresse."),
+     ("cad.media.input-capacity", "The geometry file exceeds the CAD import limit.", "Die Geometriedatei überschreitet die Grenze des CAD-Imports."),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+index ea660fb..5de5f0d 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -529,6 +529,25 @@ fn an_import_without_progress_is_ended_after_the_fixtures_turns_and_a_moving_one
+     assert_eq!(u64::from(stalled - 1), law["cases"][1]["stalledAt"].as_u64().unwrap(), "the first turn moves to the value, then the budget runs");
+ }
+ 
++#[test]
++fn a_file_with_more_parts_than_one_import_creates_is_refused_with_the_numbers_that_fit() {
++    use semio_s_artifact_cad_cad_transform::{cad_admit_import_topologies, CAD_OBJECTS_PER_COMMIT, CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT};
++    let law = &fixture()["partLimits"];
++    assert_eq!((law["perImport"].as_u64(), law["perDocument"].as_u64()), (Some(CAD_OBJECTS_PER_COMMIT as u64), Some(CAD_OBJECT_TOPOLOGIES_PER_DOCUMENT as u64)));
++    let table = semio_framework::fault_notice_definitions(<CadPlayApp as ArtifactEditor>::fault_notices());
++    for case in law["cases"].as_array().unwrap() {
++        let (held, parts) = (case["held"].as_u64().unwrap() as usize, case["parts"].as_u64().unwrap() as usize);
++        let admitted = cad_admit_import_topologies(held, parts);
++        assert_eq!(admitted.is_ok(), case["accepted"].as_bool().unwrap(), "{case}");
++        if let Err(fault) = admitted {
++            for locale in [Locale::En, Locale::De] {
++                let shown = semio_framework::fault_notice_text(&table, &fault.code.0, fault.params.as_deref(), Terminology::Native, locale).expect("the refusal has a notice");
++                assert!(shown.contains(&parts.to_string()) && shown.contains("512") && !shown.contains('{'), "{shown}");
++            }
++        }
++    }
++}
++
+ #[test]
+ fn import_cad_file_refuses_instead_of_guessing() {
+     let cases = [
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+index 0379dc6..c587499 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+@@ -23,9 +23,11 @@ mod apps {
+ use apps::SqliteApps;
+ 
+ /// 📊️ The turns one import may take and the longest a single turn may block the editor.
+-const TURNS: usize = 20_000;
++const TURNS: usize = 2_000_000;
+ /// 📨️ The result page a turn hands the shell and the acknowledgement the shell answers it with.
+ /// 🧹️ The turns the shell keeps running after a receipt, in which the picker and its result pages retire.
++/// 🛑️ The turns within which a refusal reaches the shell.
++const REFUSAL_TURNS: usize = 20_000;
+ const SETTLING_TURNS: usize = 512;
+ const RESULT_PAGE: &[u8] = b"semio.typed-operation-page.v1\0";
+ const RESULT_ACK: &[u8] = b"semio.typed-operation-ack.v1\0";
+@@ -72,6 +74,35 @@ impl Editor {
+         (loan, sequence, extent)
+     }
+ 
++    /// 🚫️ Picks a file the editor must refuse and drives turns until the shell hears it; `false` if it was accepted.
++    fn refused(&mut self, name: &str, input: &[u8]) -> bool {
++        let (loan, sequence, extent) = self.pick(name, input);
++        let complete = Event::OriginalMediaControl(OriginalMediaControlEvent { loan: loan.clone(), owner: u64::from(loan.instance_id), seq: sequence, kind: ORIGINAL_MEDIA_COMMAND_KIND, extent, control: OriginalMediaWireControl::Complete });
++        let mut offer = true;
++        let mut acks = std::collections::VecDeque::new();
++        for _ in 0..REFUSAL_TURNS {
++            self.next_event();
++            let event = if offer { Some(complete.clone()) } else { acks.pop_front() };
++            let turn = native_host_turn(&self.runtime, self.state.as_ref(), event, &mut self.host);
++            offer = false;
++            for effect in &turn.effects {
++                let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = effect else { continue };
++                let Some(page) = payload.strip_prefix(RESULT_PAGE) else { continue };
++                acks.push_back(Event::Message { source: MessageEndpoint::Shell { instance: instance.clone() }, payload: [RESULT_ACK, &page[..25]].concat() });
++            }
++            if let CommandIngressStatus::OriginalMediaAck(ack) = turn.command_ingress {
++                if ack.phase == OriginalMediaWirePhase::Complete {
++                    match ack.result {
++                        OriginalMediaWireResult::Retry => offer = true,
++                        OriginalMediaWireResult::Pending => {}
++                        result => return result != OriginalMediaWireResult::Accepted,
++                    }
++                }
++            }
++        }
++        panic!("the pick was not answered in {REFUSAL_TURNS} turns")
++    }
++
+     /// 📥️ Picks `input` as `model.json` and drives turns until the shell gets its receipt.
+     fn import(&mut self, input: &[u8]) {
+         self.import_named("model.json", input);
+@@ -88,6 +119,7 @@ impl Editor {
+         for turn_index in 0..TURNS {
+             let before = std::time::Instant::now();
+             let event = if offer { Some(complete.clone()) } else { acks.pop_front() };
++            self.next_event();
+             let turn = native_host_turn(&self.runtime, self.state.as_ref(), event, &mut self.host);
+             longest = longest.max(before.elapsed());
+             offer = false;
+@@ -117,6 +149,11 @@ impl Editor {
+         panic!("the import of {} bytes did not finish in {TURNS} turns", input.len())
+     }
+ 
++    /// 🎫️ The host births a fresh stock with every event it sends; without it the law's one caller would pay a whole large import from one event's stock.
++    fn next_event(&mut self) {
++        self.host.host_turn(|cx| semio_plugin::artifact_app_laws::fixture_succeed_event_stock(cx, OriginalFixtureCaller::event_stock()).map_err(Into::into)).expect("the next host event");
++    }
++
+     async fn shape(&self) -> Vec<semio_s_artifact_cad_cad_model::geometry::CadObject> {
+         let instances = self.runtime.instances.borrow();
+         let instance = instances.get(1).unwrap().host_instance().unwrap();
+@@ -184,3 +221,44 @@ async fn a_cancelled_pick_leaves_the_document_as_it_was() {
+     })
+     .await;
+ }
++
++/// 🧊️ `count` closed boxes as one Wavefront file, one object each.
++fn boxes(count: usize) -> Vec<u8> {
++    (0..count)
++        .map(|at| {
++            let (x, first) = (2 * at, 8 * at + 1);
++            let mut text = format!("o box{at}\n");
++            for corner in 0..8 {
++                text.push_str(&format!("v {} {} {}\n", x + (corner & 1), (corner >> 1) & 1, (corner >> 2) & 1));
++            }
++            for face in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] {
++                text.push_str(&format!("f {} {} {} {}\n", first + face[0], first + face[1], first + face[2], first + face[3]));
++            }
++            text
++        })
++        .collect::<String>()
++        .into_bytes()
++}
++
++#[semio_framework_async_macros::async_test]
++async fn more_boxes_than_one_step_creates_are_refused_and_nothing_changes() {
++    for count in [513, 1001] {
++        with_editor(async |editor| {
++            let before = editor.shape().await;
++            assert!(editor.refused("boxes.obj", &boxes(count)), "{count} solids are more than one step creates");
++            assert_eq!(editor.shape().await, before);
++        })
++        .await;
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn one_body_of_many_separate_parts_stays_one_object() {
++    with_editor(async |editor| {
++        let before = editor.shape().await.len();
++        let body: String = String::from_utf8(boxes(600)).unwrap().lines().enumerate().filter(|(at, line)| *at == 0 || !line.starts_with("o ")).map(|(_, line)| format!("{line}\n")).collect();
++        editor.import_named("body.obj", body.as_bytes());
++        assert_eq!(editor.shape().await.len(), before + 1);
++    })
++    .await;
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs
+index 7fd815a..ab7d5de 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import-objects/🦀️.rs
+@@ -9,7 +9,7 @@ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSn
+ use semio_s_artifact_stdio_semio_model::schema::snapshot::{Property, PropertySet, PsetValue};
+ use std::collections::BTreeMap;
+ 
+-/// 🔢️ The most objects one file becomes; a file with more parts is read as one object.
++/// 🔢️ The most closed shells one welded mesh is taken apart into. A file's own parts are never merged: how many one step may create is the editor's to refuse.
+ pub const CAD_IMPORT_MAXIMUM_OBJECTS: usize = 512;
+ 
+ /// 🏷️ Records what the file says about the `ordinal`-th object: its name, else the typology's numbered name, and its colour.
+@@ -171,11 +171,6 @@ fn mesh_plan(mut snapshot: SemioMeshSnapshot, kind: &str, layered: bool) -> Opti
+     if parts == 0 {
+         return None;
+     }
+-    if parts > CAD_IMPORT_MAXIMUM_OBJECTS {
+-        let mut whole = crate::mesh_object(snapshot, kind)?;
+-        describe(&mut whole, None, 1, None);
+-        return Some(CadObjectImport::converted(vec![whole]));
+-    }
+     snapshot.meshes.retain(|mesh| mesh.primitives.iter().any(|primitive| !primitive.positions.is_empty()));
+     let mut parts = parts;
+     if parts == 1 {
+@@ -394,10 +389,7 @@ fn step_part(kernel: &Brep, shape: &GeometryHandle, label: Option<&StepSolidLabe
+ pub(crate) fn step_plan(text: &str) -> Option<CadObjectImport> {
+     use semio_s_artifact_stdio_step::geometry::{import_step_reported, StepLengthUnit};
+     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+-    let mut shapes = import_step_reported(&mut kernel, text, StepLengthUnit::Metres).ok()?.shapes;
+-    if shapes.len() > CAD_IMPORT_MAXIMUM_OBJECTS {
+-        shapes = vec![kernel.compound_sync(&shapes).ok()?];
+-    }
++    let shapes = import_step_reported(&mut kernel, text, StepLengthUnit::Metres).ok()?.shapes;
+     let mut labels = step_solid_labels(text);
+     if labels.len() != shapes.len() {
+         labels = Vec::new();
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json
+index 6338f80..9f504ee 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️import-admission/🔣️.json
+@@ -664,7 +664,13 @@
+     }
+   ],
+   "stall": { "idleTurns": 16384, "cases": [ { "turns": "moving", "stalledAt": null }, { "turns": "frozen", "stalledAt": 16384 } ] },
++  "partLimits": { "perImport": 512, "perDocument": 1000, "cases": [ { "held": 0, "parts": 511, "accepted": true }, { "held": 0, "parts": 512, "accepted": true }, { "held": 0, "parts": 513, "accepted": false }, { "held": 0, "parts": 1001, "accepted": false }, { "held": 489, "parts": 511, "accepted": true }, { "held": 490, "parts": 511, "accepted": false } ] },
+   "notices": [
++    {
++      "code": "cad.import.too-many-objects",
++      "en": "This file holds {created} objects. One import creates at most {step} and a document holds at most {document} (it would hold {total}). Nothing was changed. Split the file, or export fewer objects.",
++      "de": "Diese Datei enthält {created} Objekte. Ein Import erzeugt höchstens {step} und ein Dokument fasst höchstens {document} (es hätte dann {total}). Nichts wurde geändert. Teile die Datei auf oder exportiere weniger Objekte."
++    },
+     {
+       "code": "cad.import.stalled",
+       "en": "The import stopped making progress and was ended. Nothing was changed.",

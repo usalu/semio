@@ -24,7 +24,7 @@ export const scenario: Scenario = {id: "keyboard", title: "Load, select, edit, d
   await activate("example chosen", at => /BESTEST 600$/u.test(at.label), "ArrowDown");
   await context.page.waitForTimeout(3000);
   await activate("tree panel opened", at => at.id === "framework.panel.artifact");
-  await step("tree entered", await reach(context, at => at.id.startsWith(ARTIFACT)));
+  await step("tree entered", await reach(context, at => at.id.startsWith(ARTIFACT) && at.role === "treeitem"));
   await step("zone selected", await reach(context, at => /^Zone\b/u.test(at.text) && !/Zones/u.test(at.text), "ArrowDown", 40));
   await press("Enter");
   await activate("inspector opened", at => at.id === "framework.panel.inspection");
@@ -40,7 +40,7 @@ export const scenario: Scenario = {id: "keyboard", title: "Load, select, edit, d
   await press("Escape");
 
   await search("Draw zone by values");
-  for (const [label, value] of [[/Footprint points/u, "20,0 24,0 24,3 20,3"], [/Zone name/u, "Typed zone"]] as const) {
+  for (const [label, value] of [[/Zone name/u, "Typed zone"], [/Footprint points/u, "20,0 24,0 24,3 20,3"]] as const) {
     if (!await step(`field ${label.source} reached`, await reach(context, at => at.tag === "INPUT" && label.test(at.label)))) continue;
     await keyboard.type(value);
   }
@@ -54,7 +54,8 @@ export const scenario: Scenario = {id: "keyboard", title: "Load, select, edit, d
     await press(MOD + "+Enter");
   }
   await step("annual run by chord", await shows(context, COMPLETE, 600_000));
-  if (!await activate("results tab reached", at => at.role === "tab" && at.label === "Results")) return;
+  await search("Results");
+  if (!await step("results window opened by the search", await shows(context, /Annual summary/u, 10_000))) return;
   if (await step("section select reached", await reach(context, at => at.id.endsWith("energy.results.section.select")))) {
     await press("Enter");
     await activate("summary chosen", at => at.label === "Annual summary", "ArrowDown");

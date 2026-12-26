@@ -19,7 +19,7 @@ import historyLabels from "./🔣️.json" with { type: "json" };
 import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
-import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1 } from "../../../🏁️operation-settle/🟦️.ts";
+import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
 import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
 import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
@@ -126,7 +126,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
-      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
       const authenticated = browserActorAuthenticatedRejectionV1(actionError);
       const guestRefusal = authenticated === undefined ? null : guestRefusalFaultV1(authenticated);
       if (guestRefusal !== null) {
@@ -149,7 +149,6 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
 
 /** 🔁️ A command whose base root moved before it published was cancelled unapplied (`interactive-job.stale`): it runs again against the latest root, so back-to-back relative commands such as keyboard nudges chain instead of being lost. */
 const STALE_FAULT_CODE = "interactive-job.stale";
-const STALE_RETRY_LIMIT = 8;
 const staleLanes = new Map<string, Promise<void>>();
 
 type HistoryVerbV1 = keyof typeof HISTORY_VERB_CHORDS_V1;
@@ -232,7 +231,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       } catch (invokeError) {
         const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
         if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
-        if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) continue;
+        if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
         throw invokeError;
       }
       const startedOperation = startedTypedOperationV1(response.output);
@@ -262,7 +261,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       const staleVerb = staleHistoryVerbV1(action, completion?.fault?.fault.code);
       if (staleVerb !== null && completion !== null) return programInputResultV1(await settleStaleTraversal(staleVerb, rowsBefore, inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
-      if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
+      if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) {
         releaseSourceWork?.finish();
         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
         continue;

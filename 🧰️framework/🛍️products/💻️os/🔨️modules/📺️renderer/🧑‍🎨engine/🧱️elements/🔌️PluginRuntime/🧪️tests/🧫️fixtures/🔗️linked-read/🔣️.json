@@ -1,0 +1,15 @@
+{
+  "dialect": { "artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*" },
+  "otherDialect": { "artifactKind": "s.stdio.csv", "standard": "rfc4180", "subset": "*" },
+  "schema": "stdio.epw",
+  "packs": { "open": "snapshot of the open program", "kept": "snapshot of the kept document" },
+  "cases": [
+    { "name": "an open program answers", "target": "weather", "pin": { "kind": "head" }, "open": "weather", "kept": null, "answer": "open" },
+    { "name": "an open program wins over the kept copy", "target": "weather", "pin": { "kind": "head" }, "open": "weather", "kept": "weather", "answer": "open" },
+    { "name": "a kept document is read without being opened", "target": "weather", "pin": { "kind": "head" }, "open": null, "kept": "weather", "answer": "kept" },
+    { "name": "an unknown artifact", "target": "nowhere", "pin": { "kind": "head" }, "open": "weather", "kept": "weather", "fault": "link-read.target-unavailable" },
+    { "name": "an open program of another dialect", "target": "weather", "pin": { "kind": "head" }, "open": "weather", "openDialect": "otherDialect", "kept": null, "fault": "link-read.target-dialect" },
+    { "name": "a kept document of another dialect", "target": "weather", "pin": { "kind": "head" }, "open": null, "kept": "weather", "keptDialect": "otherDialect", "fault": "link-read.target-dialect" },
+    { "name": "a checkpoint needs a hub", "target": "weather", "pin": { "kind": "checkpoint", "id": "c1" }, "open": "weather", "kept": null, "fault": "link-read.target-unavailable" }
+  ]
+}

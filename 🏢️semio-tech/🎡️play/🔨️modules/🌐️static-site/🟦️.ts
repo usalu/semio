@@ -3,9 +3,9 @@ import {chmodSync, cpSync, createReadStream, existsSync, mkdirSync, readFileSync
 import {createServer, type Server} from "node:http";
 import {basename, dirname, extname, join, relative, resolve, sep} from "node:path";
 import {homedir} from "node:os";
-import {gzipSync} from "node:zlib";
+import {constants, gzipSync} from "node:zlib";
 import {pageScript} from "./🗄️browser-storage/page-start.js";
-import {BUNDLES, TREES, kept, release as releaseNames, startup} from "./🗄️browser-storage/release.mjs";
+import {BUNDLES, LARGE, PLUGINS, TREES, digest, kept, release as releaseNames, servedTreeDigest, startup} from "./🗄️browser-storage/release.mjs";
 import patterns from "./🗄️browser-storage/startup.json" with {type: "json"};
 import texts from "./🗄️browser-storage/texts.json" with {type: "json"};
 import configuration from "./🔣️.json" with {type: "json"};
@@ -22,10 +22,15 @@ export function staticSiteSelection(name: string): StaticSiteSelection {
 
 /** 🌲️ Every file below a folder. */
 function files(folder: string): string[] {
-  return readdirSync(folder, {withFileTypes: true}).flatMap(entry => entry.isDirectory() ? files(join(folder, entry.name)) : entry.name === ".DS_Store" ? [] : [join(folder, entry.name)]);
+  return readdirSync(folder, {withFileTypes: true}).flatMap(entry => {
+    if (entry.name === ".git" || entry.name === ".DS_Store") return [];
+    const path = join(folder, entry.name);
+    return entry.isDirectory() ? files(path) : [path];
+  });
 }
 
 const escape = (text: string): string => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/"/gu, "&quot;");
+const releaseTreeMatches = (tree: unknown, root: string): tree is string => typeof tree === "string" && tree.startsWith(`/${root}.`) && /^[0-9a-f]{16}\/$/u.test(tree.slice(root.length + 2));
 
 /** 📰️ Gives a built page the selection's title, descriptions and address, and lets the browser store take control before the app loads. */
 export function staticSiteIndex(html: string, selection: StaticSiteSelection, first: readonly object[] = [], trees: readonly string[] = []): string {
@@ -37,14 +42,64 @@ export function staticSiteIndex(html: string, selection: StaticSiteSelection, fi
     ...Object.entries(selection.descriptions).map(([language, text]) => `<meta name="description" lang="${language}" content="${escape(text)}">`),
     `<link rel="canonical" href="https://${selection.host}/">`,
   ].join("");
-  return clean.replace(entry[0], () => pageScript(entry[1], first, trees, {...texts.page, loading: {...texts.page.loading, title: selection.loading}}))
+  return clean.replace(entry[0], () => pageScript(entry[1], first, trees, {...texts.page, loading: {...texts.page.loading, title: selection.loading}}, selection.titles))
     .replace(/<title>[\s\S]*?<\/title>/u, `<title>semio · ${escape(Object.values(selection.titles).join(" · "))}</title>`).replace("</head>", head + "</head>");
 }
 
-/** ⚖️ Every reason the folder cannot be published: a missing required file, a size limit, or a reference to another semio host in a page, script or style. */
+/** ⚖️ Finds missing or altered release files, size violations, and references to other semio hosts. */
 export function staticSiteFindings(folder: string, limits: StaticSiteLimits = configuration.limits, hosts: readonly string[] = configuration.foreignHosts): string[] {
   const findings: string[] = [];
-  for (const required of ["index.html", "404.html", ".nojekyll", "CNAME"]) if (!existsSync(join(folder, required))) findings.push(`missing ${required}`);
+  for (const required of ["index.html", "404.html", ".nojekyll", "CNAME", "storage-worker.js"]) if (!existsSync(join(folder, required))) findings.push(`missing ${required}`);
+  const manifest = join(folder, "release.json");
+  if (!existsSync(manifest)) findings.push("missing release.json");
+  else try {
+    const release = JSON.parse(readFileSync(manifest, "utf8"));
+    if (!Array.isArray(release?.trees) || !release.trees.length || !release.large || typeof release.large !== "object" || Array.isArray(release.large)) throw Error("expected trees and large files");
+    const trees: string[] = [];
+    for (const tree of release.trees) {
+      if (![BUNDLES, ...TREES].some(root => releaseTreeMatches(tree, root))) {
+        findings.push("invalid release tree " + JSON.stringify(tree));
+        continue;
+      }
+      trees.push(tree);
+      const directory = join(folder, tree.slice(1, -1));
+      if (!statSync(directory, {throwIfNoEntry: false})?.isDirectory()) {
+        findings.push(`missing release tree ${tree}`);
+        continue;
+      }
+      const treeFiles = files(directory);
+      for (const file of treeFiles) {
+        if (statSync(file).size < LARGE) continue;
+        const path = tree + relative(directory, file).split(sep).join("/");
+        if (!Object.hasOwn(release.large, path)) findings.push(`missing release digest ${path}`);
+      }
+      if (treeFiles.some(file => statSync(file).size >= limits.fileBytes)) continue;
+      const names = treeFiles.map(file => relative(directory, file).split(sep).join("/"));
+      if (servedTreeDigest(tree.slice(1, -1), names, (name: string) => readFileSync(join(directory, name))) !== tree.slice(-17, -1)) findings.push(`release tree digest mismatch ${tree}`);
+    }
+    const index = join(folder, "index.html");
+    if (existsSync(index)) {
+      const source = /\(\) => import\(("(?:[^"\\]|\\.)*")\)/u.exec(readFileSync(index, "utf8"))?.[1];
+      if (!source) findings.push("missing release entry in index.html");
+      else {
+        const entry = decodeURIComponent(JSON.parse(source));
+        if (!trees.some(tree => releaseTreeMatches(tree, BUNDLES) && entry.startsWith(tree))) findings.push(`unlisted release entry ${entry}`);
+        else if (!statSync(join(folder, entry.slice(1)), {throwIfNoEntry: false})?.isFile()) findings.push(`missing release entry ${entry}`);
+      }
+    }
+    for (const [path, expected] of Object.entries(release.large)) {
+      if (!trees.some(tree => path.startsWith(tree)) || path.split("/").some(part => part === ".." || part === "." || part.includes("\\"))) {
+        findings.push(`invalid release file ${path}`);
+        continue;
+      }
+      const file = join(folder, path.slice(1)), info = statSync(file, {throwIfNoEntry: false});
+      if (!info?.isFile()) findings.push(`missing release file ${path}`);
+      else if (typeof expected !== "string" || !/^[0-9a-f]{16}$/u.test(expected)) findings.push(`invalid release digest ${path}`);
+      else if (info.size < limits.fileBytes && digest(readFileSync(file)) !== expected) findings.push(`release digest mismatch ${path}`);
+    }
+  } catch (error) {
+    findings.push(`invalid release.json: ${error instanceof Error ? error.message : String(error)}`);
+  }
   let total = 0;
   for (const path of files(folder)) {
     const bytes = statSync(path).size, name = relative(folder, path).split(sep).join("/");
@@ -65,7 +120,7 @@ async function pack(bundle: string, out: string): Promise<boolean> {
   const {browserCoreName, compressBrowserCore, gzipCoreLoader, gzipCoreSuffix} = await import(join(framework, "🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts"));
   const raw = files(bundle).map(path => relative(bundle, path)), cores = raw.filter(name => browserCoreName.test(name));
   for (const name of raw) if (!cores.includes(name) && basename(name) !== ".semio-artifact.json") {mkdirSync(dirname(join(out, name)), {recursive: true}); cpSync(join(bundle, name), join(out, name)); chmodSync(join(out, name), 0o644);}
-  for (const name of cores) {mkdirSync(dirname(join(out, name)), {recursive: true}); await compressBrowserCore(join(bundle, name), join(out, name + gzipCoreSuffix));}
+  for (const name of cores) {mkdirSync(dirname(join(out, name)), {recursive: true}); await compressBrowserCore(join(bundle, name), join(out, name + gzipCoreSuffix), undefined, constants.Z_BEST_COMPRESSION);}
   for (const folder of new Set(cores.map(name => dirname(name)))) {
     const names = cores.filter(name => dirname(name) === folder).map(name => basename(name)), binding = join(out, folder, names[0]!.replace(/\.core\d*\.wasm$/u, ".js"));
     writeFileSync(binding, gzipCoreLoader(readFileSync(binding, "utf8"), names));
@@ -97,45 +152,78 @@ function prune(out: string, typesets: boolean): void {
 }
 
 /** 🗄️ Writes the service worker that keeps documents and pictures in the visitor's browser and answers the shell's document and blob routes. */
-async function storageWorker(out: string, release: unknown): Promise<void> {
+export async function writeStaticSiteStorageWorker(out: string, release: Readonly<{trees: readonly string[]; large: Readonly<Record<string, string>>}>, index: string): Promise<void> {
   const modules = join(framework, "🔨️modules");
   const hashes = files(modules).find(name => name.endsWith(".ts") && !name.includes("🧪️tests") && /export (?:function|const) blake3Hex\b/u.test(readFileSync(name, "utf8")));
   if (!hashes) throw Error("No blake3Hex in the framework");
-  const built = await Bun.build({entrypoints: [join(import.meta.dirname, "🗄️browser-storage/storage-worker.ts")], target: "browser", minify: true, format: "iife", define: {SEMIO_RELEASE: JSON.stringify(release)},
+  const built = await Bun.build({entrypoints: [join(import.meta.dirname, "🗄️browser-storage/storage-worker.ts")], target: "browser", minify: true, format: "iife", define: {SEMIO_RELEASE: JSON.stringify(release), SEMIO_RELEASE_PAGE: JSON.stringify(index)},
     plugins: [{name: "blake3", setup(build) {build.onResolve({filter: /^semio:blake3$/u}, () => ({path: hashes}));}}]});
   if (!built.success) throw Error(built.logs.join("\n"));
   writeFileSync(join(out, "storage-worker.js"), await built.outputs[0]!.text());
+}
+
+/** 📂️ Reads plugin descriptors from the distribution or the installed active release tree. */
+function staticSiteDescriptorFiles(bundle: string): string[] {
+  const release = join(bundle, "release.json");
+  const trees = existsSync(release) ? (JSON.parse(readFileSync(release, "utf8")).trees as unknown[]).filter(tree => releaseTreeMatches(tree, PLUGINS)) : [`/${PLUGINS}/`];
+  return trees.flatMap(tree => {
+    const directory = join(bundle, tree.slice(1, -1));
+    return existsSync(directory) ? files(directory).filter(file => basename(file) === "🔣️.json") : [];
+  });
 }
 
 /** 🤝️ Every component descriptor of a bundle has to speak the app channel version of the interface source it was bundled from; the shell refuses any other. */
 export function staticSiteChannelFindings(bundle: string, interfaceSource: string): string[] {
   const constant = join(interfaceSource, "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts");
   const version = Number(/export const APP_CHANNEL_VERSION = (\d+);/u.exec(readFileSync(constant, "utf8"))?.[1]);
-  const components = (readdirSync(bundle, {recursive: true}) as string[]).filter(name => name.endsWith("🔣️.json"))
-    .map(name => ({name, spoken: JSON.parse(readFileSync(join(bundle, name), "utf8")).executionProtocol?.appChannelVersion as unknown})).filter(row => row.spoken !== undefined);
+  const components = staticSiteDescriptorFiles(bundle).map(file => ({name: relative(bundle, file).split(sep).join("/"), spoken: JSON.parse(readFileSync(file, "utf8")).executionProtocol?.appChannelVersion as unknown})).filter(row => row.spoken !== undefined);
   if (!components.length) return ["the bundle holds no component descriptor with an app channel version"];
   return components.filter(row => row.spoken !== version).map(row => `${row.name} speaks app channel ${row.spoken}, the interface ${version}`);
 }
 
-/** 🛂️ The descriptors of a bundle have to be byte for byte the ones the exported component described, and declare every action the site is meant to offer:
- * a stale descriptor loses functions without any error. */
-export function staticSiteDescriptorFindings(bundle: string, component: string, required: readonly string[]): string[] {
-  const names = (readdirSync(bundle, {recursive: true}) as string[]).filter(name => name.endsWith("🔣️.json") && JSON.parse(readFileSync(join(bundle, name), "utf8")).executionProtocol !== undefined);
-  if (!names.length) return ["the bundle holds no component descriptor"];
+/** 🛂️ Matches each published plugin to its own described component and verifies the main editor's required actions. */
+export function staticSiteDescriptorFindings(bundle: string, components: readonly string[], primary: string, required: readonly string[]): string[] {
+  const findings: string[] = [], sources = new Map<string, {folder: string; bytes: Buffer}>(), seen = new Set<string>();
+  for (const folder of components) {
+    const bytes = readFileSync(join(folder, "🔣️.json"));
+    const id = JSON.parse(bytes.toString("utf8")).manifest?.pluginId;
+    if (typeof id !== "string" || !id) findings.push(`invalid descriptor source ${folder}`);
+    else if (sources.has(id)) findings.push(`duplicate descriptor source for ${id}`);
+    else sources.set(id, {folder, bytes});
+  }
   const strings = (value: unknown): string[] => typeof value === "string" ? [value] : value === null || typeof value !== "object" ? [] : Object.entries(value).flatMap(([key, item]) => [key, ...strings(item)]);
-  return names.flatMap(name => {
-    const findings = [name, join(dirname(name), "🛂️.descriptor.semio")].filter(file => existsSync(join(bundle, file)))
-      .filter(file => !readFileSync(join(bundle, file)).equals(readFileSync(join(component, basename(file))))).map(file => `${file} is not the component's own`);
-    const declared = new Set(strings(JSON.parse(readFileSync(join(bundle, name), "utf8")))), missing = required.filter(action => !declared.has(action));
-    return missing.length ? [...findings, `${name} lacks the actions ${missing.join(", ")}`] : findings;
-  });
+  for (const file of staticSiteDescriptorFiles(bundle)) {
+    const bytes = readFileSync(file), descriptor = JSON.parse(bytes.toString("utf8"));
+    if (descriptor.executionProtocol === undefined) continue;
+    const name = relative(bundle, file).split(sep).join("/"), id = descriptor.manifest?.pluginId;
+    if (typeof id !== "string" || !id) {
+      findings.push(`invalid component identity in ${name}`);
+      continue;
+    }
+    if (seen.has(id)) findings.push(`duplicate component descriptor ${id}`);
+    seen.add(id);
+    const source = sources.get(id);
+    if (source === undefined) findings.push(`no descriptor source for ${id}`);
+    else {
+      if (!bytes.equals(source.bytes)) findings.push(`${name} is not the component's own`);
+      const binary = join(dirname(file), "🛂️.descriptor.semio"), original = join(source.folder, basename(binary));
+      if ((existsSync(binary) || existsSync(original)) && (!existsSync(binary) || !existsSync(original) || !readFileSync(binary).equals(readFileSync(original)))) findings.push(`${relative(bundle, binary).split(sep).join("/")} is not the component's own`);
+    }
+    if (id === primary) {
+      const declared = new Set(strings(descriptor)), missing = required.filter(action => !declared.has(action));
+      if (missing.length) findings.push(`${name} lacks the actions ${missing.join(", ")}`);
+    }
+  }
+  for (const id of new Set([primary, ...sources.keys()])) if (!seen.has(id)) findings.push(`missing component descriptor ${id}`);
+  return findings;
 }
 
 /** 📤️ Writes the finished site of a bundle into a new or empty folder; the folder appears only when it has no findings. */
-export async function exportStaticSite(bundle: string, destination: string, name: string, sources: readonly string[] = [], previous?: string, starting: readonly string[] = patterns, interfaceSource?: string, component?: string): Promise<{folder: string; bytes: number; count: number; firstVisit: number}> {
-  const mismatched = [...interfaceSource === undefined ? [] : staticSiteChannelFindings(bundle, interfaceSource), ...component === undefined ? [] : staticSiteDescriptorFindings(bundle, component, staticSiteSelection(name).requiredActions)];
+export async function exportStaticSite(bundle: string, destination: string, name: string, sources: readonly string[] = [], previous?: string, starting: readonly string[] = patterns, interfaceSource?: string, components?: readonly string[]): Promise<{folder: string; bytes: number; count: number; firstVisit: number}> {
+  const selection = staticSiteSelection(name);
+  const mismatched = [...interfaceSource === undefined ? [] : staticSiteChannelFindings(bundle, interfaceSource), ...components === undefined ? [] : staticSiteDescriptorFindings(bundle, components, selection.variant, selection.requiredActions)];
   if (mismatched.length) throw Error(`The site cannot be published:\n${mismatched.join("\n")}`);
-  const selection = staticSiteSelection(name), folder = resolve(destination), partial = folder + ".partial";
+  const folder = resolve(destination), partial = folder + ".partial";
   if (!existsSync(join(bundle, "index.html"))) throw Error(`No bundle at ${bundle}: build it first`);
   if (existsSync(folder) && readdirSync(folder).length) throw Error(`${folder} is not empty`);
   rmSync(partial, {recursive: true, force: true});
@@ -148,13 +236,13 @@ export async function exportStaticSite(bundle: string, destination: string, name
   const site = releaseNames(new Map(named.map(path => [path, readFileSync(join(partial, path))])));
   for (const tree of [BUNDLES, ...TREES]) rmSync(join(partial, tree), {recursive: true, force: true});
   for (const [path, bytes] of site.files) {mkdirSync(dirname(join(partial, path)), {recursive: true}); writeFileSync(join(partial, path), bytes);}
-  const first = startup(site.files, patterns, (bytes: Buffer, path: string) => path.endsWith(".bin") ? bytes.length : gzipSync(bytes, {level: 6}).length) as {wire: number}[];
+  const first = startup(site.files, starting, (bytes: Buffer, path: string) => path.endsWith(".bin") ? bytes.length : gzipSync(bytes, {level: 6}).length) as {wire: number}[];
   for (const pattern of starting) if (!startup(site.files, [pattern], () => 0).length) throw Error(`No file of this site matches the start file ${pattern}`);
   const index = staticSiteIndex(readFileSync(join(partial, "index.html"), "utf8"), selection, first, site.trees);
   writeFileSync(join(partial, "index.html"), index);
   writeFileSync(join(partial, "404.html"), index);
   for (const tree of before?.trees ?? []) if (!site.trees.includes(tree)) cpSync(join(previous!, tree.slice(1, -1)), join(partial, tree.slice(1, -1)), {recursive: true});
-  await storageWorker(partial, kept(site, before));
+  await writeStaticSiteStorageWorker(partial, kept(site, before), index);
   writeFileSync(join(partial, "release.json"), JSON.stringify({trees: site.trees, large: site.large}) + "\n");
   writeFileSync(join(partial, ".nojekyll"), "");
   writeFileSync(join(partial, "CNAME"), selection.host + "\n");

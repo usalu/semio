@@ -1,5 +1,6 @@
 import { Surface } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
+import { ownWheel } from "../../🛞️own-wheel/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { CanvasPickMenu, ContextMenuController, SelectionMarquee, type CanvasPickTarget } from "@semio-tech/ui-react";
 import { type ActionDescriptor, type ContextMenuItemSpec, type NodeGraphScene, type PluginContextMenuRequest, type PluginContextMenuSurfaceTarget } from "@semio-tech/framework";
@@ -12,6 +13,7 @@ import { CATALOGUE_DRAG_MIME, getActiveCatalogueDragPayload } from "@semio-tech/
 import { nodeGraphActions } from "@semio-tech/framework";
 import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
 import { DEFAULT_NODE_GRAPH_VIEWPORT } from "../🧰️graph-core/🟦️.ts";
+import { useGraphPaletteDrop } from "../🧲️palette-drop/🟦️.ts";
 import { useWindowInstanceIdState } from "./🔶️window-instance-id/🟦️.tsx";
 import { useDispatchGraphEditsState } from "./🔸️dispatch-graph-edits/🟦️.tsx";
 
@@ -34,10 +36,20 @@ export function WasmGraphSurface({
   readonly onAction: (action: ActionDescriptor) => void;
   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
 }) {
-  const { sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
+  const { sessionRef, paintOverlays, onCanvasResize, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
   const { pickInteraction, dispatchGraphEdits } = useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef });
   const [wheelClassifier] = React.useState(() => createGraphWheelClassifier());
   const wheelLogScaleRef = React.useRef(0);
+  const insertAt = (payload: string, clientX: number, clientY: number): boolean => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!payload || !rect) return false;
+    const camera = (sessionRef.current?.viewport() as typeof DEFAULT_NODE_GRAPH_VIEWPORT | undefined) ?? scene.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT;
+    const row = paletteInsertRow(editRowOptIn(scene.capabilitiesJson, editable), payload, dagScreenToWorld(camera, rect.width, rect.height, clientX - rect.left, clientY - rect.top));
+    if (!row) return false;
+    dispatch(nodeGraphActions.edit, { operations: [row] });
+    return true;
+  };
+  useGraphPaletteDrop(containerRef, insertAt);
   return (
     <Surface
       ref={containerRef}
@@ -87,15 +99,10 @@ export function WasmGraphSurface({
       }}
       onDrop={(event) => {
         const payload = event.dataTransfer.getData(CATALOGUE_DRAG_MIME) || event.dataTransfer.getData("text/plain") || getActiveCatalogueDragPayload() || "";
-        const rect = event.currentTarget.getBoundingClientRect();
-        const camera = (sessionRef.current?.viewport() as typeof DEFAULT_NODE_GRAPH_VIEWPORT | undefined) ?? scene.viewport ?? DEFAULT_NODE_GRAPH_VIEWPORT;
-        const row = payload ? paletteInsertRow(editRowOptIn(scene.capabilitiesJson, editable), payload, dagScreenToWorld(camera, rect.width, rect.height, event.clientX - rect.left, event.clientY - rect.top)) : null;
-        if (!row) return;
-        event.preventDefault();
-        dispatch(nodeGraphActions.edit, { operations: [row] });
+        if (insertAt(payload, event.clientX, event.clientY)) event.preventDefault();
       }}
     >
-      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={paintOverlays} enablePointer={false} />
+      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={onCanvasResize} enablePointer={false} />
       <canvas ref={labelCanvasRef} className="pointer-events-none absolute inset-0 z-40" />
       {selectionBounds ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: selectionBounds.x, top: selectionBounds.y, width: selectionBounds.width, height: selectionBounds.height }} /> : null}
       {marquee ? (
@@ -106,6 +113,7 @@ export function WasmGraphSurface({
         )
       ) : null}
       <div
+        ref={ownWheel}
         className="absolute inset-0 z-30 touch-none"
         data-gesture-surface="dag"
         onPointerDown={(event) => {
@@ -187,7 +195,6 @@ export function WasmGraphSurface({
         }}
         onPointerLeave={() => pickInteraction.onCanvasPointerLeave()}
         onWheel={(event) => {
-          event.preventDefault();
           const session = sessionRef.current;
           if (!session?.wheelScreen) return;
           const rect = event.currentTarget.getBoundingClientRect();
@@ -206,7 +213,7 @@ export function WasmGraphSurface({
           emitInteractionState();
         }}
       />
-      {selectionBounds && editable ? (
+      {selectionBounds && editable && (scene.selection?.length ?? 0) > 1 ? (
         <SelectionAlignChrome
           bounds={selectionBounds}
           onAlign={(mode) => {

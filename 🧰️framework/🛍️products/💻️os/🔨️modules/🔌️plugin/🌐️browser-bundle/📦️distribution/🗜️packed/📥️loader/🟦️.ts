@@ -1,6 +1,8 @@
 /** 📥️ Loads a packed core: verified parts from Cache Storage or the network, several at a time and resumed where a connection broke, one gzip stream in part order, streaming compilation, progress and cancel on a broadcast channel.
  * @see ../🧬️schema/🔣️.json
  * @see ../🟦️.ts */
+export const PACKED_LOAD_SCOPE_PREFIX = "semio-packed:";
+
 export type PackedPartV1 = { readonly path: string; readonly bytes: number; readonly sha256: string };
 export type PackedFileV1 = { readonly path: string; readonly bytes: number; readonly sha256: string; readonly encoding: "gzip"; readonly encodedBytes: number; readonly parts: readonly PackedPartV1[] };
 export type PackedLoadStage = "loading" | "unpacking" | "preparing" | "ready" | "failed" | "cancelled";
@@ -12,24 +14,30 @@ export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly man
 /** 🧊️ The loader of one realm; `load` answers `null` when the build's manifest does not list the URL. Where `compile` refuses a sound stream,
  * `collected` gets the whole core as one buffer, filled by a second pass over the parts (from the cache where there is one).
  * Self-contained on purpose: the generated shard worker embeds this function's source text. */
-export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
+export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: string, assetRoot = "/") {
   const running = new Set<AbortController>();
   let channel: BroadcastChannel | undefined;
-  let manifest: Promise<{ url: URL; files: readonly PackedFileV1[] } | null> | undefined;
+  const manifests = new Map<string, ReturnType<typeof readManifest>>();
 
   function fault(code: PackedLoadCode, part?: string, cause?: unknown) {
     return Object.assign(new Error("packed-core." + code + (part ? ": " + part : ""), { cause }), { code, part });
   }
 
-  async function readManifest(coreUrl: string) {
-    const url = new URL("/" + policy.manifestFile, coreUrl);
+  async function readManifest(url: URL) {
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    const response = await fetch(url.href, { cache: "no-cache" });
-    if (response.status === 404 || !(response.headers.get("content-type") ?? "").includes("json")) return null;
-    if (!response.ok) throw fault("network", policy.manifestFile);
-    const value = await response.json();
-    if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
-    return { url, files: value.files as readonly PackedFileV1[] };
+    const signal = AbortSignal.timeout(policy.stallMs);
+    try {
+      const response = await fetch(url.href, { cache: "no-cache", signal });
+      if (response.status === 404) return null;
+      if (!response.ok) throw fault("network", policy.manifestFile);
+      if (!(response.headers.get("content-type") ?? "").includes("json")) return null;
+      const value = await response.json();
+      if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
+      return value.files as readonly PackedFileV1[];
+    } catch (error) {
+      if (signal.aborted) throw fault("network", policy.manifestFile, error);
+      throw error;
+    }
   }
 
   async function verified(bytes: Uint8Array, part: PackedPartV1) {
@@ -39,8 +47,8 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
   }
 
   function listen() {
-    if (channel || typeof BroadcastChannel !== "function") return;
-    channel = new BroadcastChannel(policy.channel);
+    if (channel || !scope || typeof BroadcastChannel !== "function") return;
+    channel = new BroadcastChannel(policy.channel + ":" + scope);
     channel.onmessage = (event: MessageEvent) => { if (event.data?.kind === "cancel") for (const controller of running) controller.abort(); };
   }
 
@@ -67,11 +75,15 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
       const readPart = async (part: PackedPartV1): Promise<Uint8Array> => {
         const url = new URL(part.path.split("/").map(encodeURIComponent).join("/"), base);
         url.searchParams.set("h", part.sha256.slice(0, 32));
-        const hit = await cache?.match(url.href);
+        const cacheKey = new URL("/" + policy.cachePrefix + encodeURIComponent(part.sha256), base).href;
+        const hit = await cache?.match(cacheKey).catch(() => undefined);
         if (hit) {
-          const kept = new Uint8Array(await hit.arrayBuffer());
-          if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
-          await cache!.delete(url.href);
+          const held = await hit.arrayBuffer().catch(() => undefined);
+          if (held?.byteLength === part.bytes) {
+            const kept = new Uint8Array(held);
+            if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
+          }
+          await cache?.delete(cacheKey).catch(() => undefined);
         }
         const bytes = new Uint8Array(part.bytes);
         let filled = 0, reached = 0, idle = 0, refetched = false;
@@ -107,7 +119,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
           }
           if (overflow || filled === part.bytes) {
             if (!overflow && await verified(bytes, part)) {
-              await cache?.put(url.href, new Response(bytes)).catch(() => undefined);
+              await cache?.put(cacheKey, new Response(bytes)).catch(() => undefined);
               return bytes;
             }
             if (refetched) throw fault("corrupt", part.path);
@@ -195,19 +207,36 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
 
   return {
     async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module | null> {
-      manifest ??= readManifest(coreUrl);
-      const listed = await manifest.catch((error) => { manifest = undefined; throw error; });
-      if (!listed) return null;
-      const path = decodeURIComponent(new URL(coreUrl).pathname), entry = listed.files.find((file) => "/" + file.path === path);
+      const core = new URL(coreUrl), base = new URL(assetRoot, core);
+      const directory = decodeURIComponent(base.pathname), path = decodeURIComponent(core.pathname);
+      if (!path.startsWith(directory)) return null;
+      const url = new URL(policy.manifestFile, base), key = url.href;
+      let manifest = manifests.get(key);
+      if (!manifest) {
+        manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; });
+        manifests.set(key, manifest);
+      }
+      const files = await manifest;
+      if (!files) return null;
+      const entry = files.find((file) => file.path === path.slice(directory.length));
       if (!entry) return null;
       listen();
       const controller = new AbortController();
       running.add(controller);
+      let started = false;
       try {
-        const run = () => compileEntry(listed.url, entry, controller, compile, collected);
-        const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, run) as Promise<Module>) : await run();
-        await prune(listed.files).catch(() => undefined);
+        const run = () => { started = true; return compileEntry(url, entry, controller, compile, collected); };
+        const unguarded = (refusal: unknown) => (!controller.signal.aborted && (refusal as { name?: string }).name === "SecurityError" ? run() : Promise.reject(refusal));
+        channel?.postMessage({ kind: "load", file: entry.path, stage: "loading", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes } satisfies PackedLoadEvent);
+        const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, { signal: controller.signal }, run) as Promise<Module>).catch(unguarded) : await run();
+        await prune(files).catch(() => undefined);
         return module;
+      } catch (error) {
+        if (!started && controller.signal.aborted) {
+          channel?.postMessage({ kind: "load", file: entry.path, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
+          throw fault("cancelled");
+        }
+        throw error;
       } finally {
         running.delete(controller);
       }

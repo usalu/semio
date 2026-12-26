@@ -17,6 +17,10 @@ import { encodeEffectActionInvocation, type EffectInvocationSink } from "../../�
 import { logUnlessRetiredV1 } from "../🧱️built-node-stores/🟦️.ts";
 import { causalOrderKeyV1 } from "../🎯️input-ledger/🟦️.ts";
 // #region 🔌️Adapters
+import { registerLinkedArtifactSource } from "../../🔌️PluginRuntime/🛰️runtime-singletons/linked-read-effect.ts";
+import { guestBlobStore } from "../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
+import { awaitDemandInstallV1 } from "../🚀️plugin-lifecycle/⏳️on-demand-activation/🔀️install/🟦️.ts";
+import { createLinkedArtifactSourceV1 } from "../🔗️linked-artifact-source/🟦️.ts";
 import { EXTERNAL_LINK_NOTICES_V1, openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import {
   LOCAL_CATALOG_ACTIONS_V1,
@@ -103,6 +107,25 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
   const installPluginRef = useRef(core.installPlugin);
   installPluginRef.current = core.installPlugin;
   const [artifactAccess] = useState(() => hostPorts?.artifactAccess?.(createShellArtifactBridgeV1({ loadedPluginsRef, sessionRef, spawnedAppsRef, openDocumentSessionsRef, historyStore, applyHistoryPatch, applyHostEffectsRef, captureProgramEffectOwner, localCatalogRef: core.localCatalogRef, localDataDir: core.localDataDir, readLocalDocumentRef: core.readLocalDocumentRef, writeLocalDocumentRef: core.writeLocalDocumentRef, recordLocalCatalogRef: core.recordLocalCatalogRef, openDocumentRef: core.openDocumentRef, closeDocumentRef: core.closeDocumentRef, documentAttachmentLane: core.documentAttachmentLane, catalog: core.catalog, installPlugin: (pluginId, rebuiltAt, signal) => installPluginRef.current(pluginId, rebuiltAt, signal), pluginOpInFlightRef: core.pluginOpInFlightRef, refreshUiRef: core.refreshUiRef, uiTerminologyRef, uiLocaleRef, identityRef, sharedSpaceAccessRef: core.sharedSpaceAccessRef })));
+  useEffect(() => registerLinkedArtifactSource(createLinkedArtifactSourceV1({
+    openPrograms: () => {
+      const primary = sessionRef.current;
+      return [
+        ...[...openDocumentSessionsRef.current.values()].map((entry) => ({ pluginId: entry.plugin.pluginId, appId: entry.session.app.id, instanceId: entry.session.instanceId, documentId: entry.documentId })),
+        ...(primary ? [{ pluginId: primary.pluginId, appId: primary.app.id, instanceId: primary.instanceId }] : []),
+        ...spawnedAppsRef.current,
+      ];
+    },
+    plugin: (pluginId) => {
+      const loaded = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === pluginId);
+      return loaded && { handle: loaded.handle, apps: loaded.manifest.apps };
+    },
+    loadPlugin: (pluginId, signal) => awaitDemandInstallV1(() => installPluginRef.current(pluginId), (waiting) => core.pluginOpInFlightRef.current.waitForRelease(pluginId, waiting), signal).then(() => {}),
+    keptDocument: (documentId) => localCatalogRef.current.documents.find((entry) => entry.documentId === documentId),
+    readKept: (document) => core.readLocalDocumentRef.current(document),
+    drain: (handle, instanceId) => core.documentAttachmentLane(handle as Parameters<typeof core.documentAttachmentLane>[0], instanceId).drain(),
+    blob: (hash) => guestBlobStore().get(hash),
+  })), []);
   const [selectedFileOperations] = useState(() => new SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>());
   const applyHostEffects = useCallback(
     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
@@ -229,7 +252,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("dispatchAction" in effect) {
           applyDispatchActionEffect({
-            loadedPluginsRef, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner: () => isCurrentEffectOwner(followUpOwner()), resolvedTargetViewState, effect, baseSession, effectOwner,
+            loadedPluginsRef, sessionWorkRef: core.sessionWorkRef, awaitOperationSettle: core.awaitOperationSettle, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner: () => isCurrentEffectOwner(followUpOwner()), resolvedTargetViewState, effect, baseSession, effectOwner,
             applyDeferredResponse: (response, target) => applyResponseAs(followUpOwner())(response, target),
           });
           continue;

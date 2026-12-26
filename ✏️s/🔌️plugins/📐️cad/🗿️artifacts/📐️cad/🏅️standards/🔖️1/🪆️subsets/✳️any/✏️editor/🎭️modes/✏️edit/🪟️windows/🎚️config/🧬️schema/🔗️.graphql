@@ -19,6 +19,7 @@ type CadWorldProjection {
 type CadWorldCamera {
   position: [Float!]!
   target: [Float!]!
+  up: [Float!]
   zoom: Float!
   fov: Float!
   projection: CadWorldProjection!

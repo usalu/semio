@@ -41,6 +41,8 @@ The Annotate tools add linear, aligned and angular dimensions, radius dimensions
 
 The ground plane (XY), front plane (XZ) and side plane (YZ) are built in. Plane from Three Points and Plane from Face add named planes, and a tool that makes a plane makes it active. Switch the active plane with the plane buttons in the window, the artifact panel or Set Construction Plane; `mod+alt+p` moves to the next plane. Typed coordinates and the drawn grid follow the active plane.
 
+Choose **Look at Construction Plane** from the View menu or command palette, or press `mod+alt+shift+8`, to face the active plane straight on. The view looks from the plane's positive normal with its Y axis up.
+
 ### Display modes, section and pick filter
 
 Display Mode offers Shaded, Shaded with Edges, Wireframe and X-ray. Section Plane places a section along X, Y or Z at a position you enter, switches it on or off, flips its side and moves it forward or back. Pick Filter limits picking to everything, objects, faces, edges or vertices; `mod+alt+shift+p` cycles through the filters.
@@ -85,7 +87,7 @@ Four extensions add to the CAD plugin. None adds commands or artifact kinds.
 - Surface Extend is missing.
 - Changes to nested geometry made by moving through the version history (time travel) do not reach other users yet.
 - Import names its current stage and can be cancelled between the parts of a file, but shows no percentage; a file with a single part is one step.
-- Angle dimensions cannot be moved, and there is no command to look at a construction plane.
+- Angle dimensions cannot be moved.
 
 ## Deutsch
 
@@ -122,6 +124,8 @@ Die Werkzeuge der Gruppe Messen fügen lineare, ausgerichtete und Winkelbemaßun
 ### Konstruktionsebenen
 
 Grundebene (XY), Frontebene (XZ) und Seitenebene (YZ) sind eingebaut. Ebene aus drei Punkten und Ebene aus einer Fläche fügen benannte Ebenen hinzu; ein Werkzeug, das eine Ebene erzeugt, macht sie aktiv. Die aktive Ebene wechselt man über die Ebenen-Schaltflächen im Fenster, das Artefakt-Panel oder Konstruktionsebene wählen; `mod+alt+p` schaltet zur nächsten Ebene. Eingegebene Koordinaten und das Raster folgen der aktiven Ebene.
+
+**Auf Konstruktionsebene blicken** im Menü Ansicht, in der Befehlspalette oder über `mod+alt+shift+8` richtet die Ansicht senkrecht zur aktiven Ebene aus. Die Kamera steht auf der Seite der positiven Ebenennormalen, die Y-Achse zeigt nach oben.
 
 ### Darstellung, Schnitt und Auswahlfilter
 
@@ -167,7 +171,7 @@ Vier Erweiterungen ergänzen das CAD-Plugin. Keine fügt Befehle oder Artefaktar
 - Flächen verlängern fehlt.
 - Änderungen an verschachtelter Geometrie durch Bewegen im Versionsverlauf (Zeitreise) erreichen andere Nutzer noch nicht.
 - Der Import nennt seinen Schritt und lässt sich zwischen den Teilen einer Datei abbrechen, zeigt aber keinen Prozentwert; eine Datei mit nur einem Teil ist ein einziger Schritt.
-- Winkelbemaßungen lassen sich nicht verschieben; es gibt keinen Befehl, eine Konstruktionsebene anzusehen.
+- Winkelbemaßungen lassen sich nicht verschieben.
 
 ## Tools and commands / Werkzeuge und Befehle
 
@@ -322,6 +326,7 @@ Tools are grouped as the Actions panel groups them. Commands are those of the Ac
 | Left View | Ansicht von links | `mod+alt+shift+5` |
 | Right View | Ansicht von rechts | `mod+alt+shift+6` |
 | Isometric View | Isometrie | `mod+alt+shift+7` |
+| Look at Construction Plane | Auf Konstruktionsebene blicken | `mod+alt+shift+8` |
 | Zoom to All | Alles einpassen | `mod+alt+shift+0` |
 | Zoom to Selection | Auswahl einpassen | `mod+alt+shift+9` |
 | Shaded | Schattiert | `mod+alt+s` |
@@ -347,4 +352,3 @@ Tools are grouped as the Actions panel groups them. Commands are those of the Ac
 | Import CAD File | CAD-Datei importieren | — |
 | Export Model | Modell exportieren | — |
 | Export Selected | Auswahl exportieren | — |
-

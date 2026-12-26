@@ -575,10 +575,10 @@ async fn native_action_extent_accounts_for_all_nested_model_owners() {
     let mut model = inspector_model();
     let command = EnergyModelEditorCommand::ApplyNativeMutation { kind: "change-zone-volume".into(), mutation: Some(crate::zone_mutations::change_zone_volume(crate::model::EntityId(1), 200.0)) };
     assert!(energy_model_extent(&command, &snapshot_of(&model), &protocol::InteractionState::default()).is_some());
-    model.schedules.time_series.push(crate::schedule::TimeSeriesSchedule { id: crate::schedule::ScheduleId(999), values: vec![1.0; ENERGY_MODEL_RETAINED_WORK_ITEMS + 1], timestep_seconds: 3600 });
+    model.schedules.time_series.push(crate::schedule::TimeSeriesSchedule { id: crate::schedule::ScheduleId(999), values: vec![1.0; ENERGY_MODEL_EXTENT_ITEMS + 1], timestep_seconds: 3600 });
     assert!(energy_model_extent(&command, &snapshot_of(&model), &protocol::InteractionState::default()).is_none());
     model.schedules.time_series.clear();
-    model.name = "x".repeat(ENERGY_MODEL_RETAINED_WORK_ITEMS + 1);
+    model.name = "x".repeat(ENERGY_MODEL_EXTENT_ITEMS + 1);
     assert!(energy_model_extent(&command, &snapshot_of(&model), &protocol::InteractionState::default()).is_none());
 }
 

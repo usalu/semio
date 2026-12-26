@@ -1,0 +1,23 @@
+{
+ "cases": [
+  {
+   "name": "the live policy",
+   "drop": [],
+   "valid": true
+  },
+  {
+   "name": "a policy older than its schema misses recheck",
+   "drop": [
+    "recheck"
+   ],
+   "valid": false
+  },
+  {
+   "name": "a policy older than its schema misses the gates",
+   "drop": [
+    "gates"
+   ],
+   "valid": false
+  }
+ ]
+}

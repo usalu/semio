@@ -1,0 +1,14 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs	2026-12-24 17:38:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs	2026-12-24 17:38:39
+@@ -636,6 +636,10 @@
+     /// logged, so later dispatches append no second row — and they mark that row dirty, so the admitting completion
+     /// re-upserts it.
+     pub fn record_typed_operation_lane(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>) {
++        if semio_framework_job::runtime_diagnostics_enabled() {
++            let envelope = self.stores.store.envelope();
++            eprintln!("[TRACE] record-lane verb={} fault={} logged={} edits={:?} applied={:?} rows={} open={}", mounted.verb, mounted.terminal_fault.is_some(), mounted.command_logged, envelope.vcs.edits.last().map(|edit| (edit.id.as_str(), edit.forwards.len(), edit.finished_at.is_some())), envelope.cursor.as_ref().and_then(|cursor| cursor.applied_edit_ids.last()), self.history.command_log.len(), envelope.open_transaction.is_some());
++        }
+         if mounted.terminal_fault.is_some() {
+             return;
+         }

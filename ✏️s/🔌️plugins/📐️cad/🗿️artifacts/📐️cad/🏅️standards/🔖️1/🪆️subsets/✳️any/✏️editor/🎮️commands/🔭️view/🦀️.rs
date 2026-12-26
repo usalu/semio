@@ -3,6 +3,7 @@
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation, CadWindowView, CAD_DISPLAY_MODES, CAD_ISOLATION_MAXIMUM_IDS, CAD_PICK_FILTERS, CAD_SECTION_AXES, CAD_GRID_STEPS, CAD_SNAP_KINDS};
 use semio_s_artifact_cad_cad_inferences::{cad_camera_distance, cad_camera_projection_config, cad_camera_set_projection_config, object_mesh_data, resolve_object_mesh_url};
+use semio_s_artifact_cad_cad_interaction::work_plane::WorkPlane;
 use semio_s_artifact_cad_cad_kit::{CadDispatchCtx, CadInteractionSnapshot, CadPlayRuntime, CadPlayView};
 use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadGeometry, CadObject};
 use semio_s_artifact_cad_cad_model::snapshot::{CadCamera, CadPaneId, CadSnapshot};
@@ -12,14 +13,14 @@ use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_plugin::{world3d_projection_pose, ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-/// 🧭️ The standard views, in menu and shortcut order.
+/// 🧭️ The world-axis standard views, in menu and shortcut order.
 pub const CAD_STANDARD_VIEWS: [&str; 7] = ["top", "bottom", "front", "back", "left", "right", "isometric"];
 /// ✂️ What `setSectionPlane` accepts: an axis or `off`, then the relative operations.
 pub const CAD_SECTION_OPERATIONS: [&str; 8] = ["off", "x", "y", "z", "toggle", "flip", "forward", "backward"];
 const CAD_SECTION_STEPS: f64 = 20.0;
 
 /// 🧭️ `(value, English, German)` of every standard view.
-pub const CAD_STANDARD_VIEW_WORDS: [(&str, &str, &str); 7] = [("top", "Top view", "Draufsicht"), ("bottom", "Bottom view", "Untersicht"), ("front", "Front view", "Vorderansicht"), ("back", "Back view", "Rückansicht"), ("left", "Left view", "Ansicht von links"), ("right", "Right view", "Ansicht von rechts"), ("isometric", "Isometric view", "Isometrie")];
+pub const CAD_STANDARD_VIEW_WORDS: [(&str, &str, &str); 8] = [("top", "Top view", "Draufsicht"), ("bottom", "Bottom view", "Untersicht"), ("front", "Front view", "Vorderansicht"), ("back", "Back view", "Rückansicht"), ("left", "Left view", "Ansicht von links"), ("right", "Right view", "Ansicht von rechts"), ("isometric", "Isometric view", "Isometrie"), ("constructionPlane", "Look at Construction Plane", "Auf Konstruktionsebene blicken")];
 /// 🎨️ `(value, English, German)` of every display mode.
 pub const CAD_DISPLAY_MODE_WORDS: [(&str, &str, &str); 4] = [("shaded", "Shaded", "Schattiert"), ("shadedEdges", "Shaded with edges", "Schattiert mit Kanten"), ("wireframe", "Wireframe", "Drahtgitter"), ("xray", "X-ray", "Röntgen")];
 /// ✂️ `(value, English, German)` of every section operation.
@@ -117,9 +118,22 @@ pub fn cad_standard_camera(camera: &CadCamera, view: &str, target: [f64; 3]) -> 
         projection.orthographic_view = view.into();
     }
     let (position, _up) = world3d_projection_pose(&projection, target, cad_camera_distance(camera));
-    let mut next = CadCamera { position, target, ..camera.clone() };
+    let mut next = CadCamera { position, target, up: None, ..camera.clone() };
     cad_camera_set_projection_config(&mut next, &projection);
     Ok(next)
+}
+
+/// 📏️ Looks at the active plane from its positive normal with its Y axis up.
+fn cad_construction_plane_camera(camera: &CadCamera, plane: WorkPlane, focus: [f64; 3]) -> CadCamera {
+    let [x, y, _] = plane.to_local(focus);
+    let mut next = CadCamera {
+        position: plane.to_world([x, y, cad_camera_distance(camera)]),
+        target: plane.to_world([x, y, 0.0]),
+        up: Some(plane.y_axis),
+        ..camera.clone()
+    };
+    next.projection.kind = "orthographic".into();
+    next
 }
 
 fn request_framing(view: &mut CadWindowView, basis: u32, (low, high): CadBounds) {
@@ -167,7 +181,12 @@ view_command!(set_standard_view, SetStandardView, "standard-view", { pub view: S
     let view = pane_view(doc);
     let objects = presented(&view, pane);
     let bounds = cad_object_bounds(&objects, view.panes.pane(pane).geometry(pane), |id| config.view.shows(id));
-    config.camera = cad_standard_camera(&config.camera, &payload.view, bounds.map_or(config.camera.target, centre))?;
+    let focus = bounds.map_or(config.camera.target, centre);
+    config.camera = if payload.view == "constructionPlane" {
+        cad_construction_plane_camera(&config.camera, WorkPlane::resolve(&config.active_plane_id, &doc.snapshot.construction_planes), focus)
+    } else {
+        cad_standard_camera(&config.camera, &payload.view, focus)?
+    };
     if let Some(bounds) = bounds {
         request_framing(&mut config.view, world_fit_revision(&view.document, pane), bounds);
     }

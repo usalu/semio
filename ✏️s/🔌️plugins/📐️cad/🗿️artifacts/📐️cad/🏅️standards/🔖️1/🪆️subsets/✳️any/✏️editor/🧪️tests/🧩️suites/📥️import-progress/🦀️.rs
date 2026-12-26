@@ -9,3 +9,6 @@ mod context {
 
 #[path = "../../📥️import-and-progress/🦀️.rs"]
 mod import_and_progress;
+
+#[path = "../../🗺️document-copy/🦀️.rs"]
+mod document_copy;

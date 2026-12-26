@@ -1,0 +1,64 @@
+{
+  "page": "<header id=\"bar\">bar</header><aside id=\"panel\">panel</aside><div data-slot=\"window\" id=\"first\"><canvas id=\"one\"></canvas></div><div data-slot=\"window\" id=\"active\"><canvas id=\"two\"></canvas></div>",
+  "windows": [
+    {
+      "name": "a drop on a window is for that window",
+      "target": "one",
+      "active": "active",
+      "window": "first",
+      "under": true
+    },
+    {
+      "name": "a drop on the toolbar is for the active window",
+      "target": "bar",
+      "active": "active",
+      "window": "active",
+      "under": false
+    },
+    {
+      "name": "a drop on a panel is for the active window",
+      "target": "panel",
+      "active": "active",
+      "window": "active",
+      "under": false
+    },
+    {
+      "name": "without an active window the first takes it",
+      "target": "bar",
+      "active": null,
+      "window": "first",
+      "under": false
+    },
+    {
+      "name": "an active window that is gone is passed over",
+      "target": "bar",
+      "active": "closed",
+      "window": "first",
+      "under": false
+    }
+  ],
+  "takes": [
+    ".asc",
+    ".obj",
+    ".geojson",
+    ".csv"
+  ],
+  "files": [
+    {
+      "name": "small.asc",
+      "imported": true
+    },
+    {
+      "name": "Hill.OBJ",
+      "imported": true
+    },
+    {
+      "name": "stops.csv",
+      "imported": true
+    },
+    {
+      "name": "notes.xyz",
+      "imported": false
+    }
+  ]
+}

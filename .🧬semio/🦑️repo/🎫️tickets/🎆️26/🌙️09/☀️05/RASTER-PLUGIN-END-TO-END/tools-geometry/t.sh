@@ -1,0 +1,3 @@
+L=/Users/ueli/Documents/semio; D='/private/tmp/l2n/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests'; made=()
+for e in $L/node_modules/*; do n=${e##*/}; d=/private/tmp/l2n/node_modules/$n; if [[ $n == @* && -d $d && ! -L $d ]]; then for i in $e/*; do [ -e $d/${i##*/} -o -L $d/${i##*/} ] || { ln -s $i $d/${i##*/}; made+=($d/${i##*/}); }; done; else [ -e $d -o -L $d ] || { ln -s $e $d; made+=($d); }; fi; done
+cd $D && SEMIO_OFFLOAD=never /Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun test ./image-storage.test.ts ./fit.test.ts ./header-extent.test.ts ./full.test.ts ./grants.test.ts 2>&1; for l in $made; do rm $l; done

@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-gis-gisterrain-editor-presentation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Panels and examples for the GIS terrain editor"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+pack = { workspace = true }
+semio-plugin = { workspace = true }
+semio-framework-surface = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-gis-gisterrain-inferences = { path = "../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+semio-ui-locale = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-plugin = { workspace = true, features = ["artifact-app-testing"] }

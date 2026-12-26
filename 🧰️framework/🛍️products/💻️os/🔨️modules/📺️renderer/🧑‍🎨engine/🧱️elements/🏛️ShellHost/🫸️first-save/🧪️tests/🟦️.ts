@@ -30,3 +30,16 @@ test("a failed attachment lets the changes go", async () => {
   await expect(attaching).rejects.toThrow("refused");
   await expect(held).resolves.toBeUndefined();
 });
+
+test("view changes pass while work is ending and wait while the document moves", async () => {
+  const running = Promise.withResolvers<void>(), attached = Promise.withResolvers<void>(), started = Promise.withResolvers<void>();
+  const holds = () => attachmentHoldingV1("gis", 11, "view", false) !== undefined;
+  const attaching = attachWhileChangesWaitV1("gis", 11, () => running.promise, () => { started.resolve(); return attached.promise; });
+  const seen = [holds()];
+  running.resolve();
+  await started.promise;
+  seen.push(holds());
+  attached.resolve();
+  await attaching;
+  expect([...seen, holds()]).toEqual(cases.viewWaits);
+});

@@ -1,5 +1,25 @@
 import { decodeActorSurfaceViewReceipt } from "@semio-tech/framework/actor/wire-turn";
 import type { ActorInstanceLifetime } from "@semio-tech/framework/actor/lifetime";
+import type { WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
+
+const observersByActor = new Map<string, Set<(receipt: Uint8Array) => void>>();
+
+/** 👀️ Hands every surface view receipt of this actor to `observer` until the returned release is called. */
+export function observeActorSurfaceViews(actorId: string, observer: (receipt: Uint8Array) => void): () => void {
+  const observers = observersByActor.get(actorId) ?? new Set<(receipt: Uint8Array) => void>();
+  observers.add(observer);
+  observersByActor.set(actorId, observers);
+  return () => {
+    observers.delete(observer);
+    if (!observers.size && observersByActor.get(actorId) === observers) observersByActor.delete(actorId);
+  };
+}
+
+/** 📨️ Delivers a turn's surface view receipt at the actor crossing, before the turn is returned. */
+export function deliverActorSurfaceViewTurn(actorId: string, turn: WireTurnResult): WireTurnResult {
+  if (turn.surfaceViewReceipt) for (const observer of observersByActor.get(actorId) ?? []) observer(turn.surfaceViewReceipt);
+  return turn;
+}
 
 type Entry = { sequence: bigint; focusedWindowId: string | null; focusGeneration: number | undefined; bytes: Uint8Array | null };
 export type SurfaceViewNotification = Readonly<{ kind: "requested" | "completed"; lifetime: ActorInstanceLifetime; surface: string; focusedWindowId: string | null; focusGeneration: number | undefined; viewSequence: bigint; receipt?: Uint8Array }>;

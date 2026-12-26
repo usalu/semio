@@ -127,9 +127,11 @@ function workspaceWasmPkgResolveCandidates(repoRoot: string, pkgName: string, su
 export type FlowWasmDeliveryV1=Readonly<{version:1;kind:"source";browser:string;host:string}>|Readonly<{version:1;kind:"publication";root:string}>;
 
 /** 🔎️ Resolves the explicit Flow facet before generic missing-package stubs. */
-export function playgroundFlowWasmDevStubPlugin(repoRoot: string,delivery:FlowWasmDeliveryV1): Pick<OwnedBuildPlugin, "name" | "enforce" | "resolveId" | "load"> {
-  if(validateJsonSchemaSubset(providerSchema.definitions.FlowWasmDeliveryV1,delivery).length)throw Error("Closed explicit Flow delivery required");
-  for(const path of delivery.kind==="source"?[delivery.browser,delivery.host]:[delivery.root])if(!isAbsolute(path)||resolve(path)!==path)throw Error("Canonical bounded Flow delivery paths required");
+export function playgroundFlowWasmDevStubPlugin(repoRoot: string,delivery?:FlowWasmDeliveryV1): Pick<OwnedBuildPlugin, "name" | "enforce" | "resolveId" | "load"> {
+  if(delivery!==undefined){
+    if(validateJsonSchemaSubset(providerSchema.definitions.FlowWasmDeliveryV1,delivery).length)throw Error("Closed explicit Flow delivery required");
+    for(const path of delivery.kind==="source"?[delivery.browser,delivery.host]:[delivery.root])if(!isAbsolute(path)||resolve(path)!==path)throw Error("Canonical bounded Flow delivery paths required");
+  }
   return {
     name: "playground-flow-wasm-dev-stub",
     enforce: "pre",
@@ -137,7 +139,7 @@ export function playgroundFlowWasmDevStubPlugin(repoRoot: string,delivery:FlowWa
       if (!importer || id.startsWith(PLAYGROUND_WASM_STUB_PREFIX)) return undefined;
       const cleanId = id.split("?", 1)[0] ?? id;
       const flowName=cleanId==="@semio-tech/flow-core"?"flow_core.js":cleanId.startsWith("@semio-tech/flow-core/")?cleanId.slice("@semio-tech/flow-core/".length).replace(/^pkg\//u,""):/(?:^|\/)🕸️bindings\/flow_core\.js$/u.test(cleanId)?"flow_core.js":undefined;
-      if(flowName!==undefined){
+      if(flowName!==undefined&&delivery!==undefined){
         if(["🌐️flow-browser.js","🌐️browser/🟨️.js"].includes(flowName))return delivery.kind==="source"?delivery.browser:join(delivery.root,"🌐️browser/🟨️.js");
         if(["🖥️flow-host.js","🖥️host/🟨️.js"].includes(flowName))return delivery.kind==="source"?delivery.host:join(delivery.root,"🖥️host/🟨️.js");
         if(flowName!=="flow_core.js")throw Error("Closed Flow package subpath required");

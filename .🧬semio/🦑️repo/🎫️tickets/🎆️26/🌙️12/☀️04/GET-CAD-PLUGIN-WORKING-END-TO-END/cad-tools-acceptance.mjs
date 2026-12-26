@@ -466,7 +466,8 @@ async function boot(chromium, locale, readyTimeout) {
     const view = paneOf(session, "shape");
     await view.open("search");
     const placeholder = await view.field.getAttribute("placeholder");
-    if (placeholder !== (locale === "de" ? "Aktion" : "Action")) throw new Error(`locale ${locale} not applied: action field placeholder is ${placeholder}`);
+    const expectedPlaceholder = locale === "de" ? "Taste, Wert oder Befehl" : "Key, value or command";
+    if (!placeholder?.startsWith(expectedPlaceholder)) throw new Error(`locale ${locale} not applied: action field placeholder is ${placeholder}`);
     await page.screenshot({ path: join(output, `${locale}-load.png`) });
     record({ phase: "load", name: "editor", locale, checks: {} }, from, "load");
     return session;
@@ -491,7 +492,11 @@ function paneOf(session, id) {
     }
   };
   const fold = async () => {
-    for (const toggle of await body.locator('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"][aria-expanded="true"], [data-slot="window-search-overlay"] [data-slot="window-pane-chrome-toggle"][aria-expanded="true"]').all()) await toggle.click({ timeout: 5000 });
+    const toggles = body.locator('[data-slot="window-engagement-overlay"] [data-slot="window-pane-chrome-toggle"][aria-expanded="true"], [data-slot="window-search-overlay"] [data-slot="window-pane-chrome-toggle"][aria-expanded="true"]');
+    while (await toggles.count()) {
+      await toggles.first().click({ timeout: 5000 });
+      await settle(100);
+    }
   };
   const hud = async () => {
     await open("engagement");
@@ -541,7 +546,7 @@ function paneOf(session, id) {
     }
     return point;
   };
-  const reachable = ([x, y]) => page.evaluate(({ x, y, selector }) => { const hit = document.elementFromPoint(x, y); return Boolean(hit?.closest("canvas") && hit.closest("[data-surface-id]")?.matches(selector)); }, { x, y, selector: surfaceSelector(id) });
+  const reachable = ([x, y]) => page.evaluate(({ x, y, selector }) => document.elementFromPoint(x, y)?.closest("[data-surface-id]")?.matches(selector) ?? false, { x, y, selector: surfaceSelector(id) });
   const fit = async points => {
     const middle = [0, 1].map(axis => (Math.min(...points.map(point => point[axis])) + Math.max(...points.map(point => point[axis]))) / 2);
     await fold();
@@ -575,7 +580,14 @@ function paneOf(session, id) {
   const point = async (world, verb) => {
     const screen = (await projector())(world);
     if (!(await reachable(screen))) await fold();
-    if (!(await reachable(screen))) throw new NotRun(`world point ${world.map(value => value.toFixed(2)).join(",")} of pane ${id} is off screen or covered`);
+    if (!(await reachable(screen))) {
+      const hit = await page.evaluate(({ x, y }) => {
+        const element = document.elementFromPoint(x, y);
+        const owner = element?.closest("[data-surface-id]");
+        return { screen: [x, y], hit: element ? `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}` : null, slot: element?.closest("[data-slot]")?.getAttribute("data-slot") ?? null, surface: owner?.getAttribute("data-surface-id") ?? null };
+      }, { x: screen[0], y: screen[1] });
+      throw new NotRun(`world point ${world.map(value => value.toFixed(2)).join(",")} of pane ${id} is off screen or covered: ${JSON.stringify(hit)}`);
+    }
     await page.mouse.move(...screen, { steps: 3 });
     if (verb !== "move") {
       await settle(150);

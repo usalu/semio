@@ -125,7 +125,7 @@
             "copiedItems": 1,
             "copiedBytes": 0,
             "retainedCapacityBytes": 0,
-            "releasedBytes": 9952
+            "releasedBytes": 22112
           }
         },
         {
@@ -167,7 +167,7 @@
           "kind": "pending",
           "receipt": {
             "copiedItems": 1,
-            "copiedBytes": 96,
+            "copiedBytes": 104,
             "retainedCapacityBytes": 0,
             "releasedBytes": 0
           }
@@ -268,7 +268,7 @@
             "copiedItems": 1,
             "copiedBytes": 0,
             "retainedCapacityBytes": 0,
-            "releasedBytes": 39696
+            "releasedBytes": 68256
           }
         },
         {
@@ -296,9 +296,9 @@
       ],
       "totalReceipt": {
         "copiedItems": 23,
-        "copiedBytes": 247,
+        "copiedBytes": 255,
         "retainedCapacityBytes": 0,
-        "releasedBytes": 72441
+        "releasedBytes": 113161
       }
     }
   ],

@@ -77,13 +77,29 @@ export const ENERGY_MODEL_AUTHORED_TOOL_IDS = [
   "keep-results-run",
   "discard-results-runs",
   "export-results",
+  "apply-library-bundle",
+  "hide-zones",
+  "isolate-zones",
+  "show-all-zones",
+  "view-plan",
+  "view-3d",
+  "copy-zones",
+  "array-zones",
+  "mirror-zones",
+  "rotate-zones",
+  "stack-storeys",
+  "set-unit-system",
+  "read-weather-station",
+  "store-weather-station",
+  "open-weather-file",
+  "set-result-period",
 ] as const;
 
 /** 📬️ The verbs that publish a semantic mutation into the document store. `setActiveExample`
  * is NOT one of them — a whole-document swap has no mutation representative in this artifact's
  * vocabulary, so it emits a `LoadDocument` effect (the host's `ArtifactStore::reset` route, outside
  * undo history) and declares the `HostOnly` publication lane; `set-simulation-settings` publishes to the config lane. */
-const ENERGY_MODEL_UNPUBLISHED_TOOL_IDS: readonly string[] = ["setActiveExample", "set-simulation-settings", "set-result-field", "setCamera", "export-model", "export-surface-results", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gesture-point", "gesture-commit", "gesture-cancel", "set-draw-height", "set-results-view", "keep-results-run", "discard-results-runs", "export-results"];
+const ENERGY_MODEL_UNPUBLISHED_TOOL_IDS: readonly string[] = ["setActiveExample", "set-simulation-settings", "set-result-field", "set-unit-system", "read-weather-station", "store-weather-station", "open-weather-file", "setCamera", "hide-zones", "isolate-zones", "show-all-zones", "view-plan", "view-3d", "export-model", "export-surface-results", "worldPointerDown", "worldPointerMove", "worldPointerUp", "gesture-point", "gesture-commit", "gesture-cancel", "set-draw-height", "set-results-view", "keep-results-run", "discard-results-runs", "export-results", "set-result-period"];
 export const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS = ENERGY_MODEL_AUTHORED_TOOL_IDS.filter((id) => !ENERGY_MODEL_UNPUBLISHED_TOOL_IDS.includes(id));
 
 /** 📌️ The two dock panels the editor contributes: the artifact tree and the inspector. Their body

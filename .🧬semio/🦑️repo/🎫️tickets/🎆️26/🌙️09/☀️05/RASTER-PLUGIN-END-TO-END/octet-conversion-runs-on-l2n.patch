@@ -1,0 +1,40 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs
+index bf40e26..ad41c64 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs
+@@ -62,23 +62,30 @@ fn reserve<T>(rows: &mut Vec<T>, count: usize, effect: &mut RetainedAllocationEf
+     Ok(bytes)
+ }
+ 
+-fn copy_octets<'a>(output: &Vec<u8>, source: &'a RasterMutationOctets, body: usize) -> Result<&'a [u8], ValueError> {
+-    let page = source.page(output.len()).ok_or_else(failed)?;
+-    Ok(&page[..page.len().min(body.clamp(1, 4096))])
++/// 📄️ The most octets one conversion step moves into the received mutation.
++const OCTET_RUN_BYTES: usize = 65_536;
++
++/// 📏️ The octets the next step moves: what is left, as far as the turn's body and one run reach.
++fn octet_run(output: &Vec<u8>, source: &RasterMutationOctets, body: usize) -> usize {
++    source.len().saturating_sub(output.len()).min(body.clamp(1, OCTET_RUN_BYTES))
+ }
+ 
+ fn octets_demand(output: &Vec<u8>, source: &RasterMutationOctets, body: usize) -> Result<RetirementDemand, ValueError> {
+     if output.capacity() < source.len() {
+         return vec_demand(output, source.len());
+     }
+-    Ok(fixed(copy_octets(output, source, body)?.len()))
++    Ok(fixed(octet_run(output, source, body)))
+ }
+ 
+ fn append_octets(output: &mut Vec<u8>, source: &RasterMutationOctets, body: usize, effect: &mut RetainedAllocationEffect<'_>) -> Result<usize, ValueError> {
+     if output.capacity() < source.len() {
+         return reserve(output, source.len(), effect);
+     }
+-    output.extend_from_slice(copy_octets(output, source, body)?);
++    let end = output.len() + octet_run(output, source, body);
++    while output.len() < end {
++        let page = source.page(output.len()).ok_or_else(failed)?;
++        output.extend_from_slice(&page[..page.len().min(end - output.len())]);
++    }
+     Ok(0)
+ }
+ 

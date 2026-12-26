@@ -430,14 +430,13 @@ fn the_chooser_offers_exactly_the_extensions_admission_reads() {
 }
 
 #[test]
-fn spatial_import_refuses_before_replacing_document_without_child_archive() {
+fn a_model_space_never_replaces_the_document() {
     let snapshot = forest_play_scene();
     let history = HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let payload = semio_framework_value::DslValue::String(include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").into());
-    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc, None).err().expect("the child-bearing document needs an archive carrier");
-    assert_eq!(fault.code.0, "cad.import.unreadable");
-    assert!(fault.message.contains("archive-capable"));
+    let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, semio_s_artifact_cad_cad_model::snapshot::CadPaneId::Shape, &doc, None).err().expect("a view without composed children takes no object");
+    assert_eq!(fault.code.0, "cad.import.object-refused");
 }
 
 #[test]
@@ -502,6 +501,7 @@ fn import_notices_match_the_fixture_and_fill_in_both_languages_from_the_fault() 
         CadImportRefusal::Unreadable(CadImportFormat::Obj).fault(),
         CadImportRefusal::Memory { bytes: 4_194_304 }.fault(),
         CadImportRefusal::Truncated { bytes: 10_000, received: 4_096 }.fault(),
+        CadImportRefusal::Stalled.fault(),
     ];
     for fault in faults {
         for locale in [Locale::En, Locale::De] {
@@ -513,6 +513,20 @@ fn import_notices_match_the_fixture_and_fill_in_both_languages_from_the_fault() 
     assert!(german.contains("keine unterstützte CAD-Datei"), "{german}");
     let truncated = semio_framework::fault_notice_text(&table, "cad.import.truncated", CadImportRefusal::Truncated { bytes: 10_000, received: 4_096 }.fault().params.as_deref(), Terminology::Native, Locale::En).unwrap();
     assert_eq!(truncated, "The file ended after 4096 of 10000 bytes. Pick it again.");
+}
+
+#[test]
+fn an_import_without_progress_is_ended_after_the_fixtures_turns_and_a_moving_one_never() {
+    use semio_s_artifact_cad_cad_io::import_admission::{CadImportStallWatch, CAD_IMPORT_IDLE_TURNS};
+    let law = &fixture()["stall"];
+    assert_eq!(law["idleTurns"].as_u64(), Some(u64::from(CAD_IMPORT_IDLE_TURNS)));
+    let mut moving = CadImportStallWatch::<usize>::default();
+    for turn in 1..=3 * CAD_IMPORT_IDLE_TURNS as usize {
+        assert!(!moving.idle(turn / (CAD_IMPORT_IDLE_TURNS as usize - 1)), "progress within the budget keeps the import alive (turn {turn})");
+    }
+    let mut frozen = CadImportStallWatch::<usize>::default();
+    let stalled = (1..=2 * CAD_IMPORT_IDLE_TURNS).find(|_| frozen.idle(7)).unwrap();
+    assert_eq!(u64::from(stalled - 1), law["cases"][1]["stalledAt"].as_u64().unwrap(), "the first turn moves to the value, then the budget runs");
 }
 
 #[test]
@@ -642,6 +656,74 @@ async fn valid_obj_and_step_files_import_into_the_shape_pane_through_the_mounted
     }
 }
 
+const HOUSE_MODELSPACE: &str = include_str!("../../../🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json");
+
+/// 🫥️ Every pane's objects without their identities, primitive addresses and session handles: what an export and import carry over. A label an object without a name takes from its identity reads as `#`.
+async fn looks(app: &CadFixtureApp) -> Vec<(CadPaneId, String)> {
+    let mut all = Vec::new();
+    for pane in CadPaneId::all() {
+        all.extend(pane_objects(app, pane).await.into_iter().map(|mut object| {
+            let tail = object.id.rsplit('-').next().unwrap_or_default().to_string();
+            object.id.clear();
+            object.primitives.clear();
+            object.solid_handle = None;
+            (pane, format!("{object:?}").replace(&tail, "#"))
+        }));
+    }
+    all
+}
+
+async fn import_model_space(app: &mut CadFixtureApp, step: &str, payload: String) {
+    println!("{step}: {} bytes", payload.len());
+    dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "model.json".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the import is admitted");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 20).await.expect("the import settles");
+}
+
+/// 📤️ The document's model space as the editor's JSON export writes it.
+fn exported(app: &CadFixtureApp) -> String {
+    let snapshot = app.snapshot().expect("snapshot");
+    let children = app.test_child_content_view();
+    let view = semio_s_artifact_cad_cad_kit::CadPlayView::of(&snapshot, &children, Default::default(), Default::default());
+    semio_framework_pack_json::to_json_string(&semio_s_artifact_cad_cad_kit::export_spatial_json(&view, &children, "modelspace", None).expect("the model space exports"))
+}
+
+/// 🔢️ The objects a model space file lists, read by serde_json.
+fn listed(file: &str) -> usize {
+    serde_json::from_str::<Value>(file).unwrap()["models"].as_array().unwrap().iter().map(|model| model["semioModel"]["elements"].as_array().unwrap().len()).sum()
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_model_space_export_imports_the_same_objects_and_undoes_and_redoes_as_one_step() {
+    let topology = include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").to_string();
+    for (name, input) in [("house", HOUSE_MODELSPACE.to_string()), ("topology", topology)] {
+        let mut app = new_app().await;
+        for object in pane_objects(&app, CadPaneId::Building).await {
+            dispatch_original_fixture_command(&mut app.0, &command_from_action("deleteObject", Some(&json!({ "objectId": object.id }))), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the object is deleted");
+            settle(&mut app).await;
+        }
+        let before = looks(&app).await;
+        import_model_space(&mut app, name, input.clone()).await;
+        let after = looks(&app).await;
+        assert_eq!(after.len(), before.len() + listed(&input), "{name}: every listed object arrives beside what was there");
+        let file = exported(&app);
+        assert_eq!(listed(&file), after.len(), "{name}: the export lists the whole document");
+        let mut other = new_app().await;
+        let held = looks(&other).await.len();
+        import_model_space(&mut other, "its export", file).await;
+        let carried = looks(&other).await;
+        assert_eq!(carried.len(), held + after.len(), "{name}: the export imports whole");
+        for object in &after {
+            assert!(carried.contains(object), "{name}: {object:?} is carried over as it was");
+        }
+        close(&mut other);
+        for (verb, expected) in [("undo", &before), ("redo", &after)] {
+            settle_history_verb(&mut app.0, verb, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+            assert_eq!(&looks(&app).await, expected, "{name}: {verb}");
+        }
+        close(&mut app);
+    }
+}
+
 /// ⛽️ LAW: the retained cad contract funds every step with exactly the work the picker needs to issue (the framework's own issue cost plus the route, arguments and completion), so `loadRawRequest` can never wait in `picker-admission` for fuel the contract does not grant.
 #[test]
 fn the_retained_contract_funds_the_picker_issue_cost_per_step() {
@@ -700,7 +782,16 @@ async fn a_file_of_many_objects_imports_in_one_commit_and_reopens() {
     let before = pane_objects(&app, CadPaneId::Shape).await.len();
     let payload = format!("data:application/octet-stream;base64,{}", base64_codec::base64_standard_encode(&obj));
     dispatch_original_fixture_command(&mut app.0, &CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "parts.obj".into(), payload }), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("import");
-    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.expect("the import publishes");
+    let mut published = false;
+    for _ in 0..OBJECTS {
+        let (_, _, complete) = semio_plugin::artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 16).await.expect("the import publishes");
+        published = complete;
+        if published {
+            break;
+        }
+        semio_plugin::artifact_app_laws::fixture_succeed_event_stock(app.1.cx(), semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("the next host event");
+    }
+    assert!(published, "the import publishes within one host event per object");
     assert_eq!(pane_objects(&app, CadPaneId::Shape).await.len(), before + OBJECTS);
     let archive = app.0.document_archive().await.expect("export the archive");
     let mut reopened = new_app().await;

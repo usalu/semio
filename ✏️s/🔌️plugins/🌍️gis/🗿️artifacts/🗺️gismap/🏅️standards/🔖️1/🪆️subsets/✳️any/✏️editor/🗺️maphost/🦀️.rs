@@ -5,9 +5,9 @@
 //! `🎮️commands/*` node that has to hit-test, frame or query the live map goes through here.
 
 use crate::editor::gis2d::modes::edit::windows::map::config::MapWindowConfig;
-use crate::tile_coordinates::gis_policy::{gis_map_extension, gis_map_overlays_value};
+use crate::tile_coordinates::gis_policy::{gis_map_camera_box, gis_map_extension, gis_map_overlays_value, GIS_MAP_FRAMED_ZOOM_MAX};
 use crate::GisMapSnapshot;
-use semio_framework_surface::tiled_map::projection::lonlat_to_world;
+use semio_framework_surface::tiled_map::projection::WORLD_HALF;
 use semio_framework_surface::tiled_map::MapHost;
 use serde_json::Value;
 
@@ -29,27 +29,28 @@ pub fn map_host_from(document: &GisMapSnapshot, cfg: &MapWindowConfig) -> MapHos
     host
 }
 
-/// 🔭️ The closest zoom a framing uses, about 1.4° of longitude across 800 px.
-const FRAMED_ZOOM_MAX: f64 = 100_000.0;
+/// 🖼️ The framing camera of the box `span` around `[x, y]` (camera space). Only the window knows its size, so this names the
+/// centre, the `span` to show and the closest zoom; the map host resolves it
+/// (`semio_framework_surface::tiled_map::framing_camera`) and writes the plain camera back.
+fn framing([x, y]: [f64; 2], span: [f64; 2], keep: bool, focus: bool) -> String {
+    serde_json::json!({ "x": x, "y": y, "zoom": GIS_MAP_FRAMED_ZOOM_MAX, "span": span, "keep": keep, "focus": focus }).to_string()
+}
 
-/// 🖼️ The camera JSON that shows every `[lon, lat]` of `points` with a margin, `None` without points.
-pub fn framed_camera(document: &GisMapSnapshot, cfg: &MapWindowConfig, points: &[[f64; 2]]) -> Option<String> {
-    let world: Vec<_> = points.iter().map(|[lon, lat]| lonlat_to_world(*lon, *lat)).collect();
-    let first = world.first()?;
-    let (mut min_x, mut max_x, mut min_y, mut max_y) = (first.x, first.x, first.y, first.y);
-    for point in &world {
-        min_x = min_x.min(point.x);
-        max_x = max_x.max(point.x);
-        min_y = min_y.min(point.y);
-        max_y = max_y.max(point.y);
-    }
-    let mut host = map_host_from(document, cfg);
-    let [center_x, center_y, _] = host.camera();
-    let (half_width, half_height) = host.world_to_screen_point(center_x, -center_y);
-    let zoom = (half_width * 1.6 / (max_x - min_x)).min(half_height * 1.6 / (max_y - min_y)).min(FRAMED_ZOOM_MAX);
-    host.set_camera((min_x + max_x) * 0.5, -(min_y + max_y) * 0.5, zoom);
-    host.clamp_camera_to_world();
-    Some(host.camera_json())
+/// 🖼️ The camera framing every `[lon, lat]` of `points`, `None` without points; with `keep` a window already showing them
+/// usefully stays where it is.
+pub fn framed_camera(points: &[[f64; 2]], keep: bool) -> Option<String> {
+    gis_map_camera_box(points).map(|(centre, span)| framing(centre, span, keep, false))
+}
+
+/// 🔍️ The camera focusing every `[lon, lat]` of `points`: it frames them, but a window already closer that shows them all is
+/// only centred on them.
+pub fn focused_camera(points: &[[f64; 2]]) -> Option<String> {
+    gis_map_camera_box(points).map(|(centre, span)| framing(centre, span, false, true))
+}
+
+/// 🌍️ The camera framing the whole world.
+pub fn world_camera() -> String {
+    framing([0.0; 2], [2.0 * WORLD_HALF; 2], false, false)
 }
 //#endregion 🔖️MapHost
 

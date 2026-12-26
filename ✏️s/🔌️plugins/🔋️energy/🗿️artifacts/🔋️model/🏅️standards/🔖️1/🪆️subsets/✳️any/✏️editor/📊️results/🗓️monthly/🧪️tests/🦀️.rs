@@ -51,10 +51,19 @@ fn a_period_past_the_closed_months_shows_the_last_and_zero_is_the_whole_run() {
         let law = &source.law["locales"][key];
         assert_eq!(period_label(&source.periods, 0, locale), law["wholeRun"].as_str().unwrap());
         for (index, caption) in law["captions"].as_array().unwrap().iter().enumerate() {
-            assert_eq!(MonthView::new(&source, index as u32 + 1, ResultField::ConductionLoss).unwrap().caption(locale), caption.as_str().unwrap());
+            assert_eq!(MonthView::new(&source, index as u32 + 1, ResultField::ConductionLoss).unwrap().caption(UnitSystem::Si, locale), caption.as_str().unwrap());
         }
         assert_eq!(period_label(&source.periods, 99, locale), law["periods"][1].as_str().unwrap());
     }
     assert_eq!(period_label(&[(2007, 1), (2008, 1)], 2, Locale::En), "January 2008");
     assert_eq!(month_band(5.0, [5.0, 5.0]), 0);
+}
+
+#[test]
+fn inch_pound_converts_the_shared_scale_and_the_caption_unit() {
+    let source = fixture();
+    let view = MonthView::new(&source, 1, ResultField::ConductionLoss).unwrap();
+    let (low, high) = view.bounds_in(UnitSystem::Ip);
+    assert_eq!((low, high), (view.bounds().0 / 0.2930710701722222, view.bounds().1 / 0.2930710701722222));
+    assert!(view.caption(UnitSystem::Ip, Locale::En).ends_with(&format!("{low:.1} – {high:.1} kBtu")));
 }

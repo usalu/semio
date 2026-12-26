@@ -4,9 +4,11 @@ import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import schema from "../🧬️schema/🔣️.json";
+import cad from "../../../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import empty from "./🧫️fixtures/🫙️empty.json";
 
+const reference = (path: string) => JSON.parse(readFileSync(resolve(process.cwd(), "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference", path), "utf8"));
 const stdio = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets";
 const read = (path: string) => JSON.parse(readFileSync(resolve(process.cwd(), stdio, path), "utf8"));
 
@@ -16,6 +18,11 @@ test("spatial typed wire obeys the model and topology schemas and preserves refe
     read("🧊️brep/🧬️schema/🔣️.json"),
     read("🧊️brep/🧬️schema/📸️snapshot/🔣️.json"),
     read("🧊️brep/🧬️schema/💡️inferences/🔣️.json"),
+    read("🖊️drawing/🧬️schema/🔣️.json"),
+    read("🖊️drawing/🧬️schema/📸️snapshot/🔣️.json"),
+    reference("🔣️.json"),
+    reference("🪆️child/🧬️schema/🔣️.json"),
+    cad,
   ]);
   expect(validator.validate(schema, fixture)).toBe(true);
   expect(validator.validate(schema, empty)).toBe(true);

@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/world3d/last-picture",
+  "title": "Last Picture",
+  "description": "What the 3D windows of one saved document showed, kept on this device only and drawn while the same saved bytes are opened again. The header is stored as written here; the body is the gzip compression of the UTF-8 JSON of `body`. A record that does not validate, names another page version or another digest is ignored, never migrated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "page", "key", "documentId", "digest", "takenAtMs", "bytes", "body"],
+  "properties": {
+    "format": { "const": 1 },
+    "page": { "type": "string", "minLength": 1, "description": "The version of the page that wrote the record." },
+    "key": { "type": "string", "minLength": 1, "description": "The browser document key: folder path, line feed, document id." },
+    "documentId": { "type": "string", "minLength": 1 },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the stored document archive the windows showed." },
+    "takenAtMs": { "type": "integer", "minimum": 0 },
+    "bytes": { "type": "integer", "minimum": 1, "maximum": 8388608, "description": "Size of the compressed body." },
+    "body": { "$ref": "#/definitions/body" }
+  },
+  "definitions": {
+    "fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "inset": { "type": "number", "minimum": 0 },
+    "triple": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["area", "windows", "content"],
+      "properties": {
+        "area": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "right", "bottom", "left"],
+          "description": "Where the windows lie: CSS pixels from the edges of the shell.",
+          "properties": {
+            "top": { "$ref": "#/definitions/inset" },
+            "right": { "$ref": "#/definitions/inset" },
+            "bottom": { "$ref": "#/definitions/inset" },
+            "left": { "$ref": "#/definitions/inset" }
+          }
+        },
+        "windows": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/definitions/window" } },
+        "content": { "type": "object", "description": "The mesh data named by the `content` references of the windows' meshes, each once.", "additionalProperties": { "type": "object" } }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "surfaceId", "controllerId", "x", "y", "width", "height", "camera", "lanes"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "surfaceId": { "type": "string", "minLength": 1 },
+        "controllerId": { "type": "string" },
+        "x": { "$ref": "#/definitions/fraction" },
+        "y": { "$ref": "#/definitions/fraction" },
+        "width": { "$ref": "#/definitions/fraction" },
+        "height": { "$ref": "#/definitions/fraction" },
+        "camera": {
+          "type": "object",
+          "required": ["position", "target", "zoom", "projection"],
+          "properties": {
+            "position": { "$ref": "#/definitions/triple" },
+            "target": { "$ref": "#/definitions/triple" },
+            "up": { "$ref": "#/definitions/triple" },
+            "zoom": { "type": "number", "exclusiveMinimum": 0 },
+            "fov": { "type": "number" },
+            "projection": { "enum": ["perspective", "orthographic"] }
+          }
+        },
+        "lanes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["meshesJson", "instancesJson"],
+          "description": "The scene lanes that draw, as the guest published them; nothing picked, hovered or armed.",
+          "properties": {
+            "meshesJson": { "type": "string" },
+            "instancesJson": { "type": "string" },
+            "selectionJson": { "type": "string" },
+            "environmentJson": { "type": "string" },
+            "fitJson": { "type": "string" },
+            "frameJson": { "type": "string" },
+            "lodJson": { "type": "string" },
+            "presentationJson": { "type": "string" },
+            "chunkingJson": { "type": "string" },
+            "pointsJson": { "type": "string" },
+            "referencesJson": { "type": "string" },
+            "drawingPlanesJson": { "type": "string" },
+            "targetVolumesJson": { "type": "string" },
+            "vorticesJson": { "type": "string" },
+            "attractionsJson": { "type": "string" },
+            "terrainJson": { "type": "string" },
+            "annotations": { "type": "object" },
+            "scalarField": { "type": "object" },
+            "modellingOptions": { "type": "object" }
+          }
+        }
+      }
+    }
+  }
+}

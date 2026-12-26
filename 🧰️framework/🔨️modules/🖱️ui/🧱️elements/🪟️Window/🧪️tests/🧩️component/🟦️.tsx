@@ -2,7 +2,7 @@
 import { fireEvent, render, within } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Window } from "../../🟦️.tsx";
+import { Window, WindowToolBand } from "../../🟦️.tsx";
 import { uiDataLabel } from "../../../🎗️UiLabel/🟦️.tsx";
 import chromeStacking from "../🧫️fixtures/🪜️chrome-stacking.json";
 import { readFileSync } from "node:fs";
@@ -415,6 +415,26 @@ it("shows the armed tool's next step while the Actions pane is folded and announ
       expect(announcement.textContent).toBe("");
     } finally { view.unmount(); }
   }
+});
+
+it("keeps a prompt value button pointer-interactive in the transparent tool band", () => {
+  const { label, step, slot, interactiveClass, transparentClass } = toolSteps.valueControl;
+  const selectValue = vi.fn();
+  const view = render(<WindowToolBand engagement={{
+    sessionActive: true,
+    status: [{ id: "engagement-step", content: step }],
+    options: [{ id: "diameter", icon: { kind: "text", text: label }, onPress: selectValue }],
+  }} />);
+  try {
+    const button = view.getByRole("button", { name: label });
+    expect(button.getAttribute("data-slot")).toBe(slot);
+    expect(button.classList.contains(interactiveClass)).toBe(true);
+    expect(button.closest('[data-slot="window-tool-band"]')?.firstElementChild?.classList.contains(transparentClass)).toBe(true);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(selectValue).toHaveBeenCalledTimes(1);
+  } finally { view.unmount(); }
 });
 
 it("unfolds the Utilities rail when a tool with options is armed and lets the person fold it again", () => {

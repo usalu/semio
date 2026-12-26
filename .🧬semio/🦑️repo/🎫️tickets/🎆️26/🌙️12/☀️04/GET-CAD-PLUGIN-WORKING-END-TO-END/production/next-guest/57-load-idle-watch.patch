@@ -1,0 +1,116 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🦀️.rs	2026-12-26 03:30:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🦀️.rs	2026-12-26 04:01:27
+@@ -5,6 +5,8 @@
+     spent: std::time::Duration,
+     phases: std::collections::BTreeMap<String, (u64, std::time::Duration)>,
+     stopped: Option<String>,
++    /// 🧍️ The most units in a row of a retiring phase after which the cursor had not moved.
++    stood: u64,
+ }
+ 
+ /// 🎛️ The turn grants and history lengths to measure: the law's own, or those `SEMIO_LOAD_GRANT` (a grant name or `items,copy,capacity,release,depth`) and `SEMIO_LOAD_EDITS` (`3,50`) choose for a built test program.
+@@ -46,16 +48,21 @@
+     }
+     let stock = RetainedCloneGrant { maximum_items: 1 << 40, maximum_copy_bytes: 1 << 50, maximum_capacity_bytes: 1 << 50, maximum_release_bytes: 1 << 50, maximum_depth: grant.maximum_depth };
+     let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation, generation, stock, || Some(1), u64::MAX, 1 << 50);
++    let mut decoder = caller.admitted_decoder();
+     let mut opening = Opening::default();
+     let mut hydrated = None;
+     let started = std::time::Instant::now();
+     let mut idle = 0u64;
++    let (mut mark, mut stood) = (hydration.progress_mark(), 0u64);
+     while hydrated.is_none() && opening.stopped.is_none() {
+         let phase = format!("{:?}", hydration.phase);
+         let before = std::time::Instant::now();
+-        let step = caller.turn(grant, |cx| Ok(hydration.step(cx, grant)));
++        let step = caller.turn_with_decoder(grant, &mut decoder, |cx| Ok(hydration.step(cx, grant)));
+         opening.units += 1;
+         idle = if caller.receipt() == semio_framework_value::retained_clone::RetainedCloneProgress::default() { idle + 1 } else { 0 };
++        let moved = std::mem::replace(&mut mark, hydration.progress_mark()) != mark;
++        stood = if moved || !phase.starts_with("Retire") { 0 } else { stood + 1 };
++        opening.stood = opening.stood.max(stood);
+         let row = opening.phases.entry(phase.clone()).or_default();
+         row.0 += 1;
+         row.1 += before.elapsed();
+@@ -76,6 +83,7 @@
+     opening.spent = started.elapsed();
+     match hydrated {
+         Some(hydrated) => {
++            caller.close_decoder(&mut decoder, grant);
+             caller.retire(grant);
+             let hydrated = ArtifactStore(hydrated, Some(close_test_store::<DemoSnapshot, DemoMutation>));
+             if hydrated.snapshot_ref().n != Some(i32::try_from(count).unwrap()) || hydrated.0.content_revision() != store.0.content_revision() {
+@@ -84,6 +92,7 @@
+         }
+         None => {
+             std::mem::forget(hydration);
++            std::mem::forget(decoder);
+             std::mem::forget(caller);
+         }
+     }
+@@ -152,5 +161,18 @@
+             assert_eq!((replayed.stopped.as_deref(), headed.stopped.as_deref()), (None, None), "{turn}: {count} edits");
+             assert!(headed.units < replayed.units, "{turn}: {count} edits open in {} units by head and {} by replay", headed.units, replayed.units);
+         }
++    }
++}
++
++/// 🧍️ LAW: while a hydration retires what it decoded its cursor keeps moving, so a long retirement is never taken for a
++/// load that stands still.
++#[semio_framework_async_macros::async_test]
++async fn a_retiring_hydration_moves_its_cursor() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let (grants, edits) = load_cases(&law, &law["headOpening"]["edits"]);
++    let (turn, grant) = grants.into_iter().find(|(turn, _)| turn != "minimum").expect("a production grant");
++    for &count in &edits {
++        let opening = open_saved_pair(&turn, grant, count, false).await;
++        assert!(opening.stopped.is_none() && opening.stood < 64, "{turn}: {count} edits: the cursor stood for {} retiring units; {:?}", opening.stood, opening.stopped);
+     }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🦀️.rs	2026-12-26 03:30:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🦀️.rs	2026-12-26 03:30:43
+@@ -34,8 +34,12 @@
+         if let Err(diagnostic) = self.check_authority(cx) {
+             return self.reject(diagnostic);
+         }
++        let before = cx.retained_progress();
+         match self.drive_active(cx, grant) {
+-            Ok(true) => return PersistedDocumentHydrationStep::Pending(self.progress()),
++            Ok(true) => {
++                self.retired = self.retired.saturating_add(u64::from(cx.retained_progress() != before));
++                return PersistedDocumentHydrationStep::Pending(self.progress());
++            }
+             Ok(false) => {}
+             Err(diagnostic) => return self.reject(diagnostic),
+         }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	2026-12-26 03:30:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	2026-12-26 03:30:43
+@@ -183,6 +183,8 @@
+     pub replay_order: ManuallyDrop<Option<semio_os_vcs::HistoryPageStack<String>>>,
+     pub replay_total: u32,
+     pub(super) replay_done: u64,
++    /// 🧹️ Units that retired something: a retirement under way moves the cursor, however long it takes.
++    pub(super) retired: u64,
+     pub(super) head: Option<HydrationHead<P>>,
+     pub(super) replay_base: Option<std::sync::Arc<P>>,
+     pub pin_refs: ManuallyDrop<Option<std::collections::HashSet<ArtifactRef>>>,
+@@ -373,6 +375,7 @@
+             replay_order: ManuallyDrop::new(Some(if eager_replay_page { semio_os_vcs::HistoryPageStack::new() } else { semio_os_vcs::HistoryPageStack::empty() })),
+             replay_total: 0,
+             replay_done: 0,
++            retired: 0,
+             head: None,
+             replay_base: None,
+             pin_refs: ManuallyDrop::new(Some(std::collections::HashSet::new())),
+@@ -542,7 +545,7 @@
+     /// 🧍️ The cursor of the current phase: unchanged after a turn means the turn got nowhere, whatever it spent.
+     pub fn progress_mark(&self) -> [u64; 9] {
+         let fold = self.fold_job.as_ref().map_or(self.fold_completed, |job| job.completed());
+-        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done]
++        [self.phase as u64, self.record_index as u64, self.operation_index as u64, self.edit_index as u64, self.semantic_index as u64, self.metadata_message as u64, ((self.pin_group_index as u64) << 32) | self.pin_index as u64, fold, self.replay_done.saturating_add(self.retired)]
+     }
+ 
+     /// 🔭️ Names the phase, record and fold state of this hydration for the live stall report; reads no history.

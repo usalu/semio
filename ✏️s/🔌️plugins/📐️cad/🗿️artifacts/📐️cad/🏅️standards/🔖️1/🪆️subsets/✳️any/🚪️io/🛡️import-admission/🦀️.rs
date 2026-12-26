@@ -153,6 +153,31 @@ pub fn cad_import_accept() -> String {
     extensions.join(",")
 }
 
+//#region 🔖️Stall
+/// 🐌️ How many turns an import may take without moving its own progress before it ends as [`CadImportRefusal::Stalled`].
+pub const CAD_IMPORT_IDLE_TURNS: u32 = 16_384;
+
+/// ⏱️ Counts the turns since an import's progress last moved: progress, never time, decides that it is stuck.
+#[derive(Debug, Default)]
+pub struct CadImportStallWatch<P> {
+    seen: P,
+    idle: u32,
+}
+
+impl<P: PartialEq> CadImportStallWatch<P> {
+    /// 🧮️ Records one turn at `progress`; `true` once [`CAD_IMPORT_IDLE_TURNS`] turns passed without a change.
+    pub fn idle(&mut self, progress: P) -> bool {
+        if progress == self.seen {
+            self.idle = self.idle.saturating_add(1);
+        } else {
+            self.seen = progress;
+            self.idle = 0;
+        }
+        self.idle >= CAD_IMPORT_IDLE_TURNS
+    }
+}
+//#endregion 🔖️Stall
+
 //#region 🔖️Refusal
 /// 🚫️ Why an import route refuses a file, before or while it is read and decoded.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,25 +187,26 @@ pub enum CadImportRefusal {
     Unreadable(CadImportFormat),
     Memory { bytes: usize },
     Truncated { bytes: usize, received: usize },
+    Stalled,
 }
 
 impl CadImportRefusal {
     pub const OVERSIZE_CODE: &'static str = "cad.import.oversize";
     pub const UNKNOWN_FORMAT_CODE: &'static str = "cad.import.unknown-format";
     pub const UNREADABLE_CODE: &'static str = "cad.import.unreadable";
-    pub const OPEN_MESH_CODE: &'static str = "cad.import.open-mesh";
     pub const MEMORY_CODE: &'static str = "cad.import.memory";
     pub const TRUNCATED_CODE: &'static str = "cad.import.truncated";
+    pub const STALLED_CODE: &'static str = "cad.import.stalled";
 
     /// 🏷️ The fault code whose bilingual notice the editor declares.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Oversize { .. } => Self::OVERSIZE_CODE,
             Self::UnknownFormat => Self::UNKNOWN_FORMAT_CODE,
-            Self::Unreadable(CadImportFormat::Obj | CadImportFormat::Stl | CadImportFormat::Ply | CadImportFormat::Glb | CadImportFormat::Gltf) => Self::OPEN_MESH_CODE,
             Self::Unreadable(_) => Self::UNREADABLE_CODE,
             Self::Memory { .. } => Self::MEMORY_CODE,
             Self::Truncated { .. } => Self::TRUNCATED_CODE,
+            Self::Stalled => Self::STALLED_CODE,
         }
     }
 
@@ -193,6 +219,7 @@ impl CadImportRefusal {
             Self::Unreadable(format) => fault(format!("the file cannot be read as {}", format.id())).with_param("format", format.id()),
             Self::Memory { bytes } => fault(format!("a CAD import of {bytes} bytes needs more guest memory than is free")).with_param("bytes", bytes.to_string()),
             Self::Truncated { bytes, received } => fault(format!("the file ended after {received} of {bytes} bytes")).with_param("bytes", bytes.to_string()).with_param("received", received.to_string()),
+            Self::Stalled => fault("the import stopped making progress".to_string()),
         }
     }
 }
@@ -404,6 +431,10 @@ pub fn cad_import_losses(format: CadImportFormat, objects: &[CadImportedObject])
     }
     if objects.iter().any(|object| object.assumed_unit) {
         say("no readable length unit; numbers were read as metres.", "Keine lesbare Längeneinheit; die Zahlen wurden als Meter gelesen.");
+    }
+    let open = objects.iter().filter(|object| object.open_mesh).count();
+    if open > 0 {
+        say(&format!("{open} object(s) have a mesh that is not closed and were imported as surfaces; union, difference and intersection need a closed body."), &format!("{open} Objekt(e) haben ein nicht geschlossenes Netz und wurden als Flächen importiert; Vereinigung, Differenz und Schnitt brauchen einen geschlossenen Körper."));
     }
     let skipped: usize = objects.iter().map(|object| object.skipped).sum();
     if skipped > 0 {

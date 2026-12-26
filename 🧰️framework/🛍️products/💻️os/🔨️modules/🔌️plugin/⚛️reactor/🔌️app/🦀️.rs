@@ -63,13 +63,13 @@ use semio_plugin_job::TypedOperationResultToken;
 use semio_plugin_job::TypedOperationUiProgress;
 use semio_plugin_decl_app::DOCUMENT_LOAD_UNAVAILABLE_CODE;
 use semio_plugin_decl_viewer_actions::EphemeralSnapshot;
-use semio_plugin_document_media::lifted_app::MediaArtifact;
+use semio_plugin_document_media::MediaArtifact;
 use semio_plugin_decl_app::MediaArtifactError;
 use semio_plugin_decl_app::MediaConsumption;
 use semio_plugin_decl_viewer_actions::TransactionPrepareOutcome;
 use semio_plugin_decl_app::document_load_fault;
 use semio_plugin_decl_app::whole_document_archive;
-use semio_plugin_document_media::lifted_app::whole_document_media;
+use semio_plugin_document_media::whole_document_media;
 
 /// 🚦️ State of one mounted projection capture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]

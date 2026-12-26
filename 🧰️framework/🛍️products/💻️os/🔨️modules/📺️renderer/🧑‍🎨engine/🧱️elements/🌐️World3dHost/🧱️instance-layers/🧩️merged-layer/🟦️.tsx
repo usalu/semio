@@ -1,4 +1,5 @@
 /** 🧱️ World3d instance layers, merged layer: the pane's {@link ../🧱️merged-chunks/🟦️.ts | merged chunks} filled over frames, tinted by the chrome, culled by screen size and picked by element and face. */
+import { world3dFaceHandles } from "../🧊️instance-node/🟦️.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Vector3 } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
@@ -166,6 +167,7 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     if (engine.cull(camera as unknown as Parameters<WorldMergedChunks["cull"]>[0] & { position: Vector3 }, size.height, state.kept)) invalidate();
   });
 
+  const hoveringFace = useRef(false);
   const hit = (event: MergedHit) => {
     const id = engine.elementAt(event.object, event.instanceId);
     const index = id === null ? undefined : stateRef.current.byId.get(id);
@@ -185,7 +187,7 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
             onInstancePointerDown(target.instance.id, target.index, event);
             return;
           }
-          if (!pickEnabled) return;
+          if (!pickEnabled || !world3dFaceHandles(targets, false, event.faceIndex, meshDataById.get(target.instance.meshId ?? target.instance.id)?.faceIds)) return;
           event.stopPropagation();
           const face = faceId(target.instance, event.faceIndex);
           if (face !== undefined) onWorldPick({ granularity: "face", id: face, merge: mergeMode(event), objectId: target.instance.id });
@@ -193,13 +195,17 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
         }}
         onPointerMove={(event: MergedHit) => {
           const target = hit(event);
-          if (!target || target.instance.disabled || !pickEnabled) return;
+          const handled = target !== null && !target.instance.disabled && pickEnabled && world3dFaceHandles({ ...targets, mesh: !targets.exclusive || targets.mesh === true }, false, event.faceIndex, meshDataById.get(target.instance.meshId ?? target.instance.id)?.faceIds);
+          const face = handled ? faceId(target.instance, event.faceIndex) : undefined;
+          if (face === undefined && hoveringFace.current) onComponentHover(null);
+          hoveringFace.current = face !== undefined;
+          if (!handled) return;
           event.stopPropagation();
-          const face = faceId(target.instance, event.faceIndex);
           if (face !== undefined) onComponentHover({ objectId: target.instance.id, mode: "face", id: face });
           else onInstancePointerMove(target.instance.id);
         }}
         onPointerOut={() => {
+          hoveringFace.current = false;
           onInstancePointerMove(null);
           onComponentHover(null);
         }}

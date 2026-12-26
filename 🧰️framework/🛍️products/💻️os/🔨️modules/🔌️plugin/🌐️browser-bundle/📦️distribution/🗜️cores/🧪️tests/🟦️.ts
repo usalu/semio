@@ -10,6 +10,7 @@ import { test } from "bun:test";
 import { copyBrowserArtifacts } from "../../🟦️.ts";
 import { compressBrowserCore, gzipCoreLoader } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
+import { trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { evaluateGeneratedSourceV1 } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
 
 test("the encoded delivery compiles to the same WebAssembly function", async () => {
@@ -29,9 +30,10 @@ test("the encoded delivery compiles to the same WebAssembly function", async () 
     await writeFile(join(input, fixture.source), core);
     await writeFile(join(input, "answer.js"), binding);
     await writeFile(join(input, ".semio-artifact.json"), JSON.stringify({version: 1, owner: "fixture", files: ["answer.js", fixture.source]}));
-    await copyBrowserArtifacts(outputRoot, [{root: input, owner: "fixture", destination: "modules"}], {gzipComponentCores: true});
+    await copyBrowserArtifacts(outputRoot, [{root: input, owner: "fixture", destination: "modules"}], {gzipComponentCores: true, gzipLevel: fixture.gzipLevel});
     const output = join(outputRoot, "modules", "answer.js");
     const encoded = await readFile(join(outputRoot, "modules", fixture.encoded));
+    assert.equal(encoded[8], fixture.gzipExtraFlags);
     assert.deepEqual(gunzipSync(encoded), core);
     const failed = join(root, "failed.bin");
     await assert.rejects(compressBrowserCore(join(root, "absent"), failed), {code: "ENOENT"});
@@ -78,7 +80,7 @@ test("an activation factory requests encoded cores through the generated shard l
   const start = worker.indexOf("const coreModules = new ShardCoreModules(");
   const end = worker.indexOf("const coreModuleHolder", start);
   assert.ok(start >= 0 && end > start);
-  const compile = evaluateGeneratedSourceV1(worker.slice(start, end), "coreModules.compile", { packedCores: { load: async () => null }, coreMemoryGrants: new Map(), ShardCoreModules: class {
+  const compile = evaluateGeneratedSourceV1(worker.slice(start, end), "coreModules.compile", { packedCores: { load: async () => null }, coreMemoryGrants: new Map(), trackBootDownload, ShardCoreModules: class {
     readonly compile: (url: string) => Promise<WebAssembly.Module>;
     constructor(compile: (url: string) => Promise<WebAssembly.Module>) {this.compile=compile;}
   } });

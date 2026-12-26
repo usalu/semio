@@ -6,18 +6,11 @@ extern crate semio_os_kernel as pack;
 use protocol::{OpBinary, OpText};
 use semio_framework::kernel::ActorId;
 use semio_framework::{Fault, FaultCode, FaultOrigin};
-/// 🚪️ `io`'s `ArtifactRef`/`ArtifactKindId` vocabulary is not glob-re-exported at the
-/// `semio-os-kernel` crate root (deliberate — see that crate's own glue.rs comment on
-/// the `io` mount), so it is named through the `store::io::` path everywhere in this file,
-/// exactly like the sibling `🎞️gif` migration leaf (`semio_framework_artifact_reference::ArtifactDialect`) already does.
 use semio_framework_artifact_reference::ArtifactRef;
 use pack::snapshot::ArtifactPack;
 use store::os_store::store_schema::ArtifactEnvelope;
 use store::{ArtifactStore, MemberFactory, Mutation, SpaceMember};
 use store::os_store::composition_coordinator::CompositionCoordinator;
-/// 🏅️🪆️🎯️ Standards/subsets dialect vocabulary (ticket 26/08/10/STDIO-ARTIFACTS-AND-IO phase
-/// 2). Defined in `semio_framework` so plugins and the OS product
-/// share one definition without an inverted dependency; re-exported here verbatim.
 use semio_framework_artifact_reference::ArtifactDialect;
 use semio_framework_value::{RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
@@ -90,7 +83,5 @@ pub use semio_plugin_operation::original_catalog_constructor::OriginalCatalogCon
 pub mod media_export;
 #[path = "../🎞️media/⚠️turn/🦀️.rs"]
 pub mod media_operation_refusal;
-#[path = "🛬️lifted/🧩️app/🦀️.rs"]
-pub mod lifted_app;
-pub use lifted_app::*;
+pub use semio_plugin_media_artifact::*;
 

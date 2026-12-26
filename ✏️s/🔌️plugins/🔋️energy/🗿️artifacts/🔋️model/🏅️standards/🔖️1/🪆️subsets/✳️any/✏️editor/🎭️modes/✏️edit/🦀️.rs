@@ -40,8 +40,11 @@ pub const ENERGY_MODEL_EDIT_MODE_ID: &str = "edit";
 /// `set-result-field`), the surface construction assignment and the creation verbs the app keybindings `mod+shift+n`/`mod+shift+s`
 /// fire. They are commands of the artifact, like `semio_s_artifact_energy_model_editor_commands::inspector_action_definitions`, so no window has to own them.
 pub fn window_shared_command_definitions() -> Vec<semio_plugin::CommandDefinition> {
-    let mut commands = vec![simulation::settings_command(), simulation::result_field_command(), simulation::run_period_command(), structure::create_surface_command(), structure::assign_surface_construction_command(), zones::create_zone_command(), zones::rename_zone_command()];
+    let mut commands = vec![simulation::settings_command(), simulation::result_field_command(), simulation::unit_system_command(), simulation::run_period_command(), structure::create_surface_command(), structure::assign_surface_construction_command(), zones::create_zone_command(), zones::rename_zone_command()];
+    commands.extend(simulation::epw_binding::station_commands());
     commands.extend(model_window::actions::command_definitions());
+    commands.extend(model_window::view::command_definitions());
+    commands.extend(model_window::actions::arrange::command_definitions());
     commands
 }
 //#endregion 🪟️SharedWindowActions

@@ -1,0 +1,150 @@
+actor	Actor	Akteur	Who performs the step.	Wer den Schritt ausführt.
+angle	Angle	Winkel	Rotation in degrees.	Drehung in Grad.
+appId	App	App	Id of the app.	Kennung der App.
+assetIds	Assets	Assets	Ids of the assets acted on.	Kennungen der betroffenen Assets.
+ax	Axis X	Achse X	X component of the rotation axis.	X-Anteil der Drehachse.
+ay	Axis Y	Achse Y	Y component of the rotation axis.	Y-Anteil der Drehachse.
+az	Axis Z	Achse Z	Z component of the rotation axis.	Z-Anteil der Drehachse.
+bilinear	Smooth Scaling	Glattes Skalieren	Interpolate between pixels.	Zwischen Pixeln interpolieren.
+blockId	Block	Block	Id of the block.	Kennung des Blocks.
+camera	Camera	Kamera	The camera of the view.	Die Kamera der Ansicht.
+capabilityId	Capability	Fähigkeit	Id of the capability.	Kennung der Fähigkeit.
+clipJson	Clipboard Content	Zwischenablage-Inhalt	The copied content as JSON text.	Der kopierte Inhalt als JSON-Text.
+codec	Codec	Codec	Name of the codec.	Name des Codecs.
+columnId	Column	Spalte	Id of the column.	Kennung der Spalte.
+dimension	Dimension	Mass	Which dimension is set, such as width or height.	Welches Mass gesetzt wird, etwa Breite oder Höhe.
+direction	Direction	Richtung	Direction of the step.	Richtung des Schritts.
+dropPosition	Drop Position	Ablageposition	Before, after or inside the target.	Vor, nach oder in das Ziel.
+durationMs	Duration (ms)	Dauer (ms)	Duration in milliseconds.	Dauer in Millisekunden.
+dx	Offset X	Versatz X	Distance along x.	Strecke entlang x.
+dy	Offset Y	Versatz Y	Distance along y.	Strecke entlang y.
+dz	Offset Z	Versatz Z	Distance along z.	Strecke entlang z.
+edgeId	Edge	Kante	Id of the edge.	Kennung der Kante.
+elevationStepMillimetres	Elevation Step (mm)	Höhenschritt (mm)	Contour step in millimetres.	Höhenschritt in Millimetern.
+email	E-mail	E-Mail	E-mail address.	E-Mail-Adresse.
+enabled	Enabled	Aktiviert	Whether it is on.	Ob es eingeschaltet ist.
+exaggeration	Exaggeration	Überhöhung	Vertical exaggeration factor.	Faktor der vertikalen Überhöhung.
+exampleId	Example	Beispiel	Id of one of the declared examples.	Kennung eines deklarierten Beispiels.
+field	Field	Feld	Name of the field to change.	Name des zu ändernden Felds.
+fieldKey	Field Key	Feldschlüssel	Key of the field.	Schlüssel des Felds.
+filter	Filter	Filter	Name of the filter.	Name des Filters.
+format	Format	Format	Name of the file format.	Name des Dateiformats.
+frameCount	Frame Count	Bildanzahl	Number of frames.	Anzahl der Bilder.
+frameId	Frame	Rahmen	Id of the frame.	Kennung des Rahmens.
+frameIndex	Frame Index	Bildindex	Position of the frame, from 0.	Position des Bilds, ab 0.
+fromId	From	Von	Id of the start element.	Kennung des Ausgangselements.
+fromStepId	From Step	Ab Schritt	Id of the start step.	Kennung des Ausgangsschritts.
+geometry	Geometry	Geometrie	The geometry, as the artifact's schema describes it.	Die Geometrie nach dem Schema des Artefakts.
+graph	Graph	Graph	The graph, as the artifact's schema describes it.	Der Graph nach dem Schema des Artefakts.
+handle	Handle	Anfasser	Name of the dragged handle.	Name des gezogenen Anfassers.
+height	Height	Höhe	Height in pixels.	Höhe in Pixeln.
+heightMillimetres	Height (mm)	Höhe (mm)	Height in millimetres.	Höhe in Millimetern.
+id	Element	Element	Id of the element acted on.	Kennung des betroffenen Elements.
+ids	Elements	Elemente	Ids of the elements acted on.	Kennungen der betroffenen Elemente.
+idsJson	Elements	Elemente	Ids of the elements as a JSON array.	Kennungen der Elemente als JSON-Array.
+index	Position	Position	Position in the list, from 0.	Position in der Liste, ab 0.
+json	Content	Inhalt	The content as JSON text.	Der Inhalt als JSON-Text.
+key	Key	Schlüssel	Key of the entry.	Schlüssel des Eintrags.
+kind	Kind	Art	Kind of the element.	Art des Elements.
+label	Label	Beschriftung	Text shown for the element.	Angezeigter Text des Elements.
+layer	Layer	Ebene	Name of the layer.	Name der Ebene.
+layerId	Layer	Ebene	Id of the layer.	Kennung der Ebene.
+layerIds	Layers	Ebenen	Ids of the layers.	Kennungen der Ebenen.
+layerIndex	Layer Position	Ebenenposition	Position of the layer, from 0.	Position der Ebene, ab 0.
+machineId	Machine	Maschine	Id of the machine.	Kennung der Maschine.
+method	Method	Verfahren	Name of the method.	Name des Verfahrens.
+mode	Mode	Modus	Name of the mode.	Name des Modus.
+modelDefinitionId	Model Definition	Modelldefinition	Id of the model definition.	Kennung der Modelldefinition.
+moduleId	Module	Modul	Id of the module.	Kennung des Moduls.
+name	Name	Name	The name to use.	Der zu verwendende Name.
+newName	New Name	Neuer Name	The name after renaming.	Der Name nach dem Umbenennen.
+newSchema	New Schema	Neues Schema	Schema to change to.	Schema, zu dem gewechselt wird.
+nodeId	Node	Knoten	Id of the node.	Kennung des Knotens.
+nodeIds	Nodes	Knoten	Ids of the nodes.	Kennungen der Knoten.
+notes	Notes	Notizen	Free text notes.	Freitextnotizen.
+objectId	Object	Objekt	Id of the object.	Kennung des Objekts.
+objectIds	Objects	Objekte	Ids of the objects.	Kennungen der Objekte.
+oldId	Current Id	Bisherige Kennung	Id to be replaced.	Zu ersetzende Kennung.
+operation	Operation	Operation	Name of the operation.	Name der Operation.
+operationsJson	Operations	Operationen	The operations as JSON text.	Die Operationen als JSON-Text.
+option	Option	Option	Name of the option.	Name der Option.
+optionValue	Option Value	Optionswert	Value of the option.	Wert der Option.
+pageId	Page	Seite	Id of the page.	Kennung der Seite.
+params	Parameters	Parameter	Parameters by name.	Parameter nach Namen.
+paramsJson	Parameters	Parameter	Parameters as JSON text.	Parameter als JSON-Text.
+patchJson	Changes	Änderungen	The changed properties as JSON text.	Die geänderten Eigenschaften als JSON-Text.
+path	Path	Pfad	Path inside the artifact.	Pfad im Artefakt.
+pluginId	Plugin	Plugin	Id of the plugin.	Kennung des Plugins.
+position	Position	Position	Where it goes.	Wohin es kommt.
+positionsJson	Positions	Positionen	Positions as JSON text.	Positionen als JSON-Text.
+qid	Question	Frage	Id of the question.	Kennung der Frage.
+questionId	Question	Frage	Id of the question.	Kennung der Frage.
+questionIds	Questions	Fragen	Ids of the questions.	Kennungen der Fragen.
+radius	Radius	Radius	Radius in document units.	Radius in Dokumenteinheiten.
+referenceId	Reference	Referenz	Id of the reference.	Kennung der Referenz.
+role	Role	Rolle	Name of the role.	Name der Rolle.
+routeId	Route	Route	Id of the route.	Kennung der Route.
+routeIds	Routes	Routen	Ids of the routes.	Kennungen der Routen.
+sceneJson	Scene	Szene	The scene as JSON text.	Die Szene als JSON-Text.
+sectionsJson	Sections	Abschnitte	The sections as JSON text.	Die Abschnitte als JSON-Text.
+shotId	Shot	Einstellung	Id of the shot.	Kennung der Einstellung.
+shotIds	Shots	Einstellungen	Ids of the shots.	Kennungen der Einstellungen.
+snapshot	Document	Dokument	The whole document, as the artifact's schema describes it.	Das ganze Dokument nach dem Schema des Artefakts.
+sourceNodeId	Source Node	Quellknoten	Id of the node the connection starts at.	Kennung des Knotens, an dem die Verbindung beginnt.
+sourcePortId	Source Port	Quellanschluss	Id of the output port.	Kennung des Ausgangs.
+spaceId	Space	Bereich	Id of the space.	Kennung des Bereichs.
+status	Status	Status	The new status.	Der neue Status.
+stepId	Step	Schritt	Id of the step.	Kennung des Schritts.
+sx	Scale X	Skalierung X	Factor along x.	Faktor entlang x.
+sy	Scale Y	Skalierung Y	Factor along y.	Faktor entlang y.
+sz	Scale Z	Skalierung Z	Factor along z.	Faktor entlang z.
+table	Table	Tabelle	Name of the table.	Name der Tabelle.
+target	Target	Ziel	Name of the target.	Name des Ziels.
+targetId	Target	Ziel	Id of the target element.	Kennung des Zielelements.
+targetNodeId	Target Node	Zielknoten	Id of the node the connection ends at.	Kennung des Knotens, an dem die Verbindung endet.
+targetPortId	Target Port	Zielanschluss	Id of the input port.	Kennung des Eingangs.
+targetRowId	Target Row	Zielzeile	Id of the row dropped on.	Kennung der Zielzeile.
+targetWindowId	Target Window	Zielfenster	Id of the window.	Kennung des Fensters.
+text	Text	Text	The text to use.	Der zu verwendende Text.
+title	Title	Titel	The title to use.	Der zu verwendende Titel.
+toId	To	Nach	Id of the end element.	Kennung des Zielelements.
+toStepId	To Step	Zu Schritt	Id of the end step.	Kennung des Zielschritts.
+tool	Tool	Werkzeug	Name of the tool.	Name des Werkzeugs.
+total	Total	Gesamtzahl	Total number.	Gesamtanzahl.
+trail	Trail	Spur	Points of the stroke as [x, y] pairs.	Punkte des Strichs als [x, y]-Paare.
+unit	Unit	Einheit	Index of the unit.	Index der Einheit.
+unitCount	Unit Count	Einheitenzahl	Number of units.	Anzahl der Einheiten.
+uri	Address	Adresse	URI of the resource.	URI der Ressource.
+userId	User	Benutzer	Id of the user.	Kennung des Benutzers.
+value	Value	Wert	The new value.	Der neue Wert.
+valueJson	Value	Wert	The new value as JSON text.	Der neue Wert als JSON-Text.
+valueJsonChunks	Value Parts	Wertteile	The value as JSON text in parts.	Der Wert als JSON-Text in Teilen.
+viewport	Viewport	Ausschnitt	Visible area: x, y and zoom.	Sichtbarer Bereich: x, y und Zoom.
+visibility	Visibility	Sichtbarkeit	Who may see it.	Wer es sehen darf.
+visible	Visible	Sichtbar	Whether it is shown.	Ob es angezeigt wird.
+widgetId	Widget	Widget	Id of the widget.	Kennung des Widgets.
+widgetIds	Widgets	Widgets	Ids of the widgets.	Kennungen der Widgets.
+width	Width	Breite	Width in pixels.	Breite in Pixeln.
+windowId	Window	Fenster	Id of the window.	Kennung des Fensters.
+windowKindId	Window Kind	Fensterart	Id of the window kind.	Kennung der Fensterart.
+writesJson	Writes	Schreibvorgänge	Field writes as JSON text.	Feldzuweisungen als JSON-Text.
+x	X	X	Coordinate along x.	Koordinate entlang x.
+xs	X Coordinates	X-Koordinaten	The x coordinates of the points.	Die x-Koordinaten der Punkte.
+y	Y	Y	Coordinate along y.	Koordinate entlang y.
+ys	Y Coordinates	Y-Koordinaten	The y coordinates of the points.	Die y-Koordinaten der Punkte.
+amount	Amount	Betrag	How much.	Wie viel.
+zoom	Zoom	Zoom	Zoom factor of the camera.	Zoomfaktor der Kamera.
+annotationId	Annotation	Anmerkung	Id of the annotation.	Kennung der Anmerkung.
+axis	Axis	Achse	Axis the operation works along (x, y, z; u or v on a texture).	Achse, entlang der gearbeitet wird (x, y, z; u oder v auf einer Textur).
+faceIds	Faces	Flächen	Indices of the faces; empty takes the selection.	Indizes der Flächen; leer nimmt die Auswahl.
+groupId	Group	Gruppe	Id of the group.	Kennung der Gruppe.
+hidden	Hidden	Ausgeblendet	Whether it is hidden.	Ob es ausgeblendet ist.
+locked	Locked	Gesperrt	Whether it is locked against editing.	Ob es gegen Bearbeitung gesperrt ist.
+offset	Offset	Versatz	Signed number of positions or distance to move by.	Vorzeichenbehaftete Anzahl Positionen oder Strecke der Verschiebung.
+op	Operation	Vorgang	Name of the operation to apply.	Name des anzuwendenden Vorgangs.
+origin	Origin	Ursprung	Position along the handle where the drag began.	Position am Griff, an der das Ziehen begann.
+phase	Phase	Phase	Stage of the gesture: stream previews, commit writes one edit, abort drops the preview.	Abschnitt der Geste: stream zeigt die Vorschau, commit schreibt eine Bearbeitung, abort verwirft die Vorschau.
+planeId	Construction plane	Konstruktionsebene	Id of the construction plane.	Kennung der Konstruktionsebene.
+points	Points	Punkte	Points as coordinate lists, in order.	Punkte als Koordinatenlisten, der Reihe nach.
+s	Position	Position	Current position along the handle.	Aktuelle Position am Griff.
+view	View	Ansicht	Name of the camera view.	Name der Kameraansicht.

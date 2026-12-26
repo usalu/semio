@@ -31,9 +31,7 @@ async fn tool_run_requests_carry_trace_key_allocation_entity_marks_and_the_start
     let allocated = keys.allocate(number(&expected["allocate"]));
     assert_eq!([allocated.start, allocated.end], [number(&expected["allocated"][0]), number(&expected["allocated"][1])]);
     assert_eq!(keys.next(), number(&expected["nextAfterAllocation"]));
-    let marks = app.tool_runs.entity_marks();
-    assert_eq!(marks.iter().map(|(_, entity)| *entity).collect::<Vec<_>>(), (1..=number(&expected["units"])).collect::<Vec<_>>());
-    assert!(marks.iter().all(|(end, _)| *end as usize <= app.tool_runs.provisional().len()));
+    assert_eq!(presented_entities(&app), (1..=number(&expected["units"])).collect::<Vec<_>>());
     abort_and_close(&mut app, &mut caller).await;
 
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
@@ -72,6 +70,15 @@ async fn tool_run_board_scene_render_carries_the_trace_lane() {
     }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original external fixture paid terminal retirement");result
 }
 
+/// 🌱️ Pumps the native window config partition birth the runtime pumps before it captures a window's authority.
+fn birth_window_config(app: &mut ToyApp, view: &ViewModel, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
+        semio_plugin_testing_laws::artifact_app_laws::fixture_next_host_turn(caller.context).expect("the next host turn");
+        if app.stores.window_config_store.ensure_for_view(Some(view), caller.context).expect("original window partition birth") { return }
+    }
+    panic!("the window config partition is never born under the original fixture caller")
+}
+
 /// 🪟️ Publishes `selected` into the world window config of `window_id` through the production emit path.
 async fn publish_window_selection(app: &mut ToyApp, window_id: &str, selected: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) {
     let fixture = fixture();
@@ -80,6 +87,7 @@ async fn publish_window_selection(app: &mut ToyApp, window_id: &str, selected: u
     let mut meta = toy_meta();
     meta.view_state = Some(std::sync::Arc::new(view));
     let mutation = WindowConfigMutation::of::<ToyWorldWindowConfig>(window_id, ChangeTestConfigSelection { selected: Some(selected.to_string()) }.into());
+    birth_window_config(app, meta.view_state.as_deref().expect("window view"), caller);
     app.dispatch_ctx().test_dispatch_emit("setWorldSelection", Emit::<TestMutation, TestConfigMutation, NoDraftMutation> { window_config_mutations: vec![mutation], ..Default::default() }, &meta, &mut caller.identity)
         .await
         .unwrap_or_else(|fault| panic!("window config publication: {fault:?}"));
@@ -109,7 +117,7 @@ async fn tool_run_window_settings_reads_follow_the_starting_window_only() {
     meta.view_state = Some(std::sync::Arc::new(view));
     let output = tool_run_action_with(&mut app, "toolRunStart", Some(DslValue::Object(vec![("toolId".into(), DslValue::String(text(&expected["toolId"]).into()))])), meta, &mut caller).await;
     assert_eq!(output.get("toolRun").and_then(DslValue::as_str), Some("spawnJob"));
-    pump_until(&mut app, "running with provisional units", |app| app.tool_runs.state() == Some(ToolRunState::Running) && !app.tool_runs.provisional().is_empty(), &mut caller).await;
+    pump_until(&mut app, "running with provisional units", |app| app.tool_runs.state() == Some(ToolRunState::Running) && computed_ops(app) > 0, &mut caller).await;
     let requests = TOY_REQUEST_WINDOWS.with(|windows| windows.borrow().clone());
     assert!(requests.iter().any(|(tool, window_id, window_config)| tool == text(&expected["toolId"]) && window_id.as_deref() == Some(start_window) && *window_config), "the job request carries the starting window's config snapshot: {requests:?}");
     publish_window_selection(&mut app, other_window, 7, &mut caller).await;
@@ -167,6 +175,7 @@ async fn a_mounted_window_config_publication_resumes_its_refresh_and_queues_the_
     let window_id = text(&fixture["windowSettingsReads"]["startWindowId"]);
     let mut app = toy_app(1, &mut caller).await;
     let view = window_view(window_id, None);
+    birth_window_config(&mut app, &view, &mut caller);
     let authority = app.stores.window_config_store.capture(Some(&view)).await.expect("window authority capture").expect("the world window owns a config partition");
     let generation_before = authority.snapshot.generation();
     let revision = app.stores.store.content_revision_now();

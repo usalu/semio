@@ -44,6 +44,9 @@ pub use slider_geometry_and_key_handling::{
     SLIDER_SNAP_RADIUS,
 };
 
+/// 🔢️ Transports a number input’s authored text in its change intent.
+pub const UI_NUMBER_TEXT_COMMIT: &str = "numberText";
+
 /// 🪜️ Identifies the drag payload for reordering a row within a tree.
 pub const TREE_ROW_REORDER_MIME: &str = "application/x-semio-tree-row-reorder";
 

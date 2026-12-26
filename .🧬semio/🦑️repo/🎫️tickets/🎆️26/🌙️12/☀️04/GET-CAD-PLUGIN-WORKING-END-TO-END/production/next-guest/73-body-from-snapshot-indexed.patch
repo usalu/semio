@@ -1,0 +1,64 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🦀️.rs
+@@ -458,6 +458,10 @@
+         seed_edges.push(SeedEdge { label: resolver.resolve(&e.id), v0: resolver.resolve(&e.start_vertex), v1: resolver.resolve(&e.end_vertex), curve, range, tol: Tol::new(if e.tol > 0.0 { e.tol } else { Tol::DEFAULT.0 }) });
+     }
+ 
++    let mut loop_by_id: HashMap<&str, &BrepLoop> = HashMap::with_capacity(snapshot.loops.len());
++    for brep_loop in &snapshot.loops {
++        loop_by_id.entry(brep_loop.id.as_str()).or_insert(brep_loop);
++    }
+     let mut seed_loops: Vec<Vec<(PersistentLabel, bool)>> = Vec::new();
+     let mut loop_index_by_id: HashMap<String, usize> = HashMap::new();
+     let mut resolve_loop = |loop_id: &str, resolver: &mut LabelResolver| -> Option<usize> {
+@@ -467,7 +471,7 @@
+         if let Some(&idx) = loop_index_by_id.get(loop_id) {
+             return Some(idx);
+         }
+-        let brep_loop = snapshot.loops.iter().find(|l| l.id == loop_id)?;
++        let brep_loop = loop_by_id.get(loop_id)?;
+         let ring: Vec<(PersistentLabel, bool)> = brep_loop.edges.iter().map(|le| (resolver.resolve(&le.edge), le.orientation)).collect();
+         let idx = seed_loops.len();
+         seed_loops.push(ring);
+@@ -503,15 +507,18 @@
+ 
+     if !snapshot.coedges.is_empty() {
+         let face_id_by_label: HashMap<PersistentLabel, FaceId> = body.faces.iter().map(|(id, face)| (face.label, id)).collect();
++        let mut coedges_by_loop: HashMap<&str, Vec<&BrepCoedge>> = HashMap::with_capacity(snapshot.loops.len());
++        for coedge in &snapshot.coedges {
++            coedges_by_loop.entry(coedge.loop_id.as_str()).or_default().push(coedge);
++        }
+         for (face_snapshot_id, ring_ids) in &face_loop_ids {
+-            let Some(f) = snapshot.faces.iter().find(|f| &f.id == face_snapshot_id) else { continue };
+-            let face_label = resolver.resolve(&f.id);
++            let face_label = resolver.resolve(face_snapshot_id);
+             let Some(&face_id) = face_id_by_label.get(&face_label) else { continue };
+             let native_loop_ids = body.face_loops(face_id);
+             let mut shared_pcurves: Vec<(EdgeId, &BrepCurve2, Curve2Id)> = Vec::new();
+             for (native_loop_id, brep_loop_id) in native_loop_ids.iter().zip(ring_ids.iter()) {
+                 let native_coedge_ids = body.loop_coedges(*native_loop_id);
+-                let brep_coedges: Vec<&BrepCoedge> = snapshot.coedges.iter().filter(|c| &c.loop_id == brep_loop_id).collect();
++                let brep_coedges = coedges_by_loop.get(brep_loop_id.as_str()).map_or(&[][..], Vec::as_slice);
+                 for (native_cid, brep_coedge) in native_coedge_ids.iter().zip(brep_coedges.iter()) {
+                     let Some(pcurve) = &brep_coedge.pcurve else { continue };
+                     let Some(edge_id) = body.coedges.get(*native_cid).map(|coedge| coedge.edge) else { continue };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🧪️tests/🔬️unit/🦀️.rs
+@@ -192,3 +192,17 @@
+         _ => panic!("expected Nurbs on both sides"),
+     }
+ }
++
++/// ⚖️ Law: one body of many separate solids reads back as it was, its loops, faces and coedges each found by id.
++#[semio_framework_async_macros::async_test]
++async fn a_body_of_many_solids_round_trips_through_snapshot() {
++    let mut body = Body::new();
++    let mut rec = OpRecorder::new();
++    for _ in 0..600 {
++        make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
++    }
++    let first = snapshot_from_body(&body);
++    let rebuilt = body_from_snapshot(&first).expect("from_snapshot");
++    assert_eq!(first, snapshot_from_body(&rebuilt));
++    assert_eq!(counts(&body), counts(&rebuilt));
++}

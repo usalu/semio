@@ -1,3 +1,5 @@
+import {applyAnswer} from "../../✍️answering/🟦️.ts";
+import {parseFormsJsonValue} from "../../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 import type { DslValue, FormExpr, FormQuestion } from "../../🧬️schema/🧱️form-model/🟦️.ts";
 import{parseFormsValue,formsValueNumber}from"../../🧬️schema/🌱️value/🟦️.ts";
 import{parseFormsDefinition,isScorable,parseCorrect,FORMS_MAX_POINTS}from"../../🧬️schema/📝️definition/🟦️.ts";
@@ -51,7 +53,14 @@ export function patchQuestion(question: FormQuestion, field: string, value: unkn
   } else if (field === "default") {
     if (value === null) delete next.default;
     else {
-      const intrinsic=parseFormsValue(value),number=formsValueNumber(intrinsic);
+      let intrinsic=parseFormsValue(value);
+      if (["number", "slider", "rating", "scale"].includes(next.kind) && intrinsic.kind === "text") {
+        const edit=applyAnswer(next,null,{value:intrinsic.value});
+        if (!("value" in edit)) throw new Error("invalid-value");
+        intrinsic=parseFormsJsonValue(edit.value);
+        if (intrinsic.kind === "null") { delete next.default; return next; }
+      }
+      const number=formsValueNumber(intrinsic);
       if (["number", "slider", "rating", "scale"].includes(next.kind) && (number===undefined||!Number.isFinite(number))) throw new Error("invalid-value");
       if (next.kind === "boolean" && intrinsic.kind!=="boolean") throw new Error("invalid-value");
       if (["text", "longText", "email", "url", "phone", "date", "time", "dateTime", "color", "single"].includes(next.kind) && intrinsic.kind!=="text") throw new Error("invalid-value");

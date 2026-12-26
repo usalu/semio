@@ -1,4 +1,10 @@
 Feature: Select shared-boundary placement
+  Scenario: A chord with Control or Meta passes a focused collapsed combobox
+    Given a focused collapsed combobox
+    When the user presses Enter, Space or Arrow Down with Control or Meta
+    Then the listbox stays closed
+    And the key is not consumed
+
   Scenario: The first visible listbox takes keyboard focus
     Given a focused collapsed combobox with a selected option
     When the user opens it with Enter

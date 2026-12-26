@@ -10,7 +10,7 @@ const base = (process.env.E2E_URL ?? "http://127.0.0.1:6191").replace(/\/+$/, ""
 const patience = Number(process.env.E2E_TIMEOUT_MS ?? 12_000);
 mkdirSync(output, { recursive: true });
 const { chromium } = await loadPlaywrightV1(join(import.meta.dirname, "../../../../../../../.."));
-const launch = () => chromium.launch({ headless: true, channel: "chromium", args: ["--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPU", "--use-angle=metal", "--enable-gpu"] });
+const launch = () => chromium.launch({ headless: true, channel: "chromium", args: process.env.E2E_WITHOUT_WEBGPU ? ["--disable-features=WebGPU,WebGPUService"] : ["--enable-unsafe-webgpu", "--enable-features=Vulkan,WebGPU", "--use-angle=metal", "--enable-gpu"] });
 let browser = await launch();
 
 type Any = any;
@@ -142,6 +142,20 @@ const undo = () => page.keyboard.press("ControlOrMeta+z");
 const redo = () => page.keyboard.press("ControlOrMeta+Shift+z");
 const image = async (window: string): Promise<string> => (await panel(window).getByRole("application", { name: CANVAS[window] }).screenshot()).toString("base64");
 
+/** ✂️ Dark pixels on the rim of a canvas image: a frame or a wire that leaves the picture. */
+const inkAtEdge = (data: string): Promise<number> => page.evaluate(async (source: string) => {
+  const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${source}`)).blob());
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+  canvas.drawImage(bitmap, 0, 0);
+  const { data: pixels } = canvas.getImageData(4, 4, bitmap.width - 8, bitmap.height - 8), width = bitmap.width - 8, height = bitmap.height - 8;
+  let ink = 0;
+  for (let at = 0; at < width * height; at++) {
+    const x = at % width, y = Math.floor(at / width);
+    if ((x < 2 || y < 2 || x >= width - 2 || y >= height - 2) && pixels[at * 4]! + pixels[at * 4 + 1]! + pixels[at * 4 + 2]! < 180) ink++;
+  }
+  return ink;
+}, data);
+
 /** 🖼️ The share of pixels two canvas images differ in. */
 const difference = (first: string, second: string): Promise<number> => page.evaluate(async ([one, two]: string[]) => {
   const pixels = async (data: string) => {
@@ -170,6 +184,13 @@ async function settle(name: string, value: string): Promise<number> {
   return Math.round(await page.evaluate(() => (window as Any).__settle.last));
 }
 
+/** 📍️ Where a point of a graph is on the screen. */
+async function spot(window: string, [x, y]: [number, number]): Promise<[number, number]> {
+  const canvas = panel(window).locator("[data-viewport-camera-json]").first();
+  const [camera, box] = [JSON.parse((await canvas.getAttribute("data-viewport-camera-json"))!), (await canvas.boundingBox())!];
+  return [box.x + box.width / 2 + (x - camera.x) * camera.zoom, box.y + box.height / 2 + (y - camera.y) * camera.zoom];
+}
+
 async function drag(from: [number, number], to: [number, number]): Promise<void> {
   await page.mouse.move(...from);
   await page.mouse.down();
@@ -187,11 +208,14 @@ async function role(name: string, mark: RegExp): Promise<void> {
   await until(() => nodes(LEFT), list => list.every(node => /kept:/.test(node)), "undo did not restore the roles");
 }
 
+/** 🧩️ The middle of the demo node without an edge. */
+const ORPHAN: [number, number] = [480, 50];
+
 const EXAMPLES = [
   { name: "Demo", id: "demo", before: "9/6", after: /Finished after 1 step/ },
   { name: "Prune stubs", id: "prune-stubs", before: "4/3", after: /Finished after 3 steps/ },
   { name: "Cap open ports", id: "cap-open-ports", before: "4/1", after: /Finished after 2 steps/ },
-  { name: "Grow a chain", id: "grow-chain", before: "1/0", after: /Stopped at the step limit of 32/ },
+  { name: "Grow a chain", id: "grow-chain", before: "1/0", after: /Stopped at the step limit of 8/ },
 ];
 
 async function viaPalette(example: string, outcome: RegExp): Promise<void> {
@@ -214,7 +238,7 @@ async function inPicker(example: string, outcome: RegExp): Promise<void> {
 
 /** 🕰️ Opens the history edit form of the last change that reads `change`, below the command row that reads `command`. */
 async function editPast(command: RegExp, change: RegExp, verb = "Edit"): Promise<void> {
-  if (!(await page.getByRole("treeitem").count())) await page.getByRole("button", { name: /History/ }).last().click();
+  if (!(await page.getByRole("treeitem").filter({ hasText: "Commit Checkpoint" }).count())) await page.getByRole("button", { name: /History/ }).last().click();
   await sleep(1000);
   const row = page.getByRole("treeitem").filter({ hasText: command }).last();
   if ((await row.getAttribute("aria-expanded")) === "false") {
@@ -234,6 +258,12 @@ async function reloaded(): Promise<void> {
   await ready();
 }
 
+async function switchLine(line: string): Promise<void> {
+  if (!(await page.getByRole("treeitem").filter({ hasText: "Commit Checkpoint" }).count())) await page.getByRole("button", { name: /History/ }).last().click();
+  await sleep(900);
+  await page.getByRole("treeitem").filter({ hasText: new RegExp(`^${line}`) }).filter({ has: page.locator("button", { hasText: "Switch" }) }).last().locator("button").filter({ hasText: /^Switch$/ }).last().click();
+}
+
 async function acceptPast(): Promise<void> {
   await sleep(1200);
   await page.getByText("Accept draft").last().click();
@@ -246,7 +276,7 @@ async function acceptPast(): Promise<void> {
 
 /** 🚩️ Runs one action of the history panel, which must be offered. */
 async function historyAction(name: string): Promise<void> {
-  if (!(await page.getByRole("treeitem").count())) await page.getByRole("button", { name: /History/ }).last().click();
+  if (!(await page.getByRole("treeitem").filter({ hasText: "Commit Checkpoint" }).count())) await page.getByRole("button", { name: /History/ }).last().click();
   await sleep(900);
   const row = page.getByRole("treeitem").filter({ hasText: new RegExp(`^${name}`) }).first();
   await until(() => row.getAttribute("aria-disabled"), (disabled: string | null) => disabled !== "true", `${name} is not offered`);
@@ -269,8 +299,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     await button("After", "Apply to graph").click();
     await expectCounts("Before", "6/3");
     await historyAction("Commit Checkpoint");
-    await page.mouse.click(215, 590);
-    await sleep(700);
+    await pick("Before");
     await page.keyboard.press("Delete");
     await expectCounts("Before", "5/2");
     await historyAction("Checkout Checkpoint");
@@ -372,6 +401,124 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     }
     return spent.join(", ");
   },
+  "13 the whole result stays in sight until the view is moved": async () => {
+    await open("?example=cap-open-ports");
+    await current();
+    await until(async () => inkAtEdge(await image("After")), ink => ink === 0, "After cuts off a node");
+    const canvas = await panel("After").getByRole("application", { name: CANVAS.After }).boundingBox();
+    await page.mouse.move(canvas!.x + 40, canvas!.y + canvas!.height - 40);
+    await page.mouse.wheel(0, -400);
+    await until(async () => inkAtEdge(await image("After")), ink => ink > 0, "zooming in did not move nodes over the edge");
+    const camera = () => panel("After").locator("[data-viewport-camera-json]").first().getAttribute("data-viewport-camera-json");
+    const moved = await camera();
+    await press("After", "Previous step");
+    await sleep(1500);
+    check(await camera() === moved, "a view the user moved was framed again");
+  },
+
+  "13 the last parameter line is clear of the window's tabs": async () => {
+    await open("?example=cap-open-ports");
+    const last = panel("Parameters").getByRole("textbox").last();
+    await panel("Parameters").hover();
+    await page.mouse.wheel(0, 5000);
+    await sleep(700);
+    const covered = await last.evaluate((field: Element) => {
+      const box = field.getBoundingClientRect();
+      return document.elementFromPoint(box.left + 8, box.top + box.height / 2) !== field;
+    });
+    check(!covered, "a tab covers the last parameter line");
+  },
+
+  "13 a new chain stands side by side": async () => {
+    await open("?example=grow-chain");
+    await current();
+    await expectCounts("After", "9/8");
+    const chained = (await connections("After")).map(edge => /^(\S+) · out → (\S+) · in/.exec(edge)!.slice(1));
+    check(new Set(chained.map(([from]) => from)).size === 8, `the chain branches: ${chained.join(" | ")}`);
+  },
+  "13 dark mode darkens the graphs": async () => {
+    await open("?example=cap-open-ports", { colorScheme: "dark" });
+    await current();
+    for (const window of [LEFT, RIGHT, "Before", "After"]) {
+      const [light, text] = await page.evaluate(async (data: string) => {
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        canvas.drawImage(bitmap, 0, 0);
+        const { data: pixels } = canvas.getImageData(0, 0, bitmap.width, bitmap.height);
+        let bright = 0, white = 0;
+        for (let at = 0; at < pixels.length; at += 4) {
+          const sum = pixels[at]! + pixels[at + 1]! + pixels[at + 2]!;
+          if (sum > 450) bright++;
+          if (sum > 660) white++;
+        }
+        return [bright / (pixels.length / 4), white];
+      }, await image(window));
+      check(text > 40, `${window} has no light text in dark mode: ${text} pixels`);
+      check(light < 0.2, `${window} is ${Math.round(light * 100)} % bright in dark mode`);
+    }
+  },
+  "13 a blank rule says how to begin": async () => {
+    await open("?example=blank");
+    await expectWords(LEFT, /The rule is empty/);
+    await expectWords("Before", /The graph is empty/);
+  },
+  "13 pinching on a graph leaves the page alone": async () => {
+    await open("?example=cap-open-ports");
+    await current();
+    await page.evaluate(() => {
+      (window as Any).__pinches = [];
+      window.addEventListener("wheel", event => setTimeout(() => (window as Any).__pinches.push(event.defaultPrevented), 0));
+    });
+    for (const window of [LEFT, RIGHT, "Before", "After", "Rule text"]) {
+      const box = (await panel(window).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.6);
+      await page.keyboard.down("Control");
+      await page.mouse.wheel(0, -60);
+      await page.keyboard.up("Control");
+      await sleep(200);
+    }
+    const kept = await page.evaluate(() => (window as Any).__pinches);
+    check(kept.length === 5 && kept.every(Boolean), `the page would zoom: ${kept}`);
+  },
+  "13 the mouse places the cursor and selects in an expression": async () => {
+    await open("?example=cap-open-ports");
+    await page.getByRole("tab", { name: /Expression/ }).first().click();
+    await sleep(1000);
+    const text = panel("Expression").getByRole("textbox").first();
+    const box = (await text.boundingBox())!;
+    const line = box.y + 18, at = (x: number): [number, number] => [box.x + 68 + x, line];
+    const holds = (wanted: RegExp) => until(() => text.inputValue(), (value: string) => wanted.test(value), `the expression is not ${wanted}`);
+    await page.mouse.click(box.x + 300, box.y + 60);
+    await page.keyboard.type("alpha beta gamma");
+    await holds(/^alpha beta gamma$/);
+    await page.mouse.click(...at(18));
+    await page.keyboard.type("X");
+    await holds(/^\w+Xp?h?a? beta gamma$/);
+    await page.mouse.dblclick(...at(50));
+    await page.keyboard.type("word");
+    await holds(/^\S+ word gamma$/);
+    await page.mouse.move(...at(1));
+    await page.mouse.down();
+    await page.mouse.move(box.x + 390, line, { steps: 8 });
+    await page.mouse.up();
+    await page.keyboard.type("all");
+    await holds(/^all$/);
+  },
+  "13 nodes dragged from the catalogue land in the graph": async () => {
+    await open("?example=cap-open-ports");
+    await page.getByRole("button", { name: /Catalogue/ }).first().click();
+    const row = page.getByRole("treeitem").filter({ hasText: /^Base$/ }).first();
+    for (const [window, before, after, spotAt] of [[LEFT, "2/1", "3/1", [0.85, 0.85]], [RIGHT, "3/1", "4/1", [0.6, 0.85]], ["Before", "4/1", "5/1", [0.85, 0.4]]] as const) {
+      await expectCounts(window, before);
+      const [from, to] = [(await row.boundingBox())!, (await panel(window).boundingBox())!];
+      await page.mouse.move(from.x + 80, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 160, from.y + 60, { steps: 4 });
+      await page.mouse.move(to.x + to.width * spotAt[0], to.y + to.height * spotAt[1], { steps: 8 });
+      await page.mouse.up();
+      await expectCounts(window, after);
+    }
+  },
   "13 past parameter value": async () => {
     await open();
     await commit("label", "first");
@@ -384,6 +531,151 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     await until(() => field("label").inputValue(), (text: string) => text === "past", "the parameter kept its old value");
     await reloaded();
     await until(() => field("label").inputValue(), (text: string) => text === "past", "the parameter lost its edited past over a reload");
+  },
+  "13 an alternative of an edited history keeps its own graph": async () => {
+    await open();
+    await commit("label", "first");
+    await sleep(1200);
+    const before = await counts("Before");
+    await editPast(/arameter binding/, /arameter binding/);
+    const value = page.getByRole("textbox", { name: "New Value", exact: true }).last();
+    await value.fill("past");
+    await value.press("Enter");
+    await sleep(1200);
+    await page.getByText("Accept draft").last().click();
+    await until(() => page.getByText("Finalize…").count(), (count: number) => count > 0, "the edited history was not offered for finalizing");
+    await page.getByText("Finalize…").last().click();
+    await page.getByText(/^New alternative/).last().click();
+    await until(() => field("label").inputValue(), (text: string) => text === "past", "the alternative does not show the edited past");
+    await until(() => nodes("Before"), list => list.length > 0, "the graph is not shown");
+    await pick("Before");
+    await page.keyboard.press("Delete");
+    await until(() => counts("Before"), now => now !== before, "nothing was deleted in the alternative");
+    const changed = await counts("Before");
+    await switchLine("Main line");
+    await expectCounts("Before", before);
+    await until(() => field("label").inputValue(), (text: string) => text === "first", "the main line lost its value");
+    await reloaded();
+    await switchLine("Edited history");
+    await expectCounts("Before", changed);
+  },
+  "13 a cancelled opening can be repeated": async () => {
+    await open("?example=cap-open-ports");
+    await menu("File", "Export Graph");
+    const [download] = await Promise.all([page.waitForEvent("download"), execute()]);
+    const graph = JSON.parse(readFileSync(await download.path(), "utf8"));
+    const row = graph.graph.nodes.find((node: Any) => node.kind === "Piece");
+    const nodes = Array.from({ length: 500 }, (_, index) => ({ ...row, id: { value: `m${index}` }, label: `m${index}`, position: { x: (index % 40) * 160, y: Math.floor(index / 40) * 120 } }));
+    await open("?example=cap-open-ports");
+    await importFile("large.json", Buffer.from(JSON.stringify({ ...graph, graph: { ...graph.graph, nodes, edges: [] } })));
+    const holds = (total: number) => until(() => words("Before"), text => text.includes(total.toLocaleString("en-US")) || text.includes(String(total)), `${total} nodes are not shown`, 60_000);
+    await holds(500);
+    await until(() => button("After", "Apply to graph").isEnabled(), (enabled: boolean) => enabled, "nothing to apply", 60_000);
+    await button("After", "Apply to graph").click();
+    await holds(800);
+    await until(() => page.getByText("Saved in this browser.").count(), (found: number) => found > 0, "the document was never saved", 60_000);
+    await sleep(3000);
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true }).first(), reopen = page.getByRole("button", { name: /Reopen last document/ }).first();
+    let cancelled = 0;
+    const seen: string[] = [];
+    for (const pause of [0, 100, 250, 500, 800, 1200]) {
+      await page.reload({ waitUntil: "commit" });
+      await cancel.waitFor({ timeout: 60_000 });
+      await sleep(pause);
+      if (!(await cancel.click({ timeout: 800 }).then(() => true, () => false))) {
+        seen.push(`${pause}: opened before the click`);
+        await holds(800);
+        continue;
+      }
+      await until(() => page.getByRole("button", { name: "Cancel replay", exact: true }).count(), (count: number) => count === 0, "the cancelled opening never ended", 30_000);
+      const again = page.getByRole("button", { name: "Try again", exact: true });
+      const way = await Promise.race([reopen.waitFor({ timeout: 30_000 }).then(() => "reopened", () => ""), again.waitFor({ timeout: 30_000 }).then(() => "tried again", () => "")]);
+      check(way !== "", `no way back after a cancel at ${pause} ms: ${(await alerts()).slice(0, 80)}`);
+      if (way === "tried again") {
+        await again.click();
+        await holds(800);
+        cancelled++;
+        seen.push(`${pause}: ${way}`);
+        continue;
+      }
+      seen.push(`${pause}: ${way}`);
+      cancelled++;
+      await reopen.click();
+      await holds(800);
+    }
+    check(cancelled > 1, `only ${cancelled} openings could be cancelled: ${seen.join("; ")}`);
+    return seen.join("; ");
+    await holds(800);
+    await reloaded();
+    await holds(800);
+  },
+  "13 an apply right after a setting uses that setting": async () => {
+    await open("?example=prune-stubs");
+    await current("After", /Finished after 3 steps/);
+    const before = await counts("Before");
+    await press("Parameters", "Apply once");
+    await current("After", /Finished after 1 step/);
+    const once = await counts("After");
+    check(once !== before, "one step changes nothing");
+    const seen: string[] = [];
+    for (const pause of [0, 0, 20, 60, 150, 400]) {
+      await open("?example=prune-stubs");
+      await current("After", /Finished after 3 steps/);
+      const setting = await button("Parameters", "Apply once").elementHandle(), apply = await button("After", "Apply to graph").elementHandle();
+      await page.evaluate(([first, second, wait]: [HTMLElement, HTMLElement, number]) => {
+        first.click();
+        if (wait === 0) second.click();
+        else setTimeout(() => second.click(), wait);
+      }, [setting, apply, pause]);
+      const outcome = await until(async () => {
+        const [graph, told] = [await counts("Before"), await alerts()];
+        return graph !== before && graph !== "?" ? graph : told.length > 0 ? `told: ${told}` : "";
+      }, (value: string) => value !== "", `a click ${pause} ms after the setting was dropped without a word`, 30_000);
+      check(outcome === once, `a click ${pause} ms after the setting: ${before} became ${outcome}, not ${once}`);
+      seen.push(`${pause}: ${outcome.slice(0, 60)}`);
+    }
+    return seen.join("; ");
+  },
+  "13 a long session is loaded again": async () => {
+    await open("?example=cap-open-ports");
+    const edits = Number(process.env.E2E_EDITS ?? 300);
+    const limit = field("Step limit");
+    for (let index = 1; index <= edits; index++) {
+      await limit.fill(String(1000 + index));
+      await limit.press("Enter");
+      if (index % 5 === 0) await until(() => limit.inputValue(), (value: string) => value === String(1000 + index), `edit ${index} was not taken`);
+      if (index % 5 === 0) {
+        await pick("Before");
+        await menu("Actions", "Patch Nodes…");
+        await execute({ Field: "Name", Value: `n${index}` });
+        await expectNode("Before", new RegExp(`^n${index},`));
+      }
+    }
+    check(!/refused|too large/i.test(await alerts()), `a long session reported: ${await alerts()}`);
+    await sleep(4000);
+    const started = Date.now();
+    await reloaded();
+    await until(() => limit.inputValue(), (value: string) => value === String(1000 + edits), `${edits} edits were lost over a reload`, 90_000);
+    await expectNode("Before", new RegExp(`^n${edits - (edits % 5)},`));
+    return `${edits} edits: ${Date.now() - started} ms`;
+  },
+  "13 an alternative keeps its own graph": async () => {
+    await open("?example=cap-open-ports");
+    await historyAction("Create Alternative");
+    await until(() => page.getByRole("treeitem").filter({ hasText: /Main line/ }).filter({ hasText: /Switch/ }).count(), (count: number) => count > 0, "no alternative was created");
+    await button("After", "Apply to graph").click();
+    await expectCounts("Before", "6/3");
+    await switchLine("Main line");
+    await expectCounts("Before", "4/1");
+    await switchLine("Alternative");
+    await expectCounts("Before", "6/3");
+    await switchLine("Main line");
+    await expectCounts("Before", "4/1");
+    await reloaded();
+    await expectCounts("Before", "4/1");
+    await switchLine("Alternative");
+    await expectCounts("Before", "6/3");
+    check(!/refused|failed|error/i.test(await alerts()), `switching reported: ${await alerts()}`);
   },
   "13 past graph change": async () => {
     await open("?example=cap-open-ports");
@@ -433,7 +725,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     await open();
     await choose("Cap open ports");
     await choose("Grow a chain");
-    await current("After", /Stopped at the step limit of 32/);
+    await current("After", /Stopped at the step limit of 8/);
   },
   async "02 next, previous and all matches"() {
     await open();
@@ -478,7 +770,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
   async "03 apply unfinished result anyway"() {
     await open("?example=grow-chain");
     await press("After", "Apply unfinished result anyway");
-    await expectCounts("Before", "33/32");
+    await expectCounts("Before", "9/8");
     await undo();
     await expectCounts("Before", "1/0");
   },
@@ -488,7 +780,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     await until(() => page.getByText("Saved in this browser.").count(), (count: number) => count > 0, "the document was never saved");
     await sleep(1000);
     const before = await image("Before");
-    await drag([475, 810], [340, 745]);
+    await drag(await spot("Before", ORPHAN), await spot("Before", [560, 0]));
     check((await difference(before, await image("Before"))) > 0.01, "dragging moved nothing");
     await undo();
     await page.mouse.click(560, 905);
@@ -497,7 +789,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
   },
   async "04 delete a selected working node, undo"() {
     await open();
-    await page.mouse.click(475, 828);
+    await page.mouse.click(...await spot("Before", ORPHAN));
     await sleep(700);
     await page.keyboard.press("Delete");
     await expectCounts("Before", "8/6");
@@ -676,7 +968,7 @@ const scenarios: Record<string, () => Promise<void | string>> = {
     await until(() => page.locator("body").innerText(), value => value.includes("Saved in this browser."), "never saved");
     await sleep(1500);
     const right = await image(RIGHT);
-    await drag([370, 218], [440, 170]);
+    await drag(await spot(LEFT, [0, -12]), await spot(LEFT, [20, -60]));
     check((await difference(right, await image(RIGHT))) > 0.003, "the right canvas did not follow the drag");
     await undo();
     await until(async () => difference(right, await image(RIGHT)), value => value < 0.003, "undo did not move the node back");
@@ -920,7 +1212,7 @@ async function boot(example: (typeof EXAMPLES)[number]): Promise<void> {
 async function expression(text: string, fresh = true): Promise<void> {
   if (fresh) await open();
   await page.getByRole("tab", { name: "Expression" }).click();
-  await panel("Expression").getByRole("textbox").click();
+  await panel("Expression").getByRole("textbox").focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(text, { delay: 40 });
   await sleep(1200);

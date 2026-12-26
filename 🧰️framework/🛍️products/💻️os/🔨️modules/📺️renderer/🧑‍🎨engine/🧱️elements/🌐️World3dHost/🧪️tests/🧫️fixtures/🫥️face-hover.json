@@ -1,0 +1,7 @@
+{
+  "mesh": { "id": "quad", "data": { "positions": [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], "normals": [], "indices": [0, 1, 2, 0, 2, 3], "faceIds": [7] } },
+  "targets": { "face": true, "exclusive": true },
+  "moves": [0, 1, 1],
+  "taken": [0],
+  "hovers": [{ "objectId": "quad-0", "mode": "face", "id": 7 }, {}]
+}

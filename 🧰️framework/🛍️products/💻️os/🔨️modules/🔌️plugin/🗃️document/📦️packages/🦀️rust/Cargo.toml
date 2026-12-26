@@ -21,6 +21,10 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[[test]]
+name = "public_document_contract"
+path = "../../🧪️tests/🚪️public/🦀️.rs"
+
 [features]
 artifact-app-testing = []
 media-turn-testing = ["semio-plugin-media-artifact/media-turn-testing"]

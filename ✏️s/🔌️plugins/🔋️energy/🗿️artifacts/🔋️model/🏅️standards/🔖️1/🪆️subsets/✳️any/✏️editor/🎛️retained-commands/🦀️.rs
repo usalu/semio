@@ -9,9 +9,11 @@ use native_extent::native_tree_extent;
 //#region 🧵️RetainedCommands
 const ENERGY_MODEL_RETAINED_PAYLOAD_SCHEMA: &str = "energy.model.tool-command.v1";
 pub(super) const ENERGY_MODEL_RETAINED_RAW_BYTES: usize = 262_144;
-/// 🧮️ One retained work item covers one whole-model edit; the extent guard below refuses a document
-/// whose addressable entity count would exceed the bounded first step.
+/// 🧮️ One retained work item covers one whole-model edit.
 pub(super) const ENERGY_MODEL_RETAINED_WORK_ITEMS: usize = 65_536;
+/// 📏️ The nodes and text bytes of a document one command may read, about 1,400 furnished zones: an edit builds only the
+/// branch it changes, so the bound guards against runaway documents and not against buildings.
+pub(super) const ENERGY_MODEL_EXTENT_ITEMS: usize = 4_194_304;
 
 pub(super) fn energy_model_contract() -> ToolExecutionContract {
     ToolExecutionContract::bounded_first_step(ENERGY_MODEL_RETAINED_RAW_BYTES, ENERGY_MODEL_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
@@ -23,7 +25,7 @@ pub(super) fn energy_model_extent(command: &EnergyModelEditorCommand, snapshot: 
     if !ENERGY_MODEL_RETAINED_TOOL_IDS.contains(&command.action_id()) {
         return None;
     }
-    let mut remaining = ENERGY_MODEL_RETAINED_WORK_ITEMS;
+    let mut remaining = ENERGY_MODEL_EXTENT_ITEMS;
     if let EnergyModelEditorCommand::ApplyNativeMutation { mutation, .. } = command { return mutation.as_ref().map(|_| 1); }
     native_tree_extent(&snapshot.model, &mut remaining, 0)?;
     Some(1)
@@ -35,18 +37,29 @@ pub(super) fn energy_model_reduce(
     snapshot: &EnergyModelSnapshot,
     _config: &EnergyModelConfig,
     history: &HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<EnergyModelEditor>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>, Fault> {
+    if let Some(visibility) = visibility_emit(command, snapshot, interaction.selection.get(ENERGY_MODEL_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice()), _context.and_then(|context| context.view_state.as_deref()), _context.and_then(|context| context.window_config.as_ref()).and_then(|config| config.get::<model_window::config::EnergyModelWindowConfigOwner>())) {
+        return visibility;
+    }
     if let Some(camera) = camera_emit(command, _context.and_then(|context| context.view_state.as_deref())) {
         return camera;
     }
-    if let Some(results) = results_emit(command, _context.and_then(|context| context.original_tool_run()), _context.and_then(|context| context.view_state.as_deref()), _context.and_then(|context| context.window_config.as_ref()).and_then(|config| config.get::<results_window::config::EnergyResultsWindowConfigOwner>())) {
+    if let Some(results) = results_emit(command, _context.and_then(|context| context.original_tool_run()), _context.and_then(|context| context.view_state.as_deref()), _context.and_then(|context| context.window_config.as_ref()).and_then(|config| config.get::<results_window::config::EnergyResultsWindowConfigOwner>()), crate::editor_config::unit_system(_config)) {
         return results;
     }
-    reduce(command, &ArtifactView::with_operation(snapshot, history, operation.clone()).with_original_tool_run(_context.and_then(|context| context.original_tool_run())), _context.and_then(|context| context.view_state.as_deref()))
+    let selection = interaction.selection.get(ENERGY_MODEL_INTERACTION_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+    let doc = ArtifactView::with_operation(snapshot, history, operation.clone()).with_original_tool_run(_context.and_then(|context| context.original_tool_run()));
+    if arrange_reduce::handles(command) {
+        return arrange_reduce::arrange_emit(command, &doc, selection, _context.and_then(|context| context.view_state.as_deref()));
+    }
+    if let Some(bundle) = bundle_emit(command, &doc, selection) {
+        return bundle;
+    }
+    reduce_selected(command, &doc, _context.and_then(|context| context.view_state.as_deref()), selection)
 }
 
 pub(super) struct EnergyModelCommandJobFactory {
@@ -100,10 +113,15 @@ const fn energy_publication_contracts() -> [ArtifactToolPublicationContract; ENE
         let tool = ENERGY_MODEL_RETAINED_TOOL_IDS[index];
         rows[index].tool_id = tool;
         if tool_id_matches(tool, SET_ACTIVE_EXAMPLE_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_MODEL_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::EXPORT_SURFACE_RESULTS_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
-        if tool_id_matches(tool, simulation::SET_SETTINGS_ACTION_ID) || tool_id_matches(tool, simulation::SET_RESULT_FIELD_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Config]; }
+        if tool_id_matches(tool, simulation::SET_SETTINGS_ACTION_ID) || tool_id_matches(tool, simulation::SET_RESULT_FIELD_ACTION_ID) || tool_id_matches(tool, simulation::SET_UNIT_SYSTEM_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Config]; }
         if tool_id_matches(tool, model_window::SET_CAMERA_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
+        if tool_id_matches(tool, crate::editor_commands::HIDE_ZONES_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::ISOLATE_ZONES_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::SHOW_ALL_ZONES_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
+        if tool_id_matches(tool, model_window::view::VIEW_PLAN_ACTION_ID) || tool_id_matches(tool, model_window::view::VIEW_3D_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
+        if tool_id_matches(tool, crate::editor_commands::SELECT_WEATHER_FILE_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::EphemeralWrite]; }
+        if tool_id_matches(tool, crate::editor_commands::READ_WEATHER_STATION_ACTION_ID) || tool_id_matches(tool, crate::editor_commands::STORE_WEATHER_STATION_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::EphemeralWrite]; }
+        if tool_id_matches(tool, crate::editor_commands::OPEN_WEATHER_FILE_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
         if tool_id_matches(tool, gestures::POINTER_DOWN_ACTION_ID) || tool_id_matches(tool, gestures::POINTER_UP_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_COMMIT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient]; }
-        if tool_id_matches(tool, gestures::POINTER_MOVE_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_POINT_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_CANCEL_ACTION_ID) || tool_id_matches(tool, gestures::SET_DRAW_HEIGHT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowTransient]; }
+        if tool_id_matches(tool, gestures::POINTER_MOVE_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_POINT_ACTION_ID) || tool_id_matches(tool, gestures::GESTURE_CANCEL_ACTION_ID) || tool_id_matches(tool, gestures::SET_DRAW_HEIGHT_ACTION_ID) || tool_id_matches(tool, gestures::SET_RESULT_PERIOD_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowTransient]; }
         if tool_id_matches(tool, results_window::SET_VIEW_ACTION_ID) || tool_id_matches(tool, results_window::KEEP_RUN_ACTION_ID) || tool_id_matches(tool, results_window::DISCARD_RUNS_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::WindowConfig]; }
         if tool_id_matches(tool, results_window::EXPORT_ACTION_ID) { rows[index].lanes = &[ArtifactToolPublicationLane::HostOnly]; }
         index += 1;

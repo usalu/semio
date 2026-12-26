@@ -1,5 +1,6 @@
 import {createBoundedCacheV1} from "../../../🧊️bounded/🟨️.mjs";
 import {walkDirectoryIndexV1} from "../📇️directory-index/🟨️.mjs";
+import {createSharedModuleEdgesV1} from "./🔗️shared-edges/🟨️.mjs";
 import {ROSTER_RULES_V1} from "../../🧭️roster/🟨️.mjs";
 import {assertNotReadParentV1} from "../../../👁️observation/🚧️read-parent/🟨️.mjs";
 import {wasmCompileOutputIndexV1,wasmCompileOutputV1} from "./🕸️wasm-outputs/🟦️.ts";
@@ -516,7 +517,9 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
  const compiler=parserTypescriptV1(),host=observedTypeScriptHost(compiler.sys),pending=[],demands=new Map(),visited=new Map(),enqueue=(target,file,role)=>{const rows=demands.get(target)??new Map(),next=buildSourceDemandV1(rows.get(file),role);if(next!==rows.get(file)){rows.set(file,next);demands.set(target,rows);pending.push({target,file});}};let index=0;
  for(const [target,files] of compileModules)for(const file of files)enqueue(target,file,roles.compileInput);for(const [target,files] of declaredCompileEntries)for(const file of files)enqueue(target,file,roles.declaredEntry);for(const [target,files] of commandModules)for(const file of files)enqueue(target,file,roles.command);
  await stage("compile-closure");
-  while(pending.length){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const {target,file:absolute}=pending.pop(),phase=demands.get(target).get(absolute),seen=visited.get(target)??new Map();if(seen.get(absolute)===phase)continue;seen.set(absolute,phase);visited.set(target,seen);const path=buildPath(relative(workspaceRoot,absolute));requirePhysicalSourceV1(absolute);
+ const moduleEdges=createSharedModuleEdgesV1(async(absolute,phase)=>{
+  const edges=[],path=buildPath(relative(workspaceRoot,absolute));requirePhysicalSourceV1(absolute);
+
   const [facts,runtime]=authored&&authored.scriptPath===absolute?[
    authored.facts,{imports:authored.facts.runtimeImports,requires:[]},
   ]:(()=>{const {module,references}=prepareSourceAnalysesV1(),[facts,{runtime}]=observedSourceAnalysisPairV1(module,references,absolute);return [facts,runtime];})();
@@ -525,13 +528,17 @@ export async function discoverBuildOwnerAdmissionFactsV1(owner,targets,registry,
   for(const specifier of imports){
    await yieldInferenceV1(context,"build:selected-compile-imports",++index);
    const relativeImport=specifier.startsWith(".");if(!relativeImport){const name=specifier.startsWith("@")?specifier.split("/").slice(0,2).join("/"):specifier.split("/")[0],dependency=byPackage.get(name);if(!dependency)continue;if(dependency!==json.name)dependencies.add(dependency);}
-   const resource=buildImportResourceV1(absolute,specifier),producer=relativeImport?scripts.generatedOutput(resource.specifier,{importer:path,specifier}):undefined;if(producer){generated(producer,absolute,phase,target);continue;}const modes=[...runtime.imports.includes(specifier)?[compiler.ModuleKind.ESNext]:[],...runtime.requires.includes(specifier)?[compiler.ModuleKind.CommonJS]:[]];
-   for(const mode of modes.length?modes:[compiler.ModuleKind.ESNext]){let resolved=workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,phase===roles.compileInput&&modes.length===0,(request)=>scripts.generatedOutput?.(request,{target,phase}));try{resolved??=observedRequireResolve(absolute,resource.specifier);}catch(error){if(error.code!=="MODULE_NOT_FOUND")throw error;resolved=compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName;if(!resolved||phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved))throw Error("Selected compile source import missing: "+path+" -> "+specifier,{cause:error});}
+   const resource=buildImportResourceV1(absolute,specifier),producer=relativeImport?scripts.generatedOutput(resource.specifier,{importer:path,specifier}):undefined;if(producer){edges.push({producer});continue;}const modes=[...runtime.imports.includes(specifier)?[compiler.ModuleKind.ESNext]:[],...runtime.requires.includes(specifier)?[compiler.ModuleKind.CommonJS]:[]];
+   for(const mode of modes.length?modes:[compiler.ModuleKind.ESNext]){let resolved=workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,phase===roles.compileInput&&modes.length===0,(request)=>scripts.generatedOutput?.(request,{phase}));try{resolved??=observedRequireResolve(absolute,resource.specifier);}catch(error){if(error.code!=="MODULE_NOT_FOUND")throw error;resolved=compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName;if(!resolved||phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved))throw Error("Selected compile source import missing: "+path+" -> "+specifier,{cause:error});}
     if(phase===roles.command&&resource.source&&/\.d\.[cm]?ts$/u.test(resolved)){if(!commandsHalf)throw Error("Runtime source cannot be a declaration: "+path+" -> "+specifier);declarations.push([path,specifier]);}
-    const typed=phase===roles.compileInput&&resource.source?(workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,true,(request)=>scripts.generatedOutput?.(request,{target,phase}))??compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName):undefined;
-    for(const file of new Set([resolved,...typed?[typed]:[]])){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const local=buildPath(relative(workspaceRoot,file));if(local===".."||local.startsWith("../")||isAbsolute(local))throw Error("Selected compile source escapes workspace: "+local);const produced=scripts.generatedOutput(file,{importer:path,specifier});if(produced){generated(produced,absolute,phase,target);continue;}requirePhysicalSourceV1(file);addFile(local);if(resource.source&&/\.[cm]?[jt]sx?$/u.test(local)){addDependency(local);enqueue(target,file,phase);}}
+    const typed=phase===roles.compileInput&&resource.source?(workspacePackageModuleV1(absolute,resource.specifier,workspaceRoot,compiler,host,mode,true,(request)=>scripts.generatedOutput?.(request,{phase}))??compiler.resolveModuleName(resource.specifier,absolute,{moduleResolution:compiler.ModuleResolutionKind.Bundler,allowJs:true,resolveJsonModule:true},host,undefined,undefined,mode).resolvedModule?.resolvedFileName):undefined;
+    for(const file of new Set([resolved,...typed?[typed]:[]])){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const local=buildPath(relative(workspaceRoot,file));if(local===".."||local.startsWith("../")||isAbsolute(local))throw Error("Selected compile source escapes workspace: "+local);const produced=scripts.generatedOutput(file,{importer:path,specifier});if(produced){edges.push({producer:produced});continue;}requirePhysicalSourceV1(file);addFile(local);if(resource.source&&/\.[cm]?[jt]sx?$/u.test(local)){addDependency(local);edges.push({file});}}
    }
   }
+  return edges;
+ });
+  while(pending.length){await yieldInferenceV1(context,"build:selected-compile-imports",++index);const {target,file:absolute}=pending.pop(),phase=demands.get(target).get(absolute),seen=visited.get(target)??new Map();if(seen.get(absolute)===phase)continue;seen.set(absolute,phase);visited.set(target,seen);
+  for(const edge of await moduleEdges.of(absolute,phase))edge.producer===undefined?enqueue(target,edge.file,phase):generated(edge.producer,absolute,phase,target);
  }
  for(const dependency of dependencies)for(const input of caretInputs)addInput(dependency,input);
  for(const producer of catalogProducers)dependencies.add(producer);

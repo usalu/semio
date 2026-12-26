@@ -196,8 +196,17 @@ async fn mounted_owned_child_without_receipt_retires_more_than_outbox_capacity()
     caller.retire(fuel).expect("retire the original fixture caller");
 }
 
+/// 🧾️ A guest that declares no commit witness version refuses a witness request before it touches the document.
+fn refuse_undeclared_witness<P: semio_plugin_reactor_app::PluginApp>(app: &mut P, failure: Option<semio_framework_job::OriginalTurnFailure>, policy: semio_plugin_mounted_owner::MountedOwnerPolicyV1, cx: &mut semio_framework_job::StepContext<'_>) {
+    assert_eq!(semio_framework::GUEST_COMMIT_WITNESS_VERSION, None);
+    let failure = failure.expect("an undeclared commit witness is refused");
+    assert!(format!("{failure:?}").contains("commit witness request has no authenticated native admission"), "{failure:?}");
+    assert!(!app.has_pending_typed_operations(), "a refused witness request starts no operation");
+    artifact_app_laws::close_registered_fixture_app(app, policy, cx).expect("retire the refused app");
+}
+
 #[semio_framework_async_macros::async_test]
-async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_receipt() {
+async fn mounted_addressed_mutation_witness_demand_is_refused_and_a_plain_mutation_commits() {
     use semio_framework::manifest::ActionAddress;
     use semio_framework_value::{DslValue, ToValue as _};
     use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
@@ -219,30 +228,21 @@ async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_re
         let address = ActionAddress { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into(), mode_id: "edit".into(), window_kind_id: "main".into(), window_instance_id: "main-instance".into(), action_id: "compositeEdit".into() };
         let mut fault = None;
         let demand = row["demand"].as_bool().unwrap();
-        let mut admitted = Some(semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await.expect("the addressed mutation is admitted under its original Source"));
+        let outcome = semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await;
+        if row["refused"].as_bool().unwrap() {
+            refuse_undeclared_witness(&mut app, outcome.err(), policy, cx);
+            continue;
+        }
+        let mut admitted = Some(outcome.expect("the addressed mutation is admitted under its original Source"));
         let operation = admitted.as_ref().unwrap().output.get("operationId").and_then(semio_framework_value::DslValue::as_str).and_then(|id| id.parse::<u64>().ok()).expect("started receipt has the original operation");
-        let generation = admitted.as_ref().unwrap().output.get("generation").and_then(semio_framework_value::DslValue::as_str).expect("started receipt has the immutable birth generation").to_owned();
+        assert!(admitted.as_ref().unwrap().output.get("generation").and_then(semio_framework_value::DslValue::as_str).is_some(), "started receipt has the immutable birth generation");
         let mut active = None;
         assert!(artifact_app_laws::retire_fixture_owned(&mut admitted, &mut active, policy.close, cx).expect("retire addressed admission"));
         let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, cx).await.expect("the mounted action commits and its exact pages are ACKed");
         assert_ne!(operation, 0);
         assert_eq!(receipt.lanes.contains(&TypedOperationResultLane::CommitWitness), row["witnessPages"].as_bool().unwrap());
         assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal));
-        for (token, bytes) in &receipt.witness_pages {
-            let witness: serde_json::Value = serde_json::from_slice(bytes).expect("witness page has canonical JSON");
-            assert_eq!(token.receiver, meta().instance_id);
-            assert_eq!(token.operation, operation);
-            assert_eq!(witness["operationId"].as_str(), Some(operation.to_string().as_str()));
-            assert_eq!(witness["generation"].as_str(), Some(generation.as_str()));
-        }
-        if demand {
-            let (_, bytes) = receipt.witness_pages.last().expect("subscribed action publishes a witness terminal");
-            let terminal: serde_json::Value = serde_json::from_slice(bytes).unwrap();
-            assert_eq!(terminal["kind"], "terminal");
-            assert_eq!(terminal["coverage"], "complete");
-            assert!(terminal["committedCount"].as_u64().unwrap() > 0);
-            assert!(receipt.lanes.iter().rposition(|lane| *lane == TypedOperationResultLane::CommitWitness).unwrap() < receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::Terminal).unwrap());
-        } else { assert!(receipt.witness_pages.is_empty()); }
+        assert!(receipt.witness_pages.is_empty());
         assert!(receipt.composed.is_empty());
         assert_eq!(app.tools.typed_composed_outbox.len(), 0);
         let TestMembers::Child(child) = &app.child_composition.children.get(&("slot".into(), "child-1".into())).unwrap().member;
@@ -255,7 +255,7 @@ async fn mounted_addressed_mutation_witness_demand_is_independent_of_composed_re
 }
 
 #[semio_framework_async_macros::async_test]
-async fn mounted_addressed_no_group_witness_is_unavailable_before_normal_terminal() {
+async fn mounted_addressed_no_group_witness_is_refused_and_a_plain_increment_commits() {
     use semio_framework::manifest::ActionAddress;
     use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
     let rows: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/witness-no-group.json")).unwrap();
@@ -269,10 +269,15 @@ async fn mounted_addressed_no_group_witness_is_unavailable_before_normal_termina
         let address = ActionAddress { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into(), mode_id: "edit".into(), window_kind_id: "main".into(), window_instance_id: "main-instance".into(), action_id: "increment".into() };
         let (mut args, mut fault) = (None, None);
         let demand = row["demand"].as_bool().unwrap();
-        let mut admitted = Some(semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await.expect("the addressed increment is admitted under its original Source"));
+        let outcome = semio_plugin_testing_instance_laws::dispatch_addressed_fixture_with_witness_on_original(&mut app, &address, &mut args, &mut fault, Some("edit"), demand, &meta(), &mut identity, cx).await;
+        if row["refused"].as_bool().unwrap() {
+            refuse_undeclared_witness(&mut app, outcome.err(), policy, cx);
+            continue;
+        }
+        let mut admitted = Some(outcome.expect("the addressed increment is admitted under its original Source"));
         let output = &admitted.as_ref().unwrap().output;
-        let operation = output.get("operationId").and_then(semio_framework_value::DslValue::as_str).expect("started operation").to_owned();
-        let generation = output.get("generation").and_then(semio_framework_value::DslValue::as_str).expect("started generation").to_owned();
+        assert!(output.get("operationId").and_then(semio_framework_value::DslValue::as_str).is_some(), "started operation");
+        assert!(output.get("generation").and_then(semio_framework_value::DslValue::as_str).is_some(), "started generation");
         let mut active = None;
         assert!(artifact_app_laws::retire_fixture_owned(&mut admitted, &mut active, policy.close, cx).expect("retire addressed admission"));
         let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app, meta().instance_id, policy, &mut identity, cx).await.expect("the mounted action and exact result ACKs settle");
@@ -280,24 +285,7 @@ async fn mounted_addressed_no_group_witness_is_unavailable_before_normal_termina
         assert_eq!(app.tools.typed_composed_outbox.len(), 0);
         assert!(receipt.lanes.contains(&TypedOperationResultLane::Terminal));
         assert_eq!(!receipt.witness_pages.is_empty(), row["witnessPages"].as_bool().unwrap());
-        if demand {
-            assert_eq!(receipt.witness_pages.len(), 1);
-            let (token, bytes) = &receipt.witness_pages[0];
-            assert_eq!(token.receiver, meta().instance_id);
-            assert_eq!(token.operation.to_string(), operation);
-            let terminal: serde_json::Value = serde_json::from_slice(bytes).expect("bounded witness terminal JSON");
-            assert_eq!(terminal["version"], 1);
-            assert_eq!(terminal["kind"], "terminal");
-            assert_eq!(terminal["operationId"].as_str(), Some(operation.as_str()));
-            assert_eq!(terminal["generation"].as_str(), Some(generation.as_str()));
-            assert_eq!(terminal["outcome"], "complete");
-            assert_eq!(terminal["coverage"], "unavailable");
-            assert_eq!(terminal["fragments"], 0);
-            assert_eq!(terminal["totalBytes"], 0);
-            assert_eq!(terminal["committedCount"], 0);
-            assert_eq!(terminal["sha256"], "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
-            assert!(receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::CommitWitness).unwrap() < receipt.lanes.iter().position(|lane| *lane == TypedOperationResultLane::Terminal).unwrap());
-        } else { assert!(receipt.witness_pages.is_empty()); assert!(!receipt.lanes.contains(&TypedOperationResultLane::CommitWitness)); }
+        assert!(!receipt.lanes.contains(&TypedOperationResultLane::CommitWitness));
         assert_eq!(app.snapshot().expect("committed parent").count, row["expectedCount"].as_i64().unwrap() as i32);
         artifact_app_laws::close_registered_fixture_app(&mut app, policy, cx).expect("retire the mounted action");
     }

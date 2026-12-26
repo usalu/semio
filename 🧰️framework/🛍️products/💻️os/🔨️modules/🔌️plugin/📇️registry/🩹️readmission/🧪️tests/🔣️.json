@@ -2,7 +2,8 @@
   "sources": [
     {"pluginId": "cad", "cratePath": "hub/cad/component/packages/rust", "consumes": ["cad.computer"], "dependsOn": []},
     {"pluginId": "cad-extension", "cratePath": "plugins/cad/extension/component/packages/rust", "consumes": [], "dependsOn": ["cad"], "extends": "cad"},
-    {"pluginId": "draw", "cratePath": "hub/draw/component/packages/rust", "consumes": [], "dependsOn": []}
+    {"pluginId": "draw", "cratePath": "hub/draw/component/packages/rust", "consumes": [], "dependsOn": []},
+    {"pluginId": "nest", "cratePath": "hub/nest/component/packages/rust", "consumes": [], "dependsOn": []}
   ],
   "descriptors": {
     "hub/cad/component": {},
@@ -13,7 +14,8 @@
   "diagnostics": [
     {"code": "stale-channel", "pluginId": "cad"},
     {"code": "stale-channel-dependency", "pluginId": "cad-extension"},
-    {"code": "stale-channel", "pluginId": "draw"}
+    {"code": "stale-channel", "pluginId": "draw"},
+    {"code": "invalid-descriptor", "pluginId": "nest", "detail": "descriptor file is missing"}
   ],
   "expected": ["cad", "cad-extension"]
 }

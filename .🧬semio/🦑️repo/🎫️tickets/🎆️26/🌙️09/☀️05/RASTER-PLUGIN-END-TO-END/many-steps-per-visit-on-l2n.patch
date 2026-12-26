@@ -1,0 +1,92 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
+@@ -263,6 +263,30 @@
+ /// 🧮️ The worker wall of one turn that has `turn_remaining_us` left: [`INTERACTIVE_TURN_WORKER_WALL_US`], or the shared nested-step share of the turn (`semio_framework_trace::scaled_step_budget_us`, the remaining time clamped at `GUEST_LIFECYCLE_TURN_CEILING_US` so an unbounded deadline stays finite), so a seconds-long interpreted turn is not ended after four milliseconds of pumping. Cases: `⏱️worker-wall/🔣️.json`.
+ pub fn interactive_turn_worker_wall_us(turn_remaining_us: u64) -> u64 {
+     semio_framework_trace::scaled_step_budget_us(INTERACTIVE_TURN_WORKER_WALL_US, turn_remaining_us.min(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US))
++}
++
++/// 🕳️ How many steps in a row may make no progress while the pool still runs jobs, before the visit ends.
++pub const WORKER_VISIT_IDLE_STEPS: u32 = 3;
++
++/// 🔂️ Whether one visit steps its mounted worker again: the last step made progress, or the pool ran a job and fewer than
++/// [`WORKER_VISIT_IDLE_STEPS`] steps in a row made none, and neither the turn's items nor its time is spent.
++pub fn worker_visit_continues(idle: u32, pumped: bool, items_left: usize, expired: bool) -> bool {
++    (idle == 0 || pumped && idle < WORKER_VISIT_IDLE_STEPS) && items_left != 0 && !expired
++}
++
++#[cfg(test)]
++mod worker_visit_laws {
++    use super::worker_visit_continues;
++
++    #[test]
++    fn a_visit_goes_on_while_steps_or_pool_jobs_move_and_stops_at_every_bound() {
++        assert!(worker_visit_continues(0, false, 1, false));
++        assert!(worker_visit_continues(1, true, 1, false), "a submitted step whose job just ran is consumed in the same visit");
++        assert!(!worker_visit_continues(1, false, 1, false), "nothing moved");
++        assert!(!worker_visit_continues(3, true, 1, false), "other queued work never holds a visit that gets nowhere");
++        assert!(!worker_visit_continues(0, true, 0, false), "items spent");
++        assert!(!worker_visit_continues(0, true, 1, true), "time spent");
++    }
+ }
+ 
+ /// 🛎️ Whether a worker pump that began at `started_us` has used its scaled wall at `now_us`, against the turn's `deadline_us`.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_plugin_decl_emission::Emit;
+ use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
+ use std::future::Future;
+-use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
++use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached, worker_visit_continues, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
+ use semio_plugin_instance_stores::stores_components::InstanceStores;
+ use store::{MemberFactory, Mutation, SpaceMember};
+ use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
+@@ -37,6 +37,16 @@
+     pub fn configuration_failure_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(worker)=self.pending_configuration_worker.as_ref(){return worker.close_demands(body)}if let Some(owner)=self.pending_configuration_completion.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.demand(body)}}if let Some(owner)=self.pending_configuration_command_close.as_ref(){return if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)}}if let Some(place)=self.pending_configuration_failure_place.as_ref(){return place.retirement_demands(body)}self.pending_configuration_retirement.as_ref().map_or(Ok(RetirementDemand{depth:usize::from(!self.configuration_failure_terminal_is_empty()),..Default::default()}),|owner|if owner.terminal_is_empty(){Ok(RetirementDemand{depth:1,..Default::default()})}else{owner.selected_demand(body)})}
+ }
+ 
++/// 🚰️ Runs one queued job of the process pool where the pool has no threads of its own, and answers whether there was one.
++fn pump_process_workers()->bool{
++    #[cfg(target_arch="wasm32")]
++    if let Some(now_ms)=semio_framework_job::default_now_ms(){
++        let pool=semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get)));
++        let queued=pool.has_pending_work();pool.pump(now_ms);return queued;
++    }
++    false
++}
++
+ impl<A: ArtifactApp> ToolOperations<A> {
+     /// 📬️ Advances exactly one retained publication unit. Store lanes return one-item
+     /// receipts; host lanes remain in the operation until their fixed result page is ACKed.
+@@ -58,6 +68,7 @@
+         let mut turn: Option<(bool, RetainedCloneGrant)> = None;
+         let mut spent = RetainedCloneProgress::default();
+         let mut failure = None;
++        let mut idle = 0u32;
+         for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS {
+             let Some(operation)=self.tool_operations.get_mut(operation_id)else{break};
+             if operation.stage!=MountedTypedCommandFullOperationStage::Worker||operation.original_read_parked(){break;}
+@@ -70,8 +81,10 @@
+             let progress=match &stepped{Ok(step)=>step.progress().unwrap_or_default(),Err(failure)=>failure.retained_progress()};
+             spent=spent.checked_add(progress)?;
+             if let Err(fault)=stepped{failure=Some(fault);break;}
+-            if progress==RetainedCloneProgress::default()||semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent).maximum_items==0{break;}
+-            if cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us))){break;}
++            let expired=cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us)));
++            let pumped=!expired&&pump_process_workers();
++            idle=if progress==RetainedCloneProgress::default(){idle+1}else{0};
++            if !worker_visit_continues(idle,pumped,semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent).maximum_items,expired){break;}
+         }
+         if spent!=RetainedCloneProgress::default(){
+             let (closing,grant)=turn.expect("a worker turn that spent anything was granted");
+@@ -91,8 +104,7 @@
+             })
+         });
+         if let Some(message)=stalled{self.fault_typed_operation_worker(operation_id,&Fault::new(FaultOrigin::Framework,FaultCode::new("interactive-job.producer-unfunded"),message))?;}
+-        #[cfg(target_arch="wasm32")]
+-        if let Some(now_ms)=semio_framework_job::default_now_ms(){semio_framework_async::process_worker_pool(semio_framework_async::WorkerPoolConfig::new(semio_framework_async::ProcessKind::InteractiveNative, std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get))).pump(now_ms);}
++        pump_process_workers();
+         match failure{Some(failure)=>Err(failure.into()),None=>Ok(())}
+     }
+ 

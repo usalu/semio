@@ -80,7 +80,7 @@ extern crate semio_s_artifact_energy_model_mut_layer_optics_visible as window_la
 extern crate semio_s_artifact_energy_model_mut_zone as zone_mutations;
 
 use crate::editor_commands::{localized, refusal, ASSIGN_SURFACE_CONSTRUCTION_ACTION_ID, CREATE_SURFACE_ACTION_ID, CREATE_ZONE_ACTION_ID, DELETE_SURFACE_ACTION_ID, DELETE_ZONE_ACTION_ID, ENERGY_MODEL_DESTRUCTIVE_ACTION_IDS, ENERGY_MODEL_RETAINED_TOOL_IDS, EnergyModelEditorCommand, RENAME_ZONE_ACTION_ID, SET_ACTIVE_EXAMPLE_ACTION_ID, SET_CELL_ACTION_ID, SET_CONSTRUCTION_PROPERTY_ACTION_ID, SET_FENESTRATION_PROPERTY_ACTION_ID, SET_GAS_MATERIAL_PROPERTY_ACTION_ID, SET_LOAD_PROPERTY_ACTION_ID, SET_SHADING_PROPERTY_ACTION_ID, SET_HVAC_PROPERTY_ACTION_ID, SET_SPACE_PROPERTY_ACTION_ID, SET_GLAZING_MATERIAL_PROPERTY_ACTION_ID, SET_MATERIAL_PROPERTY_ACTION_ID, SET_NODE_ACTION_ID, SET_RUN_PERIOD_ACTION_ID, SET_SITE_ACTION_ID, SET_SURFACE_PROPERTY_ACTION_ID, SET_THERMOSTAT_SETPOINTS_ACTION_ID, SET_ZONE_PROPERTY_ACTION_ID, inspector_action_definitions};
-use crate::editor_config::{ChangeResultField, ChangeSimulationSettings, EnergyModelConfig, EnergyModelConfigMutation};
+use crate::editor_config::{ChangeResultField, ChangeSimulationSettings, ChangeUnitSystem, EnergyModelConfig, EnergyModelConfigMutation};
 use crate::editor_edit::tools;
 use crate::editor_interaction::{EnergyModelInteractionSnapshot, ENERGY_MODEL_INTERACTION_DOMAIN};
 use crate::editor_panels::artifact as artifact_panel;
@@ -134,6 +134,10 @@ use semio_framework_2d_compute::EngineHandles;
 mod reduce_and_helpers;
 use reduce_and_helpers::*;
 
+#[path = "🧮️reduce-and-helpers/🎁️bundle/🦀️.rs"]
+mod library_bundle;
+use library_bundle::bundle_emit;
+
 use crate::editor_inspector::*;
 
 #[path = "🎛️retained-commands/🦀️.rs"]
@@ -146,6 +150,9 @@ pub mod file_transfer;
 
 #[path = "🧵️gesture-reduce/🦀️.rs"]
 mod gesture_reduce;
+
+#[path = "🧵️arrange-reduce/🦀️.rs"]
+mod arrange_reduce;
 
 #[path = "🖥️editor-impl/🦀️.rs"]
 mod editor_impl;

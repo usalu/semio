@@ -588,7 +588,8 @@ impl TimestepWork {
             2=>{let Some(cursor)=work.dense.as_mut() else {return DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::InvalidSnapshot),receipt:Default::default()}};let size=cursor.order();let expected=if exact {order}else{2};if size!=expected||state.solver.scratch.len()<size*size||state.solver.solution.len()<size{return DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::Dimensions),receipt:Default::default()}};let mut turn=cursor.step(&mut state.solver.scratch[..size*size],&mut state.solver.solution[..size],budget);if turn.status==DenseSolveStatus::Complete {turn.receipt.items=turn.receipt.items.max(1);turn.receipt.depth=turn.receipt.depth.max(1);work.dense=None;work.thermal_phase=3;}turn},
             3=>{
                 let air=state.solver.solution[if exact {n}else{0}];if !air.is_finite(){return DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::NonFiniteArithmetic),receipt:priced(256).receipt};}work.free_temp_c=air;
-                if let Some(zone)=state.zones.get_mut(&zone_id){zone.heating_demand_w=work.required_w.max(0.0);zone.cooling_demand_w=(-work.required_w).max(0.0);zone.unmet_heating_w=work.remaining_heating_w;zone.unmet_cooling_w=work.remaining_cooling_w;}
+                let loads=self.zone_loads[work.zone_cursor];
+                if let Some(zone)=state.zones.get_mut(&zone_id){zone.heating_setpoint_c=loads.controlled.then_some(loads.heating_setpoint_c);zone.cooling_setpoint_c=loads.controlled.then_some(loads.cooling_setpoint_c);zone.heating_demand_w=work.required_w.max(0.0);zone.cooling_demand_w=(-work.required_w).max(0.0);zone.unmet_heating_w=work.remaining_heating_w;zone.unmet_cooling_w=work.remaining_cooling_w;}
                 work.face_cursor=0;work.thermal_phase=0;work.stage=BalanceStage::Commit;priced(256)
             },
             _=>DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::InvalidSnapshot),receipt:Default::default()},

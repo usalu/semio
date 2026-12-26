@@ -56,12 +56,12 @@ export function world3dEngagedEverywhere(selection: EngagementState): boolean {
   return selection.engagementSessionActive === true && selection.engagementOnSelection !== true;
 }
 
-/** 👆️ Whether this left press belongs to the engaged tool, decided by the host's own pick so it needs no guest round trip. */
+/** 👆️ Whether this left press belongs to the engaged tool, decided by the host's own pick so it needs no guest round trip. A part drawn as selected counts too: a selected whole, such as a zone, is grabbed by its walls. */
 export function world3dPressEngages(press: Press, selection: EngagementState, instances: Parameters<typeof resolveClickInstanceId>[0], meshes: Parameters<typeof resolveClickInstanceId>[1], rect: DOMRect, camera: ThreeCamera, section?: World3dSection): boolean {
   if (world3dEngagedEverywhere(selection)) return !press.altKey;
   if (selection.engagementSessionActive !== true || press.shiftKey || press.ctrlKey || press.metaKey || press.altKey) return false;
   const hit = resolveClickInstanceId(instances, meshes, { x: press.clientX - rect.left, y: press.clientY - rect.top }, rect, camera, section);
-  return hit !== null && hit !== undefined && (selection.ids ?? []).includes(hit);
+  return hit !== null && hit !== undefined && ((selection.ids ?? []).includes(hit) || instances.some((instance) => instance.id === hit && instance.selected === true));
 }
 
 /** 🖌️ Whether a press lands on a drawn instance, where a paint-mode drag paints instead of orbiting. */

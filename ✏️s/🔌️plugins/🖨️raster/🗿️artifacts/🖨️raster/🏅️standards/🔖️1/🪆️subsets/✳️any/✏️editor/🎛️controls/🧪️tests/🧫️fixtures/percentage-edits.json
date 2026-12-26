@@ -1,0 +1,12 @@
+[
+  { "kind": "brightness", "path": "amount.percent", "value": 40, "expected": 0.4 },
+  { "kind": "contrast", "path": "amount.percent", "value": 60, "expected": 0.6 },
+  { "kind": "contrast", "path": "amount.percent", "value": 100, "expected": 1 },
+  { "kind": "saturation", "path": "amount.percent", "value": -100, "expected": -1 },
+  { "kind": "brightnessContrast", "path": "brightness.percent", "value": -35, "expected": -0.35 },
+  { "kind": "brightnessContrast", "path": "contrast.percent", "value": 12.5, "expected": 0.125 },
+  { "kind": "brightnessContrast", "path": "contrast.percent", "value": 101, "expected": null },
+  { "kind": "brightness", "path": "amount.percent", "value": "invalid", "expected": null },
+  { "kind": "gamma", "path": "amount.percent", "value": 50, "expected": null },
+  { "kind": "contrast", "path": "amount", "value": 0.6, "expected": 0.6 }
+]

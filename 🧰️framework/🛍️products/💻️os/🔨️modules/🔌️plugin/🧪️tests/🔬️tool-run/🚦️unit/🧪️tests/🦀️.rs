@@ -22,7 +22,7 @@ use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_plugin_program::PluginProgram;
 use semio_framework_tool_run::{ToolRunId, ToolRunIdentity, ToolRunTick, ToolRunTickWriter};
 use semio_plugin_decl_views::tool_run_contract::ToolRunRetargetableJob;
-use semio_plugin_tests_06::tool_run_support_1::{ToyRunJob, ToyRunJobOriginal, toy_fixture_caller_policy};
+use semio_plugin_tests_06::tool_run_support_1::{ToyRunJob, ToyRunJobOriginal, toy_fixture_unit_grant};
 use semio_plugin_window_config::WindowConfigOwner;
 use semio_plugin_window_transient::window_transient::WindowTransientOwner;
 #[test]
@@ -30,11 +30,11 @@ fn original_installed_toy_job_preserves_transaction_wire_borrowed_outcomes_and_p
  use semio_framework_job::{InteractiveJob, JobOutcomeView, OperationId, Generation, OriginalJobFixtureCaller, OriginalJobOutcome, OriginalJobReturn, OriginalJobReturnOrigin, OriginalTurnFailure};
  macro_rules! observe{($body:expr)=>{semio_framework_trace::observe_heap_allocations_on_this_thread($body)}}
  let delta=|before:semio_framework_value::RetainedCloneProgress,after:semio_framework_value::RetainedCloneProgress|semio_framework_value::RetainedCloneProgress{copied_items:after.copied_items-before.copied_items,copied_bytes:after.copied_bytes-before.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-before.retained_capacity_bytes,released_bytes:after.released_bytes-before.released_bytes};
- let grant=toy_fixture_caller_policy().0.preparation;let bank=RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};
+ let grant=toy_fixture_unit_grant();let bank=RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<30,maximum_release_bytes:1<<30,maximum_depth:4096};
  let mut caller=OriginalJobFixtureCaller::admit(OperationId(98117),Generation(11),bank,semio_framework_job::default_now_us,u64::MAX,1<<20);
  let mut origin=OriginalJobReturnOrigin::empty();let(mut born,mut released)=(0,0);let mut turns=0;
- loop{let(admitted,heap)=observe!(||caller.turn(grant,|cx|origin.admit(cx)).unwrap());born+=heap.requested_bytes;released+=heap.released_bytes;turns+=1;assert!(turns<10000);if admitted{break}}
- let(mut job,heap)=observe!(||ToyRunJob{unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,purpose:ToolRunJobPurpose::Run,original:std::mem::ManuallyDrop::new(ToyRunJobOriginal{writer:ToolRunTickWriter::new(ToolRunIdentity::new(ToolRunId{app_instance_id:7,run:11},[17;32])),provisional_counts:Vec::new()}),original_live:true,original_close:None,base_count:0,target:3,done:0,resumed_from:0,checkpoint_due:false,finished:false,closing:false});
+ loop{let(admitted,heap)=observe!(||caller.turn(bank,|cx|origin.admit(cx)).unwrap());born+=heap.requested_bytes;released+=heap.released_bytes;turns+=1;assert!(turns<10000);if admitted{break}}
+ let(mut job,heap)=observe!(||ToyRunJob{document:0,restate:false,restating:None,unit:OriginalToyUnit::new(),emission:OriginalToyEmission::new(),phase:0,batch_units:0,scan:0,retraction:None,progress_source:None,counter_source:None,trace_source:None,payload_source:[0;4],payload_source_ready:false,payload_position:0,successor:None,writer_retirement:None,progress_retirement:None,purpose:ToolRunJobPurpose::Run,original:std::mem::ManuallyDrop::new(ToyRunJobOriginal{writer:ToolRunTickWriter::new(ToolRunIdentity::new(ToolRunId{app_instance_id:7,run:11},[17;32])),provisional_counts:Vec::new()}),original_live:true,original_close:None,base_count:0,target:3,done:0,resumed_from:0,checkpoint_due:false,finished:false,closing:false});
  assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let owner=std::ptr::addr_of!(job);let(mut previews,mut checkpoints)=(0,0);let mut complete=false;let mut pending:Option<OriginalJobOutcome>=None;
  while !complete{
   if pending.is_none()&&origin.outcome().is_none(){for denied in[RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_depth:0,..grant}]{let((claimed,receipt),heap)=observe!(||caller.turn(denied,|cx|{let before=cx.retained_progress();let claimed=origin.enter_body(cx)?.is_some();Ok((claimed,delta(before,cx.retained_progress())))}).unwrap());assert!(!claimed);assert_eq!(receipt,Default::default());assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));assert_eq!(std::ptr::addr_of!(job),owner);}}

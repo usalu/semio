@@ -33,7 +33,7 @@ pub(super) use export_work::CadExportWork;
 // 🤝️ `engagementSubmit`/`engagementPossibleSelect`/`worldPointerDown`/`worldPointerUp` are admitted against the document like every object
 // gesture: an interaction step that reaches its commit state lands child leaves on the panes' model children (Child)
 // besides the addressed window's engagement transient (WindowTransient, design §17.4, §20.15).
-const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["dragAnnotation", "patchAnnotation", "deleteAnnotation", "renameConstructionPlane", "deleteConstructionPlane", "addNode", "renameNode", "addLayer", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "deleteLayer", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
+const CAD_RETAINED_ARTIFACT_TOOL_IDS: &[&str] = &["dragAnnotation", "patchAnnotation", "deleteAnnotation", "renameConstructionPlane", "deleteConstructionPlane", "addNode", "renameNode", "addLayer", "renameLayer", "setLayerColor", "setLayerMaterial", "setLayerHidden", "setLayerLocked", "moveLayer", "deleteLayer", "patchCadPlayReference", "setReferenceHidden", "setReferenceLocked", "addObject", "patchObject", "patchSelection", "deleteObject", "duplicateObject", "groupSelection", "ungroupSelection", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
 
 const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
     "setConstructionPlane",
@@ -64,7 +64,7 @@ const CAD_RETAINED_CONFIG_TOOL_IDS: &[&str] = &[
 ];
 
 /// 🪆️ The tools whose emit edits existing composed pane children: each runs the ONE retained child-edit work (`importCadFile` runs it after its own file admission).
-pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
+pub const CAD_RETAINED_CHILD_EDIT_TOOL_IDS: &[&str] = &["patchObject", "patchSelection", "deleteObject", "duplicateObject", "groupSelection", "ungroupSelection", "translateSelection", "rotateSelection", "scaleSelection", "engagementSubmit", "engagementPossibleSelect", "worldPointerDown", "worldPointerUp", "worldToolPick", "applyTransformation", "hideSelection", "hideOthers", "showAll", "lockSelection", "unlockSelection", "unlockAll"];
 
 /// 🫧️ The engagement steps that commit nothing: they publish only the addressed window's transient (design §17.4).
 const CAD_RETAINED_ENGAGEMENT_TOOL_IDS: &[&str] = &["startTool", "engagementInput", "engagementRepeatLast", "engagementAbort", "worldPointerMove"];
@@ -100,6 +100,8 @@ pub const CAD_RETAINED_TOOL_IDS: &[&str] = &[
     "patchSelection",
     "deleteObject",
     "duplicateObject",
+    "groupSelection",
+    "ungroupSelection",
     "translateSelection",
     "rotateSelection",
     "scaleSelection",
@@ -180,8 +182,10 @@ pub const CAD_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract]
     ArtifactToolPublicationContract { tool_id: "addObject", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "patchObject", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "patchSelection", lanes: &[ArtifactToolPublicationLane::Child] },
-    ArtifactToolPublicationContract { tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child] },
-    ArtifactToolPublicationContract { tool_id: "duplicateObject", lanes: &[ArtifactToolPublicationLane::Child] },
+    ArtifactToolPublicationContract { tool_id: "deleteObject", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "groupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "ungroupSelection", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "duplicateObject", lanes: &[ArtifactToolPublicationLane::Child, ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Child] },
     ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Child] },

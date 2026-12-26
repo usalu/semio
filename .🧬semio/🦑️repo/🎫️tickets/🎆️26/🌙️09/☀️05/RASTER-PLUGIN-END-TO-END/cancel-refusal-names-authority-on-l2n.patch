@@ -1,0 +1,22 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+index 176a513..a0c5462 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+@@ -114,7 +114,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
+             let Some(pending) = self.latest_wins_commands.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
+             let Some(pending_meta) = pending.meta.as_ref() else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
+             if pending_meta.instance_id != meta.instance_id || pending_meta.actor != meta.actor || pending.operation.generation.0 != generation {
+-                return Err(plugin_sdk_fault("operation cancellation authority does not match"));
++                return Err(plugin_sdk_fault(format!("operation cancellation authority does not match: instance {}/{} actor {}/{} generation {}/{} (operation/request)",pending_meta.instance_id,meta.instance_id,pending_meta.actor.as_str(),meta.actor.as_str(),pending.operation.generation.0,generation)));
+             }
+             if !operation_cancellation_target_admitted(true, false, true) || pending.closing {
+                 return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await);
+@@ -126,7 +126,7 @@ impl<A: ArtifactApp> ToolOperations<A> {
+         }
+         let Some(operation) = self.tool_operations.get_mut(id) else { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); };
+         if operation.meta.instance_id != meta.instance_id || operation.meta.actor != meta.actor || operation.operation.generation.0 != generation {
+-            return Err(plugin_sdk_fault("operation cancellation authority does not match"));
++            return Err(plugin_sdk_fault(format!("operation cancellation authority does not match: instance {}/{} actor {}/{} generation {}/{} (operation/request)",operation.meta.instance_id,meta.instance_id,operation.meta.actor.as_str(),meta.actor.as_str(),operation.operation.generation.0,generation)));
+         }
+         if (operation.published_artifact || operation.published_config || operation.published_window_config) && !operation.user_cancel_requested { return Err(operation_already_finished_fault()); }
+         if operation.page_publication.effect_handed_off { return Ok(ToolOperations::<A>::empty_result(CANCEL_TYPED_OPERATION_ACTION_ID, meta, Vec::new(), Vec::new(), A::operation_progress_scope()).await); }

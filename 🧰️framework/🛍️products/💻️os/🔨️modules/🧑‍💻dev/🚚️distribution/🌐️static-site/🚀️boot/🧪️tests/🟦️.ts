@@ -1,0 +1,170 @@
+/** 🧪️ Optional browser services leave startup usable when access is refused. */
+import { expect, spyOn, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { JSDOM } from "jsdom";
+import { startStaticSiteV1 } from "../🟦️.ts";
+import fixture from "./🧫️fixtures/🔣️.json";
+
+const body = Uint8Array.from(fixture.part);
+const digest = createHash("sha256").update(body).digest("hex");
+
+async function inBrowser(run: (document: Document, navigator: Navigator) => Promise<void>, services: Record<string, unknown> = {}) {
+  const { window } = new JSDOM("", { url: "https://forms.example/" });
+  const { document, navigator } = window;
+  const indexedDB = { open: () => {
+    const request = { result: { close() {} }, onsuccess: () => {} };
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  } };
+  const overrides = { document, navigator, indexedDB, WebAssembly: { Suspending() {}, promising() {} }, ...services };
+  const original = Object.fromEntries(Object.keys(overrides).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  try {
+    for (const [key, value] of Object.entries(overrides)) Object.defineProperty(globalThis, key, { configurable: true, value });
+    await run(document, navigator);
+  } finally {
+    for (const [key, descriptor] of Object.entries(original)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+    window.close();
+  }
+}
+
+for (const entry of fixture.cases) {
+  test(entry.name, async () => {
+    const prefix = entry.release ? `/r/${entry.release}` : "";
+    const part = { path: `${prefix}/semio-parts/${digest}.gzpart`, bytes: body.length };
+    const succeed = <T>(operation: string, value: T): T => {
+      if (operation === entry.refused) throw new DOMException(operation, "SecurityError");
+      return value;
+    };
+    const caches = { open: async () => ({
+      keys: async () => succeed("keys", [new Request("https://forms.example/parts/old.gz")]),
+      delete: async () => succeed("delete", true),
+      match: async () => succeed("match", undefined),
+      put: async () => {},
+    }) };
+    const requested: string[] = [];
+    const fetch = async (path: string) => {
+      requested.push(path);
+      return new Response(body);
+    };
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await inBrowser(async (document, navigator) => {
+        Object.defineProperty(navigator, "locks", { value: {
+          query: async () => succeed("query", { held: [] }),
+          request: async () => succeed("request", undefined),
+        } });
+        await startStaticSiteV1({ version: 1, entries: [], files: [{ path: "/app.wasm", bytes: body.length, type: "application/wasm", sha256: digest, parts: [part] }] });
+        expect(requested).toEqual([part.path]);
+        expect(document.getElementById("semio-loader")?.textContent).toBeUndefined();
+        expect(logged).not.toHaveBeenCalled();
+      }, { caches, fetch });
+    } finally {
+      logged.mockRestore();
+    }
+  });
+}
+
+for (const state of fixture.persistence) {
+  test(`startup remains usable when persistent storage is ${state}`, async () => {
+    const permission = Promise.withResolvers<boolean>();
+    let requested = false;
+    const logged = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await inBrowser(async (document, navigator) => {
+        Object.defineProperty(navigator, "storage", { value: { persist() {
+          requested = true;
+          if (state === "refused") throw new DOMException("Persistence refused", "SecurityError");
+          return permission.promise;
+        } } });
+        const startup = startStaticSiteV1({ version: 1, entries: [], files: [] });
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const unsettled = new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), 80); });
+        try {
+          expect(await Promise.race([startup.then(() => true), unsettled])).toBe(true);
+          expect(requested).toBe(true);
+          expect(document.getElementById("semio-loader") === null).toBe(true);
+          expect(logged).not.toHaveBeenCalled();
+        } finally {
+          clearTimeout(timer);
+          permission.resolve(false);
+          await startup;
+        }
+      });
+    } finally {
+      logged.mockRestore();
+    }
+  });
+}
+
+const parts = fixture.concurrent.parts.map(data => {
+  const payload = Uint8Array.from(data), digest = createHash("sha256").update(payload).digest("hex");
+  return { path: `/r/0123456789ab/semio-parts/${digest}.gzpart`, bytes: payload.length, payload };
+});
+const manifest = { version: 1 as const, entries: [], files: [{ path: "/app.wasm", bytes: parts.length, type: "application/wasm", sha256: digest, parts }] };
+
+test("startup bounds concurrent part requests and fetches each address once", async () => {
+  const requested: string[] = [];
+  let active = 0, peak = 0;
+  let observer: MutationObserver | undefined, initialText: string | null, repeats = 0, statusContainsOnlyText = false;
+  const fetch = async (path: string) => {
+    if (!observer) {
+      const label = document.querySelector("#semio-loader > div")!;
+      initialText = label.textContent;
+      statusContainsOnlyText = label.getAttribute("role") === "status" && label.children.length === 0;
+      observer = new document.defaultView!.MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) if (node.textContent === initialText) repeats++;
+      });
+      observer.observe(label, { childList: true });
+    }
+    requested.push(path);
+    peak = Math.max(peak, ++active);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    active--;
+    return new Response(parts.find(part => part.path === path)!.payload);
+  };
+  await inBrowser(async document => {
+    try {
+      await startStaticSiteV1({ ...manifest, files: [{ ...manifest.files[0]!, parts: [...parts, parts[0]!] }] });
+    } finally { observer?.disconnect(); }
+    expect(peak).toBe(fixture.concurrent.peak);
+    expect(requested.toSorted()).toEqual(parts.map(part => part.path).toSorted());
+    expect(repeats).toBe(fixture.concurrent.repeatAnnouncements);
+    expect(statusContainsOnlyText).toBe(true);
+    expect(document.getElementById("semio-loader")).toBeNull();
+  }, { fetch, caches: undefined });
+});
+
+test("cancelling startup stops in-flight parts and offers a fresh attempt", async () => {
+  const began = Promise.withResolvers<void>();
+  let requests = 0, cancelled = 0, retrying = false;
+  const fetch = (path: string, init?: RequestInit): Promise<Response> => {
+    if (retrying) return Promise.resolve(new Response(parts.find(part => part.path === path)!.payload));
+    requests++;
+    began.resolve();
+    return new Promise((_, reject) => {
+      const signal = init?.signal;
+      if (!signal) { reject(new Error("expected a cancellable download")); return; }
+      signal.addEventListener("abort", () => { cancelled++; reject(signal.reason); }, { once: true });
+    });
+  };
+  await inBrowser(async document => {
+    const startup = startStaticSiteV1(manifest);
+    await began.promise;
+    document.querySelector<HTMLButtonElement>("#semio-loader button")!.click();
+    await startup;
+    expect(cancelled).toBe(fixture.concurrent.peak);
+    expect(requests).toBe(cancelled);
+    expect(document.getElementById("semio-loader")?.textContent).toContain("Download paused");
+    retrying = true;
+    const loaded = Promise.withResolvers<void>();
+    const observer = new document.defaultView!.MutationObserver(() => {
+      if (!document.getElementById("semio-loader")) { observer.disconnect(); loaded.resolve(); }
+    });
+    observer.observe(document.body, { childList: true });
+    document.querySelector<HTMLButtonElement>("#semio-loader button")!.click();
+    await loaded.promise;
+  }, { fetch, caches: undefined });
+});

@@ -1,0 +1,79 @@
+{
+ "🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs": "theirs",
+ "🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/📦️pack/🦀️.rs": "theirs",
+ "🗺️gismap/📦️packages/🦀️rust/Cargo.toml": "theirs",
+ "🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": "both",
+ "💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🦀️.rs": "theirs",
+ "💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/🧪️tests/🔬️unit/🦀️.rs": "theirs",
+ "💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": "both",
+ "💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs": [
+  "theirs",
+  "theirs",
+  "functions"
+ ],
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🦀️.rs": "theirs",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️patch-step/🦀️.rs": "ours",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎛️patch-question-options/🦀️.rs": "ours",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-table-file/🦀️.rs": "our file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/Cargo.toml": "theirs",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/🦀️.rs": "theirs",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🦀️.rs": "both",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/🦀️.rs": "their file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs": "their file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📊️tables/🦀️.rs": [
+  "columns",
+  "both",
+  "both",
+  "ours",
+  "ours new, then theirs"
+ ],
+ "📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs": {
+  "their file, with": [
+   [
+    "        if key == \"options\" || key == \"fields\" {\n            let prefix = if key == \"options\" { \"value=\" } else { \"key=\" };\n",
+    "        if key == \"options\" || key == \"fields\" || key == \"rows\" {\n            let prefix = if key == \"fields\" { \"key=\" } else { \"value=\" };\n"
+   ]
+  ]
+ },
+ "📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️artifact-editor/🦀️.rs": "their file",
+ "📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📜️manifest/🦀️.rs": "both",
+ "🎞️pptx/🦀️.rs": "our file",
+ "🌎️hub/Cargo.toml": "both",
+ "🧾️action-arg-definition/🦀️.rs": "functions",
+ "♾️infinite/📦️packages/🦀️rust/🦀️.rs": "theirs",
+ "💾️durability/appends.json": "our file",
+ "📜️history/🧬️schema/🦀️.rs": "ours",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↩️reset-try/📦️packages/🦀️rust/Cargo.toml": "our file",
+ "🧩️module-loader/🟦️.ts": "theirs",
+ "🔶️core/🟦️.tsx": "theirs",
+ "🗄️shell-uri-documents/🟦️.ts": "theirs",
+ "🪪️hub-actor/🧬️schema/🔣️.json": "our file",
+ "🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml": "our file",
+ "🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml": "our file",
+ "📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml": "our file",
+ "📐️step/📦️packages/🦀️rust/Cargo.toml": "our file",
+ "🗂️guest-document-codec/🦀️.rs": "our file",
+ "🗂️schema-document-index/✏️s/🔌️plugins/🪺️nest.json": "our file",
+ "✨️derive/🔣️mutation-authority.json": "theirs",
+ "📚️library/🔣️taxonomy.json": "theirs",
+ "📤️turn-output/🌀️turn-result.rs": "theirs",
+ "🌦️weather/📚️sources/🦀️.rs": "theirs",
+ "📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧱️create-layout-app/🦀️.rs": "both",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs": "their file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs": "their file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs": "theirs",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs": "our file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌉️args-bridge/🦀️.rs": "their file",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs": "their file, our arguments",
+ "📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs": {
+  "their file, with": [
+   [
+    "        FormsCommand::SearchOutline(search_outline::SearchOutline { value: \"name\".into() }),\n",
+    "        FormsCommand::SearchOutline(search_outline::SearchOutline { value: \"name\".into() }),\n        FormsCommand::OpenSharedLink(crate::editor::forms::commands::open_shared_link::OpenSharedLink { payload: r#\"{\"definition\":{\"steps\":[]}}\"#.into(), parameters: String::new() }),\n"
+   ]
+  ]
+ },
+ "🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🦀️.rs": "our file",
+ "🪪️documentless/🦀️.rs": "our file",
+ "🪪️documentless/refusal-kinds.json": "our file"
+}

@@ -330,6 +330,12 @@ where P:Clone+ToValue+FromValue+ArtifactPack+semio_os_store_text_io::ArtifactSto
     async fn create_alternative(&mut self, name: String, identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<String, VcsError> {
         ReferenceSpaceMember::create_alternative(&mut self.0, name, identity).await
     }
+    fn is_on_line(&self, line: Option<&str>) -> bool {
+        ReferenceSpaceMember::is_on_line(&self.0, line)
+    }
+    async fn follow_line(&mut self, line: Option<&str>, pin: Option<&str>, identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
+        ReferenceSpaceMember::follow_line(&mut self.0, line, pin, identity).await
+    }
     async fn undo(&mut self, identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
         ReferenceSpaceMember::undo(&mut self.0, identity).await
     }

@@ -4,7 +4,7 @@ import json, sys
 fixture = json.load(open(sys.argv[1], encoding="utf-8"))
 rows = {row["pluginId"]: row for row in fixture["sources"]}
 topics = {
-    plugin: [item["topic"] for item in fixture["descriptors"][row["cratePath"].rsplit("/", 2)[0]].get("contributions", {}).get("topicContributions", [])]
+    plugin: [item["topic"] for item in fixture["descriptors"].get(row["cratePath"].rsplit("/", 2)[0], {}).get("contributions", {}).get("topicContributions", [])]
     for plugin, row in rows.items()
 }
 pending = [next(row["pluginId"] for row in fixture["playgrounds"] if row["variant"] == sys.argv[2])]

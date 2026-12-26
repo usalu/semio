@@ -97,6 +97,11 @@ pub fn shooting_tool_raw_bytes(tool_id: &str) -> Option<usize> {
     SHOOTING_BOUNDED_TOOL_IDS.contains(&tool_id).then_some(SHOOTING_BOUNDED_RAW_BYTES)
 }
 
+/// 📏️ The command bridge uses the same wire ceiling as the registered tool.
+pub fn shooting_command_maximum_raw_bytes(command: &ShootingCommand) -> usize {
+    shooting_tool_raw_bytes(command.command_id()).unwrap_or(semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM)
+}
+
 pub fn shooting_bounded_extent(command: &ShootingCommand, _snapshot: &ShootingSnapshot, _interaction: &protocol::InteractionState) -> Option<usize> {
     shooting_tool_raw_bytes(command.command_id()).map(|_| SHOOTING_BOUNDED_WORK_ITEMS)
 }
@@ -264,7 +269,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "patchShots", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "patchAssets", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "addShot", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
-        ArtifactToolPublicationContract { tool_id: "addAsset", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+        ArtifactToolPublicationContract { tool_id: "addAsset", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "resetSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },

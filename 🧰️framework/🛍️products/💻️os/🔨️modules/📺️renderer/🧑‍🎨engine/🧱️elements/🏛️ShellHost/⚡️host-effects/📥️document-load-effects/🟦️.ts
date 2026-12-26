@@ -129,14 +129,15 @@ async function admitOwnedImportV1({ core, handle, session, effectOwner, current,
  * 🚧️ `Effect::LoadDocument` is pack+spr bytes only (no JSON-text fallback exists on the wire) and loads through the
  * stepped archive load — a program without `loadAppDocumentArchive` simply cannot receive this effect.
  */
-export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation, selectedFileOperations }: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
+export async function applyLoadDocumentEffect(request: Pick<ShellCoreAfterSpawnedSession, "loadedPlugins" | "uiTerminologyRef" | "uiLocaleRef" | "historyStore" | "loadDocumentPair" | "isCurrentEffectOwner" | "refreshHistorySnapshot"> & {
   readonly baseSession: ActiveSession;
   readonly effect: Extract<Effect, Readonly<Record<"loadDocument", unknown>>>;
   readonly core: ShellCoreAfterSpawnedSession;
   readonly effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>;
   readonly operation?: DocumentLoadOperationV1;
   readonly selectedFileOperations: SelectedFileRegistryV1<OpenDocumentSession["plugin"], OpenDocumentSession>;
-}) {
+}): Promise<boolean> {
+  const { loadedPlugins, uiTerminologyRef, uiLocaleRef, historyStore, loadDocumentPair, isCurrentEffectOwner, refreshHistorySnapshot, baseSession, effect, core, effectOwner, operation, selectedFileOperations } = request;
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
   const payload = effect.loadDocument;
   if (payload.pack && payload.spr && pluginEntry?.handle.loadAppDocumentArchive) {
@@ -170,7 +171,8 @@ export async function applyLoadDocumentEffect({ loadedPlugins, uiTerminologyRef,
       const cancelled = documentLoadCancelledV1(error, signal);
       reportedFailure = { error, cancelled };
       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
-      core.documentTransferRef.current.notifyDocumentTransfer(cancelled ? "load-cancelled" : "load-failed", file, cancelled ? "info" : "error");
+      if (cancelled) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
+      else core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error", { available: current, retry: () => void applyLoadDocumentEffect({ ...request, operation: undefined }).then((loaded) => loaded ? core.refreshUi(baseSession, { kind: "full" }) : undefined) });
       return cancelled;
     };
     try {
@@ -263,7 +265,11 @@ async function importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, res
     const transfers = core.documentTransferRef.current;
     let pickedName = "";
     try {
-      const status = await pickOriginalMedia(request, exchange, () => requestFileSelectionV1(filter), current, (file) => {
+      const select = () => {
+        const held = takeDroppedPickV1(baseSession.instanceId);
+        return held === undefined ? requestFileSelectionV1(filter) : Promise.resolve([held]);
+      };
+      const status = await pickOriginalMedia(request, exchange, select, current, (file) => {
         pickedName = file.name;
         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
       });

@@ -137,6 +137,23 @@ async fn retained_history_decode_yields_across_granted_turns_and_returns_the_exa
 }
 
 #[semio_framework_async_macros::async_test]
+async fn a_turn_with_items_to_spare_repeats_the_decoder_within_its_grant() {
+    let log = sample_log().await;
+    let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode retained history fixture");
+    let (_, limits, grant, allocation) = retained_corpus();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/history-decode-batch.json")).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: law["items"].as_u64().unwrap() as usize, ..grant };
+    let mut decode = RetainedHistoryDecode::new((0, bytes.len()), limits, false, allocation).expect("admit retained decode");
+    let turn = FlaggedTurn::new();
+    let mut history = None;
+    let (turns, step) = settle(&mut decode, &bytes, &turn, grant, &mut history);
+    assert_eq!(step, RetainedHistorySourceStep::Ready, "{:?}", decode.fault());
+    assert_eq!(history, Some(log));
+    assert!(turns <= law["maximumTurns"].as_u64().unwrap() as usize, "{turns} turns for {} bytes", bytes.len());
+    assert!(decode.terminal_is_empty());
+}
+
+#[semio_framework_async_macros::async_test]
 async fn retained_history_decode_closes_every_original_owner_after_a_cancelled_turn() {
     let log = sample_log().await;
     let bytes = encode_history(&log, &EncodeOptions::default()).await.expect("encode retained history fixture");
@@ -249,7 +266,8 @@ async fn retained_history_decode_settles_under_ladder_passes_that_spend_one_loan
     assert_eq!(history, Some(log));
 }
 
-/// 🏁️ A decoder whose owner is taken, whose recipient is empty and whose close is not started answers Ready with a counted receipt on its next step.
+/// 🏁️ A decoder whose owner is taken and whose close is not started answers Ready with a counted receipt on its next step: that step
+/// returns the recipient's last backing and seals the decode, so no step ever starts with an empty recipient.
 #[semio_framework_async_macros::async_test]
 async fn a_decoder_with_its_owner_taken_and_its_recipient_empty_answers_ready_on_its_next_step() {
     let log = sample_log().await;
@@ -268,7 +286,7 @@ async fn a_decoder_with_its_owner_taken_and_its_recipient_empty_answers_ready_on
         loop {
             let remaining = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: loan.maximum_copy_bytes.saturating_sub(spent.copied_bytes), maximum_capacity_bytes: loan.maximum_capacity_bytes.saturating_sub(spent.retained_capacity_bytes), maximum_release_bytes: loan.maximum_release_bytes.saturating_sub(spent.released_bytes), maximum_depth: loan.maximum_depth };
             let line = decode.diagnostic(remaining.maximum_copy_bytes);
-            let at_frontier = line.contains("admitted=true") && line.contains("owner=taken") && line.contains("closed=false") && line.contains("recipient_empty=true") && line.contains("pending_close=false");
+            let at_frontier = line.contains("admitted=true") && line.contains("owner=taken") && line.contains("closed=false") && line.contains("pending_close=false");
             let outcome = with_budget(&turn, |work| decode.step(&bytes, &turn, remaining, &mut history, work));
             settle_work(&turn, outcome.work);
             let step = outcome.result.expect("advance retained decode");

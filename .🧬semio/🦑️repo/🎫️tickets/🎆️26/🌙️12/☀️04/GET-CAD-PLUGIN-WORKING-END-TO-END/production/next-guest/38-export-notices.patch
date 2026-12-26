@@ -1,0 +1,1015 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/README.md b/✏️s/🔌️plugins/📐️cad/README.md
+index 171730a..8d5b7f1 100644
+--- a/✏️s/🔌️plugins/📐️cad/README.md
++++ b/✏️s/🔌️plugins/📐️cad/README.md
+@@ -47,19 +47,19 @@ Display Mode offers Shaded, Shaded with Edges, Wireframe and X-ray. Section Plan
+ 
+ ### Import and export
+ 
+-Import CAD File adds the content of a file to the open document. Export Model writes the whole model and Export Selected writes the selection. Export shows progress and can be cancelled. Exports to formats that drop data show a loss notice. The table below lists what each format keeps and loses. Models over 16 MiB of base64 are refused for SVG. PDF is not available: export SVG and print it.
++Import CAD File adds the content of a file to the open document. Export Model as JSON writes a full copy of the document; in every other format it writes the shown objects of the current pane. Export Selection writes the selected objects as a partial JSON file. Export shows progress and can be cancelled. One notice counts what a file leaves out: no format but JSON holds types, attributes, locks, groups, construction planes, annotations, reference images or drawings. The table below lists what each format keeps and loses. Models over 16 MiB of base64 are refused for SVG. PDF is not available: export SVG and print it.
+ 
+ | Format | Import | Export | Keeps | Loses |
+ |---|---|---|---|---|
+-| STEP (`.step`, `.stp`) | yes | exact solids, in metres | colours as styled items, layer names | object names |
+-| IFC (`.ifc`) | yes | IFC4, triangles at tolerance 0.1 | one product per solid, layer name, colour | exact geometry, object names |
+-| glTF (`.gltf`), GLB (`.glb`) | yes, node transforms applied | triangles at tolerance 0.1 | one material per colour, layer names | object names |
+-| OBJ (`.obj`) | yes, one object per `o` or `g` part | triangles at tolerance 0.1 | geometry | materials; metres assumed (no unit in file) |
+-| STL (`.stl`) | yes, one object | triangles at tolerance 0.1 | geometry | colours; metres assumed |
+-| PLY (`.ply`) | yes, one object | triangles at tolerance 0.1 | geometry | vertex colours; metres assumed |
+-| DXF (`.dxf`) | yes, one object per layer | triangles at tolerance 0.1 | geometry | layer colours; metres assumed |
+-| DWG (`.dwg`) | yes, one object per layer | triangles at tolerance 0.1 | geometry | layer colours; metres assumed |
+-| JSON (`.json`) | yes | exact | model space | nothing known |
++| STEP (`.step`, `.stp`) | yes | exact solids, in metres | object names, colours, layer names | types, attributes, locks, material names |
++| IFC (`.ifc`) | yes | IFC4, triangles at tolerance 0.1 | one product per solid, object name, layer name, colour | exact geometry, types, attributes, locks, materials |
++| glTF (`.gltf`), GLB (`.glb`) | yes, node transforms applied | triangles at tolerance 0.1 | object names, one material per colour | exact geometry, layers, types, attributes, locks |
++| OBJ (`.obj`) | yes, one object per `o` or `g` part | triangles at tolerance 0.1 | geometry, object names | colours, materials, layers; metres assumed (no unit in file) |
++| STL (`.stl`) | yes, one object | triangles at tolerance 0.1 | geometry | names, colours, layers; metres assumed |
++| PLY (`.ply`) | yes, one object | triangles at tolerance 0.1 | geometry, vertex colours | names, layers; metres assumed |
++| DXF (`.dxf`) | yes, one object per layer | triangles at tolerance 0.1 | geometry, layer names | object names, colours; metres assumed |
++| DWG (`.dwg`) | yes, one object per layer | triangles at tolerance 0.1 | geometry, layer names | object names, colours; metres assumed |
++| JSON (`.json`) | yes | exact | the whole document | the undo history and the window views |
+ | PNG (`.png`) | no | picture of the view | the picture | the model |
+ | SVG (`.svg`) | no | line drawing of the view, visible and hidden lines | the drawing | the model |
+ 
+@@ -129,19 +129,19 @@ Darstellung bietet Schattiert, Schattiert mit Kanten, Drahtgitter und Röntgen.
+ 
+ ### Import und Export
+ 
+-CAD-Datei importieren fügt den Inhalt einer Datei dem geöffneten Dokument hinzu. Modell exportieren schreibt das ganze Modell, Auswahl exportieren nur die Auswahl. Der Export zeigt Fortschritt und lässt sich abbrechen. Jeder Export zeigt einen Hinweis auf Verluste, der nennt, was das Format weglässt. Die Tabelle zeigt, was jedes Format erhält und verliert. SVG-Modelle über 16 MiB Base64 werden abgelehnt. PDF ist nicht verfügbar: SVG exportieren und drucken.
++CAD-Datei importieren fügt den Inhalt einer Datei dem geöffneten Dokument hinzu. Modell exportieren als JSON schreibt eine vollständige Kopie des Dokuments, in jedem anderen Format die sichtbaren Objekte des aktuellen Bereichs. Auswahl exportieren schreibt die ausgewählten Objekte als Teil-JSON-Datei. Der Export zeigt Fortschritt und lässt sich abbrechen. Ein Hinweis zählt, was eine Datei auslässt: Außer JSON enthält kein Format Typen, Attribute, Sperren, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzbilder oder Zeichnungen. Die Tabelle zeigt, was jedes Format erhält und verliert. SVG-Modelle über 16 MiB Base64 werden abgelehnt. PDF ist nicht verfügbar: SVG exportieren und drucken.
+ 
+ | Format | Import | Export | Erhalten | Verloren |
+ |---|---|---|---|---|
+-| STEP (`.step`, `.stp`) | ja | exakte Körper, in Metern | Farben als Styled Items, Ebenennamen | Objektnamen |
+-| IFC (`.ifc`) | ja, IFC 2x3 und IFC4 | IFC4, Dreiecke mit Toleranz 0,1 | ein Produkt je Körper, Name, Ebene, Farbe | exakte Kurven, einzelne Teile eines Körpers |
+-| glTF (`.gltf`), GLB (`.glb`) | ja, Knotentransformationen angewendet | Dreiecke mit Toleranz 0,1 | ein Material je Farbe, Ebenennamen | Objektnamen |
+-| OBJ (`.obj`) | ja, ein Objekt je `o`- oder `g`-Teil | Dreiecke mit Toleranz 0,1 | Geometrie | Materialien; Meter angenommen (keine Einheit in der Datei) |
+-| STL (`.stl`) | ja, ein Objekt | Dreiecke mit Toleranz 0,1 | Geometrie | Farben; Meter angenommen |
+-| PLY (`.ply`) | ja, ein Objekt | Dreiecke mit Toleranz 0,1 | Geometrie | Eckpunktfarben; Meter angenommen |
+-| DXF (`.dxf`) | ja, ein Objekt je Ebene | Dreiecke mit Toleranz 0,1 | Geometrie | Ebenenfarben; Meter angenommen |
+-| DWG (`.dwg`) | ja, ein Objekt je Ebene | Dreiecke mit Toleranz 0,1 | Geometrie | Ebenenfarben; Meter angenommen |
+-| JSON (`.json`) | ja, Modellraum | exakt, Modellraum | das ganze Dokument | nichts |
++| STEP (`.step`, `.stp`) | ja | exakte Körper, in Metern | Objektnamen, Farben, Ebenennamen | Typen, Attribute, Sperren, Materialnamen |
++| IFC (`.ifc`) | ja, IFC 2x3 und IFC4 | IFC4, Dreiecke mit Toleranz 0,1 | ein Produkt je Körper, Objektname, Ebenenname, Farbe | exakte Geometrie, Typen, Attribute, Sperren, Materialien |
++| glTF (`.gltf`), GLB (`.glb`) | ja, Knotentransformationen angewendet | Dreiecke mit Toleranz 0,1 | Objektnamen, ein Material je Farbe | exakte Geometrie, Ebenen, Typen, Attribute, Sperren |
++| OBJ (`.obj`) | ja, ein Objekt je `o`- oder `g`-Teil | Dreiecke mit Toleranz 0,1 | Geometrie, Objektnamen | Farben, Materialien, Ebenen; Meter angenommen (keine Einheit in der Datei) |
++| STL (`.stl`) | ja, ein Objekt | Dreiecke mit Toleranz 0,1 | Geometrie | Namen, Farben, Ebenen; Meter angenommen |
++| PLY (`.ply`) | ja, ein Objekt | Dreiecke mit Toleranz 0,1 | Geometrie, Eckpunktfarben | Namen, Ebenen; Meter angenommen |
++| DXF (`.dxf`) | ja, ein Objekt je Ebene | Dreiecke mit Toleranz 0,1 | Geometrie, Ebenennamen | Objektnamen, Farben; Meter angenommen |
++| DWG (`.dwg`) | ja, ein Objekt je Ebene | Dreiecke mit Toleranz 0,1 | Geometrie, Ebenennamen | Objektnamen, Farben; Meter angenommen |
++| JSON (`.json`) | ja, Modellraum | exakt | das ganze Dokument | Rückgängig-Verlauf und Fensteransichten |
+ | PNG (`.png`) | nein | Bild der Ansicht | das Bild | das Modell |
+ | SVG (`.svg`) | nein | Strichzeichnung der Ansicht, sichtbare und verdeckte Linien | die Zeichnung | das Modell |
+ 
+@@ -346,5 +346,5 @@ Tools are grouped as the Actions panel groups them. Commands are those of the Ac
+ |---|---|---|
+ | Import CAD File | CAD-Datei importieren | — |
+ | Export Model | Modell exportieren | — |
+-| Export Selected | Auswahl exportieren | — |
++| Export Selection (partial file) | Auswahl exportieren (Teildatei) | — |
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+index 64951ac..e79492c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+@@ -10881,6 +10881,7 @@ dependencies = [
+  "semio-s-artifact-cad-cad-transient",
+  "semio-s-artifact-stdio-semio-drawing",
+  "semio-ui-locale",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/📣️export-losses/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/📣️export-losses/🦀️.rs
+new file mode 100644
+index 0000000..157031a
+--- /dev/null
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/📣️export-losses/🦀️.rs
+@@ -0,0 +1,138 @@
++//! 📣️ What an exported file does not hold of the document, counted, and the one notice that says it in the viewer's language.
++
++use semio_s_artifact_cad_cad_kit::CadPlayView;
++use semio_s_artifact_cad_cad_model::geometry::cad_presented_objects;
++use semio_s_artifact_cad_cad_model::snapshot::{CadExportFidelity, CadFormat, CadPaneId, CAD_TESSELLATION_TOLERANCE};
++use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
++use std::collections::HashSet;
++
++/// 📏️ The extensions whose files state no length unit.
++const UNITLESS_EXTENSIONS: [&str; 5] = ["obj", "stl", "ply", "dxf", "dwg"];
++
++/// 🧾️ What an export leaves out, by count.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct CadExportLosses {
++    pub other_panes: usize,
++    pub hidden: usize,
++    pub without_body: usize,
++    pub curves: usize,
++    pub names: usize,
++    pub types: usize,
++    pub locks: usize,
++    pub colours: usize,
++    pub materials: usize,
++    pub layers: usize,
++    pub groups: usize,
++    pub planes: usize,
++    pub annotations: usize,
++    pub references: usize,
++    pub drawings: usize,
++}
++
++impl CadExportLosses {
++    /// 🧮️ What a `format` file of `panes` leaves out of the document, where `written` are the ids of the objects it has a solid of. A picture or drawing
++    /// counts only what cannot be seen in it.
++    pub fn of(format: &CadFormat, view: &CadPlayView, panes: &[CadPaneId], written: &HashSet<String>) -> Self {
++        let document = &view.document;
++        let seen = matches!(format.export, Some(CadExportFidelity::Picture | CadExportFidelity::Drawing));
++        let keeps = |facet: &str| format.keeps.contains(&facet);
++        let mut losses = Self {
++            planes: document.construction_planes.len(),
++            annotations: document.annotations.len(),
++            references: document.references_by_model_definition_id.values().map(Vec::len).sum(),
++            drawings: document.drawings.len(),
++            ..Self::default()
++        };
++        let mut grouped = HashSet::new();
++        let mut layered = HashSet::new();
++        for pane in CadPaneId::all() {
++            let objects = &view.panes.pane(pane).objects;
++            grouped.extend(objects.iter().filter_map(|object| object.styling.node.clone()));
++            if !panes.contains(&pane) {
++                losses.other_panes += objects.len();
++                continue;
++            }
++            for object in cad_presented_objects(objects, &document.layers) {
++                if !object.visible {
++                    losses.hidden += 1;
++                    continue;
++                }
++                if !written.contains(&object.id) {
++                    losses.without_body += 1;
++                    continue;
++                }
++                layered.extend(object.styling.layer.clone());
++                if seen {
++                    continue;
++                }
++                losses.types += 1;
++                losses.locks += usize::from(object.locked);
++                losses.names += usize::from(!keeps("names"));
++                losses.colours += usize::from(!keeps("colours") && object.styling.color.is_some());
++                losses.materials += usize::from(!keeps("materials") && object.styling.material.is_some());
++            }
++        }
++        if !seen {
++            losses.layers = document.layers.iter().filter(|layer| !keeps("layers") || !layered.contains(&layer.id)).count();
++            losses.groups = document.nodes.iter().filter(|node| grouped.contains(&node.id)).count();
++        }
++        losses
++    }
++
++    /// 📣️ The one notice of a file named `filename` in the format labelled `label`: every count above zero, then how the shapes are written. None when
++    /// the file holds everything.
++    pub fn notice(&self, label: &str, filename: &str, fidelity: CadExportFidelity, locale: Locale, terminology: Terminology) -> Option<String> {
++        let parts: [(usize, [&str; 4]); 15] = [
++            (self.other_panes, ["object of another pane", "objects of other panes", "Objekt eines anderen Bereichs", "Objekte anderer Bereiche"]),
++            (self.hidden, ["hidden object", "hidden objects", "ausgeblendetes Objekt", "ausgeblendete Objekte"]),
++            (self.without_body, ["object without a body", "objects without a body", "Objekt ohne Körper", "Objekte ohne Körper"]),
++            (self.curves, ["curve", "curves", "Kurve", "Kurven"]),
++            (self.names, ["object name", "object names", "Objektname", "Objektnamen"]),
++            (self.types, ["object type with its attributes", "object types with their attributes", "Objekttyp mit Attributen", "Objekttypen mit Attributen"]),
++            (self.locks, ["lock", "locks", "Sperre", "Sperren"]),
++            (self.colours, ["object colour", "object colours", "Objektfarbe", "Objektfarben"]),
++            (self.materials, ["material assignment", "material assignments", "Materialzuweisung", "Materialzuweisungen"]),
++            (self.layers, ["layer", "layers", "Ebene", "Ebenen"]),
++            (self.groups, ["group", "groups", "Gruppe", "Gruppen"]),
++            (self.planes, ["construction plane", "construction planes", "Konstruktionsebene", "Konstruktionsebenen"]),
++            (self.annotations, ["annotation", "annotations", "Anmerkung", "Anmerkungen"]),
++            (self.references, ["reference image", "reference images", "Referenzbild", "Referenzbilder"]),
++            (self.drawings, ["drawing", "drawings", "Zeichnung", "Zeichnungen"]),
++        ];
++        let listed = |one: usize, many: usize, and: &str| {
++            let mut items: Vec<String> = parts.iter().filter(|part| part.0 > 0).map(|(count, words)| format!("{count} {}", words[if *count == 1 { one } else { many }])).collect();
++            let last = items.pop()?;
++            Some(if items.is_empty() { last } else { format!("{} {and} {last}", items.join(", ")) })
++        };
++        let name = label.split(" (").next().unwrap_or(label);
++        let mut en = Vec::new();
++        let mut de = Vec::new();
++        let mut say = |english: String, german: String| {
++            en.push(english);
++            de.push(german);
++        };
++        if let (Some(english), Some(german)) = (listed(0, 1, "and"), listed(2, 3, "und")) {
++            say(format!("Not in the {name} file: {english}."), format!("Nicht in der {name}-Datei: {german}."));
++        }
++        if self.curves > 0 {
++            say("Export STEP to keep the curves.".into(), "STEP exportieren, um die Kurven zu behalten.".into());
++        }
++        match fidelity {
++            CadExportFidelity::Exact => {}
++            CadExportFidelity::Tessellated => say(
++                format!("The {name} file holds exact surfaces as triangles within {CAD_TESSELLATION_TOLERANCE} m."),
++                format!("Die {name}-Datei enthält exakte Flächen als Dreiecke mit höchstens {} m Abweichung.", CAD_TESSELLATION_TOLERANCE.to_string().replace('.', ",")),
++            ),
++            CadExportFidelity::Picture => say(format!("The {name} file is a picture of the model and holds no geometry."), format!("Die {name}-Datei ist ein Bild des Modells und enthält keine Geometrie.")),
++            CadExportFidelity::Drawing => say(format!("The {name} file is a line drawing of this view and holds no solids."), format!("Die {name}-Datei ist eine Strichzeichnung dieser Ansicht und enthält keine Körper.")),
++        }
++        let extension = filename.rsplit_once('.').map(|(_, extension)| extension);
++        if extension.is_some_and(|extension| UNITLESS_EXTENSIONS.contains(&extension)) {
++            say("It states no unit; its numbers are metres.".into(), "Sie nennt keine Einheit; ihre Zahlen sind Meter.".into());
++        }
++        if extension == Some("ifc") {
++            say("Its solids are building element proxies.".into(), "Ihre Körper sind Bauteil-Platzhalter.".into());
++        }
++        (!en.is_empty()).then(|| LocalizedLabel::native(&en.join(" "), &de.join(" ")).resolve(terminology, locale).to_string())
++    }
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
+index c70ed06..89f3f89 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
+@@ -3,20 +3,22 @@
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+ use semio_s_artifact_cad_cad_transform::cad_import_objects_emit;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+-use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_solid_export_effect, cad_spatial_export_effect, collect_styled_pane_solids, export_spatial_json, publish_engagement, reset_document_effect, CadInteractionSnapshot, CadPlayView};
++use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_solid_export_effect, cad_spatial_export_effect, CadExportPart, collect_export_parts, export_spatial_json, publish_engagement, reset_document_effect, CadInteractionSnapshot, CadPlayView};
+ use semio_s_artifact_cad_cad_modes::{windows::config::cad_pane_from_view, windows::config::runtime_of};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+ use semio_s_artifact_cad_cad_io::import_admission::{admit_cad_import, cad_import_losses, decode_cad_import, CadImportDecoded, CadImportFormat, CadImportRefusal};
+-use semio_s_artifact_cad_cad_io::{unwrap_spatial_load_payload, CadImportedObject, CadExportJob, CadExportStep, CadSolidExport};
+-use semio_s_artifact_cad_cad_model::{snapshot::cad_export_formats, snapshot::CadCamera, snapshot::cad_format_of_id, snapshot::CadExportFidelity, snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CAD_TESSELLATION_TOLERANCE};
++use semio_s_artifact_cad_cad_io::{unwrap_spatial_load_payload, CadImportedObject, CadExportJob, CadExportStep};
++use semio_s_artifact_cad_cad_model::{snapshot::cad_export_formats, snapshot::CadCamera, snapshot::cad_format_of_id, snapshot::CadExportFidelity, snapshot::CadFormat, snapshot::CadPaneId, snapshot::CadSnapshot};
+ use semio_ui_locale::{LocalizedLabel, Terminology, Locale};
+-use semio_s_artifact_cad_cad_model::geometry::CadStyling;
+ use semio_framework_value::DslValue;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, IconRenderExportItem};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+ #[path = "🗺️modelspace/🦀️.rs"]
+ pub mod modelspace;
++#[path = "📣️export-losses/🦀️.rs"]
++pub mod export_losses;
++use export_losses::CadExportLosses;
+ 
+ //#region 🔖️ImportCadFile
+ pub mod import_cad_file {
+@@ -100,19 +102,32 @@ pub mod save_selected {
+         if export.get("models").and_then(semio_framework_value::DslValue::as_array).is_none_or(|models| models.is_empty()) {
+             return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.export.empty-selection"), "nothing in the addressed pane is selected"));
+         }
+-        Ok(Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.json")))
++        let mut emit = Emit::effect(cad_spatial_export_effect(&export, "cad.selected.spatial.json"));
++        let written = export.get("annotations").and_then(DslValue::as_array).map_or(0, <[DslValue]>::len);
++        let attached = doc.snapshot.annotations.iter().filter(|annotation| annotation.anchors.iter().any(|anchor| !anchor.object_id.is_empty() && ctx.interaction.is_selected(&anchor.object_id))).count();
++        let losses = CadExportLosses { annotations: attached.saturating_sub(written), ..Default::default() };
++        let view_state = ctx.view_state.as_ref().expect("the pane above came from the view");
++        emit.effects.extend(losses.notice("JSON", "cad.selected.spatial.json", CadExportFidelity::Exact, view_state.locale, view_state.terminology).map(|message| semio_framework::kernel::Effect::Notify { message }));
++        Ok(emit)
+     }
+ }
+ //#endregion 🔖️SaveSelected
+ 
+ //#region 🔖️StagedExport
+-/// 🎬️ A geometry export decided but not yet written: its solids, and whom to tell what the file does not keep.
++/// 🎬️ A geometry export decided but not yet written: its solids, and whom to tell what the file does not hold.
+ pub struct CadStagedExport {
+     job: CadExportJob,
+-    notices: Option<(&'static str, &'static str, Terminology, Locale)>,
++    notice: Option<CadExportNotice>,
+     drawing: Option<(String, CadCamera)>,
+ }
+ 
++/// 📣️ What the viewer is told once the file is written: its format's name, what was left out and in which language.
++pub struct CadExportNotice {
++    label: (&'static str, &'static str),
++    losses: CadExportLosses,
++    axes: (Terminology, Locale),
++}
++
+ /// 🧭️ What an export command decided: an emit ready now, or solids still to be written turn by turn.
+ pub enum CadExportPlan {
+     Ready(Emit<CadMutation, CadConfigMutation>),
+@@ -140,9 +155,13 @@ impl CadStagedExport {
+                     }
+                     None => None,
+                 };
+-                let notices = self.notices.map(|(en, de, terminology, locale)| export_notices(&export, en, de, terminology, locale)).unwrap_or_default();
++                let notice = self.notice.as_ref().and_then(|notice| {
++                    let (terminology, locale) = notice.axes;
++                    let label = if locale == Locale::De { notice.label.1 } else { notice.label.0 };
++                    CadExportLosses { curves: export.omitted_curves, ..notice.losses }.notice(label, &export.filename, export.fidelity, locale, terminology)
++                });
+                 let mut effects = vec![download.unwrap_or_else(|| cad_solid_export_effect(export))];
+-                effects.extend(notices.into_iter().map(|message| semio_framework::kernel::Effect::Notify { message }));
++                effects.extend(notice.map(|message| semio_framework::kernel::Effect::Notify { message }));
+                 Ok(Some(Emit { effects, ..Default::default() }))
+             }
+         }
+@@ -167,14 +186,38 @@ pub fn cad_drawing_request(glb: &str, camera: &CadCamera) -> DslValue {
+     semio_framework_pack_json::parse(&request, semio_framework_pack_json::JsonMemberPolicy::Reject).map_or(DslValue::Null, |value| semio_framework_pack_json::to_dsl_value(&value))
+ }
+ 
+-/// 🗂️ `solids` with each layer id replaced by the layer's name, which is what a written file carries.
+-fn named_layers<H>(mut solids: Vec<(H, CadStyling)>, document: &CadSnapshot) -> Vec<(H, CadStyling)> {
+-    for (_, styling) in &mut solids {
+-        if let Some(layer) = styling.layer.as_ref().and_then(|id| document.layers.iter().find(|layer| &layer.id == id)) {
+-            styling.layer = Some(layer.name.clone());
++/// 🗂️ `parts` with each layer id replaced by the layer's name, which is what a written file carries.
++fn named_layers(mut parts: Vec<CadExportPart>, document: &CadSnapshot) -> Vec<CadExportPart> {
++    for part in &mut parts {
++        if let Some(layer) = part.styling.layer.as_ref().and_then(|id| document.layers.iter().find(|layer| &layer.id == id)) {
++            part.styling.layer = Some(layer.name.clone());
+         }
+     }
+-    solids
++    parts
++}
++
++/// 🧊️ The export job of the shown solids of `panes` in the format `written`, and what a `format` file of them leaves out; `None` without a solid.
++fn export_job(doc: &ArtifactView<'_, CadSnapshot>, view: &CadPlayView, panes: &[CadPaneId], format: &CadFormat, written: &str, stem: &str, axes: Option<(Terminology, Locale)>) -> Option<(CadExportJob, Option<CadExportNotice>)> {
++    let mut names = Vec::new();
++    let mut objects = std::collections::HashSet::new();
++    let job = CadExportJob::collect(
++        |kernel| {
++            let parts = named_layers(panes.iter().flat_map(|pane| collect_export_parts(kernel, view, *pane, axes)).collect(), doc.snapshot);
++            parts
++                .into_iter()
++                .map(|part| {
++                    objects.insert(part.object_id);
++                    names.push(part.name);
++                    (part.solid, part.styling)
++                })
++                .collect()
++        },
++        written,
++        stem,
++    )?
++    .named(&names);
++    let notice = axes.map(|axes| CadExportNotice { label: (format.label_en, format.label_de), losses: CadExportLosses::of(format, view, panes, &objects), axes });
++    Some((job, notice))
+ }
+ 
+ fn empty_export() -> Fault {
+@@ -205,9 +248,10 @@ pub mod save_in_play {
+     /// 🧭️ The whole model space as STEP, or as spatial JSON when no object has a solid.
+     pub fn plan(doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<CadExportPlan, Fault> {
+         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
+-        let job = CadExportJob::collect(|kernel| CadPaneId::all().into_iter().flat_map(|pane| collect_styled_pane_solids(kernel, &view, pane)).collect(), "step", "cad.modelspace");
+-        Ok(match job {
+-            Some(job) => CadExportPlan::Staged(CadStagedExport { job, notices: None, drawing: None }),
++        let step = cad_format_of_id("step").expect("the STEP format row");
++        let axes = ctx.view_state.as_ref().map(|view_state| (view_state.terminology, view_state.locale));
++        Ok(match export_job(doc, &view, &CadPaneId::all(), step, step.id, "cad.modelspace", axes) {
++            Some((job, notice)) => CadExportPlan::Staged(CadStagedExport { job, notice, drawing: None }),
+             None => CadExportPlan::Ready(Emit::effect(cad_spatial_export_effect(&export_spatial_json(&view, &doc.children, "modelspace", None)?, "cad.modelspace.spatial.json"))),
+         })
+     }
+@@ -218,37 +262,6 @@ pub mod save_in_play {
+ }
+ //#endregion 🔖️SaveInPlay
+ 
+-//#region 🔖️ExportNotices
+-/// 📏️ The extensions whose files state no length unit.
+-const UNITLESS_EXTENSIONS: [&str; 5] = ["obj", "stl", "ply", "dxf", "dwg"];
+-
+-/// 📣️ What the written file does not keep of the model, in the viewer's language: triangulation, picture-only output, the unit and curves left out.
+-pub fn export_notices(export: &CadSolidExport, label_en: &str, label_de: &str, terminology: Terminology, locale: Locale) -> Vec<String> {
+-    let mut notices = Vec::new();
+-    let mut say = |en: String, de: String| notices.push(LocalizedLabel::native(&en, &de).resolve(terminology, locale).to_string());
+-    match export.fidelity {
+-        CadExportFidelity::Exact => {}
+-        CadExportFidelity::Tessellated => say(
+-            format!("{label_en}: exact surfaces were written as triangles within {CAD_TESSELLATION_TOLERANCE} m."),
+-            format!("{label_de}: Exakte Flächen wurden als Dreiecke mit höchstens {} m Abweichung geschrieben.", CAD_TESSELLATION_TOLERANCE.to_string().replace('.', ",")),
+-        ),
+-        CadExportFidelity::Drawing => say(format!("{label_en}: the file is a line drawing of this view and holds no solids."), format!("{label_de}: Die Datei ist eine Strichzeichnung dieser Ansicht und enthält keine Körper.")),
+-        CadExportFidelity::Picture => say(format!("{label_en}: the file is a picture of the model and holds no geometry."), format!("{label_de}: Die Datei ist ein Bild des Modells und enthält keine Geometrie.")),
+-    }
+-    if export.filename.rsplit_once('.').is_some_and(|(_, extension)| UNITLESS_EXTENSIONS.contains(&extension)) {
+-        say(format!("{label_en}: the file states no unit; its numbers are metres."), format!("{label_de}: Die Datei nennt keine Einheit; ihre Zahlen sind Meter."));
+-    }
+-    if export.filename.ends_with(".ifc") {
+-        say(format!("{label_en}: solids are written as building element proxies; typologies and properties are not."), format!("{label_de}: Körper werden als Bauteil-Platzhalter geschrieben; Typologien und Eigenschaften nicht."));
+-    }
+-    if export.omitted_curves > 0 {
+-        let count = export.omitted_curves;
+-        say(format!("{count} curve(s) are not in the file: {label_en} holds no curves. Export STEP to keep them."), format!("{count} Kurve(n) fehlen in der Datei: {label_de} enthält keine Kurven. STEP exportieren, um sie zu behalten."));
+-    }
+-    notices
+-}
+-//#endregion 🔖️ExportNotices
+-
+ //#region 🔖️SaveCurrent
+ pub mod save_current {
+     use super::*;
+@@ -281,9 +294,9 @@ pub mod save_current {
+         }
+         let drawing = (format.export == Some(CadExportFidelity::Drawing)).then(|| (stem.clone(), cad_pane_camera_runtime(&view.runtime, pane).clone()));
+         let written = if drawing.is_some() { "glb" } else { format.id };
+-        let job = CadExportJob::collect(|kernel| named_layers(collect_styled_pane_solids(kernel, &view, pane), doc.snapshot), written, &stem).ok_or_else(empty_export)?;
+-        let notices = ctx.view_state.as_ref().map(|view_state| (format.label_en, format.label_de, view_state.terminology, view_state.locale));
+-        Ok(CadExportPlan::Staged(CadStagedExport { job, notices, drawing }))
++        let axes = ctx.view_state.as_ref().map(|view_state| (view_state.terminology, view_state.locale));
++        let (job, notice) = export_job(doc, &view, &[pane], format, written, &stem, axes).ok_or_else(empty_export)?;
++        Ok(CadExportPlan::Staged(CadStagedExport { job, notice, drawing }))
+     }
+ 
+     pub fn handle(payload: &SaveCurrent, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🧪️tests/🔬️unit/🦀️.rs
+index f9f3ef0..ce072b8 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -6,22 +6,34 @@ fn texts(case: &semio_framework_pack_json::Value, key: &str) -> Vec<String> {
+     case.get(key).and_then(semio_framework_pack_json::Value::as_array).expect(key).iter().map(|text| text.as_str().expect("text").to_string()).collect()
+ }
+ 
+-/// 📣️ Every fixture export says in English and German exactly what its file does not keep.
++/// 📣️ Every fixture export says in one English and one German notice exactly what its file does not hold, and nothing when it holds everything.
+ #[test]
+-fn export_notices_say_what_the_file_loses_in_both_languages() {
+-    let fixture = semio_framework_pack_json::parse(NOTICES, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("export notices fixture");
+-    for case in fixture.get("cases").and_then(semio_framework_pack_json::Value::as_array).expect("cases") {
+-        let text = |key: &str| case.get(key).and_then(semio_framework_pack_json::Value::as_str).expect(key).to_string();
+-        let fidelity = match text("fidelity").as_str() {
+-            "exact" => CadExportFidelity::Exact,
+-            "tessellated" => CadExportFidelity::Tessellated,
+-            "drawing" => CadExportFidelity::Drawing,
+-            _ => CadExportFidelity::Picture,
++fn export_notices_say_what_the_file_leaves_out_in_both_languages() {
++    let fixture: serde_json::Value = serde_json::from_str(NOTICES).expect("export notices fixture");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let count = |key: &str| case["losses"][key].as_u64().unwrap_or(0) as usize;
++        let losses = CadExportLosses {
++            other_panes: count("otherPanes"),
++            hidden: count("hidden"),
++            without_body: count("withoutBody"),
++            curves: count("curves"),
++            names: count("names"),
++            types: count("types"),
++            locks: count("locks"),
++            colours: count("colours"),
++            materials: count("materials"),
++            layers: count("layers"),
++            groups: count("groups"),
++            planes: count("planes"),
++            annotations: count("annotations"),
++            references: count("references"),
++            drawings: count("drawings"),
+         };
+-        let omitted_curves = case.get("omittedCurves").and_then(semio_framework_pack_json::Value::as_u64).expect("omittedCurves") as usize;
+-        let export = CadSolidExport { filename: text("filename"), data: DslValue::String(String::new()), mime_type: String::new(), encoding: None, fidelity, omitted_curves };
+-        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+-            assert_eq!(export_notices(&export, &text("labelEn"), &text("labelDe"), Terminology::Native, locale), texts(case, key), "{} ({key})", text("name"));
++        let format = cad_format_of_id(case["format"].as_str().expect("format")).expect("a declared format");
++        let fidelity = format.export.expect("an export format");
++        let filename = format!("part.{}", format.extensions[0]);
++        for (locale, key, label) in [(Locale::En, "en", format.label_en), (Locale::De, "de", format.label_de)] {
++            assert_eq!(losses.notice(label, &filename, fidelity, locale, Terminology::Native).as_deref(), case[key].as_str(), "{} ({key})", case["name"]);
+         }
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+index 99c44c5..4fd6704 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -45,5 +45,6 @@ semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-ui-locale = { workspace = true }
+ 
+ [dev-dependencies]
++serde_json = { workspace = true }
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
+index ee14c63..4d4d9de 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
+@@ -408,7 +408,7 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
+             continue;
+         }
+         let [Effect::DownloadMediaExport { filename, mime_type, data, encoding }, notices @ ..] = emit.effects.as_slice() else { panic!("{}: expected a download effect first", format.id) };
+-        assert_eq!(notices.is_empty(), format.export == Some(CadExportFidelity::Exact), "{}: a lossy file is announced", format.id);
++        assert_eq!(notices.len(), usize::from(format.id != "json"), "{}: one notice says what every file but the full copy leaves out", format.id);
+         assert!(notices.iter().all(|notice| matches!(notice, Effect::Notify { .. })), "{}", format.id);
+         assert!(filename.ends_with(&format!(".{}", format.extensions[0])), "{filename}");
+         assert_eq!(mime_type, format.mime_type);
+@@ -424,7 +424,7 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
+         }
+     }
+     let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");
+-    assert!(matches!(default_format.effects.as_slice(), [Effect::DownloadMediaExport { filename, .. }] if filename.ends_with(&format!(".{}", cad_export_formats().next().unwrap().extensions[0]))));
++    assert!(matches!(default_format.effects.as_slice(), [Effect::DownloadMediaExport { filename, .. }, Effect::Notify { .. }] if filename.ends_with(&format!(".{}", cad_export_formats().next().unwrap().extensions[0]))));
+ }
+ 
+ /// 🚫️ A format the table does not hold is a typed refusal that names it and has a registered English and German notice, never a silent STEP export.
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index c0d6631..bf7561a 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -267,10 +267,10 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_destructive("importCadFile")
+             .action_use_when("importCadFile", vec!["import a step file".into(), "load this geometry".into()])
+             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole model with one of the plugin's declared playground examples.", "Ersetzt das gesamte Modell durch eines der deklarierten Beispiele des Plugins."))
+-            .action_describe("saveCurrent", LocalizedLabel::native("Exports to a downloadable file in the chosen format. JSON is a full copy of the document: every model, layer, group, construction plane, annotation, reference and drawing, but not the undo history or the window views. Every other format holds the model of the current pane only.", "Exportiert als herunterladbare Datei im gewählten Format. JSON ist eine vollständige Kopie des Dokuments: alle Modelle, Ebenen, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzen und Zeichnungen, aber weder der Rückgängig-Verlauf noch die Fensteransichten. Jedes andere Format enthält nur das Modell des aktuellen Bereichs."))
++            .action_describe("saveCurrent", LocalizedLabel::native("Exports to a downloadable file in the chosen format. JSON is a full copy of the document, without the undo history and the window views. Every other format holds the shown objects of the current pane and no object types, attributes, locks, groups, construction planes, annotations, reference images or drawings; its name says what else it keeps of an object. A notice counts what a file leaves out.", "Exportiert als herunterladbare Datei im gewählten Format. JSON ist eine vollständige Kopie des Dokuments ohne Rückgängig-Verlauf und Fensteransichten. Jedes andere Format enthält die sichtbaren Objekte des aktuellen Bereichs und keine Objekttypen, Attribute, Sperren, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzbilder oder Zeichnungen; sein Name sagt, was es sonst von einem Objekt behält. Ein Hinweis zählt, was eine Datei auslässt."))
+             .action_use_when("saveCurrent", vec!["export the model as step".into(), "download this as an obj".into()])
+             .action_describe("saveSelected", LocalizedLabel::native("Exports only the selected objects, with the layers, groups and annotations they use, as a partial JSON file. It is not a copy of the document.", "Exportiert nur die ausgewählten Objekte mit den verwendeten Ebenen, Gruppen und Anmerkungen als Teil-JSON-Datei. Sie ist keine Kopie des Dokuments."))
+-            .action_describe("saveInPlay", LocalizedLabel::native("Writes the current model back into the playground document it was opened from.", "Schreibt das aktuelle Modell in das Playground-Dokument zurück, aus dem es geöffnet wurde."))
++            .action_describe("saveInPlay", LocalizedLabel::native("Downloads the shown objects of every pane as STEP, with names, colours and layers, and without object types, attributes, locks, groups, construction planes, annotations, reference images or drawings. Without any solid it downloads a full JSON copy of the document. A notice counts what the file leaves out.", "Lädt die sichtbaren Objekte aller Bereiche als STEP herunter, mit Namen, Farben und Ebenen und ohne Objekttypen, Attribute, Sperren, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzbilder oder Zeichnungen. Ohne Körper lädt es eine vollständige JSON-Kopie des Dokuments herunter. Ein Hinweis zählt, was die Datei auslässt."))
+             .action_describe("loadRawRequest", LocalizedLabel::native("Opens a file chooser for a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene file and imports it: a scene replaces the document, the objects of a geometry file are inserted into the addressed window.", "Öffnet eine Dateiauswahl für eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder Raumszenen-Datei und importiert sie: eine Szene ersetzt das Dokument, die Objekte einer Geometriedatei werden in das adressierte Fenster eingefügt."))
+             .action_use_when("loadRawRequest", vec!["import a cad file".into(), "open a step file".into(), "eine cad-datei importieren".into()])
+             .action_describe("patchCadPlayReference", LocalizedLabel::native("Sets one named property of one reference in the model's play definition — its target, placement or parameter.", "Setzt eine benannte Eigenschaft einer Referenz in der Play-Definition des Modells — Ziel, Platzierung oder Parameter."))
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index 8343dba..fc7a7e8 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -684,13 +684,26 @@ pub fn cad_resolve_primitive_moves(snapshot: &CadSnapshot, children: &ChildConte
+     }
+     Ok((resolved, events))
+ }
+-/// 📦️ The pane's visible objects as world-space kernel solids, read from the composed pane ([`CadComposedPanes`]) and
++/// 📦️ One solid of a pane as an export writes it: with the look it is shown in, and the id and name of its object.
++pub struct CadExportPart {
++    pub solid: GeometryHandle,
++    pub styling: CadStyling,
++    pub object_id: String,
++    pub name: String,
++}
++
+ /// 📦️ The pane's shown objects as world-space kernel solids, read from the composed pane ([`CadComposedPanes`]) under the
+-/// document's layers, each with the colour and material it is shown in.
+-pub fn collect_styled_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<(GeometryHandle, CadStyling)> {
++/// document's layers, each with the colour and material it is shown in and named as a viewer with `axes` reads it.
++pub fn collect_export_parts(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId, axes: Option<(Terminology, Locale)>) -> Vec<CadExportPart> {
+     let composed = envelope.panes.pane(pane);
+     let shown = cad_presented_objects(&composed.objects, &envelope.document.layers);
+-    semio_s_artifact_cad_cad_inferences::pane_world_solids_of(kernel, &shown, composed.geometry(pane)).into_iter().map(|(index, solid)| (solid, shown[index].styling.clone())).collect()
++    semio_s_artifact_cad_cad_inferences::pane_world_solids_of(kernel, &shown, composed.geometry(pane))
++        .into_iter()
++        .map(|(index, solid)| CadExportPart { solid, styling: shown[index].styling.clone(), object_id: shown[index].id.clone(), name: editor::cad::terminology::object_name(&shown[index], axes) })
++        .collect()
++}
++pub fn collect_styled_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<(GeometryHandle, CadStyling)> {
++    collect_export_parts(kernel, envelope, pane, None).into_iter().map(|part| (part.solid, part.styling)).collect()
+ }
+ pub fn collect_pane_solids(kernel: &mut Brep, envelope: &CadPlayView, pane: CadPaneId) -> Vec<GeometryHandle> {
+     collect_styled_pane_solids(kernel, envelope, pane).into_iter().map(|(solid, _)| solid).collect()
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export-run/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export-run/🦀️.rs
+index 573ffd0..51b1c88 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export-run/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export-run/🦀️.rs
+@@ -1,10 +1,11 @@
+ //! 📤️ One CAD solid export in bounded turns — one tessellated solid or one STEP face per turn — so the editor reports progress and stops on cancel. See [`super`].
+ 
+-use crate::{append_solid_mesh, cad_step_with_colors, export, turned, z_up_to_y_up, CadSolidExport};
++use crate::{append_solid_mesh, cad_step_named, cad_step_with_colors, export, turned, z_up_to_y_up, CadSolidExport};
+ use semio_framework_3d_brep_engine::{Brep, GeometryHandle};
+ use semio_framework_value::DslValue;
+ use semio_s_artifact_cad_cad_model::geometry::CadStyling;
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color_channels, cad_format_of_id, CadExportFidelity, CadFormat, CAD_TESSELLATION_TOLERANCE};
++use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_mesh::schema::snapshot::{SemioMesh, SemioMeshSnapshot, STDIO_SEMIOMESH_DOCUMENT_SCHEMA};
+ use semio_s_artifact_stdio_step::geometry::StepExport;
+ 
+@@ -25,6 +26,8 @@ pub struct CadSolidExportRun {
+     stem: String,
+     surfaced: Vec<GeometryHandle>,
+     stylings: Vec<CadStyling>,
++    surfaced_at: Vec<usize>,
++    names: Vec<String>,
+     written: Vec<GeometryHandle>,
+     omitted_curves: usize,
+     meshes: Vec<SemioMesh>,
+@@ -40,10 +43,28 @@ impl CadSolidExportRun {
+         let format = cad_format_of_id(format_id)?;
+         let fidelity = format.export?;
+         let (curves, surfaced): (Vec<GeometryHandle>, Vec<GeometryHandle>) = solids.iter().cloned().partition(|shape| kernel.wire_edge_ids(shape).is_ok());
+-        let stylings = solids.iter().enumerate().filter(|(_, shape)| surfaced.contains(shape)).map(|(index, _)| stylings.get(index).cloned().unwrap_or_default()).collect();
++        let surfaced_at: Vec<usize> = solids.iter().enumerate().filter(|(_, shape)| surfaced.contains(shape)).map(|(index, _)| index).collect();
++        let stylings = surfaced_at.iter().map(|&index| stylings.get(index).cloned().unwrap_or_default()).collect();
+         let exact = format.id == "step";
+         let written = if exact && !curves.is_empty() { solids.to_vec() } else { surfaced.clone() };
+-        Some(Self { format, fidelity, stem: stem.into(), omitted_curves: if exact { 0 } else { curves.len() }, surfaced, stylings, written, meshes: Vec::new(), materials: Vec::new(), layers: Vec::new(), cursor: 0, step: None })
++        Some(Self { format, fidelity, stem: stem.into(), omitted_curves: if exact { 0 } else { curves.len() }, surfaced, stylings, names: vec![String::new(); surfaced_at.len()], surfaced_at, written, meshes: Vec::new(), materials: Vec::new(), layers: Vec::new(), cursor: 0, step: None })
++    }
++
++    /// 🏷️ Gives each solid the name its file carries, where the format holds names; `names` follows `solids`.
++    pub fn named(mut self, names: &[String]) -> Self {
++        self.names = self.surfaced_at.iter().map(|&index| names.get(index).cloned().unwrap_or_default()).collect();
++        self
++    }
++
++    /// 🏷️ What the mesh of the solid at the cursor is called in the file: its layer where the format files meshes by layer,
++    /// else its own name, told apart by a number when another mesh already has it.
++    fn mesh_name(&self) -> Option<String> {
++        if matches!(self.format.id, "dxf" | "dwg") {
++            return self.stylings[self.cursor].layer.clone();
++        }
++        let name: String = self.names[self.cursor].chars().map(|character| if character.is_control() { ' ' } else { character }).collect();
++        let taken = |candidate: &str| self.meshes.iter().any(|mesh| mesh.id == candidate);
++        (!name.is_empty()).then(|| if taken(&name) { (2..).map(|number| format!("{name} ({number})")).find(|candidate| !taken(candidate)).expect("an unused number") } else { name })
+     }
+ 
+     fn finish(&self, bytes: Vec<u8>) -> CadExportStep {
+@@ -76,7 +97,8 @@ impl CadSolidExportRun {
+         match writer.step(kernel) {
+             Ok(Some(text)) => {
+                 let colors: Vec<Option<[f64; 3]>> = self.stylings.iter().map(|styling| styling.color.as_deref().and_then(cad_color_channels)).collect();
+-                self.finish(cad_step_with_colors(&text, &colors).into_bytes())
++                let layers: Vec<Option<String>> = self.stylings.iter().map(|styling| styling.layer.clone()).collect();
++                self.finish(cad_step_named(&cad_step_with_colors(&text, &colors), &self.names, &layers).into_bytes())
+             }
+             Ok(None) => {
+                 self.cursor += 1;
+@@ -122,9 +144,21 @@ impl CadSolidExportRun {
+             let styled = matches!(self.format.kind, "gltf" | "ifc");
+             let styling = styled.then(|| &self.stylings[self.cursor]);
+             let before = self.meshes.len();
++            let name = self.mesh_name();
+             append_solid_mesh(kernel, &self.surfaced[self.cursor], styling, CAD_TESSELLATION_TOLERANCE, &mut self.meshes, &mut self.materials);
+             if self.meshes.len() > before {
+                 self.layers.push(self.stylings[self.cursor].layer.clone());
++                let color = self.stylings[self.cursor].color.as_deref().and_then(cad_color_channels).filter(|_| self.format.id == "ply");
++                let mesh = &mut self.meshes[before];
++                if let Some(name) = name {
++                    mesh.id = name;
++                }
++                if self.format.id == "ply" {
++                    let [r, g, b] = color.unwrap_or([0.5; 3]).map(|channel| channel as f32);
++                    for primitive in &mut mesh.primitives {
++                        primitive.colors = vec![SemioRgba { r, g, b, a: 1.0 }; primitive.positions.len()];
++                    }
++                }
+             }
+             self.cursor += 1;
+             return CadExportStep::Working { done: self.cursor, total: self.surfaced.len() + 1 };
+@@ -151,6 +185,12 @@ impl CadExportJob {
+         Some(Self { kernel, run })
+     }
+ 
++    /// 🏷️ [`CadSolidExportRun::named`] for the solids `collect` answered.
++    pub fn named(mut self, names: &[String]) -> Self {
++        self.run = self.run.named(names);
++        self
++    }
++
+     /// 👣️ One turn.
+     pub fn step(&mut self) -> CadExportStep {
+         self.run.step(&mut self.kernel)
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+index a8b676e..89434ce 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -504,6 +504,64 @@ pub(crate) fn turned(mut mesh: SemioMeshSnapshot, turn: fn(&SemioPoint3) -> Semi
+     mesh
+ }
+ 
++/// 🔡️ `text` as the content of an ISO 10303-21 string: quotes and backslashes doubled, everything beyond printable ASCII as UTF-16 code units.
++fn step_string(text: &str) -> String {
++    let mut out = String::new();
++    for character in text.chars() {
++        match character {
++            '\'' => out.push_str("''"),
++            '\\' => out.push_str("\\\\"),
++            ' '..='~' => out.push(character),
++            other => {
++                out.push_str("\\X2\\");
++                for unit in other.encode_utf16(&mut [0; 2]) {
++                    out.push_str(&format!("{unit:04X}"));
++                }
++                out.push_str("\\X0\\");
++            }
++        }
++    }
++    out
++}
++
++/// 🏷️ `text`, an ISO 10303-21 file, with each solid item named and assigned to its presentation layer: `names` and `layers`
++/// follow the file's solid items in order. A file whose solid items do not match `names` one to one is returned unchanged.
++pub fn cad_step_named(text: &str, names: &[String], layers: &[Option<String>]) -> String {
++    let solid = |statement: &str| {
++        let (id, body) = statement.trim_start().strip_prefix('#')?.split_once('=')?;
++        let head = body.trim_start().split('(').next()?.trim();
++        ["MANIFOLD_SOLID_BREP", "BREP_WITH_VOIDS", "SHELL_BASED_SURFACE_MODEL"].contains(&head).then(|| id.trim().parse::<u64>().ok())?
++    };
++    if text.split_inclusive(';').filter(|statement| solid(statement).is_some()).count() != names.len() {
++        return text.to_string();
++    }
++    let mut at = 0;
++    let mut layered: std::collections::BTreeMap<&str, Vec<String>> = std::collections::BTreeMap::new();
++    let mut highest = 0;
++    let mut out = String::with_capacity(text.len());
++    for statement in text.split_inclusive(';') {
++        if let Some(id) = statement.trim_start().strip_prefix('#').and_then(|rest| rest.split_once('=')).and_then(|(id, _)| id.trim().parse::<u64>().ok()) {
++            highest = highest.max(id);
++        }
++        let Some(id) = solid(statement) else {
++            out.push_str(statement);
++            continue;
++        };
++        if let Some(Some(layer)) = layers.get(at) {
++            layered.entry(layer).or_default().push(format!("#{id}"));
++        }
++        match statement.split_once("(''").filter(|_| !names[at].is_empty()) {
++            Some((head, rest)) => out.push_str(&format!("{head}('{}'{rest}", step_string(&names[at]))),
++            None => out.push_str(statement),
++        }
++        at += 1;
++    }
++    let Some(end) = out.rfind("ENDSEC;") else { return out };
++    let assignments: String = layered.into_iter().enumerate().map(|(offset, (layer, items))| format!("#{}=PRESENTATION_LAYER_ASSIGNMENT('{}','',({}));\n", highest + 1 + offset as u64, step_string(layer), items.join(","))).collect();
++    out.insert_str(end, &assignments);
++    out
++}
++
+ pub(crate) fn z_up_to_y_up(point: &SemioPoint3) -> SemioPoint3 {
+     SemioPoint3 { x: point.x, y: point.z, z: -point.y }
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️appearance/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️appearance/🦀️.rs
+index d6fd863..fc61cc2 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️appearance/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️appearance/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ The appearance fixture `🧫️fixtures/🎨️appearance`: colour inheritance, the linear colour of glTF and the STEP styles.
+ 
+-use super::{cad_linear_channel, cad_step_with_colors};
++use super::{cad_linear_channel, cad_step_named, cad_step_with_colors};
+ use semio_s_artifact_cad_cad_model::geometry::{cad_presented_objects, CadObject, CadObjectName, CadStyling};
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_color_channels, CadLayer};
+ 
+@@ -41,4 +41,11 @@ fn gltf_colours_are_linear_and_step_styles_the_coloured_solids() {
+     let at = input.rfind("ENDSEC;").expect("data section");
+     assert_eq!(cad_step_with_colors(input, &colors), format!("{}{added}{}", &input[..at], &input[at..]));
+     assert_eq!(cad_step_with_colors(input, &colors[..1]), input);
++    let named = &fixture()["stepNames"];
++    let text = |value: &serde_json::Value| value.as_str().map(str::to_string);
++    let names: Vec<String> = named["names"].as_array().expect("names").iter().map(|name| text(name).expect("name")).collect();
++    let layers: Vec<Option<String>> = named["layers"].as_array().expect("layers").iter().map(text).collect();
++    let input = named["input"].as_str().expect("input");
++    assert_eq!(cad_step_named(input, &names, &layers), named["output"].as_str().expect("output"));
++    assert_eq!(cad_step_named(input, &names[..1], &layers), input);
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+index a81a9bf..fe34b45 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -208,7 +208,7 @@ async fn the_format_table_matches_the_language_neutral_table() {
+     assert_eq!(table["tessellationTolerance"].as_f64(), Some(CAD_TESSELLATION_TOLERANCE));
+     let rows: Vec<serde_json::Value> = CAD_FORMATS
+         .iter()
+-        .map(|row| serde_json::json!({ "id": row.id, "kind": row.kind, "extensions": row.extensions, "mime": row.mime_type, "binary": row.binary, "import": row.import, "export": row.export.map(|fidelity| fidelity.id()), "label": { "en": row.label_en, "de": row.label_de } }))
++        .map(|row| serde_json::json!({ "id": row.id, "kind": row.kind, "extensions": row.extensions, "mime": row.mime_type, "binary": row.binary, "import": row.import, "export": row.export.map(|fidelity| fidelity.id()), "label": { "en": row.label_en, "de": row.label_de }, "keeps": row.keeps }))
+         .collect();
+     assert_eq!(table["formats"], serde_json::Value::Array(rows));
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
+index b1c752a..d8876ad 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
+@@ -2,17 +2,17 @@
+   "schema": "cad.io.formats",
+   "tessellationTolerance": 0.1,
+   "formats": [
+-    {"id": "step", "kind": "step", "extensions": ["step", "stp"], "mime": "model/step", "binary": false, "import": true, "export": "exact", "label": {"en": "STEP (exact solids)", "de": "STEP (exakte Körper)"}},
+-    {"id": "ifc", "kind": "ifc", "extensions": ["ifc"], "mime": "model/ifc", "binary": false, "import": true, "export": "tessellated", "label": {"en": "IFC (triangles, tolerance 0.1)", "de": "IFC (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "gltf", "kind": "gltf", "extensions": ["gltf"], "mime": "model/gltf+json", "binary": false, "import": true, "export": "tessellated", "label": {"en": "glTF (triangles, tolerance 0.1)", "de": "glTF (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "glb", "kind": "gltf", "extensions": ["glb"], "mime": "model/gltf-binary", "binary": true, "import": true, "export": "tessellated", "label": {"en": "GLB (triangles, tolerance 0.1)", "de": "GLB (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "obj", "kind": "obj", "extensions": ["obj"], "mime": "model/obj", "binary": false, "import": true, "export": "tessellated", "label": {"en": "OBJ (triangles, tolerance 0.1)", "de": "OBJ (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "stl", "kind": "stl", "extensions": ["stl"], "mime": "model/stl", "binary": true, "import": true, "export": "tessellated", "label": {"en": "STL (triangles, tolerance 0.1)", "de": "STL (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "ply", "kind": "ply", "extensions": ["ply"], "mime": "model/ply", "binary": true, "import": true, "export": "tessellated", "label": {"en": "PLY (triangles, tolerance 0.1)", "de": "PLY (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "dwg", "kind": "dwg", "extensions": ["dwg"], "mime": "image/vnd.dwg", "binary": true, "import": true, "export": "tessellated", "label": {"en": "DWG (triangles, tolerance 0.1)", "de": "DWG (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "dxf", "kind": "dxf", "extensions": ["dxf"], "mime": "image/vnd.dxf", "binary": false, "import": true, "export": "tessellated", "label": {"en": "DXF (triangles, tolerance 0.1)", "de": "DXF (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (full copy of the document)", "de": "JSON (vollständige Kopie des Dokuments)"}},
+-    {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}},
+-    {"id": "svg", "kind": "svg", "extensions": ["svg"], "mime": "image/svg+xml", "binary": false, "import": false, "export": "drawing", "label": {"en": "SVG (line drawing of this view)", "de": "SVG (Strichzeichnung dieser Ansicht)"}}
++    {"id": "step", "kind": "step", "extensions": ["step", "stp"], "mime": "model/step", "binary": false, "import": true, "export": "exact", "label": {"en": "STEP (exact solids, names, colours, layers)", "de": "STEP (exakte Körper, Namen, Farben, Ebenen)"}, "keeps": ["names", "colours", "layers"]},
++    {"id": "ifc", "kind": "ifc", "extensions": ["ifc"], "mime": "model/ifc", "binary": false, "import": true, "export": "tessellated", "label": {"en": "IFC (triangles, tolerance 0.1; names, colours, layers)", "de": "IFC (Dreiecke, Toleranz 0,1; Namen, Farben, Ebenen)"}, "keeps": ["names", "colours", "layers"]},
++    {"id": "gltf", "kind": "gltf", "extensions": ["gltf"], "mime": "model/gltf+json", "binary": false, "import": true, "export": "tessellated", "label": {"en": "glTF (triangles, tolerance 0.1; names, colours, materials)", "de": "glTF (Dreiecke, Toleranz 0,1; Namen, Farben, Materialien)"}, "keeps": ["names", "colours", "materials"]},
++    {"id": "glb", "kind": "gltf", "extensions": ["glb"], "mime": "model/gltf-binary", "binary": true, "import": true, "export": "tessellated", "label": {"en": "GLB (triangles, tolerance 0.1; names, colours, materials)", "de": "GLB (Dreiecke, Toleranz 0,1; Namen, Farben, Materialien)"}, "keeps": ["names", "colours", "materials"]},
++    {"id": "obj", "kind": "obj", "extensions": ["obj"], "mime": "model/obj", "binary": false, "import": true, "export": "tessellated", "label": {"en": "OBJ (triangles, tolerance 0.1; names)", "de": "OBJ (Dreiecke, Toleranz 0,1; Namen)"}, "keeps": ["names"]},
++    {"id": "stl", "kind": "stl", "extensions": ["stl"], "mime": "model/stl", "binary": true, "import": true, "export": "tessellated", "label": {"en": "STL (triangles, tolerance 0.1; shape only)", "de": "STL (Dreiecke, Toleranz 0,1; nur Form)"}, "keeps": []},
++    {"id": "ply", "kind": "ply", "extensions": ["ply"], "mime": "model/ply", "binary": true, "import": true, "export": "tessellated", "label": {"en": "PLY (triangles, tolerance 0.1; colours)", "de": "PLY (Dreiecke, Toleranz 0,1; Farben)"}, "keeps": ["colours"]},
++    {"id": "dwg", "kind": "dwg", "extensions": ["dwg"], "mime": "image/vnd.dwg", "binary": true, "import": true, "export": "tessellated", "label": {"en": "DWG (triangles, tolerance 0.1; layers)", "de": "DWG (Dreiecke, Toleranz 0,1; Ebenen)"}, "keeps": ["layers"]},
++    {"id": "dxf", "kind": "dxf", "extensions": ["dxf"], "mime": "image/vnd.dxf", "binary": false, "import": true, "export": "tessellated", "label": {"en": "DXF (triangles, tolerance 0.1; layers)", "de": "DXF (Dreiecke, Toleranz 0,1; Ebenen)"}, "keeps": ["layers"]},
++    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (full copy of the document)", "de": "JSON (vollständige Kopie des Dokuments)"}, "keeps": ["names", "colours", "materials", "layers"]},
++    {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}, "keeps": []},
++    {"id": "svg", "kind": "svg", "extensions": ["svg"], "mime": "image/svg+xml", "binary": false, "import": false, "export": "drawing", "label": {"en": "SVG (line drawing of this view)", "de": "SVG (Strichzeichnung dieser Ansicht)"}, "keeps": []}
+   ]
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
+index 6b245c4..9436f26 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎨️appearance/🔣️.json
+@@ -106,5 +106,6 @@
+       "#11=STYLED_ITEM('color',(#10),#2);",
+       "#12=MECHANICAL_DESIGN_GEOMETRIC_PRESENTATION_REPRESENTATION('',(#11),#1);"
+     ]
+-  }
++  },
++  "stepNames": {"names": ["North wall", "Stütze 'A'\\1"], "layers": ["Walls", null], "input": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#2=MANIFOLD_SOLID_BREP('',#1);\n#3=MANIFOLD_SOLID_BREP('',#1);\nENDSEC;\nEND-ISO-10303-21;\n", "output": "ISO-10303-21;\nDATA;\n#1=CLOSED_SHELL('',());\n#2=MANIFOLD_SOLID_BREP('North wall',#1);\n#3=MANIFOLD_SOLID_BREP('St\\X2\\00FC\\X0\\tze ''A''\\\\1',#1);\n#4=PRESENTATION_LAYER_ASSIGNMENT('Walls','',(#2));\nENDSEC;\nEND-ISO-10303-21;\n"}
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📣️export-notices/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📣️export-notices/🔣️.json
+index 2d4d695..dfe4cde 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📣️export-notices/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📣️export-notices/🔣️.json
+@@ -2,90 +2,78 @@
+   "schema": "cad.io.export-notices",
+   "cases": [
+     {
+-      "name": "step keeps everything",
+-      "filename": "part.step",
+-      "fidelity": "exact",
+-      "omittedCurves": 0,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [],
+-      "de": []
++      "name": "a STEP file that holds everything says nothing",
++      "format": "step",
++      "losses": {},
++      "en": null,
++      "de": null
+     },
+     {
+-      "name": "glTF triangulates and states metres",
+-      "filename": "part.gltf",
+-      "fidelity": "tessellated",
+-      "omittedCurves": 0,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [
+-        "X: exact surfaces were written as triangles within 0.1 m."
+-      ],
+-      "de": [
+-        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben."
+-      ]
++      "name": "STEP counts what stays behind",
++      "format": "step",
++      "losses": {
++        "annotations": 4,
++        "planes": 2
++      },
++      "en": "Not in the STEP file: 2 construction planes and 4 annotations.",
++      "de": "Nicht in der STEP-Datei: 2 Konstruktionsebenen und 4 Anmerkungen."
+     },
+     {
+-      "name": "STL triangulates, states no unit and drops curves",
+-      "filename": "part.stl",
+-      "fidelity": "tessellated",
+-      "omittedCurves": 2,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [
+-        "X: exact surfaces were written as triangles within 0.1 m.",
+-        "X: the file states no unit; its numbers are metres.",
+-        "2 curve(s) are not in the file: X holds no curves. Export STEP to keep them."
+-      ],
+-      "de": [
+-        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben.",
+-        "Y: Die Datei nennt keine Einheit; ihre Zahlen sind Meter.",
+-        "2 Kurve(n) fehlen in der Datei: Y enthält keine Kurven. STEP exportieren, um sie zu behalten."
+-      ]
++      "name": "one of a kind is named in the singular",
++      "format": "step",
++      "losses": {
++        "hidden": 1,
++        "types": 1,
++        "drawings": 1
++      },
++      "en": "Not in the STEP file: 1 hidden object, 1 object type with its attributes and 1 drawing.",
++      "de": "Nicht in der STEP-Datei: 1 ausgeblendetes Objekt, 1 Objekttyp mit Attributen und 1 Zeichnung."
+     },
+     {
+-      "name": "a picture holds no geometry",
+-      "filename": "part.png",
+-      "fidelity": "picture",
+-      "omittedCurves": 0,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [
+-        "X: the file is a picture of the model and holds no geometry."
+-      ],
+-      "de": [
+-        "Y: Die Datei ist ein Bild des Modells und enthält keine Geometrie."
+-      ]
++      "name": "glTF triangulates",
++      "format": "gltf",
++      "losses": {
++        "otherPanes": 3
++      },
++      "en": "Not in the glTF file: 3 objects of other panes. The glTF file holds exact surfaces as triangles within 0.1 m.",
++      "de": "Nicht in der glTF-Datei: 3 Objekte anderer Bereiche. Die glTF-Datei enthält exakte Flächen als Dreiecke mit höchstens 0,1 m Abweichung."
++    },
++    {
++      "name": "STL drops curves and states no unit",
++      "format": "stl",
++      "losses": {
++        "curves": 2,
++        "names": 5,
++        "colours": 1
++      },
++      "en": "Not in the STL file: 2 curves, 5 object names and 1 object colour. Export STEP to keep the curves. The STL file holds exact surfaces as triangles within 0.1 m. It states no unit; its numbers are metres.",
++      "de": "Nicht in der STL-Datei: 2 Kurven, 5 Objektnamen und 1 Objektfarbe. STEP exportieren, um die Kurven zu behalten. Die STL-Datei enthält exakte Flächen als Dreiecke mit höchstens 0,1 m Abweichung. Sie nennt keine Einheit; ihre Zahlen sind Meter."
+     },
+     {
+-      "name": "IFC triangulates and writes proxies",
+-      "filename": "part.ifc",
+-      "fidelity": "tessellated",
+-      "omittedCurves": 0,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [
+-        "X: exact surfaces were written as triangles within 0.1 m.",
+-        "X: solids are written as building element proxies; typologies and properties are not."
+-      ],
+-      "de": [
+-        "Y: Exakte Flächen wurden als Dreiecke mit höchstens 0,1 m Abweichung geschrieben.",
+-        "Y: Körper werden als Bauteil-Platzhalter geschrieben; Typologien und Eigenschaften nicht."
+-      ]
++      "name": "IFC writes proxies",
++      "format": "ifc",
++      "losses": {
++        "groups": 1,
++        "references": 2
++      },
++      "en": "Not in the IFC file: 1 group and 2 reference images. The IFC file holds exact surfaces as triangles within 0.1 m. Its solids are building element proxies.",
++      "de": "Nicht in der IFC-Datei: 1 Gruppe und 2 Referenzbilder. Die IFC-Datei enthält exakte Flächen als Dreiecke mit höchstens 0,1 m Abweichung. Ihre Körper sind Bauteil-Platzhalter."
++    },
++    {
++      "name": "a picture holds no geometry",
++      "format": "png",
++      "losses": {
++        "annotations": 1
++      },
++      "en": "Not in the PNG file: 1 annotation. The PNG file is a picture of the model and holds no geometry.",
++      "de": "Nicht in der PNG-Datei: 1 Anmerkung. Die PNG-Datei ist ein Bild des Modells und enthält keine Geometrie."
+     },
+     {
+       "name": "an SVG is a drawing of the view",
+-      "filename": "part.svg",
+-      "fidelity": "drawing",
+-      "omittedCurves": 0,
+-      "labelEn": "X",
+-      "labelDe": "Y",
+-      "en": [
+-        "X: the file is a line drawing of this view and holds no solids."
+-      ],
+-      "de": [
+-        "Y: Die Datei ist eine Strichzeichnung dieser Ansicht und enthält keine Körper."
+-      ]
++      "format": "svg",
++      "losses": {},
++      "en": "The SVG file is a line drawing of this view and holds no solids.",
++      "de": "Die SVG-Datei ist eine Strichzeichnung dieser Ansicht und enthält keine Körper."
+     }
+   ]
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+index a319dec..5b662e5 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -584,26 +584,28 @@ pub struct CadFormat {
+     pub export: Option<CadExportFidelity>,
+     pub label_en: &'static str,
+     pub label_de: &'static str,
++    /// 🧳️ Which facets of an object besides its shape the written file holds: `names`, `colours`, `materials`, `layers`.
++    pub keeps: &'static [&'static str],
+ }
+ 
+-const fn solid_format(id: &'static str, kind: &'static str, extensions: &'static [&'static str], mime_type: &'static str, binary: bool, label_en: &'static str, label_de: &'static str) -> CadFormat {
+-    CadFormat { id, kind, extensions, mime_type, binary, import: true, export: Some(CadExportFidelity::Tessellated), label_en, label_de }
++const fn solid_format(id: &'static str, kind: &'static str, extensions: &'static [&'static str], mime_type: &'static str, binary: bool, label_en: &'static str, label_de: &'static str, keeps: &'static [&'static str]) -> CadFormat {
++    CadFormat { id, kind, extensions, mime_type, binary, import: true, export: Some(CadExportFidelity::Tessellated), label_en, label_de, keeps }
+ }
+ 
+ /// 🧾️ Every CAD file format in the order the export choice offers it, the first being the default.
+ pub static CAD_FORMATS: [CadFormat; 12] = [
+-    CadFormat { id: "step", kind: "step", extensions: &["step", "stp"], mime_type: "model/step", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "STEP (exact solids)", label_de: "STEP (exakte Körper)" },
+-    solid_format("ifc", "ifc", &["ifc"], "model/ifc", false, "IFC (triangles, tolerance 0.1)", "IFC (Dreiecke, Toleranz 0,1)"),
+-    solid_format("gltf", "gltf", &["gltf"], "model/gltf+json", false, "glTF (triangles, tolerance 0.1)", "glTF (Dreiecke, Toleranz 0,1)"),
+-    solid_format("glb", "gltf", &["glb"], "model/gltf-binary", true, "GLB (triangles, tolerance 0.1)", "GLB (Dreiecke, Toleranz 0,1)"),
+-    solid_format("obj", "obj", &["obj"], "model/obj", false, "OBJ (triangles, tolerance 0.1)", "OBJ (Dreiecke, Toleranz 0,1)"),
+-    solid_format("stl", "stl", &["stl"], "model/stl", true, "STL (triangles, tolerance 0.1)", "STL (Dreiecke, Toleranz 0,1)"),
+-    solid_format("ply", "ply", &["ply"], "model/ply", true, "PLY (triangles, tolerance 0.1)", "PLY (Dreiecke, Toleranz 0,1)"),
+-    solid_format("dwg", "dwg", &["dwg"], "image/vnd.dwg", true, "DWG (triangles, tolerance 0.1)", "DWG (Dreiecke, Toleranz 0,1)"),
+-    solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1)", "DXF (Dreiecke, Toleranz 0,1)"),
+-    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (full copy of the document)", label_de: "JSON (vollständige Kopie des Dokuments)" },
+-    CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)" },
+-    CadFormat { id: "svg", kind: "svg", extensions: &["svg"], mime_type: "image/svg+xml", binary: false, import: false, export: Some(CadExportFidelity::Drawing), label_en: "SVG (line drawing of this view)", label_de: "SVG (Strichzeichnung dieser Ansicht)" },
++    CadFormat { id: "step", kind: "step", extensions: &["step", "stp"], mime_type: "model/step", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "STEP (exact solids, names, colours, layers)", label_de: "STEP (exakte Körper, Namen, Farben, Ebenen)", keeps: &["names", "colours", "layers"] },
++    solid_format("ifc", "ifc", &["ifc"], "model/ifc", false, "IFC (triangles, tolerance 0.1; names, colours, layers)", "IFC (Dreiecke, Toleranz 0,1; Namen, Farben, Ebenen)", &["names", "colours", "layers"]),
++    solid_format("gltf", "gltf", &["gltf"], "model/gltf+json", false, "glTF (triangles, tolerance 0.1; names, colours, materials)", "glTF (Dreiecke, Toleranz 0,1; Namen, Farben, Materialien)", &["names", "colours", "materials"]),
++    solid_format("glb", "gltf", &["glb"], "model/gltf-binary", true, "GLB (triangles, tolerance 0.1; names, colours, materials)", "GLB (Dreiecke, Toleranz 0,1; Namen, Farben, Materialien)", &["names", "colours", "materials"]),
++    solid_format("obj", "obj", &["obj"], "model/obj", false, "OBJ (triangles, tolerance 0.1; names)", "OBJ (Dreiecke, Toleranz 0,1; Namen)", &["names"]),
++    solid_format("stl", "stl", &["stl"], "model/stl", true, "STL (triangles, tolerance 0.1; shape only)", "STL (Dreiecke, Toleranz 0,1; nur Form)", &[]),
++    solid_format("ply", "ply", &["ply"], "model/ply", true, "PLY (triangles, tolerance 0.1; colours)", "PLY (Dreiecke, Toleranz 0,1; Farben)", &["colours"]),
++    solid_format("dwg", "dwg", &["dwg"], "image/vnd.dwg", true, "DWG (triangles, tolerance 0.1; layers)", "DWG (Dreiecke, Toleranz 0,1; Ebenen)", &["layers"]),
++    solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1; layers)", "DXF (Dreiecke, Toleranz 0,1; Ebenen)", &["layers"]),
++    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (full copy of the document)", label_de: "JSON (vollständige Kopie des Dokuments)", keeps: &["names", "colours", "materials", "layers"] },
++    CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)", keeps: &[] },
++    CadFormat { id: "svg", kind: "svg", extensions: &["svg"], mime_type: "image/svg+xml", binary: false, import: false, export: Some(CadExportFidelity::Drawing), label_en: "SVG (line drawing of this view)", label_de: "SVG (Strichzeichnung dieser Ansicht)", keeps: &[] },
+ ];
+ 
+ /// 🔎️ The row an id such as `"glb"` names.

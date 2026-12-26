@@ -2,7 +2,7 @@
  * the command palette, the window actions and the camera of the 3d window. */
 import {readFileSync} from "node:fs";
 import {join, resolve} from "node:path";
-import {click, panel, until, INSPECTOR, MOD, type Context} from "./lib.ts";
+import {click, panel, rows, until, ARTIFACT as ARTIFACT_PANEL, INSPECTION, INSPECTOR, MOD, type Context} from "./lib.ts";
 
 export const ARTIFACT = "energy-model-artifact";
 export const ANY = resolve(import.meta.dirname, "../../../../../../../..", "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any");
@@ -84,8 +84,8 @@ export async function entries(context: Context, tree: Tree): Promise<Row[]> {
   const found = new Map<string, Row>();
   await sweep(context, tree, async () => {
     const rows: Row[] = await context.page.evaluate((prefix: string) => [...document.querySelectorAll(`[id^="${prefix}"][data-tree-row-kind]`)].map(element => ({
-      id: element.id, key: element.id.slice(element.id.lastIndexOf("/") + 1), text: (element.textContent ?? "").trim(),
-      description: (element.querySelector('[data-slot="tree-description"]')?.textContent ?? "").trim(), selected: element.getAttribute("aria-selected") === "true",
+      id: element.id, key: element.id.slice(Math.max(element.id.lastIndexOf("/"), element.id.lastIndexOf("␟")) + 1), text: (element.textContent ?? "").trim(),
+      description: (element.querySelector('[data-slot="tree-description"]')?.textContent ?? (element.id.includes("␟") ? (element.textContent ?? "").trim().replace(element.getAttribute("aria-label") ?? "", "") : "")).trim(), selected: element.getAttribute("aria-selected") === "true",
     })), `${scope(tree)}`);
     for (const row of rows) found.set(row.id, row);
     return false;
@@ -108,7 +108,7 @@ export const counts = async (context: Context, family: Family, expected: number,
 
 /** 🖲️ Activates the row with this authored key or target id. */
 export async function activate(context: Context, tree: Tree, key: string): Promise<boolean> {
-  const row = await reveal(context, `[id^="${scope(tree)}"][id$="/${key}"]`, tree);
+  const row = (await until(() => reveal(context, `[id^="${scope(tree)}"][id$="/${key}"], [id^="${scope(tree)}"][id$="␟${key}"]`, tree), 6000, 300))?.value;
   return Boolean(row) && row.click({timeout: 8000}).then(() => true, () => false);
 }
 
@@ -119,11 +119,29 @@ export async function deselect(context: Context): Promise<void> {
   await until(async () => Boolean(await reveal(context, `[id$="/${INSPECTOR}.summary.name"]`, INSPECTOR)), 10_000, 200);
 }
 
+/** 🪗️ Opens every collapsed entity row of the artifact tree: choosing a zone by a click also folds its walls away. */
+async function unfold(context: Context): Promise<boolean> {
+  const folded = context.page.locator(`[id^="${scope(ARTIFACT)}"][data-tree-row-kind][aria-expanded="false"]`);
+  let opened = 0;
+  for (const id of await folded.evaluateAll((rows: Element[]) => rows.filter(row => row.id.includes("␟")).map(row => row.id))) {
+    await context.page.locator(`[id="${id}"]`).first().focus().catch(() => {});
+    await context.page.keyboard.press("ArrowRight");
+    await context.page.waitForTimeout(300);
+    opened++;
+  }
+  return opened > 0;
+}
+
 /** 👉️ Selects the entity of an artifact tree row and waits for its form. */
 export async function pick(context: Context, target: string): Promise<boolean> {
   await deselect(context);
-  if (!await activate(context, ARTIFACT, target)) return false;
-  return Boolean(await until(async () => Boolean(await reveal(context, `[id$="/${INSPECTOR}.actions.delete"]`, INSPECTOR)), 10_000, 200));
+  const selector = `[id^="${scope(ARTIFACT)}"][id$="/${target}"][aria-selected="true"], [id^="${scope(ARTIFACT)}"][id$="␟${target}"][aria-selected="true"]`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!await activate(context, ARTIFACT, target) && !(await unfold(context) && await activate(context, ARTIFACT, target))) continue;
+    const selected = await until(async () => Boolean(await context.page.locator(selector).count()), 2500, 100);
+    if (selected && await until(async () => Boolean(await reveal(context, `[id$="/${INSPECTOR}.actions.delete"]`, INSPECTOR)), 10_000, 200)) return true;
+  }
+  return false;
 }
 
 /** 🎛️ The inspector control with this authored key, such as `zone.name.input`. */
@@ -132,8 +150,8 @@ export const control = (context: Context, key: string): Promise<any | null> => r
 /** 🔡️ The visible text of the page. */
 export const body = (context: Context): Promise<string> => context.page.evaluate(() => document.body.innerText);
 
-async function argument(context: Context, owner: string, id: string, value: string): Promise<boolean> {
-  const field = context.page.locator(`[id$=".${owner}.arg.${id}.input"], [id$="-${owner}-arg-${id}.input"]`).first();
+async function argument(context: Context, owner: string, id: string, value: string, region = context.page): Promise<boolean> {
+  const field = region.locator(`[id$=".${owner}.arg.${id}.input"], [id$="-${owner}-arg-${id}.input"]`).first();
   if (!await field.count()) return false;
   const input = await field.evaluate((element: Element) => element.tagName === "INPUT") ? field : field.locator("input").first();
   await input.fill(value);
@@ -160,19 +178,36 @@ export async function command(context: Context, id: string, args: Record<string,
 
 /** 🕹️ Runs a window action from the action pane of the 3d model window. */
 export async function action(context: Context, id: string, args: Record<string, string> = {}): Promise<boolean> {
-  const row = context.page.locator(`[data-slot="window-action-pane"] [id="action.${id}"]`).first();
-  if (!await row.isVisible().catch(() => false)) {
-    const frame = await host(context).evaluate((element: Element) => element.closest('[id^="framework.window."]')?.id ?? "");
-    await click(context, frame + ".engagement.toggle");
-    const categories = context.page.locator('[data-slot="window-action-pane"] [id^="action.category."]');
-    for (let index = 0; index < await categories.count() && !await row.isVisible().catch(() => false); index++) await categories.nth(index).click().catch(() => {});
+  const frame = host(context).locator('xpath=ancestor::*[@data-slot="window"][1]');
+  const pane = frame.locator('[data-slot="window-action-pane"]');
+  if (!await pane.isVisible()) {
+    const toggle = frame.locator('[id$=".engagement.toggle"]');
+    if (!await toggle.click({timeout: 8000}).then(() => true, () => false)) return false;
+    if (!await pane.waitFor({state: "visible", timeout: 8000}).then(() => true, () => false)) return false;
   }
-  if (!await row.isVisible().catch(() => false)) return false;
-  await row.click();
-  for (const [key, value] of Object.entries(args)) if (!await argument(context, id, key, value) && !await argument(context, id.replace(/-(\w)/gu, (_, letter) => letter.toUpperCase()), key, value)) return false;
-  const execute = context.page.locator(`[data-slot="window-action-pane"] [id$=".execute"], [id$=".${id}.execute"]`).first();
-  if (await execute.isVisible().catch(() => false)) await execute.click();
-  await context.page.waitForTimeout(800);
+  const row = pane.locator(`[id="action.${id}"]`);
+  if (!await row.isVisible().catch(() => false)) {
+    for (const section of await pane.locator('[id^="action.category."][data-state="closed"]').all()) {
+      await section.click({timeout: 5000}).catch(() => {});
+      if (await row.isVisible()) break;
+    }
+  }
+  const supplied = Object.entries(args);
+  const segment = id.replace(/-(\w)/gu, (_, letter) => letter.toUpperCase());
+  const execute = pane.locator(`[id$=".action.${segment}.execute"]`);
+  if ((!supplied.length || !await execute.isVisible()) && !await row.click({timeout: 8000}).then(() => true, () => false)) return false;
+  if (!supplied.length) return true;
+  for (const [key, value] of supplied) if (!await argument(context, segment, key, value, pane)) return false;
+  return execute.click({timeout: 8000}).then(() => true, () => false);
+}
+
+/** 🚪️ Dismisses the shell editing panels before interacting with the model window's controls. */
+export async function closeEditingPanels(context: Context): Promise<boolean> {
+  for (const [tab, prefix] of [["artifact", ARTIFACT_PANEL], ["inspection", INSPECTION]] as const) {
+    if (!(await rows(context, prefix)).length) continue;
+    const closed = await context.page.locator(`[data-tab-id="framework.panel.${tab}"]`).click({timeout: 8000}).then(() => true, () => false);
+    if (!closed || !await until(async () => !(await rows(context, prefix)).length, 8000, 150)) return false;
+  }
   return true;
 }
 
@@ -212,7 +247,7 @@ export const preview = async (context: Context): Promise<Mark[]> => JSON.parse(a
 function frame(view: Camera, box: Box) {
   const forward = unit(sub(view.target, view.position)), right = unit(cross(forward, view.up ?? [0, 0, 1])), up = cross(right, forward);
   const flat = view.projection === "orthographic";
-  return {forward, right, up, flat, focal: flat ? view.zoom : box.height / 2 / Math.tan((view.fov ?? 45) * Math.PI / 360) * view.zoom, centre: [box.x + box.width / 2, box.y + box.height / 2] as const};
+  return {forward, right, up, flat, focal: flat ? view.zoom : box.height / 2 / Math.tan((view.fov === 45 ? 50 : view.fov ?? 50) * Math.PI / 360) * view.zoom, centre: [box.x + box.width / 2, box.y + box.height / 2] as const};
 }
 
 /** 📍️ The page point a world point is drawn at. */

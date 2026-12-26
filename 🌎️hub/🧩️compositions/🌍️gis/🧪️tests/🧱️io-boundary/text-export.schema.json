@@ -18,7 +18,9 @@
           "domain",
           "kind",
           "standard",
-          "definition"
+          "definition",
+          "catalog",
+          "catalogSymbol"
         ],
         "properties": {
           "name": {
@@ -44,6 +46,15 @@
           },
           "definition": {
             "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "catalogSymbol": {
+            "enum": [
+              "export_stdio_kinds",
+              "GISTERRAIN_EXPORT_STDIO_KINDS"
+            ]
           }
         }
       }

@@ -61,7 +61,6 @@
  * inside a stack keeps its search field above the tree instead of beside it. */
 [data-slot="window-dead-line-scroll"]:has(> [data-slot="shared-border-row"][data-ui-axis="vertical"]) {
   overflow-y: auto;
-  padding-block: calc(var(--window-frame-top-clearance, 0px) + var(--window-content-dead-line, 0px)) var(--window-frame-bottom-clearance, 0px) !important;
 }
 
 [data-slot="window-dead-line-scroll"] > [data-slot="shared-border-row"][data-ui-axis="vertical"] {
@@ -80,7 +79,6 @@
  * with `outline`, which the compositor's transparent native borders do not override. */
 [data-slot="window-dead-line-scroll"]:has(> [role="form"]) {
   overflow-y: auto;
-  padding-block: calc(var(--window-frame-top-clearance, 0px) + var(--window-content-dead-line, 0px)) var(--window-frame-bottom-clearance, 0px) !important;
 }
 
 [data-slot="window-dead-line-scroll"] > [role="form"] {

@@ -1,0 +1,1 @@
+(async()=>{const s=new Set(names().map(([,n])=>n));let b=names().filter(([,n])=>/^low/.test(n)).at(-1);if(b)await tap(b[0]);b=names().filter(([,n])=>/^Terrain Display/.test(n)).at(-1);await tap(b[0]);const all=names().filter(([,n])=>!s.has(n));return 'DISPLAY '+all.map(([e,n])=>e.tagName+':'+n).join(' ¦ ');})()

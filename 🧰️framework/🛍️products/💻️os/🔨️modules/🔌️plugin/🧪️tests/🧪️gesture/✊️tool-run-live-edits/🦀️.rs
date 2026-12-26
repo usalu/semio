@@ -8,7 +8,7 @@ use semio_framework_tool_run::ToolRunState;
 use semio_framework_value::DslValue;
 use semio_plugin_decl_emission::{ActionMeta, HostEvent};
 use semio_plugin_reactor_app::PluginApp;
-use semio_plugin_tests_06::tool_run_support_1::{advance_toy, close, fixture, number, run_arguments, set_target, start, text, tool_run_action, toy_app, toy_fixture_caller_policy, ToyApp, ToyFixtureCaller, ToyLive, TOY_LIVE_LOG, TOY_RESTATE, TOY_STALL};
+use semio_plugin_tests_06::tool_run_support_1::{host_turn, advance_toy, close, computed_ops, fixture, number, run_arguments, set_target, start, text, tool_run_action, toy_app, toy_fixture_caller_policy, ToyApp, ToyCommand, ToyFixtureCaller, ToyLive, TOY_LIVE_LOG, TOY_RESTATE, TOY_STALL};
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::set_count::SetCount;
 use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::mutations::TestMutation;
 use semio_plugin_testing_laws::artifact_app_laws;
@@ -26,11 +26,12 @@ macro_rules! law {
             TOY_STALL.set(false);
             let mut original_caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().expect("original live edit caller");
             let mut context = original_caller.context();
-            let (policy, maximum_identity_bytes) = toy_fixture_caller_policy();
+            let (_, maximum_identity_bytes) = toy_fixture_caller_policy();
+            let policy = artifact_app_laws::fixture_mounted_policy();
             let mut observer = |_| true;
             let identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::<semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>>::new(maximum_identity_bytes, &mut observer).unwrap();
             let mut $caller = ToyFixtureCaller { context: &mut context, policy, identity, receipts: Vec::new() };
-            $body
+            $body;
             let fuel = context.fuel_remaining();
             drop(context);
             original_caller.retire(fuel).expect("original live edit caller paid retirement");
@@ -64,28 +65,16 @@ fn end_gesture(app: &mut ToyApp) {
     app.render_ctx().end_window_gesture(&HostEvent::WindowBlurred { window_id: WINDOW.into() });
 }
 
-async fn turn(app: &mut ToyApp, caller: &mut ToyFixtureCaller<'_, '_, '_>) {
-    while app.render_ref().tool_overlay_retirement_pending() {
-        let (grant, _) = caller.context.original_turn_ceiling();
-        artifact_app_laws::fixture_renew_turn(caller.context, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("a renewed host turn");
-        artifact_app_laws::ensure_fixture_cancellation_issuer(app, caller.context).expect("the program's cancellation issuer");
-        caller.context.consume_fuel(1);
-        let loan = caller.context.retained_grant();
-        PluginApp::maintenance_step(app, caller.context, loan).expect("a maintenance turn");
-    }
-    advance_toy(app, caller).await.expect("a driver turn");
-}
-
 async fn pump(app: &mut ToyApp, what: &str, caller: &mut ToyFixtureCaller<'_, '_, '_>, done: impl Fn(&ToyApp) -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
     while !done(app) {
         assert!(std::time::Instant::now() < deadline, "{what} never settled; state {:?}, log {:?}", app.tool_runs.state(), log());
-        turn(app, caller).await;
+        host_turn(app, caller).await;
     }
 }
 
 async fn commit_count(app: &mut ToyApp, value: u64, caller: &mut ToyFixtureCaller<'_, '_, '_>) {
-    let command = TestMutation::from(SetCount { value: value as i32 });
+    let command = ToyCommand(TestMutation::from(SetCount { value: value as i32 }));
     let meta = artifact_app_laws::meta(text(&fixture()["actor"]));
     artifact_app_laws::dispatch_original_fixture_command(app, &command, &meta, caller.policy, &mut caller.identity, caller.context).await.expect("dispatch the move");
 }
@@ -168,14 +157,14 @@ law!(an_accept_right_after_a_move_publishes_one_edit_over_the_moved_document, ca
             commit_count(&mut app, moved, &mut caller).await;
         } else {
             let apply = ArtifactCommand::Apply { mutations: vec![SetCount { value: moved as i32 }.into()], transaction: None };
-            app.stores.store.dispatch(apply, &mut caller.identity).await.expect("a committed move the driver has not seen");
+            semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.store.dispatch(apply, &mut identity).await).expect("a committed move the driver has not seen");
         }
         let arguments = run_arguments(&app);
         tool_run_action(&mut app, "toolRunFinalize", arguments, &mut caller).await;
         pump(&mut app, "finalize", &mut caller, |app| app.tool_runs.state() == Some(ToolRunState::Finalized) && !app.tool_runs.has_pending_work()).await;
         assert_eq!(committed(&app), corpus("countAfterAccept"), "dispatched={dispatched}: the accepted units follow the moved document");
         assert_eq!(app.edit_transactions().len() - edits, corpus("editsAddedByMoveAndAccept") as usize, "dispatched={dispatched}: the move and ONE accept");
-        app.stores.store.dispatch(ArtifactCommand::Undo, &mut caller.identity).await.expect("undo the accept");
+        semio_plugin_testing_laws::with_authoring_identity!(|identity| app.stores.store.dispatch(ArtifactCommand::Undo, &mut identity).await).expect("undo the accept");
         assert_eq!(committed(&app), moved, "one undo restores the moved document");
         close(&mut app, &mut caller);
     }
@@ -187,11 +176,11 @@ async fn paused_run(caller: &mut ToyFixtureCaller<'_, '_, '_>) -> (ToyApp, u64) 
     start(&mut app, text(&fixture()["liveEdits"]["toolId"]), caller).await;
     let ops_per_unit = number(&fixture()["opsPerUnit"]);
     let wanted = corpus("restatedUnits") * ops_per_unit;
-    pump(&mut app, "enough units", caller, |app| app.tool_runs.provisional().len() as u64 >= wanted).await;
+    pump(&mut app, "enough units", caller, |app| computed_ops(app) >= wanted).await;
     let arguments = run_arguments(&app);
     tool_run_action(&mut app, "toolRunPause", arguments, caller).await;
     pump(&mut app, "the pause", caller, |app| app.tool_runs.state() == Some(ToolRunState::Paused) && !app.tool_runs.has_pending_work()).await;
-    let units = app.tool_runs.provisional().len() as u64 / ops_per_unit;
+    let units = computed_ops(&app) / ops_per_unit;
     (app, units)
 }
 
@@ -217,7 +206,7 @@ law!(an_accept_right_after_an_aborted_drag_never_publishes_the_dragged_value, ca
     let dragged = corpus("movedCount");
     stream(&mut app, 900, dragged);
     pump(&mut app, "the job states its units over the dragged value", &mut caller, |app| {
-        log().last() == Some(&ToyLive::Hold(vec![dragged as i32])) && app.tool_runs.provisional().first() == Some(&TestMutation::from(SetCount { value: dragged as i32 + 1 })) && !app.tool_runs.has_pending_work()
+        log().last() == Some(&ToyLive::Hold(vec![dragged as i32])) && app.tool_runs.entries.iter().all(|entry| entry.overlay.count as u64 == dragged + units) && !app.tool_runs.has_pending_work()
     })
     .await;
     end_gesture(&mut app);
@@ -258,11 +247,11 @@ law!(a_measured_running_run_reports_its_preview_rate_and_edit_delays, caller, {
     start(&mut app, text(&fixture()["liveEdits"]["toolId"]), &mut caller).await;
     pump(&mut app, "the first preview", &mut caller, |app| payload(app).is_some()).await;
     let mut frames = Vec::new();
-    for _ in 0..50 {
+    for _ in 0..corpus("measuredFrames") {
         frames.push(next_frame(&mut app, &mut caller).await);
     }
     let (mut streamed, mut committed_moves) = (Vec::new(), Vec::new());
-    for round in 0..10u64 {
+    for round in 0..corpus("measuredRounds") {
         let told = log().len();
         let since = std::time::Instant::now();
         stream(&mut app, 900 + round, corpus("movedCount") + round);

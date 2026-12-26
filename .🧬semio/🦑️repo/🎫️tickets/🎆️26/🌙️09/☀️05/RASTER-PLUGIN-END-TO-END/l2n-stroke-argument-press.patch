@@ -1,0 +1,506 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs	2026-12-24 18:55:45
+@@ -45,7 +45,7 @@
+     pub ys: Vec<f64>,
+     pub phase: Option<String>,
+     pub reason: Option<String>,
+-    pub gesture: Option<String>,
++    pub press: Option<String>,
+     pub ps: Option<Vec<f64>>,
+ }
+ 
+@@ -317,7 +317,7 @@
+     if payload.xs.len() != payload.ys.len() || payload.ps.as_ref().is_some_and(|ps| ps.len() != payload.xs.len()) || payload.xs.len() > RASTER_STROKE_MAXIMUM_POINTS || !payload.xs.iter().chain(&payload.ys).all(|value| value.is_finite()) {
+         return Err(raster_fault("raster.paint.points-invalid"));
+     }
+-    let gesture = if refresh{window.stroke.as_deref().map(|state|state.gesture.as_str())}else{payload.gesture.as_deref().filter(|gesture| !gesture.is_empty())};
++    let gesture = if refresh{window.stroke.as_deref().map(|state|state.gesture.as_str())}else{payload.press.as_deref().filter(|gesture| !gesture.is_empty())};
+     if matches!(phase, GesturePhase::Stream | GesturePhase::Commit) && gesture.is_none() {
+         return Err(raster_fault("raster.stroke.gesture-required"));
+     }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs	2026-12-24 18:55:45
+@@ -32,7 +32,7 @@
+ }
+ 
+ fn stroke(layer: &str, tool: &str) -> PaintStroke {
+-    PaintStroke { ps: None, layer_id: layer.into(), tool: tool.into(), xs: vec![0.5, 3.5], ys: vec![1.5, 1.5], phase: None, reason: None, gesture: None }
++    PaintStroke { ps: None, layer_id: layer.into(), tool: tool.into(), xs: vec![0.5, 3.5], ys: vec![1.5, 1.5], phase: None, reason: None, press: None }
+ }
+ 
+ fn leaf(mutation: RasterMutation) -> PaintStrokeLeaf {
+@@ -140,7 +140,7 @@
+ 
+ //#region 🌊️Stream
+ fn tick(phase: &str, gesture: &str, xs: &[f64], ys: &[f64]) -> PaintStroke {
+-    PaintStroke { ps: None, layer_id: "ink".into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: Some(phase.into()), reason: None, gesture: Some(gesture.into()) }
++    PaintStroke { ps: None, layer_id: "ink".into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: Some(phase.into()), reason: None, press: Some(gesture.into()) }
+ }
+ 
+ fn operation(seed: &str) -> AppOperationContext {
+@@ -206,7 +206,7 @@
+     assert!(late.artifact_mutations.is_empty());
+     assert_eq!(unchanged, closed);
+     let (_, open) = handle_in_window(&tick("stream", "press-3", &[0.5], &[0.5]), &doc, &cfg, &rest).expect("the tick opens the stroke");
+-    let (_, host) = handle_in_window(&PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".into()), reason: Some("captureLost".into()), gesture: None }, &doc, &cfg, &open).expect("a host fact ends the open stroke");
++    let (_, host) = handle_in_window(&PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".into()), reason: Some("captureLost".into()), press: None }, &doc, &cfg, &open).expect("a host fact ends the open stroke");
+     assert_eq!(host, RasterCompositeWindowTransient { stroke: None, closed: Some("press-3".into()) }, "a host abort closes whatever press is open");
+     let (_, first) = handle_in_window(&tick("stream", "press-4", &[0.5], &[0.5]), &doc, &cfg, &rest).expect("the tick opens the stroke");
+     let next = ArtifactView::with_operation(&document, &history, operation("seed-cancel-next"));
+@@ -227,7 +227,7 @@
+     let session = config("pixels");
+     let cfg = ConfigView { snapshot: &session, window: None };
+     assert!(handle(&tick("stream", "press-6", &[0.5], &[0.5]), &doc, &cfg).is_err(), "a stream without a window is refused");
+-    assert!(handle_in_window(&PaintStroke { gesture: None, ..tick("stream", "press-6", &[0.5], &[0.5]) }, &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "a stream without a press is refused");
++    assert!(handle_in_window(&PaintStroke { press: None, ..tick("stream", "press-6", &[0.5], &[0.5]) }, &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "a stream without a press is refused");
+     assert!(handle_in_window(&tick("smear", "press-6", &[0.5], &[0.5]), &doc, &cfg, &RasterCompositeWindowTransient::default()).is_err(), "an unknown phase is refused");
+     assert!(handle(&PaintStroke { phase: Some("abort".into()), ..stroke("ink", "brush") }, &doc, &cfg).expect("an abort without a window ends nothing").artifact_mutations.is_empty());
+     retire(document);
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json	2026-12-24 18:55:45
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "title": "Paint Stroke",
+-  "description": "One stroke dispatch: the layer, the tool and the samples in the target image's pixels. Without a phase it is the whole stroke; a streamed stroke sends `stream` ticks carrying new samples and a `commit` with the rest under one `gesture`, or an `abort` with its `reason` (no samples). Brush size, opacity, hardness, colour, target and selection are the session's.",
++  "description": "One stroke dispatch: the layer, the tool and the samples in the target image's pixels. Without a phase it is the whole stroke; a streamed stroke sends `stream` ticks carrying new samples and a `commit` with the rest under one `press`, or an `abort` with its `reason` (no samples). Brush size, opacity, hardness, colour, target and selection are the session's.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+@@ -61,7 +61,7 @@
+         "retired"
+       ]
+     },
+-    "gesture": {
++    "press": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 256
+@@ -69,6 +69,6 @@
+   },
+   "allOf": [
+     {"if":{"required":["phase"],"properties":{"phase":{"enum":["abort","refresh"]}}},"then":{"properties":{"xs":{"maxItems":0},"ys":{"maxItems":0}}},"else":{"properties":{"layerId":{"minLength":1},"tool":{"enum":["brush","eraser"]}}}},
+-    {"if":{"required":["phase"],"properties":{"phase":{"enum":["stream","commit"]}}},"then":{"required":["gesture"]}}
++    {"if":{"required":["phase"],"properties":{"phase":{"enum":["stream","commit"]}}},"then":{"required":["press"]}}
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-24 18:55:45
+@@ -41,7 +41,7 @@
+     fn bind<A:RasterWorkApp>(&mut self,input:&ArtifactCommandInputs<'_,A>)->Result<(),ValueError>{let snapshot=input.snapshot as*const RasterSnapshot as usize;let config=input.config as*const RasterConfig as usize;let window=Self::current(input).map_or(1,|window|window as*const _ as usize);if self.snapshot_binding!=0&&(self.snapshot_binding!=snapshot||self.config_binding!=config||self.window_binding!=window){return Err(invalid("paint stroke original sources changed"));}if self.snapshot_binding==0{self.snapshot_binding=snapshot;self.config_binding=config;self.window_binding=window;}Ok(())}
+     fn dispatch<A:RasterWorkApp>(&mut self,input:&ArtifactCommandInputs<'_,A>)->Result<(),ValueError>{
+         let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;let refresh=payload.phase.as_deref()==Some("refresh");let phase=if refresh{GesturePhase::Stream}else{GesturePhase::parse(payload.phase.as_deref(),payload.reason.as_deref()).ok_or_else(||invalid("raster.stroke.phase-invalid"))?};
+-        let window=Self::current(input);let open=window.and_then(|window|window.stroke.as_deref());let gesture=payload.gesture.as_deref().filter(|gesture|!gesture.is_empty());
++        let window=Self::current(input);let open=window.and_then(|window|window.stroke.as_deref());let gesture=payload.press.as_deref().filter(|gesture|!gesture.is_empty());
+         if let Some(state)=open{if state.gesture.len()>4096||state.authoring_seed.len()>4096||state.transaction.id.len()>64||state.transaction.tool!=RASTER_PAINT_TOOL_ID||state.states.len()>2||state.states.iter().any(|state|state.len()>64)||state.stroke.layer_id.len()>4096||(!state.refused&&state.stroke.points.is_empty()&&state.pages.is_empty())||state.stroke.points.len()>RASTER_STROKE_MAXIMUM_POINTS||state.pages.len()>RASTER_STROKE_MAXIMUM_LEAF_POINTS/RASTER_STROKE_PAGE_POINTS||state.stroke.brush.color.len()!=4{return Err(invalid("retained stroke metadata exceeds its typed bounds"));}}
+         if !refresh&&matches!(phase,GesturePhase::Stream|GesturePhase::Commit)&&gesture.is_none(){return Err(invalid("raster.stroke.gesture-required"));}
+         if refresh&&open.is_none(){self.stage=20;return Ok(());}
+@@ -114,9 +114,9 @@
+     }
+     fn prepare_window<A:RasterWorkApp>(&mut self,input:&ArtifactCommandInputs<'_,A>)->Result<RetainedCloneProgress,ValueError>{
+         if !self.want_window{self.stage=16;return Ok(fixed(size_of::<u8>()));}
+-        let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;let prior=Self::current(input);let old=prior.and_then(|window|window.stroke.as_deref());let closed=if self.keep_open{if self.preserve{payload.gesture.clone()}else{prior.and_then(|window|window.closed.clone())}}else{payload.gesture.clone().or_else(||if matches!(self.phase,Some(GesturePhase::Abort(_))){old.map(|state|state.gesture.clone())}else{None}).or_else(||prior.and_then(|window|window.closed.clone()))};
++        let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;let prior=Self::current(input);let old=prior.and_then(|window|window.stroke.as_deref());let closed=if self.keep_open{if self.preserve{payload.press.clone()}else{prior.and_then(|window|window.closed.clone())}}else{payload.press.clone().or_else(||if matches!(self.phase,Some(GesturePhase::Abort(_))){old.map(|state|state.gesture.clone())}else{None}).or_else(||prior.and_then(|window|window.closed.clone()))};
+         let mut capacity=closed.as_ref().map_or(0,String::capacity);let mut copied=size_of::<RasterCompositeWindowTransient>()+closed.as_ref().map_or(0,String::len);
+-        let stroke=if self.keep_open{let gesture=if self.continuing{old.ok_or_else(||invalid("open stroke source disappeared"))?.gesture.clone()}else{payload.gesture.clone().ok_or_else(||invalid("raster.stroke.gesture-required"))?};let states=if self.continuing{old.unwrap().states.clone()}else{vec!["painting".to_string()]};let Some(RasterMutation::PaintStroke(mut stroke))=self.operation.take()else{return Err(invalid("typed open stroke is absent"));};self.spent=std::mem::replace(&mut stroke.points,std::mem::take(&mut self.tail));let pages=std::mem::take(&mut self.pages);let refused=self.refused||self.continuing&&old.is_some_and(|state|state.refused);let authoring_seed=self.actor.take().ok_or_else(||invalid("stroke authoring seed is absent"))?.0;let transaction=self.transaction.take().ok_or_else(||invalid("stroke transaction is absent"))?;let preview=self.preview.take().map(|snapshot|transient::RasterStrokePreview{base_revision:self.preview_revision,snapshot});
++        let stroke=if self.keep_open{let gesture=if self.continuing{old.ok_or_else(||invalid("open stroke source disappeared"))?.gesture.clone()}else{payload.press.clone().ok_or_else(||invalid("raster.stroke.gesture-required"))?};let states=if self.continuing{old.unwrap().states.clone()}else{vec!["painting".to_string()]};let Some(RasterMutation::PaintStroke(mut stroke))=self.operation.take()else{return Err(invalid("typed open stroke is absent"));};self.spent=std::mem::replace(&mut stroke.points,std::mem::take(&mut self.tail));let pages=std::mem::take(&mut self.pages);let refused=self.refused||self.continuing&&old.is_some_and(|state|state.refused);let authoring_seed=self.actor.take().ok_or_else(||invalid("stroke authoring seed is absent"))?.0;let transaction=self.transaction.take().ok_or_else(||invalid("stroke transaction is absent"))?;let preview=self.preview.take().map(|snapshot|transient::RasterStrokePreview{base_revision:self.preview_revision,snapshot});
+             capacity+=size_of::<RasterStrokeToolState>()+gesture.capacity()+states.capacity()*size_of::<String>()+states.iter().map(String::capacity).sum::<usize>();copied+=size_of::<RasterStrokeToolState>()+gesture.len()+states.iter().map(String::len).sum::<usize>();Some(Box::new(RasterStrokeToolState{gesture,states,authoring_seed,transaction,stroke,pages,refused,preview}))
+         }else{None};
+         *self.window=Some(transient::RasterCompositeWindowTransientMutation::Snapshot{transient:RasterCompositeWindowTransient{stroke,closed}});self.stage=15;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:capacity,..Default::default()})
+@@ -175,7 +175,7 @@
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+         if cx.is_cancelled(){return Err(invalid("raster stroke was cancelled").into());}if cx.should_yield(){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}self.bind(input)?;let grant=cx.retained_grant();let demand=<Self as ArtifactCommandWork<A>>::work_demands(self,input,grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,demand){return Ok(ArtifactCommandWorkStep::Pending{stage:"stroke-grant",preview:b""});}let maximum=cx.fuel_remaining().min(1024)as usize;
+         match self.stage{
+-            0=>{let payload=self.request()?;if payload.xs.len()!=payload.ys.len()||payload.xs.len()>RASTER_STROKE_MAXIMUM_POINTS||payload.layer_id.len()>4096||payload.tool.len()>16||payload.gesture.as_ref().is_some_and(|value|value.len()>4096)||input.operation.authoring_seed.len()>4096{return Err(invalid("raster.paint.points-invalid").into());}self.preview_revision=input.operation.canonical_base_revision;self.stage=1;posted(cx,fixed(size_of::<(usize,usize,usize,[u8;32],u8)>()))?;},
++            0=>{let payload=self.request()?;if payload.xs.len()!=payload.ys.len()||payload.xs.len()>RASTER_STROKE_MAXIMUM_POINTS||payload.layer_id.len()>4096||payload.tool.len()>16||payload.press.as_ref().is_some_and(|value|value.len()>4096)||input.operation.authoring_seed.len()>4096{return Err(invalid("raster.paint.points-invalid").into());}self.preview_revision=input.operation.canonical_base_revision;self.stage=1;posted(cx,fixed(size_of::<(usize,usize,usize,[u8;32],u8)>()))?;},
+             1=>{let count=self.request()?.xs.len();let step=receive_original_retained_work(cx,self.columns.reserve(count,grant))?;if matches!(step,RetainedCloneStep::Complete(_)){self.stage=2;}},
+             2=>{let payload=self.request.as_ref().ok_or_else(||invalid("original paint command is absent"))?;let turn=self.columns.advance(&payload.xs,&payload.ys,payload.ps.as_deref(),maximum,grant,&mut||!cx.should_yield()&&!cx.is_cancelled());let result=turn.result.map(|(done,p)|if done{RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)});if matches!(receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?,RetainedCloneStep::Complete(_)){self.stage=3;}},
+             3=>{self.dispatch(input)?;posted(cx,fixed(size_of::<u8>()))?;},
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-24 18:55:45
+@@ -391,7 +391,7 @@
+             HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
+             HostEvent::BaseMoved { .. } => return Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke{phase:Some("refresh".into()),reason:Some("baseMoved".into()),..Default::default()})),
+         };
+-        Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".to_string()), reason: Some(reason.as_str().to_string()), gesture: None }))
++        Some(RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor_commands::commands::paint_stroke::PaintStroke { ps: None, layer_id: String::new(), tool: String::new(), xs: Vec::new(), ys: Vec::new(), phase: Some("abort".to_string()), reason: Some(reason.as_str().to_string()), press: None }))
+     }
+ 
+     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🧪️host-event/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🧪️host-event/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🧪️host-event/🦀️.rs	2026-12-24 18:56:09
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🧪️host-event/🦀️.rs	2026-12-24 18:56:09
+@@ -4,5 +4,5 @@
+ #[test]
+ fn host_event_birth_profile_matches_actual_command_and_neutral_bytes(){
+  let fixture:semio_framework_value::serde_json::Value=semio_framework_value::serde_json::from_str(include_str!("fixture.json")).unwrap();
+- for row in fixture["cases"].as_array().unwrap(){let window_id=fixture["windowId"].as_str().unwrap().to_owned();let event=match row["kind"].as_str().unwrap(){"blur"=>HostEvent::WindowBlurred{window_id},"captureLost"=>HostEvent::PointerCaptureLost{window_id},"utilityChanged"=>HostEvent::UtilityChanged{window_id,from:Some("ignored-from".into()),to:Some("ignored-to".into())},"frozen"=>HostEvent::TimeTravelFrozen{window_id},"baseMoved"=>HostEvent::BaseMoved{window_id},"retiring"=>HostEvent::Retiring{window_id},"toolChanged"=>HostEvent::ToolChanged{from:Some("ignored-from".into()),to:Some("ignored-to".into())},_=>unreachable!()};let demand=<RasterPlayApp as ArtifactEditor>::host_event_demands(&event);let command=<RasterPlayApp as ArtifactEditor>::host_event(&event);if row["bodyBytes"].is_null(){assert!(demand.is_none()&&command.is_none());continue}let command=command.unwrap();let demand=demand.unwrap();let RasterCommand::PaintStroke(value)=command else{panic!("exact host command")};assert!(value.layer_id.is_empty()&&value.tool.is_empty()&&value.xs.is_empty()&&value.ys.is_empty()&&value.gesture.is_none());let strings=[value.phase.as_ref().unwrap(),value.reason.as_ref().unwrap()];let bytes=strings.iter().map(|value|value.len()).sum::<usize>();let capacity=strings.iter().map(|value|value.capacity()).sum::<usize>();assert_eq!(bytes,row["bodyBytes"].as_u64().unwrap()as usize);assert_eq!(capacity,bytes);let header=std::mem::size_of::<RasterCommand>();assert_eq!(demand.copy_bytes,header*fixture["headerCopies"].as_u64().unwrap()as usize+bytes);assert_eq!(demand.capacity_bytes,header*fixture["boxedHeaders"].as_u64().unwrap()as usize+capacity);assert_eq!(demand.depth,fixture["depth"].as_u64().unwrap()as usize);assert_eq!(demand.release_bytes,0);}
++ for row in fixture["cases"].as_array().unwrap(){let window_id=fixture["windowId"].as_str().unwrap().to_owned();let event=match row["kind"].as_str().unwrap(){"blur"=>HostEvent::WindowBlurred{window_id},"captureLost"=>HostEvent::PointerCaptureLost{window_id},"utilityChanged"=>HostEvent::UtilityChanged{window_id,from:Some("ignored-from".into()),to:Some("ignored-to".into())},"frozen"=>HostEvent::TimeTravelFrozen{window_id},"baseMoved"=>HostEvent::BaseMoved{window_id},"retiring"=>HostEvent::Retiring{window_id},"toolChanged"=>HostEvent::ToolChanged{from:Some("ignored-from".into()),to:Some("ignored-to".into())},_=>unreachable!()};let demand=<RasterPlayApp as ArtifactEditor>::host_event_demands(&event);let command=<RasterPlayApp as ArtifactEditor>::host_event(&event);if row["bodyBytes"].is_null(){assert!(demand.is_none()&&command.is_none());continue}let command=command.unwrap();let demand=demand.unwrap();let RasterCommand::PaintStroke(value)=command else{panic!("exact host command")};assert!(value.layer_id.is_empty()&&value.tool.is_empty()&&value.xs.is_empty()&&value.ys.is_empty()&&value.press.is_none());let strings=[value.phase.as_ref().unwrap(),value.reason.as_ref().unwrap()];let bytes=strings.iter().map(|value|value.len()).sum::<usize>();let capacity=strings.iter().map(|value|value.capacity()).sum::<usize>();assert_eq!(bytes,row["bodyBytes"].as_u64().unwrap()as usize);assert_eq!(capacity,bytes);let header=std::mem::size_of::<RasterCommand>();assert_eq!(demand.copy_bytes,header*fixture["headerCopies"].as_u64().unwrap()as usize+bytes);assert_eq!(demand.capacity_bytes,header*fixture["boxedHeaders"].as_u64().unwrap()as usize+capacity);assert_eq!(demand.depth,fixture["depth"].as_u64().unwrap()as usize);assert_eq!(demand.release_bytes,0);}
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 18:55:45
+@@ -151,7 +151,7 @@
+     let before = app.snapshot().expect("the booted demo");
+     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
+-    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None })).await;
++    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, press: None })).await;
+     let edited = app.snapshot().expect("the edited demo");
+     let expected = semio_s_artifact_raster_raster_editor::commands::set_active_example::example_document(demo).expect("the demo example");
+     assert_ne!(edited, expected, "the stroke edits the demo");
+@@ -189,9 +189,51 @@
+     let ys: Vec<f64> = (0..20).map(|i| 60.5 + f64::from(i) * 4.0).collect();
+     #[allow(unused_unsafe)]
+     unsafe{std::env::set_var("SEMIO_STROKE_TRACE","1")};
+-    let (turns, work, copied, millis) = mounted::dispatch_measured(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None })).await;
++    let (turns, work, copied, millis) = mounted::dispatch_measured(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs, ys, phase: None, reason: None, press: None })).await;
+     eprintln!("[stroke-latency] turns={turns} work_units={work} copied_bytes={copied} wall_ms={millis}");
+     std::mem::forget(app);
++}
++
++/// 🖌️ A released stroke dispatched as a host dispatches it, with its arguments by name: the document changes, History gains
++/// one row and undo restores it. An argument the framework reserves for scrubbing would hold the edit instead.
++#[semio_framework_async_macros::async_test]
++async fn mounted_stroke_sent_with_its_arguments_is_one_undoable_edit() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::set_active_example::SetActiveExample;
++    let retire = semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++    let mut app = mounted::mounted_app();
++    mounted::dispatch(&mut app, RasterCommand::SetActiveExample(SetActiveExample { example_id: semio_s_artifact_raster_raster_examples::art_raster_demo::ID.into() })).await;
++    let before = app.snapshot().expect("the booted demo");
++    let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
++    let rows = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
++    let window = "raster-composite";
++    let mut meta = semio_plugin::artifact_app_laws::meta("local");
++    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_plugin::Terminology::Native) }.into());
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "paintStroke".into() };
++    let args = semio_framework_value::DslValue::from(&serde_json::json!({ "layerId": layer, "tool": "brush", "xs": [40.5, 60.5, 80.5, 100.5], "ys": [40.5, 60.5, 50.5, 70.5], "press": "press-1" }));
++    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
++    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, Some(args), None, &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy).await.expect("the released stroke dispatches");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the released stroke settles");
++    let edited = app.snapshot().expect("the painted demo");
++    assert_ne!(edited, before, "the released stroke edits the document");
++    retire(edited);
++    let painted = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
++    assert_eq!(painted, rows + 1, "one stroke, one history row");
++    mounted::history(&mut app, "undo").await;
++    let undone = app.snapshot().expect("the demo after undo");
++    assert_eq!(undone, before, "undo restores the pixels");
++    retire(undone);
++    retire(before);
++    std::mem::forget(app);
++}
++
++/// 🚫️ The stroke command names no argument the framework reserves for scrubbing a control.
++#[test]
++fn the_stroke_command_takes_no_reserved_scrub_argument() {
++    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json")).unwrap();
++    for reserved in ["gesture", "commit", "abort"] {
++        assert!(schema["properties"].get(reserved).is_none(), "{reserved} is a scrub argument");
++    }
+ }
+ 
+ //#endregion 🔖️MountedBoot
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	2026-12-24 18:55:45
+@@ -48,7 +48,7 @@
+ 
+ /// 🖌️ A short brush stroke on `layer_id`.
+ fn rebase_stroke(layer_id: String) -> RasterCommand {
+-    RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, gesture: None })
++    RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, press: None })
+ }
+ 
+ /// ↩️ Presses undo without settling what is mounted.
+@@ -79,7 +79,7 @@
+             let snapshot = app.snapshot().expect("the live document");
+             let layer_id = semio_s_artifact_raster_raster_model::layer_node_id(&snapshot.layers[0]).to_owned();
+             semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
+-            rebase_edit(&mut app, &mut identity, RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, gesture: None })).await;
++            rebase_edit(&mut app, &mut identity, RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id, tool: "brush".into(), xs: vec![8.5, 16.5], ys: vec![8.5, 16.5], phase: None, reason: None, press: None })).await;
+         }
+         _ => {
+             let undo = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: meta.instance_id.to_string() }, command_id: "undo".into() };
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs	2026-12-24 18:55:45
+@@ -24,7 +24,7 @@
+         open(&mut first, &files, &format!("{mebibytes} MiB, open")).await;
+         if fixture["paintedMebibytes"] == mebibytes {
+             let untouched = picture(&mut first).await;
+-            let stroke = semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "backdrop".into(), tool: "brush".into(), xs: vec![8.5, 116.5, 224.5], ys: vec![8.5, 116.5, 8.5], phase: None, reason: None, gesture: None };
++            let stroke = semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "backdrop".into(), tool: "brush".into(), xs: vec![8.5, 116.5, 224.5], ys: vec![8.5, 116.5, 8.5], phase: None, reason: None, press: None };
+             context::dispatch(&mut first, RasterCommand::PaintStroke(stroke)).await;
+             assert_ne!(picture(&mut first).await, untouched, "the stroke is visible");
+         }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs	2026-12-24 18:55:45
+@@ -49,7 +49,7 @@
+         RasterCommand::FlattenLayers(semio_s_artifact_raster_raster_editor::commands::flatten_layers::FlattenLayers {name:Some("Flattened Image".into())}),
+         RasterCommand::MergeDown(semio_s_artifact_raster_raster_editor::commands::merge_down::MergeDown {layer_id:"l1".into()}),
+         RasterCommand::MaskFromSelection(semio_s_artifact_raster_raster_editor::commands::mask_from_selection::MaskFromSelection {layer_id:"l1".into(),expected_image_key:None}),
+-        RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, gesture: None }),
++        RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, press: None }),
+         RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
+         RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value: 40 }),
+         RasterCommand::ApplyFilter(semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "l1".into(), filter: "posterize".into(), params: semio_framework_value::DslValue::Object(vec![("levels".into(), semio_framework_value::DslValue::uint(4))]), press: None }),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs	2026-12-24 18:55:45
+@@ -63,7 +63,7 @@
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(current);
+     let mut stroke = semio_plugin::artifact_app_laws::meta("local");
+     stroke.view_state = Some(context::raster_view_state().into());
+-    let command = RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, gesture: None });
++    let command = RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![8.5, 16.5, 24.5], ys: vec![8.5, 16.5, 8.5], phase: None, reason: None, press: None });
+     semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &stroke, policy, &mut host_identity(), app.1.cx()).await.expect("stroke dispatch");
+     semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut host_identity(), app.1.cx()).await.expect("settle the stroke");
+     eprintln!("[probe {side}] stroked copied={}", copied(&mut app));
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs	2026-12-24 18:55:45
+@@ -14,7 +14,7 @@
+ use semio_plugin::PluginApp;
+ 
+ fn press(layer: &str, phase: Option<&str>, gesture: &str, xs: &[f64], ys: &[f64]) -> RasterCommand {
+-    RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer.into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: phase.map(str::to_string), reason: None, gesture: Some(gesture.into()) })
++    RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer.into(), tool: "brush".into(), xs: xs.to_vec(), ys: ys.to_vec(), phase: phase.map(str::to_string), reason: None, press: Some(gesture.into()) })
+ }
+ 
+ /// 📨️ The host forwarding `kind` for the Composite test window.
+@@ -44,7 +44,7 @@
+     let row = rows.last().expect("the stroke row");
+     assert_eq!(row.transaction.as_ref().map(|transaction| transaction.tool.as_str()), Some(RASTER_PAINT_TOOL_ID));
+     assert_eq!(row.mutations.len(), 1);
+-    let once = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs: vec![0.5, 1.5, 2.5, 3.5], ys: vec![0.5, 0.5, 1.5, 2.5], phase: None, reason: None, gesture: None }, &base, &RasterConfig::default()).expect("the whole stroke paints");
++    let once = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs: vec![0.5, 1.5, 2.5, 3.5], ys: vec![0.5, 0.5, 1.5, 2.5], phase: None, reason: None, press: None }, &base, &RasterConfig::default()).expect("the whole stroke paints");
+     let fresh = apply_raster_mutation(&base, &once).expect("the one-shot stroke applies on its base");
+     let head = app.snapshot().expect("the committed head");
+     assert_eq!(head, fresh, "the streamed stroke is the one-shot stroke of every streamed sample");
+@@ -117,7 +117,7 @@
+     assert_eq!(rows.len(), rows_before + 1, "the long stroke is ONE row");
+     assert_eq!(rows.last().expect("the stroke row").mutations.len(), 1, "one leaf");
+     let (xs, ys): (Vec<f64>, Vec<f64>) = (0..2048).map(serpentine).unzip();
+-    let mut whole = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs, ys, phase: None, reason: None, gesture: None }, &base, &RasterConfig::default()).expect("a leaf paints");
++    let mut whole = paint_stroke_leaf(&PaintStroke { ps: None, layer_id: layer.clone(), tool: "brush".into(), xs, ys, phase: None, reason: None, press: None }, &base, &RasterConfig::default()).expect("a leaf paints");
+     let RasterMutation::PaintStroke(leaf) = &mut whole else { unreachable!() };
+     leaf.points.extend((2048..2100).map(|index| { let (x, y) = serpentine(index); RasterStrokePoint { pressure: 255, x, y } }));
+     let expected = apply_raster_mutation(&base, &whole).expect("the leaf applies");
+@@ -158,6 +158,6 @@
+     let other = blank_layer(&mut app).await;
+     let after_edit = document_rows(&mut app).await.len();
+     assert!(after_edit > rows_before, "another edit is not held back by the open stroke");
+-    dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: other.clone(), tool: "brush".into(), xs: vec![0.5], ys: vec![0.5], phase: None, reason: None, gesture: None })).await;
++    dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: other.clone(), tool: "brush".into(), xs: vec![0.5], ys: vec![0.5], phase: None, reason: None, press: None })).await;
+     assert_eq!(document_rows(&mut app).await.len(), after_edit + 1, "a keyboard stamp commits mid-stroke");
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs	2026-12-24 18:55:45
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs	2026-12-24 18:55:45
+@@ -32,7 +32,7 @@
+ fn named(command: &RasterCommand) -> Option<Named> {
+     let pressed = |press: &Option<String>, layer: &str| press.clone().map(|press| Named { press: Some(press), layer: layer.to_owned(), phase: None });
+     match command {
+-        RasterCommand::PaintStroke(value) => Some(Named { press: value.gesture.clone(), layer: value.layer_id.clone(), phase: value.phase.clone() }),
++        RasterCommand::PaintStroke(value) => Some(Named { press: value.press.clone(), layer: value.layer_id.clone(), phase: value.phase.clone() }),
+         RasterCommand::PaintGradient(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::RetouchStroke(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::FillRegion(value) => pressed(&value.press, &value.layer_id),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-24 18:55:45
+@@ -921,8 +921,7 @@
+     }
+     fields.extend(edit.phase.into_iter().flat_map(|phase| ["phase", phase]));
+     fields.extend(edit.reason.into_iter().flat_map(|reason| ["reason", reason]));
+-    let press = if action == "paintStroke" { "gesture" } else { "press" };
+-    fields.extend([press, edit.press.as_str()]);
++    fields.extend(["press", edit.press.as_str()]);
+     let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
+     let mut batch = input.reserve_actions(1, bytes)?;
+     batch.action(&scene.controller_id, action, bytes, |builder| {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts	2026-12-24 18:55:45
+@@ -13,7 +13,7 @@
+ type Sent = { press: string; action: string; args: Record<string, unknown>; style: string; whole: boolean; resent: "no" | "queued" | "yes" };
+ 
+ const pointsOf = (args: Readonly<Record<string, unknown>>, axis: "xs" | "ys") => (args[axis] as readonly number[] | undefined) ?? [];
+-export const pressOf = (args: Readonly<Record<string, unknown>>) => (args.gesture ?? args.press) as string | undefined;
++export const pressOf = (args: Readonly<Record<string, unknown>>) => args.press as string | undefined;
+ 
+ export class Resends {
+   private kept: Sent[] = [];
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-24 18:55:45
+@@ -443,7 +443,7 @@
+   const stream=(payload:Record<string,unknown>)=>{resends.sent({action:"paintStroke",args:payload},style());void Promise.resolve(dispatch("paintStroke",payload)).catch(cause=>{if(mounted.current)setError(cause instanceof Error?cause.message:String(cause));});};
+   const abandonStream=()=>{
+     const open=streamed.current;streamed.current=null;
+-    if(open&&open.sent>0)stream({layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",gesture:open.gesture});
++    if(open&&open.sent>0)stream({layerId:open.layerId,tool:open.tool,xs:[],ys:[],phase:"abort",reason:"captureLost",press:open.gesture});
+   };
+   useEffect(()=>{
+     if(holding.current&&holding.current.layerId!==active?.id)freeze();
+@@ -837,7 +837,7 @@
+       const layerId=active.id,stroke=tool,line=from?keyboardLinePath(from,at):null;
+       const path=line?(isRetouchTool(stroke)?[line[0],straightRetouchEnd(line[0],line[1],brushSize)] as const:line):keyboardStrokePath(stroke,at,anchor);
+       let offset:readonly [number,number]|null=null;
+-      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),gesture:nextPress()};
++      let action="paintStroke",payload:Record<string,unknown>={layerId,tool:stroke,xs:path.map(sample=>sample[0]),ys:path.map(sample=>sample[1]),press:nextPress()};
+       if(isRetouchTool(stroke)) {
+         const source=usesSource(stroke)?alignSource(retouchSource.current!,path[0]):null;
+         if(source)retouchSource.current=source;
+@@ -847,7 +847,7 @@
+       }
+       strokeEnds.current.set(strokeKey(),path[1]);
+       if(from) {
+-        const press=String(payload.press??payload.gesture);
++        const press=String(payload.press);
+         freeze();
+         if(drawHeld(press,finishedPaint(path,offset,null))){expire(press,5000);paintPending(false);}
+       }
+@@ -930,7 +930,7 @@
+       const rolled=open?rolloverStroke(points.current,open.sent):null;
+       if(open&&rolled){
+         points.current=rolled.points as PixelPoint[];open.sent=rolled.sent;
+-        stream({layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),...pressureArgs(rolled.batch as PixelPoint[]),phase:"stream",gesture:open.gesture});
++        stream({layerId:open.layerId,tool:open.tool,xs:rolled.batch.map(sample=>sample[0]),ys:rolled.batch.map(sample=>sample[1]),...pressureArgs(rolled.batch as PixelPoint[]),phase:"stream",press:open.gesture});
+       } else if(!open) {
+         const limit=isRetouchTool(tool)?"ok":strokeLimitState(points.current.length);
+         if(limit==="full") {setError(text?.strokeLimit??"");return;}
+@@ -941,7 +941,7 @@
+       extendLive(point);schedulePaint(false);
+       if(open&&points.current.length-open.sent>=STROKE_STREAM_BATCH){
+         const batch=points.current.slice(open.sent);open.sent=points.current.length;
+-        stream({layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),...pressureArgs(batch),phase:"stream",gesture:open.gesture});
++        stream({layerId:open.layerId,tool:open.tool,xs:batch.map(point=>point[0]),ys:batch.map(point=>point[1]),...pressureArgs(batch),phase:"stream",press:open.gesture});
+       }
+     } catch(cause) {setError(String(cause));cancel();}
+   };
+@@ -995,7 +995,7 @@
+     }
+     if(tool==="brush"||tool==="eraser"||tool==="pencil") {
+       const rest=open&&open.sent>0?path.slice(open.sent):path;
+-      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...pressureArgs(rest),...(open&&open.sent>0?{phase:"commit"}:{}),gesture:press};
++      const payload={layerId:open?.layerId??active.id,tool,xs:rest.map(point=>point[0]),ys:rest.map(point=>point[1]),...pressureArgs(rest),...(open&&open.sent>0?{phase:"commit"}:{}),press};
+       if(!active.locked)void dispatchEdit("paintStroke",payload);
+       return;
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📌️held-previews/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📌️held-previews/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📌️held-previews/🟦️.ts	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📌️held-previews/🟦️.ts	2026-12-24 18:55:45
+@@ -17,13 +17,13 @@
+   const sendAgain = (lost: number) => {
+     const edits = resends.take();
+     for (const edit of edits) resends.sent(edit, style());
+-    return { held: held.entries.map(entry => entry.press), resent: edits.map(edit => edit.args.gesture), lost };
++    return { held: held.entries.map(entry => entry.press), resent: edits.map(edit => edit.args.press), lost };
+   };
+   for (const step of row.steps) {
+     if (step.paint !== undefined) {
+       held.add(press(step.paint), "layer", "pixels", "d0");
+       const [x, y] = fixture.host.strokes[step.paint]!;
+-      resends.sent({ action: "paintStroke", args: { layerId: "layer", tool: "brush", xs: [x], ys: [y], gesture: press(step.paint) } }, style());
++      resends.sent({ action: "paintStroke", args: { layerId: "layer", tool: "brush", xs: [x], ys: [y], press: press(step.paint) } }, style());
+     } else if (step.brush !== undefined) size = step.brush;
+     else if (step.reject !== undefined) {
+       const lost = resends.rejected(press(step.reject), style());
+@@ -43,7 +43,7 @@
+ });
+ 
+ test("a streamed stroke is remembered whole and sent again without a phase", () => {
+-  const resends = new Resends(), tick = (xs: number[], phase?: string) => resends.sent({ action: "paintStroke", args: { gesture: "g", xs, ys: xs.map(x => -x), ...(phase ? { phase } : {}) } }, "s");
++  const resends = new Resends(), tick = (xs: number[], phase?: string) => resends.sent({ action: "paintStroke", args: { press: "g", xs, ys: xs.map(x => -x), ...(phase ? { phase } : {}) } }, "s");
+   const batches = [[1, 2], [3, 4], [5]];
+   tick(batches[0]!, "stream"); tick(batches[1]!, "stream");
+   expect(resends.observe({}, "s")).toEqual({ gone: [], lost: 0 });
+@@ -51,12 +51,12 @@
+   resends.observe({ layer: { failed: ["g"] } }, "s");
+   const [edit, ...rest] = resends.take();
+   expect(rest).toEqual([]);
+-  expect(edit!.args).toEqual({ gesture: "g", xs: flatten(batches), ys: flatten(batches).map(x => -x) });
++  expect(edit!.args).toEqual({ press: "g", xs: flatten(batches), ys: flatten(batches).map(x => -x) });
+ });
+ 
+ test("a stroke too long to send whole, or one still streaming, is lost when it fails", () => {
+   for (const [phase, count] of [["stream", 2], ["commit", 1500]] as const) {
+-    const resends = new Resends(), args = (part: string) => ({ action: "paintStroke", args: { gesture: "g", xs: Array(count).fill(0), ys: Array(count).fill(0), phase: part } });
++    const resends = new Resends(), args = (part: string) => ({ action: "paintStroke", args: { press: "g", xs: Array(count).fill(0), ys: Array(count).fill(0), phase: part } });
+     resends.sent(args("stream"), "s"); resends.sent(args(phase), "s");
+     expect(resends.observe({ layer: { failed: ["g"] } }, "s")).toEqual({ gone: ["g"], lost: 1 });
+     expect(resends.take()).toEqual([]);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx	2026-12-24 18:55:45
+@@ -67,7 +67,7 @@
+         expect(strokes[before]!.args.tool ?? strokes[before]!.args.kind).toBe(test.tool);
+         expect(points(before)).toEqual(step.stroke);
+       }
+-      const ids = strokes.map((stroke) => stroke.args.press ?? stroke.args.gesture);
++      const ids = strokes.map((stroke) => stroke.args.press);
+       expect(new Set(ids).size).toBe(ids.length);
+       expect(strokes.every((stroke) => stroke.args.phase === undefined)).toBe(true);
+     });
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx	2026-12-24 18:55:45
+@@ -294,7 +294,7 @@
+   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
+   return canvas;
+ }
+-const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;gesture?:string;reason?:string;xs:number[];ys:number[]});
++const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;press?:string;reason?:string;xs:number[];ys:number[]});
+ 
+ test("a confirmed cancellation releases the editor without an error",async()=>{
+   const dispatch=vi.fn().mockResolvedValueOnce({kind:"refused",reason:"not-applied",detail:"interactive-job.cancelled"}).mockResolvedValueOnce({kind:"applied"});
+@@ -317,8 +317,8 @@
+   await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(3),10_000);
+   const strokes=strokeCalls(dispatch);
+   expect(strokes.map(args=>args.phase)).toEqual(["stream","stream","commit"]);
+-  expect(new Set(strokes.map(args=>args.gesture)).size).toBe(1);
+-  expect(strokes[0]!.gesture).toMatch(/^paint:/);
++  expect(new Set(strokes.map(args=>args.press)).size).toBe(1);
++  expect(strokes[0]!.press).toMatch(/^paint:/);
+   expect(strokes.map(args=>args.xs.length)).toEqual([16,16,10]);
+   const xs=strokes.flatMap(args=>args.xs);
+   expect(xs).toEqual([...xs].sort((a,b)=>a-b));
+@@ -335,7 +335,7 @@
+   await waitFor(()=>expect(strokeCalls(dispatch)).toHaveLength(2),10_000);
+   const [stream,abort]=strokeCalls(dispatch);
+   expect([stream!.phase,abort!.phase,abort!.reason]).toEqual(["stream","abort","captureLost"]);
+-  expect(abort!.gesture).toBe(stream!.gesture);
++  expect(abort!.press).toBe(stream!.press);
+   expect(abort!.xs).toEqual([]);
+   dispatch.mockClear();
+   act(()=>{
+@@ -412,7 +412,7 @@
+   const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":100,"height":100}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" readUtility={()=>({value:null,generation:0})} readTool={()=>({value:"paintBrush",generation:1,revision})} brushSize={1} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
+   const input=view.getByRole("application",{name:"Image editor"});input.setPointerCapture=()=>{};input.hasPointerCapture=()=>false;
+   act(()=>{input.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:20,clientY:50}));for(let i=1;i<=20;i++)input.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,button:0,clientX:20+i,clientY:50}));revision++;input.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:42,clientY:50}));});
+-  const strokes=strokeCalls(dispatch);expect(strokes.map(row=>row.phase)).toEqual(["stream","abort"]);expect(strokes[1]!.gesture).toBe(strokes[0]!.gesture);
++  const strokes=strokeCalls(dispatch);expect(strokes.map(row=>row.phase)).toEqual(["stream","abort"]);expect(strokes[1]!.press).toBe(strokes[0]!.press);
+ });
+ 
+ test("a brush press without a selected layer says so instead of silently painting nothing",()=>{
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx	2026-12-24 18:55:45
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx	2026-12-24 18:55:45
+@@ -455,7 +455,7 @@
+       stroke();
+       await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+     }
+-    const press = sent.map((args) => args.gesture as string);
++    const press = sent.map((args) => args.press as string);
+     expect(new Set(press).size).toBe(4);
+     expect(frozen()).toEqual([press[0], press[2]]);
+     await act(async () => { await vi.advanceTimersByTimeAsync(20000); });

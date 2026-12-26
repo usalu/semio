@@ -21,7 +21,7 @@ async fn drive_until(app: &mut ToyApp, what: &str, done: impl Fn(&ToyApp) -> boo
         }
         drive_turn(app, caller);
     }
-    panic!("{what} never settled; state {:?}, completed {:?} provisional {}, gates {} {}", app.tool_runs.state(), app.tool_runs.presence().map(|presence| presence.completed), app.tool_runs.provisional().len(), semio_framework_job::StepLedger::silent_gate_text(), semio_framework_job::StepLedger::silent_gate_detail_text());
+    panic!("{what} never settled; state {:?}, completed {:?} provisional {}, gates {} {}", app.tool_runs.state(), app.tool_runs.presence().map(|presence| presence.completed), computed_ops(&app), semio_framework_job::StepLedger::silent_gate_text(), semio_framework_job::StepLedger::silent_gate_detail_text());
 }
 
 /// 🚚️ One driver turn under the maintenance loan.

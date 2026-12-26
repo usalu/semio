@@ -83,6 +83,10 @@ pub struct World3dScene {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub references_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing_planes_json: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_outline_json: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brush_preview_json: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interaction_json: Option<String>,
@@ -172,6 +176,8 @@ scene_pack_wire!(World3dScenePack, World3dScene {
     attractions_json: Option<String>,
     target_volumes_json: Option<String>,
     references_json: Option<String>,
+    drawing_planes_json: Option<String>,
+    selection_outline_json: Option<String>,
     brush_preview_json: Option<String>,
     interaction_json: Option<String>,
     engagement_preview_json: Option<String>,
@@ -266,6 +272,8 @@ impl World3dScene {
             attractions_json: None,
             target_volumes_json: None,
             references_json: None,
+            drawing_planes_json: None,
+            selection_outline_json: None,
             brush_preview_json: None,
             interaction_json: None,
             engagement_preview_json: None,
@@ -303,6 +311,8 @@ impl ToValue for World3dScene {
         value_push_option(&mut entries, "attractionsJson", &self.attractions_json);
         value_push_option(&mut entries, "targetVolumesJson", &self.target_volumes_json);
         value_push_option(&mut entries, "referencesJson", &self.references_json);
+        value_push_option(&mut entries, "drawingPlanesJson", &self.drawing_planes_json);
+        value_push_option(&mut entries, "selectionOutlineJson", &self.selection_outline_json);
         value_push_option(&mut entries, "brushPreviewJson", &self.brush_preview_json);
         value_push_option(&mut entries, "interactionJson", &self.interaction_json);
         value_push_option(&mut entries, "engagementPreviewJson", &self.engagement_preview_json);
@@ -341,6 +351,8 @@ impl FromValue for World3dScene {
             attractions_json: value_decode_option(&entries, "attractionsJson")?,
             target_volumes_json: value_decode_option(&entries, "targetVolumesJson")?,
             references_json: value_decode_option(&entries, "referencesJson")?,
+            drawing_planes_json: value_decode_option(&entries, "drawingPlanesJson")?,
+            selection_outline_json: value_decode_option(&entries, "selectionOutlineJson")?,
             brush_preview_json: value_decode_option(&entries, "brushPreviewJson")?,
             interaction_json: value_decode_option(&entries, "interactionJson")?,
             engagement_preview_json: value_decode_option(&entries, "engagementPreviewJson")?,
@@ -408,6 +420,8 @@ pub enum World3dSceneLane {
     Annotations,
     ScalarField,
     ModellingOptions,
+    DrawingPlanes,
+    SelectionOutline,
 }
 
 /// 🔑️ Reserved carrier-key namespace. Dotted and `framework.`-prefixed so a lane root can never
@@ -415,7 +429,7 @@ pub enum World3dSceneLane {
 pub const WORLD3D_SCENE_LANE_KEY_PREFIX: &str = "framework.scene.world3d.";
 
 /// 🔤️ Wire name of each [`World3dSceneLane`], in `World3dSceneLane::ALL` order.
-pub const WORLD3D_SCENE_LANE_NAMES: [&str; 25] = [
+pub const WORLD3D_SCENE_LANE_NAMES: [&str; 27] = [
     "meshes",
     "instances",
     "instancesDelta",
@@ -441,10 +455,12 @@ pub const WORLD3D_SCENE_LANE_NAMES: [&str; 25] = [
     "annotations",
     "scalarField",
     "modellingOptions",
+    "drawingPlanes",
+    "selectionOutline",
 ];
 
 /// 📋️ [`World3dScene`] field each lane carries, spelled as its serialized (camelCase) name.
-pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 25] = [
+pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 27] = [
     "meshesJson",
     "instancesJson",
     "instancesDeltaJson",
@@ -470,11 +486,13 @@ pub const WORLD3D_SCENE_LANE_FIELDS: [&str; 25] = [
     "annotations",
     "scalarField",
     "modellingOptions",
+    "drawingPlanesJson",
+    "selectionOutlineJson",
 ];
 
 /// 🗝️ Reserved carrier key of each lane — `WORLD3D_SCENE_LANE_KEY_PREFIX` + its name, spelled out
 /// so the constant is greppable and pinnable rather than assembled at runtime.
-pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 25] = [
+pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 27] = [
     "framework.scene.world3d.meshes",
     "framework.scene.world3d.instances",
     "framework.scene.world3d.instancesDelta",
@@ -500,18 +518,20 @@ pub const WORLD3D_SCENE_LANE_BODY_KEYS: [&str; 25] = [
     "framework.scene.world3d.annotations",
     "framework.scene.world3d.scalarField",
     "framework.scene.world3d.modellingOptions",
+    "framework.scene.world3d.drawingPlanes",
+    "framework.scene.world3d.selectionOutline",
 ];
 
 /// ❓️ Whether each lane's [`World3dScene`] field is an `Option<String>` (`true`) rather than a plain
 /// required `String` (`false`). A required lane always publishes — its empty payload is still a lane
 /// — while an absent optional lane publishes no carrier at all.
-pub const WORLD3D_SCENE_LANE_OPTIONAL: [bool; 25] = [false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+pub const WORLD3D_SCENE_LANE_OPTIONAL: [bool; 27] = [false, false, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
 
 /// 🫧️ Whether each lane is an OVERLAY lane (`true`): ephemeral local state with no spine manifest entry, carried as a self-describing [`semio_ui_scene_doc::scene_overlay_wire`] text. Only the selection is.
-pub const WORLD3D_SCENE_LANE_OVERLAY: [bool; 25] = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
+pub const WORLD3D_SCENE_LANE_OVERLAY: [bool; 27] = [false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
 impl World3dSceneLane {
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 27] = [
         Self::Meshes,
         Self::Instances,
         Self::InstancesDelta,
@@ -537,6 +557,8 @@ impl World3dSceneLane {
         Self::Annotations,
         Self::ScalarField,
         Self::ModellingOptions,
+        Self::DrawingPlanes,
+        Self::SelectionOutline,
     ];
 
     /// 🏷️ See [`WORLD3D_SCENE_LANE_NAMES`].
@@ -603,6 +625,8 @@ impl World3dSceneLane {
             Self::Annotations => scene.annotations.take().map(|layer| world3d_modelling_lane_text(&layer)),
             Self::ScalarField => scene.scalar_field.take().map(|field| world3d_modelling_lane_text(&field)),
             Self::ModellingOptions => scene.modelling_options.take().map(|options| world3d_modelling_lane_text(&options)),
+            Self::DrawingPlanes => scene.drawing_planes_json.take(),
+            Self::SelectionOutline => scene.selection_outline_json.take(),
         }
     }
 
@@ -645,6 +669,8 @@ impl World3dSceneLane {
                 Ok(options) => scene.modelling_options = Some(options),
                 Err(_) => return false,
             },
+            Self::DrawingPlanes => scene.drawing_planes_json = Some(payload),
+            Self::SelectionOutline => scene.selection_outline_json = Some(payload),
         }
         true
     }

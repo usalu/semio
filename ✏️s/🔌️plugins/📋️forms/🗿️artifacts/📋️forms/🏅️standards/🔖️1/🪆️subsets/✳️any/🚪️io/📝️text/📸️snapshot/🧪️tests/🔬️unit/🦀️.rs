@@ -98,3 +98,13 @@ async fn refusals_name_line_and_column_of_the_saved_text() {
     let foreign = printed.replacen("forms.form.dsl v1", "forms.form.dsl v2", 1);
     assert_eq!(parse_dsl(&foreign).unwrap_err().span.line, 1);
 }
+
+#[test]
+fn exact_integers_round_trip_the_shared_json_wire_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🔣️json/🧪️tests/🔣️transport/🧫️fixtures/🔣️precision.json")).unwrap();
+    let text = fixture["artifact"].as_str().unwrap();
+    let document = decode_form_snapshot_json(text).unwrap();
+    let encoded = encode_form_snapshot_json(&document);
+    assert_eq!(serde_json::from_str::<serde_json::Value>(&encoded).unwrap(), serde_json::from_str::<serde_json::Value>(text).unwrap());
+    assert!(encoded.contains("9007199254740993"));
+}

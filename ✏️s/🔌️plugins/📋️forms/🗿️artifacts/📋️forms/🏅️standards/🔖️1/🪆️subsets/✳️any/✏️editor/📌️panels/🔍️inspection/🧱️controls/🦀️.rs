@@ -192,6 +192,9 @@ pub fn scalar_row(question: &FormQuestion, ids: &[String], field: &str, view: &s
     };
     let value = property_value(question, field);
     if !fits(&value) { return tree_item_desc(id, label, Some(ui::UI_TEXT_CLIP_MARK.to_string())); }
+    if field == "default" && kind == ui::InputKind::Number {
+        return row(&id, label, ui::input(kind).value(ui_text_value(&value)?).commit(ui_text_value(ui::UI_NUMBER_TEXT_COMMIT)?), "patchQuestions", args);
+    }
     input_row(&id, label, kind, value, "patchQuestions", args)
 }
 

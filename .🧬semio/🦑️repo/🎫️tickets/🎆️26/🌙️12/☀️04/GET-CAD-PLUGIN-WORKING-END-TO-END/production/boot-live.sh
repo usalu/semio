@@ -75,7 +75,7 @@ compile() {
   local id="$1" args=()
   while IFS= read -r -d '' one; do args+=("$one"); done < <(ts cargo-arguments "$id")
   [ ${#args[@]} -gt 0 ] || fail "cargo $id: no arguments"
-  run "cargo $id (JOBS=$JOBS)" "cargo-$id.log" env -C "$SOURCE" PATH="$TOOLCHAIN:$PATH" CARGO_HOME="$LIVE/.cache/b/r/m/cargo/home" CARGO_BUILD_RUSTC="$TOOLCHAIN/rustc" CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= \
+  run "cargo $id (JOBS=$JOBS)" "cargo-$id.log" env -C "$SOURCE" PATH="$TOOLCHAIN:$PATH" CARGO_HOME="$HOME/.sbc/cargo" CARGO_BUILD_RUSTC="$TOOLCHAIN/rustc" CARGO_BUILD_RUSTC_WRAPPER= RUSTC_WRAPPER= \
     CARGO_BUILD_TARGET_DIR="$ROOT_DIR/t" CARGO_BUILD_BUILD_DIR="$ROOT_DIR/b" CARGO_INCREMENTAL=0 CARGO_TERM_COLOR=never "$TOOLCHAIN/cargo" "${args[@]}" -j "$JOBS"
 }
 

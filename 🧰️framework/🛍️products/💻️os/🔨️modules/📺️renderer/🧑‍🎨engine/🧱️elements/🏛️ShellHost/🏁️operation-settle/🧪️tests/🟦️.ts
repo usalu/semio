@@ -1,7 +1,7 @@
 /** 🏁️ Operation-settle laws: a Vitest suite (fake timers with `advanceTimersByTimeAsync`), owned by the React renderer Vitest config. Run it with `repo test-file`; `bun test` cannot run it. */
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
-import {backgroundWorkOvertakenV1,createOperationSettleV1} from "../🟦️.ts";
+import {backgroundWorkOvertakenV1,createOperationSettleV1,runFollowUpUntilSettledV1} from "../🟦️.ts";
 
 afterEach(()=>vi.useRealTimers());
 const completion=()=>({instanceId:fixture.instanceId,operation:BigInt(fixture.operation),revision:BigInt(fixture.revision)});
@@ -54,4 +54,10 @@ test("aborting an exact waiter releases its slot for immediate reuse",async()=>{
 test("background work a newer document overtook is no problem, every other fault is",()=>{
   expect(backgroundWorkOvertakenV1("interactive-job.stale")).toBe(true);
   for(const code of ["interactive-job.cancelled","actor.poll.failed","mutation.rejected",""])expect(backgroundWorkOvertakenV1(code),code).toBe(false);
+});
+
+for(const law of fixture.followUps)test(`a follow-up action is work until it has settled: ${law.name}`,async()=>{
+  let runs=0,open=0;const held:number[]=[];
+  await runFollowUpUntilSettledV1(()=>{open+=1;return()=>{open-=1;};},async()=>{runs+=1;held.push(open);return law.codes.length===0?undefined:BigInt(runs);},async operation=>{held.push(open);const code=law.codes[Number(operation)-1];return code===null||code===undefined?{}:{fault:{fault:{code}}};});
+  expect({runs,open,held:held.every(count=>count===1)}).toEqual({runs:law.runs,open:0,held:true});
 });

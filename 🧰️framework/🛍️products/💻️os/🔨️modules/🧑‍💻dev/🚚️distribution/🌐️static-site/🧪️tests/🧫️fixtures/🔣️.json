@@ -1,4 +1,9 @@
 {
+  "packedInstallation": {
+    "previous": {"index.html": "<script src=\"/r/old/entry.js\"></script>", "r/old/entry.js": "old"},
+    "next": {"index.html": "<script src=\"/r/new/entry.js\"></script>", "r/old/entry.js": "old", "r/new/entry.js": "new"},
+    "add": ["r", "index.html"]
+  },
   "omit": {
     "patterns": ["🖼️assets/🌱️metabolism/", "*.3dm"],
     "paths": { "🖼️assets/🌱️metabolism/🧊️bridge.glb": true, "🖼️assets/👆️cursor/📐️cursors.3dm": true, "🖼️assets/👆️cursor/☀️light.svg": false, "🖼️assets/🌱️metabolism.svg": false, "index.html": false }
@@ -30,6 +35,10 @@
   "checkout": { "CNAME": "forms.example.test\n", "README.md": "# keep\n", ".git/HEAD": "ref: refs/heads/main\n", "notes.txt": "mine\n" },
   "first": { "CNAME": "forms.example.test\n", "_headers": "x\n", "assets/app-1a2b.js": "console.log(1)\n", "assets/app-1a2b.js.map": "{}", "old/only-first.txt": "a\n" },
   "second": { "assets/app-9f9f.js": "console.log(2)\n" },
+  "ownedCheckoutChanges": {
+    "replace": "index.html",
+    "retire": "old/only-first.txt"
+  },
   "plan": {
     "write": ["assets/app-9f9f.js"],
     "replace": ["404.html", "index.html"],

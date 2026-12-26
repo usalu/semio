@@ -1,0 +1,55 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🦀️.rs
+@@ -781,6 +781,26 @@
+ 
+ /// 🚧️ The context field holding why the last step was not taken.
+ const STEP_REFUSAL: &str = "stepRefusal";
++
++/// 🖱️ The context field holding the point under the pointer at the last click a step took.
++const LAST_CLICK: &str = "lastClick";
++
++/// 🔁️ Whether this click repeats the last point: it lies within the snap radius of the point already set, or of where the
++/// pointer stood when it set it. A small shape stays possible by typing it or by zooming in.
++fn repeats_point(session: &CadEngagementScratch, payload: &DslValue) -> bool {
++    let Some(clicked) = payload.get("point").and_then(as_point) else { return false };
++    let reach = payload.get("unitsPerPixel").and_then(DslValue::as_f64).map_or(index::DEFAULT_TOLERANCE, |unit| (unit * SNAP_PIXELS).min(SNAP_LIMIT));
++    let near = |point: [f64; 3]| (0..3).map(|axis| (point[axis] - clicked[axis]).powi(2)).sum::<f64>().sqrt() <= reach;
++    session.context.0.get(LAST_CLICK).and_then(as_point).is_some_and(near) || compiled_by_id(&session.interaction_id).and_then(|compiled| typed::anchor_point(compiled, session)).is_some_and(near)
++}
++
++/// 👣️ Whether the next click of this session places a point of a drawn outline, where a repeated click builds a sliver: the
++/// outline tools, outside the steps that read a height.
++fn takes_footprint_point(session: &CadEngagementScratch) -> bool {
++    const OUTLINE: [&str; 8] = ["primitive.box", "curve.rectangle", "curve.circle", "solid.cylinder", "curve.line", "curve.polyline", "building.building.placeWall", "building.building.placeSlab"];
++    const HEIGHT: [&str; 2] = ["first_corner_height", "end_of_cylinder"];
++    OUTLINE.contains(&session.interaction_id.as_str()) && !HEIGHT.contains(&session.state.as_str())
++}
+ 
+ /// 🚫️ Why the last click or value of this session was refused.
+ pub fn step_refusal(session: &CadEngagementScratch) -> Option<CommitRefusal> {
+@@ -829,12 +849,24 @@
+ pub fn apply_event(session: &mut CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> bool {
+     if event_kind != "pointer.move" {
+         session.context.0.remove(STEP_REFUSAL);
++    }
++    if event_kind.starts_with("set.") {
++        session.context.0.remove(LAST_CLICK);
++    }
++    if event_kind == "pointer.down" && takes_footprint_point(session) && payload.is_some_and(|payload| repeats_point(session, payload)) {
++        session.context.0.insert(STEP_REFUSAL.into(), DslValue::String(RefusalReason::SamePoint.code().into()));
++        return true;
+     }
+     let before = session.clone();
+     let applied = apply_event_unchecked(session, event_kind, payload);
+     let ignored = !applied && event_kind == "pointer.down" && takes_event(session, event_kind);
+     let empty = applied.then(|| empty_step(session, event_kind, payload)).flatten();
+-    let Some(mut reason) = empty.or_else(|| ignored.then_some(RefusalReason::EmptyStep)) else { return applied };
++    let Some(mut reason) = empty.or_else(|| ignored.then_some(RefusalReason::EmptyStep)) else {
++        if let Some(clicked) = payload.filter(|_| applied && event_kind == "pointer.down").and_then(|payload| payload.get("point")) {
++            session.context.0.insert(LAST_CLICK.into(), clicked.clone());
++        }
++        return applied;
++    };
+     let free = payload.filter(|_| event_kind.starts_with("pointer.")).and_then(DslValue::as_object).map(|fields| {
+         DslValue::object(fields.iter().filter(|(key, _)| key != "alt").cloned().chain([("alt".to_string(), DslValue::Bool(true))]).collect::<Vec<_>>())
+     });

@@ -1,0 +1,28 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json	2026-12-24 19:00:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json	2026-12-24 19:00:39
+@@ -1 +1 @@
+-{"schema":"raster.mounted-pixel-policy.v1","maximumPixels":16777216,"rgbaBytesPerPixel":4,"preparation":{"maximumItems":1024,"maximumCopyBytes":1048576},"maintenance":{"maximumItems":4096,"maximumCopyBytes":1048576},"close":{"maximumItems":64,"maximumCopyBytes":1048576},"maximumCapacityBytes":67108864,"maximumReleaseBytes":67108864,"maximumDepth":4096,"sourceAllocationInitializesPixels":false,"maximumInitializationBytes":32768,"widths":[{"pointerBytes":4,"imageHeaderBytes":20},{"pointerBytes":8,"imageHeaderBytes":32}],"phases":[{"kind":"flood-masks","bytesPerPixel":2,"arcHeaders":1},{"kind":"flood-queue","bytesPerPixel":4,"arcHeaders":0},{"kind":"rgba-output","bytesPerPixel":4,"arcHeaders":0}],"callerIntersections":[{"callerCapacity":1048576,"callerRelease":1048576,"expectedCapacity":1048576,"expectedRelease":1048576},{"callerCapacity":134217728,"callerRelease":134217728,"expectedCapacity":67108864,"expectedRelease":67108864}]}
++{"schema":"raster.mounted-pixel-policy.v1","maximumPixels":16777216,"rgbaBytesPerPixel":4,"preparation":{"maximumItems":1024,"maximumCopyBytes":1048576},"maintenance":{"maximumItems":4096,"maximumCopyBytes":67108864},"close":{"maximumItems":64,"maximumCopyBytes":67108864},"maximumCapacityBytes":67108864,"maximumReleaseBytes":67108864,"indivisibleRetirementCopyBytes":1049179,"maximumDepth":4096,"sourceAllocationInitializesPixels":false,"maximumInitializationBytes":32768,"widths":[{"pointerBytes":4,"imageHeaderBytes":20},{"pointerBytes":8,"imageHeaderBytes":32}],"phases":[{"kind":"flood-masks","bytesPerPixel":2,"arcHeaders":1},{"kind":"flood-queue","bytesPerPixel":4,"arcHeaders":0},{"kind":"rgba-output","bytesPerPixel":4,"arcHeaders":0}],"callerIntersections":[{"callerCapacity":1048576,"callerRelease":1048576,"expectedCapacity":1048576,"expectedRelease":1048576},{"callerCapacity":134217728,"callerRelease":134217728,"expectedCapacity":67108864,"expectedRelease":67108864}]}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs	2026-12-24 19:00:38
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs	2026-12-24 19:00:39
+@@ -8,6 +8,8 @@
+  policy.preparation.maximum_copy_bytes=1<<20;
+  policy.preparation.maximum_capacity_bytes=bytes;
+  policy.preparation.maximum_release_bytes=bytes;
++ policy.maintenance.maximum_copy_bytes=bytes;
++ policy.close.maximum_copy_bytes=bytes;
+  policy.maintenance.maximum_capacity_bytes=bytes;
+  policy.maintenance.maximum_release_bytes=bytes;
+  policy.close.maximum_capacity_bytes=bytes;
+@@ -39,6 +41,9 @@
+     let bytes=n(&law,"maximumPixels")*n(phase,"bytesPerPixel")+n(phase,"arcHeaders")*(n(width,"imageHeaderBytes")+2*n(width,"pointerBytes"));
+     assert!(bytes<=n(&law,"maximumCapacityBytes"));
+    }
++  }
++  for grant in [policy.maintenance,policy.close]{
++   assert!(grant.maximum_copy_bytes>=n(&law,"indivisibleRetirementCopyBytes"));
+   }
+   assert!(!law["sourceAllocationInitializesPixels"].as_bool().unwrap());
+   assert!(n(&law,"maximumInitializationBytes")<=policy.maintenance.maximum_copy_bytes);

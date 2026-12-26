@@ -75,5 +75,56 @@
         "invalid": true
       }
     ]
+  },
+  "profileRouting": {
+    "cases": [
+      {
+        "id": "release",
+        "args": [
+          "describe",
+          "lowpoly",
+          "--profile",
+          "release",
+          "--facet",
+          "browser"
+        ],
+        "configuration": "release"
+      },
+      {
+        "id": "prototype",
+        "args": [
+          "describe",
+          "lowpoly",
+          "--profile",
+          "prototype"
+        ],
+        "configuration": "prototype"
+      },
+      {
+        "id": "unspecified",
+        "args": [
+          "describe",
+          "lowpoly"
+        ],
+        "configuration": null
+      },
+      {
+        "id": "iterate",
+        "args": [
+          "iterate",
+          "lowpoly"
+        ],
+        "configuration": null
+      },
+      {
+        "id": "profile independence",
+        "args": [
+          "profile-independence",
+          "--sample",
+          "3"
+        ],
+        "configuration": null
+      }
+    ]
   }
 }

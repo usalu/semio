@@ -1,0 +1,194 @@
+diff --git a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
+index e6957b4..53f201f 100644
+--- a/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
+@@ -127,3 +127,181 @@ fn paged_original_jpeg_preserves_donor_and_matches_independent_decoder(){
+     }
+     assert!(decoder.progress().done);drain(decoder);
+ }
++
++/// ⚖️ A sequential file decoded row by row yields the bytes of the decoder that keeps every block, whole
++/// and reduced; the paged route keeps every block, so it is the witness. A third-party decoder that
++/// reduces in the transform is not available here: the reduced picture is also held against the
++/// third-party full decode, box filtered.
++#[test] fn streamed_rows_equal_the_whole_plane_decode_at_every_reduction(){
++    use semio_framework_value::{PagedList,paged::PagedBytes,retirement::controlled::ControlledRetirement};
++    let turns=|decoder:&mut JpegDecodeJob|{
++        for _ in 0..10_000_000{
++            if decoder.progress().done{return}
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:decoder.next_depth_demand().max(1)};
++            effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect).unwrap());
++        }
++        panic!("decode did not finish");
++    };
++    for row in fixture()["cases"].as_array().unwrap(){
++        for denominator in [1usize,2,4,8]{
++            let name=&row["name"];
++            let input=request(row);
++            let mut list=PagedList::<u8,{64*1024*1024}>::with_page_items(1);for &byte in &input.data{list.try_push(byte).unwrap()}
++            let pages=PagedBytes::from_retained_bytes(list);let depth=pages.byte_read_depth(0).unwrap();
++            let limits=JpegPagedLimits{max_pixels:input.max_pixels,max_bytes:input.max_bytes,max_segments:input.max_segments,max_working_bytes:input.max_working_bytes};
++            let mut donor=ControlledRetirement::new(pages).ok().unwrap();
++            let demand=JpegDecodeJob::paged_birth_demand();
++            let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth.max(depth),..Default::default()};
++            let(mut whole,_)=effect::with_effect(funded,64,&mut None,|e|JpegDecodeJob::admit_paged(&mut donor,limits,e)).unwrap().unwrap();
++            whole.reduce(denominator).unwrap();
++            turns(&mut whole);
++            let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<crate::PagedRaster>(),maximum_depth:1,..Default::default()};
++            let(expected,_)=effect::with_effect(grant,64,&mut None,|e|whole.take_paged_result(e)).unwrap().unwrap();
++            let mut streamed=job(request(row));
++            streamed.reduce(denominator).unwrap();
++            turns(&mut streamed);
++            let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()};
++            let(taken,_)=take(&mut streamed,funded);
++            let actual=taken.unwrap().unwrap().0;
++            assert_eq!(actual.pixels.len(),expected.samples.len()*4,"{name} 1/{denominator}");
++            assert!(actual.pixels.iter().eq(expected.samples.iter().flat_map(|pixel|pixel.iter())),"{name} 1/{denominator}: streamed rows differ from the whole planes");
++            if denominator==2{
++                let full=image::load_from_memory_with_format(&request(row).data,image::ImageFormat::Jpeg).unwrap().into_rgba8();
++                let boxed=image::imageops::resize(&full,actual.width,actual.height,image::imageops::FilterType::Triangle);
++                let mean=actual.pixels.iter().zip(boxed.as_raw()).map(|(a,b)|u64::from(a.abs_diff(*b))).sum::<u64>() as f64/actual.pixels.len()as f64;
++                assert!(mean<=16.0,"{name} 1/2 differs from the third-party full decode by {mean} on average");
++            }
++            drain(whole);drain(expected);drain(streamed);
++        }
++    }
++}
++
++/// ⚖️ Reduced decodes stay close to an independent decoder that also reduces in the transform: the
++/// recorded macOS ImageIO pictures of the same fixtures. ImageIO rounds the reduced extent down, so the
++/// common rows and columns are compared; a row ImageIO did not reduce is no witness and is skipped.
++#[test] fn reduced_decodes_stay_close_to_the_recorded_third_party_reductions(){
++    let recorded:serde_json::Value=serde_json::from_str(crate::text("📸️jpeg/📥️decode/🧪️tests/🧫️fixtures/📏️reduced.json")).unwrap();
++    let cases=fixture();let mut witnessed=0;
++    for row in recorded["cases"].as_array().unwrap(){
++        let(name,factor)=(&row["name"],row["factor"].as_u64().unwrap() as usize);
++        let case=cases["cases"].as_array().unwrap().iter().find(|case|&case["name"]==name).unwrap();
++        let mut decoder=job(request(case));decoder.reduce(factor).unwrap();
++        for _ in 0..1_000_000{
++            if decoder.progress().done{break}
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:1};
++            effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect).unwrap());
++        }
++        let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()};
++        let(taken,_)=take(&mut decoder,funded);let actual=taken.unwrap().unwrap().0;
++        let(width,height)=(row["width"].as_u64().unwrap() as usize,row["height"].as_u64().unwrap() as usize);
++        if width<=actual.width as usize&&height<=actual.height as usize&&actual.width as usize-width<=1&&actual.height as usize-height<=1{
++            let expected=base64_standard_decode(row["rgba"].as_str().unwrap()).unwrap();
++            let(mut sum,mut most)=(0u64,0u8);
++            for y in 0..height{for x in 0..width{for channel in 0..3{
++                let difference=actual.pixels[(y*actual.width as usize+x)*4+channel].abs_diff(expected[(y*width+x)*4+channel]);
++                sum+=u64::from(difference);most=most.max(difference);
++            }}}
++            let mean=sum as f64/(width*height*3)as f64;
++            assert!(mean<=16.0&&most<=96,"{name} 1/{factor}: mean {mean}, maximum {most}");
++            witnessed+=1;
++        }
++        drain(decoder);
++    }
++    assert!(witnessed>=8,"only {witnessed} recorded reductions were comparable");
++}
++
++/// 🏭️ A sequential 4:2:0 JPEG written here, so no binary comes from outside: a DC level and two small AC
++/// terms per block, one quantization table of ones, four-bit Huffman codes. `separate` writes one scan per
++/// component, `restart` sets the restart interval in units.
++fn written_jpeg(width:u16,height:u16,separate:bool,restart:u16)->Vec<u8>{
++    const AC:[u8;5]=[0x00,0x01,0x02,0x03,0x11];
++    struct Bits{out:Vec<u8>,held:u32,count:u32}
++    impl Bits{
++        fn put(&mut self,value:u32,count:u32){for at in(0..count).rev(){self.held=self.held<<1|value>>at&1;self.count+=1;if self.count==8{self.byte();}}}
++        fn byte(&mut self){let byte=self.held as u8;self.out.push(byte);if byte==255{self.out.push(0);}self.held=0;self.count=0;}
++        fn flush(&mut self){while self.count!=0{self.put(1,1);}}
++    }
++    fn magnitude(value:i32)->(u32,u32){let size=32-value.unsigned_abs().leading_zeros();(size,if value<0{(value-1+(1<<size))as u32}else{value as u32})}
++    fn block(bits:&mut Bits,predictor:&mut i32,seed:usize){
++        let level=(seed*37%200)as i32-100;let(size,raw)=magnitude(level-*predictor);*predictor=level;
++        bits.put(size,4);bits.put(raw,size);
++        for(run,value)in[(0u8,(seed%7)as i32-3),(1u8,(seed%5)as i32-2)]{
++            if value==0{continue;}
++            let(size,raw)=magnitude(value);let symbol=if run==1{0x11}else{size as u8};
++            let(size,raw)=if run==1{(1,u32::from(value>0))}else{(size,raw)};
++            bits.put(AC.iter().position(|entry|*entry==symbol).unwrap()as u32,4);bits.put(raw,size);
++        }
++        bits.put(0,4);
++    }
++    let segment=|out:&mut Vec<u8>,marker:u8,body:&[u8]|{out.extend([255,marker]);out.extend((body.len()as u16+2).to_be_bytes());out.extend(body);};
++    let mut out=vec![255,216];
++    let mut quant=vec![0];quant.extend([1;64]);segment(&mut out,219,&quant);
++    let mut frame=vec![8];frame.extend(height.to_be_bytes());frame.extend(width.to_be_bytes());frame.extend([3,1,0x22,0,2,0x11,0,3,0x11,0]);segment(&mut out,192,&frame);
++    let mut dc=vec![0];dc.extend([0,0,0,12]);dc.extend([0;12]);dc.extend(0..12u8);segment(&mut out,196,&dc);
++    let mut ac=vec![16];ac.extend([0,0,0,AC.len()as u8]);ac.extend([0;12]);ac.extend(AC);segment(&mut out,196,&ac);
++    if restart!=0{segment(&mut out,221,&restart.to_be_bytes());}
++    let mcus=(usize::from(width).div_ceil(16),usize::from(height).div_ceil(16));
++    let scans:Vec<Vec<u8>>=if separate{vec![vec![1],vec![2],vec![3]]}else{vec![vec![1,2,3]]};
++    for scan in scans{
++        let mut header=vec![scan.len()as u8];for id in &scan{header.extend([*id,0]);}header.extend([0,63,0]);segment(&mut out,218,&header);
++        let(columns,units)=if scan.len()==1{
++            let step=if scan[0]==1{8}else{16};let columns=usize::from(width).div_ceil(step);(columns,columns*usize::from(height).div_ceil(step))
++        }else{(mcus.0,mcus.0*mcus.1)};
++        let mut bits=Bits{out:Vec::new(),held:0,count:0};let mut predictors=[0i32;3];let mut marker=0u8;
++        for unit in 0..units{
++            if restart!=0&&unit!=0&&unit%usize::from(restart)==0{bits.flush();bits.out.extend([255,208+marker]);marker=(marker+1)%8;predictors=[0;3];}
++            let(x,y)=(unit%columns,unit/columns);
++            for &id in &scan{
++                let across=if id==1&&scan.len()>1{2}else{1};
++                for row in 0..across{for column in 0..across{block(&mut bits,&mut predictors[usize::from(id)-1],usize::from(id)*101+(y*across+row)*17+x*across+column);}}
++            }
++        }
++        bits.flush();out.extend(bits.out);
++    }
++    out.extend([255,217]);out
++}
++
++/// ⚖️ A restart interval that ends inside a row and a sequential file with one scan per component decode to
++/// the bytes of the whole-plane decoder; only the single-scan file may be decoded row by row.
++#[test] fn restarts_inside_a_row_and_separate_scans_equal_the_whole_plane_decode(){
++    use semio_framework_value::{PagedList,paged::PagedBytes,retirement::controlled::ControlledRetirement};
++    let turns=|decoder:&mut JpegDecodeJob|{
++        for _ in 0..10_000_000{
++            if decoder.progress().done{return}
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:decoder.next_depth_demand().max(1)};
++            effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect).unwrap());
++        }
++        panic!("decode did not finish");
++    };
++    for(separate,restart)in[(false,2u16),(false,0),(true,0),(true,4)]{
++        for denominator in [1usize,2,4,8]{
++            let what=format!("separate={separate} restart={restart} 1/{denominator}");
++            let data=written_jpeg(37,29,separate,restart);
++            let mut list=PagedList::<u8,{64*1024*1024}>::with_page_items(1);for &byte in &data{list.try_push(byte).unwrap()}
++            let pages=PagedBytes::from_retained_bytes(list);let depth=pages.byte_read_depth(0).unwrap();
++            let limits=JpegPagedLimits{max_pixels:1<<20,max_bytes:1<<20,max_segments:64,max_working_bytes:1<<24};
++            let mut donor=ControlledRetirement::new(pages).ok().unwrap();
++            let demand=JpegDecodeJob::paged_birth_demand();
++            let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth.max(depth),..Default::default()};
++            let(mut whole,_)=effect::with_effect(funded,64,&mut None,|e|JpegDecodeJob::admit_paged(&mut donor,limits,e)).unwrap().unwrap();
++            whole.reduce(denominator).unwrap();
++            turns(&mut whole);
++            let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<crate::PagedRaster>(),maximum_depth:1,..Default::default()};
++            let(expected,_)=effect::with_effect(grant,64,&mut None,|e|whole.take_paged_result(e)).unwrap().unwrap();
++            let mut decoder=job(JpegDecodeInput{data:data.clone(),max_pixels:1<<20,max_bytes:1<<20,max_segments:64,max_working_bytes:1<<24});
++            decoder.reduce(denominator).unwrap();
++            turns(&mut decoder);
++            assert_eq!(decoder.streaming,!separate,"{what}");
++            let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<RasterImage>(),maximum_depth:1,..Default::default()};
++            let(taken,_)=take(&mut decoder,funded);let actual=taken.unwrap().unwrap().0;
++            assert!(actual.pixels.iter().eq(expected.samples.iter().flat_map(|pixel|pixel.iter())),"{what}: rows differ from the whole planes");
++            if denominator==1{
++                let third=image::load_from_memory_with_format(&data,image::ImageFormat::Jpeg).unwrap().into_rgba8();
++                assert_eq!(third.dimensions(),(actual.width,actual.height),"{what}");
++                let mean=actual.pixels.iter().zip(third.as_raw()).map(|(a,b)|u64::from(a.abs_diff(*b))).sum::<u64>() as f64/actual.pixels.len()as f64;
++                assert!(mean<=16.0,"{what}: the third-party decoder differs by {mean} on average");
++            }
++            drain(whole);drain(expected);drain(decoder);
++        }
++    }
++}
+diff --git b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🧫️fixtures/📏️reduced.json b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🧫️fixtures/📏️reduced.json
+new file mode 100644
+index 0000000..fbd032f
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🧫️fixtures/📏️reduced.json
+@@ -0,0 +1 @@
++{"decoder":"macOS ImageIO, kCGImageSourceSubsampleFactor, alpha byte ignored (255 expected)","cases":[{"name":"gray-baseline","factor":2,"width":4,"height":4,"sha256":"17a424e5890c8a7b7c42e913b8a52749090f8ff7654b1096c7b761ab040a7aa8","rgba":"gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/w=="},{"name":"gray-baseline","factor":4,"width":2,"height":2,"sha256":"f7647fe3346d42ba156c38687a3d988103ea763b4aeeb9fc540ba9128b8a182f","rgba":"gICA/4CAgP+AgID/gICA/w=="},{"name":"gray-baseline","factor":8,"width":1,"height":1,"sha256":"79dfad351f79ef0e65a11fff0a9ed44bf628f9390ff06b92ee4ee5e2477616ea","rgba":"gICA/w=="},{"name":"gray-progressive","factor":2,"width":4,"height":3,"sha256":"056ba7bf07e6a574fbf4d3483f96673d6260e114dd4c8cdf14d3787f3b9c9453","rgba":"gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/"},{"name":"gray-progressive","factor":4,"width":2,"height":1,"sha256":"71c00dd0c54f8bc6953ab03c224cfb032d88b406161c85d7d04f3f4d46c8a730","rgba":"gICA/4CAgP8="},{"name":"gray-progressive","factor":8,"width":9,"height":7,"sha256":"39293a4b5167a297d08b8188664465b21536e3bd5135172821d8a372ce7fed25","rgba":"gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/"},{"name":"color-baseline","factor":2,"width":8,"height":5,"sha256":"22cfa715479b7c6c58bacc973776643aa6379a8104ce1fac4e96f101eaa5d172","rgba":"Kz5c/zE/XP87Pl//Qz9g/0k9Y/9QPmT/Wj5m/2E+aP8sSF7/Mkhg/z1JY/9DSWP/TElo/1JJaP9cSGv/Ykhr/ylTX/8yU2L/PFNj/0JTZf9IU2f/UFJp/1pSa/9gUmv/LF1j/zJdZf88XWb/Ql1o/0tda/9RXW3/W1xu/2Jeb/8pZWX/MWdn/zpmZ/9BZ2r/SmVs/1Jmbf9bZW7/Y2dy/w=="},{"name":"color-baseline","factor":4,"width":4,"height":2,"sha256":"e9953203660b378dde12f7ccf45eb45456b170117433b7687dbae2265f77274b","rgba":"LkJd/z9CYf9NQWX/XkJo/y5ZYv8/WWf/TVhr/15Zbf8="},{"name":"color-baseline","factor":8,"width":2,"height":1,"sha256":"b68528574db4e886a1c3efbde75265c894029b859ca280162355c76dcf846f33","rgba":"N01i/1ZNav8="},{"name":"color-progressive","factor":2,"width":8,"height":5,"sha256":"22cfa715479b7c6c58bacc973776643aa6379a8104ce1fac4e96f101eaa5d172","rgba":"Kz5c/zE/XP87Pl//Qz9g/0k9Y/9QPmT/Wj5m/2E+aP8sSF7/Mkhg/z1JY/9DSWP/TElo/1JJaP9cSGv/Ykhr/ylTX/8yU2L/PFNj/0JTZf9IU2f/UFJp/1pSa/9gUmv/LF1j/zJdZf88XWb/Ql1o/0tda/9RXW3/W1xu/2Jeb/8pZWX/MWdn/zpmZ/9BZ2r/SmVs/1Jmbf9bZW7/Y2dy/w=="},{"name":"color-progressive","factor":4,"width":4,"height":2,"sha256":"e9953203660b378dde12f7ccf45eb45456b170117433b7687dbae2265f77274b","rgba":"LkJd/z9CYf9NQWX/XkJo/y5ZYv8/WWf/TVhr/15Zbf8="},{"name":"color-progressive","factor":8,"width":2,"height":1,"sha256":"b68528574db4e886a1c3efbde75265c894029b859ca280162355c76dcf846f33","rgba":"N01i/1ZNav8="},{"name":"subsampled-baseline","factor":2,"width":15,"height":9,"sha256":"5e46b3c0151f2b20d4327abcced9c199bea103c8c039a3b4118c4e7d79e8d870","rgba":"KkBY/zM+Wv89Pl3/RT5f/0k+YP9QP2P/Wj5k/2M9Zv9sPWf/cj9q/3g/bP+DP3D/iz1v/5Q9cv+dPnb/Kkld/zJIX/89SWH/REhj/0pKZv9QSWj/XElp/2NIa/9rR2v/ckpv/3hIcP+CSXT/jEl2/5VJef+dSXz/KFRf/zBUYv88U2X/QlNl/0dUZ/9NU2n/WFNr/2BSbf9rUm//b1Vy/3dUdP+AVHf/iVN3/5NSev+aU33/KV9h/zFeY/88XWb/Ql1o/0heaf9OXmv/Wl1u/2Jdcf9qXXH/cF50/3dedP+AXnf/il16/5Rdff+bXn//KWZh/zNnY/88ZGT/RGZo/0lmav9RZmv/W2Vu/2Nlcf9sZHH/c2d1/3lnd/+CZ3j/jGd7/5Vlff+cZoD/KW9i/zNxZv89bmj/RXBp/0pxbP9ScG7/XXFy/2Vwcv9ub3T/c3F2/3pweP+CcXv/jHB+/5Zwf/+ccIH/KHtl/zJ7aP87eWr/Qnts/0d7bv9PenD/Wnt0/2N5dP9renf/cXt6/3d7ev+Be33/inuA/5R7gf+bfIT/J4Vq/zGFbf86g2//Q4Rw/0iFc/9Qhnb/WoZ5/2OEef9qhHv/cYZ9/3aFfv+BhoL/ioSE/5OFhf+bhYj/Ko5n/y+Paf83kW3/QJBt/0qPcP9SjnL/WY91/1+Rdv9okHj/cJB5/3qPfP+Cj37/iJCB/46Qgv+akIb/"},{"name":"subsampled-baseline","factor":4,"width":7,"height":4,"sha256":"c7fb7356cf46d3877f75291bb22503591b1788dbe4a3e5c62cbdfc8ca86b49b1","rgba":"LUNb/0FCYP9MQ2L/YEJo/29Ca/9+Q3H/j0Fz/ytaYv8/WWf/Slpr/15Zb/9tWXL/fVp4/45Yev8tamL/QWlo/0xqav9gaXD/b2lz/31rd/+QaXz/LIFp/0CAb/9LgXH/X4B3/22Aev99gn7/j4CD/w=="},{"name":"subsampled-baseline","factor":8,"width":3,"height":2,"sha256":"1b67f6caada2b3354196f5ef113a4b46ad47d917fc42d48f3a5884c2c5e80e49","rgba":"N01i/1lMav93TXL/M3do/1V1cP9zd3j/"},{"name":"subsampled-progressive","factor":2,"width":15,"height":9,"sha256":"5e46b3c0151f2b20d4327abcced9c199bea103c8c039a3b4118c4e7d79e8d870","rgba":"KkBY/zM+Wv89Pl3/RT5f/0k+YP9QP2P/Wj5k/2M9Zv9sPWf/cj9q/3g/bP+DP3D/iz1v/5Q9cv+dPnb/Kkld/zJIX/89SWH/REhj/0pKZv9QSWj/XElp/2NIa/9rR2v/ckpv/3hIcP+CSXT/jEl2/5VJef+dSXz/KFRf/zBUYv88U2X/QlNl/0dUZ/9NU2n/WFNr/2BSbf9rUm//b1Vy/3dUdP+AVHf/iVN3/5NSev+aU33/KV9h/zFeY/88XWb/Ql1o/0heaf9OXmv/Wl1u/2Jdcf9qXXH/cF50/3dedP+AXnf/il16/5Rdff+bXn//KWZh/zNnY/88ZGT/RGZo/0lmav9RZmv/W2Vu/2Nlcf9sZHH/c2d1/3lnd/+CZ3j/jGd7/5Vlff+cZoD/KW9i/zNxZv89bmj/RXBp/0pxbP9ScG7/XXFy/2Vwcv9ub3T/c3F2/3pweP+CcXv/jHB+/5Zwf/+ccIH/KHtl/zJ7aP87eWr/Qnts/0d7bv9PenD/Wnt0/2N5dP9renf/cXt6/3d7ev+Be33/inuA/5R7gf+bfIT/J4Vq/zGFbf86g2//Q4Rw/0iFc/9Qhnb/WoZ5/2OEef9qhHv/cYZ9/3aFfv+BhoL/ioSE/5OFhf+bhYj/Ko5n/y+Paf83kW3/QJBt/0qPcP9SjnL/WY91/1+Rdv9okHj/cJB5/3qPfP+Cj37/iJCB/46Qgv+akIb/"},{"name":"subsampled-progressive","factor":4,"width":7,"height":4,"sha256":"c7fb7356cf46d3877f75291bb22503591b1788dbe4a3e5c62cbdfc8ca86b49b1","rgba":"LUNb/0FCYP9MQ2L/YEJo/29Ca/9+Q3H/j0Fz/ytaYv8/WWf/Slpr/15Zb/9tWXL/fVp4/45Yev8tamL/QWlo/0xqav9gaXD/b2lz/31rd/+QaXz/LIFp/0CAb/9LgXH/X4B3/22Aev99gn7/j4CD/w=="},{"name":"subsampled-progressive","factor":8,"width":3,"height":2,"sha256":"1b67f6caada2b3354196f5ef113a4b46ad47d917fc42d48f3a5884c2c5e80e49","rgba":"N01i/1lMav93TXL/M3do/1V1cP9zd3j/"},{"name":"grayscale-restart","factor":2,"width":8,"height":4,"sha256":"af850ed13bd240635a7b355d007afe3549e29908397277d143bc432bc7350084","rgba":"gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP8="},{"name":"grayscale-restart","factor":4,"width":4,"height":2,"sha256":"a66e9a8d37aa4b6321765e6aeac6a2931e6ff807e21e57332568ae7616598776","rgba":"gICA/4CAgP+AgID/gICA/4CAgP+AgID/gICA/4CAgP8="},{"name":"grayscale-restart","factor":8,"width":2,"height":1,"sha256":"71c00dd0c54f8bc6953ab03c224cfb032d88b406161c85d7d04f3f4d46c8a730","rgba":"gICA/4CAgP8="}]}
+\ No newline at end of file

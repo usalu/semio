@@ -1,5 +1,6 @@
 /** 🧩️ Browser journeys for the example gallery, primitive parameters, object transforms, gumball modes, clipboard and grouping, painting in 3D, colour and texture controls, PNG import, viewer mode, phone, keyboard and latency. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import type { Instance, Journey, Kit, Seat, Vector } from "../lowpoly-journeys.ts";
 
 type Named = Instance & { label: string };
@@ -185,6 +186,23 @@ export default (kit: Kit): Record<string, Journey> => {
     await shot(seat, "mirror-offset");
   };
 
+  /** 🧮️ Pixel signatures of every published texture, independent of PNG encoding. */
+  async function texturePixels(seat: Seat, encoded: string): Promise<string> {
+    const images = await seat.scratch.evaluate(async value => {
+      const images: ({ width: number; height: number; bytes: number[] } | null)[] = [];
+      for (const base64 of value.split("|")) {
+        if (!base64) { images.push(null); continue; }
+        const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        images.push({ width: bitmap.width, height: bitmap.height, bytes: [...context.getImageData(0, 0, bitmap.width, bitmap.height).data] });
+        bitmap.close();
+      }
+      return images;
+    }, encoded);
+    return images.map(image => image ? `${image.width}x${image.height}:${createHash("sha256").update(Buffer.from(image.bytes)).digest("hex")}` : "").join("|");
+  }
+
   const paint3d: Journey = async seat => {
     await boot(seat);
     await press(seat, '[id="playground.navbar.modes.paint"]');
@@ -192,7 +210,17 @@ export default (kit: Kit): Record<string, Journey> => {
     await rendered(seat);
     await utility(seat, "brush");
     await settled(seat);
-    const before = textures(await scene(seat));
+    const initial = await scene(seat);
+    const before = textures(initial);
+    const beforePixels = await texturePixels(seat, before);
+    const geometry = (state: Awaited<ReturnType<typeof scene>>) => JSON.stringify([state.instances, [...state.meshes].map(([id, mesh]) => [id, mesh.positions, mesh.indices])]);
+    const originalGeometry = geometry(initial);
+    await seat.page.locator(MODEL).first().evaluate(host => {
+      const records: string[] = [];
+      const observer = new MutationObserver(changes => { for (const change of changes) if (change.oldValue !== null) records.push(change.oldValue); });
+      observer.observe(host, { attributes: true, attributeFilter: ["data-meshes-json"], attributeOldValue: true });
+      (window as any).__paintHistoryCapture = { observer, records };
+    });
     const triangle = await visibleTriangle(seat);
     const towards = (corner: Vector) => add(triangle.centre, times(sub(corner, triangle.centre), 0.6));
     const from = await project(seat, towards(triangle.corners[0])), to = await project(seat, towards(triangle.corners[1]));
@@ -202,7 +230,22 @@ export default (kit: Kit): Record<string, Journey> => {
       await seat.page.mouse.move(to.x, to.y, { steps: 15 });
       await seat.page.mouse.up();
     }, () => until("a changed texture", async () => textures(await scene(seat)) !== before));
-    await history(seat, "3D stroke", async () => textures(await scene(seat)), before, textures(await scene(seat)));
+    await timed(seat, "undo 3D stroke", () => shortcut(seat, `${mod}+z`), () => until("undo of 3D stroke", async () => await texturePixels(seat, textures(await scene(seat))) === beforePixels));
+    const recorded = await seat.page.evaluate(() => {
+      const capture = (window as any).__paintHistoryCapture;
+      for (const change of capture.observer.takeRecords()) if (change.oldValue !== null) capture.records.push(change.oldValue);
+      capture.observer.disconnect();
+      delete (window as any).__paintHistoryCapture;
+      return capture.records as string[];
+    });
+    const samples = recorded.map(raw => (JSON.parse(raw) as { data: { paintTextureBase64?: string } }[]).map(entry => entry.data.paintTextureBase64 ?? "").join("|"));
+    const committed = samples.at(-1);
+    assert(committed, "no painted texture was published before undo");
+    const committedPixels = await texturePixels(seat, committed);
+    assert.notEqual(committedPixels, beforePixels, "the committed stroke changed no pixels");
+    assert.equal(geometry(await scene(seat)), originalGeometry, "painting or undo changed geometry");
+    await timed(seat, "redo 3D stroke", () => shortcut(seat, `${mod}+Shift+z`), () => until("redo of 3D stroke", async () => await texturePixels(seat, textures(await scene(seat))) === committedPixels));
+    assert.equal(geometry(await scene(seat)), originalGeometry, "redo changed geometry");
     await shot(seat, "paint-3d");
   };
 

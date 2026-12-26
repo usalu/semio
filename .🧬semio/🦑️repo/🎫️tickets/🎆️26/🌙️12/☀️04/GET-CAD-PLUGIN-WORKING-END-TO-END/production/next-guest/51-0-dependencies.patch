@@ -1,0 +1,3864 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -4576,6 +4576,7 @@
+ dependencies = [
+  "semio-framework-actor",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -5359,6 +5360,7 @@
+ dependencies = [
+  "semio-framework-artifact-reference-borrow",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+ ]
+ 
+ [[package]]
+@@ -5539,6 +5541,7 @@
+  "semio-framework-dsl-record-receiving-owned",
+  "semio-framework-io-control",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-native-receiving-original",
+@@ -5564,6 +5567,7 @@
+ dependencies = [
+  "semio-framework-dsl-record-ownership",
+  "semio-framework-io-control",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-native-owned",
+@@ -5823,6 +5827,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-failure-owner",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -5851,6 +5856,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-sqlite-snapshot",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -6568,6 +6574,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+ ]
+@@ -6906,6 +6913,7 @@
+  "semio-framework-pack-record-retained",
+  "semio-framework-replication-codec",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -6930,6 +6938,7 @@
+  "semio-framework-pack-json-core",
+  "semio-framework-pack-json-float",
+  "semio-framework-pack-json-member-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding",
+@@ -6958,6 +6967,7 @@
+  "semio-framework-pack-json-canonical",
+  "semio-framework-pack-json-float",
+  "semio-framework-pack-json-member-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-owned",
+@@ -6984,6 +6994,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-native-owned",
+@@ -6997,6 +7008,7 @@
+  "semio-framework-job",
+  "semio-framework-job-native-decode",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -7044,6 +7056,7 @@
+  "semio-framework-pack-record-encode",
+  "semio-framework-pack-record-schema",
+  "semio-framework-replication-codec",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+ ]
+@@ -7074,6 +7087,7 @@
+  "semio-framework-pack-record-preflight",
+  "semio-framework-pack-record-schema",
+  "semio-framework-replication-codec",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-paged-text",
+  "semio-framework-value-persistent",
+@@ -8225,6 +8239,7 @@
+  "semio-framework-replication-ids",
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -8236,6 +8251,7 @@
+ dependencies = [
+  "semio-framework-diagnostic",
+  "semio-framework-pack-error",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -8280,6 +8296,7 @@
+  "semio-framework-replication-history-index",
+  "semio-framework-replication-ids",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -8322,6 +8339,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-replication-interaction",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-ordered",
+ ]
+@@ -8339,6 +8357,7 @@
+  "semio-framework-replication-ids",
+  "semio-framework-replication-wire-core",
+  "semio-framework-schema-state",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -8382,6 +8401,7 @@
+  "semio-framework-replication-retained-field",
+  "semio-framework-replication-retained-key",
+  "semio-framework-replication-retained-span",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding-loan",
+@@ -8398,6 +8418,7 @@
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-mutation-messages",
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-paged-text",
+ ]
+@@ -8410,6 +8431,7 @@
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-mutation-messages",
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -8424,6 +8446,7 @@
+ dependencies = [
+  "semio-framework-mutation-diff",
+  "semio-framework-replication-retained-field-prep",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -8432,6 +8455,7 @@
+ name = "semio-framework-replication-retained-field-prep"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-retained-clone",
+ ]
+ 
+@@ -8439,6 +8463,7 @@
+ name = "semio-framework-replication-retained-key"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -8447,6 +8472,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -8461,6 +8487,7 @@
+  "semio-framework-replication-codec",
+  "semio-framework-replication-crypto",
+  "semio-framework-replication-error",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -11540,6 +11567,7 @@
+  "semio-framework-job",
+  "semio-framework-machine",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -11561,6 +11589,7 @@
+  "semio-framework-pack",
+  "semio-framework-replication",
+  "semio-framework-tool-run-entities",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -11584,6 +11613,7 @@
+ name = "semio-framework-tool-run-entities"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-shared-issuance",
+  "semio-framework-value-source-hold",
+@@ -11595,6 +11625,7 @@
+ dependencies = [
+  "semio-framework-tool-run",
+  "semio-framework-tool-run-entities",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-shared-issuance",
+ ]
+@@ -11605,6 +11636,7 @@
+ dependencies = [
+  "semio-framework-pack",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -11617,6 +11649,7 @@
+  "semio-framework-job",
+  "semio-framework-replication",
+  "semio-framework-tool-machine",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -11650,6 +11683,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-base64",
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-equality",
+@@ -11679,6 +11713,7 @@
+ name = "semio-framework-value-allocation-return"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -11713,6 +11748,7 @@
+ name = "semio-framework-value-clone-source-lease"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -11733,6 +11769,7 @@
+ name = "semio-framework-value-control-contract"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-physical",
+  "semio-framework-value-control-reply",
+  "semio-framework-value-source-turn",
+@@ -11743,6 +11780,7 @@
+ name = "semio-framework-value-control-physical"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-source-turn",
+  "serde",
+ ]
+@@ -11751,6 +11789,7 @@
+ name = "semio-framework-value-control-reply"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-physical",
+ ]
+ 
+@@ -11787,6 +11826,7 @@
+ name = "semio-framework-value-edit"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -11805,6 +11845,7 @@
+ name = "semio-framework-value-equality"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+@@ -11819,6 +11860,7 @@
+ name = "semio-framework-value-factory"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+@@ -11847,6 +11889,7 @@
+ name = "semio-framework-value-native-array-backing"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -11854,6 +11897,7 @@
+ name = "semio-framework-value-native-bounded-ordering"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+@@ -11884,6 +11928,7 @@
+ name = "semio-framework-value-native-cursor-backing"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+  "semio-framework-value-native-storage",
+@@ -11894,6 +11939,7 @@
+ name = "semio-framework-value-native-decode-handoff"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-continuation",
+@@ -11903,6 +11949,7 @@
+ name = "semio-framework-value-native-decoding"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding-retirement",
+@@ -11921,6 +11968,7 @@
+ name = "semio-framework-value-native-decoding-continuation"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -11935,6 +11983,7 @@
+ name = "semio-framework-value-native-decoding-loan"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -11957,6 +12006,7 @@
+ name = "semio-framework-value-native-default"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -11971,11 +12021,15 @@
+ [[package]]
+ name = "semio-framework-value-native-dynamic-clone"
+ version = "0.1.0"
++dependencies = [
++ "semio-framework-trace",
++]
+ 
+ [[package]]
+ name = "semio-framework-value-native-encoding"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-outcome",
+@@ -11988,6 +12042,7 @@
+ name = "semio-framework-value-native-list-receiver"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -12005,6 +12060,7 @@
+ name = "semio-framework-value-native-number"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -12012,6 +12068,7 @@
+ name = "semio-framework-value-native-ordered-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-allocation-return",
+  "semio-framework-value-control-contract",
+ ]
+@@ -12020,6 +12077,7 @@
+ name = "semio-framework-value-native-outcome"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-receiving",
+  "semio-framework-value-retirement",
+@@ -12030,6 +12088,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-base64",
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -12059,6 +12118,7 @@
+ name = "semio-framework-value-native-receiver-protocol"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+  "semio-framework-value-native-decoding",
+@@ -12082,6 +12142,7 @@
+ name = "semio-framework-value-native-receiving-frame"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-outcome",
+  "semio-framework-value-retirement",
+@@ -12091,6 +12152,7 @@
+ name = "semio-framework-value-native-receiving-original"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -12107,6 +12169,7 @@
+ name = "semio-framework-value-native-record-machine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -12140,6 +12203,7 @@
+ name = "semio-framework-value-native-schema"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-backing",
+  "semio-framework-value-native-decoding",
+@@ -12154,6 +12218,7 @@
+ name = "semio-framework-value-native-schema-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -12172,6 +12237,7 @@
+ name = "semio-framework-value-native-shared-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-receiver-protocol",
+@@ -12187,6 +12253,7 @@
+ name = "semio-framework-value-native-shared-field"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -12201,6 +12268,7 @@
+ name = "semio-framework-value-native-shared-slots"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-allocation-return",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+@@ -12215,6 +12283,7 @@
+ name = "semio-framework-value-native-slice-equality"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -12222,6 +12291,7 @@
+ name = "semio-framework-value-native-sorted"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -12239,6 +12309,7 @@
+ name = "semio-framework-value-native-storage"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -12246,6 +12317,7 @@
+ name = "semio-framework-value-native-tree-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -12259,6 +12331,7 @@
+ name = "semio-framework-value-ordered"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -12273,6 +12346,7 @@
+ name = "semio-framework-value-original-aliases"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -12281,6 +12355,7 @@
+ name = "semio-framework-value-original-slot"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-factory",
+  "semio-framework-value-retained-clone",
+@@ -12292,6 +12367,7 @@
+ name = "semio-framework-value-original-vector"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-contract",
+@@ -12323,6 +12399,7 @@
+ name = "semio-framework-value-paged-clone"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+@@ -12344,6 +12421,7 @@
+ name = "semio-framework-value-paged-text"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -12356,6 +12434,7 @@
+ name = "semio-framework-value-persistent"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-equality",
+@@ -12375,6 +12454,7 @@
+ name = "semio-framework-value-read"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-array-backing",
+@@ -12387,6 +12467,7 @@
+ name = "semio-framework-value-receiving"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -12423,6 +12504,7 @@
+ name = "semio-framework-value-retained-map"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -12437,6 +12519,7 @@
+ name = "semio-framework-value-retained-map-edit"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-bounded-ordering",
+@@ -12471,6 +12554,7 @@
+ name = "semio-framework-value-retirement-contract"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -12494,6 +12578,7 @@
+ name = "semio-framework-value-retirement-queue"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-paged-list",
+  "semio-framework-value-retirement",
+@@ -12504,6 +12589,7 @@
+ name = "semio-framework-value-retirement-recipient"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-contract",
+@@ -12522,6 +12608,7 @@
+ name = "semio-framework-value-shared-issuance"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-storage",
+  "semio-framework-value-retirement",
+@@ -12531,6 +12618,7 @@
+ name = "semio-framework-value-shared-utf8"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-retained-clone",
+@@ -12542,6 +12630,7 @@
+ name = "semio-framework-value-snapshot-projection"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-array-backing",
+  "semio-framework-value-native-clone-backing",
+@@ -12580,6 +12669,7 @@
+ name = "semio-framework-value-source-hold"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -12745,6 +12835,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-hash",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-framework-value-testing-allocator",
+@@ -13045,6 +13136,7 @@
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-kernel-dsl-derive",
+@@ -13289,6 +13381,7 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-trace-memory-testing",
+  "semio-framework-value",
+  "semio-framework-value-clone-source-testing",
+@@ -13814,6 +13907,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -13846,6 +13940,7 @@
+  "semio-framework-diagnostic",
+  "semio-framework-replication",
+  "semio-framework-replication-history",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -15638,6 +15733,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-replication",
+  "semio-framework-replication-history-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-ordered",
+  "semio-framework-value-persistent",
+@@ -16971,6 +17067,7 @@
+  "semio-framework-hash",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -17252,6 +17349,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-snapshot-read",
+@@ -17323,6 +17421,7 @@
+ name = "semio-os-store-engine-derived"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -17425,6 +17524,7 @@
+ dependencies = [
+  "semio-framework-diagnostic",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-testing-allocator",
+@@ -17952,6 +18052,7 @@
+ dependencies = [
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding",
+@@ -18127,6 +18228,7 @@
+ name = "semio-os-store-replay-post"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -18240,6 +18342,7 @@
+  "semio-framework-pack",
+  "semio-framework-replication",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-snapshot-read",
+@@ -19115,6 +19218,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-persistent",
+@@ -19378,6 +19482,7 @@
+  "semio-framework-pack-json-output-receiving",
+  "semio-framework-replication",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-decoding",
+@@ -19422,6 +19527,7 @@
+  "semio-framework-job-native-decode",
+  "semio-framework-pack-json",
+  "semio-framework-pack-json-output-receiving",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-plugin-abi",
+  "semio-plugin-actor-input-decoder",
+@@ -19870,6 +19976,7 @@
+ dependencies = [
+  "semio-framework-composition-admission",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-testing-effect-bank",
+  "serde_json",
+@@ -19958,6 +20065,7 @@
+ name = "semio-plugin-decl-media-export-retirement"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -20007,6 +20115,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-job-payload",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-original-job-ownership",
+@@ -21136,6 +21245,7 @@
+  "semio-framework-artifact-reference",
+  "semio-framework-composition-admission",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-child",
+@@ -21256,6 +21366,7 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-command",
+@@ -21782,6 +21893,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -22102,6 +22214,7 @@
+ dependencies = [
+  "semio-framework-artifact-reference",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-job-receiving",
+@@ -22790,6 +22903,7 @@
+  "semio-framework-actor",
+  "semio-framework-pack-json",
+  "semio-framework-pack-json-source-sink",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -23025,6 +23139,7 @@
+  "semio-framework-async",
+  "semio-framework-job",
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-os-kernel",
+@@ -23052,6 +23167,7 @@
+  "semio-framework",
+  "semio-framework-actor",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-media",
+@@ -25857,6 +25973,7 @@
+  "semio-framework-job",
+  "semio-framework-tool-machine",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -25935,6 +26052,7 @@
+  "semio-framework-job",
+  "semio-framework-tool-machine",
+  "semio-framework-tool-typing-edit",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -26008,6 +26126,7 @@
+ name = "semio-plugin-window-config-mutation"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-queue",
+@@ -26053,6 +26172,7 @@
+ name = "semio-plugin-window-config-registry"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -26077,6 +26197,7 @@
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack-json",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-persistent",
+@@ -31048,6 +31169,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -31126,6 +31248,7 @@
+ name = "semio-ui-contract-operations"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-ui-contract-components",
+  "semio-ui-contract-values",
+  "semio-ui-contract-values-compare",
+@@ -31179,6 +31302,7 @@
+ dependencies = [
+  "semio-framework-job",
+  "semio-framework-job-testing-caller",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -31207,6 +31331,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-ui-contract-values",
+@@ -31284,6 +31409,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+@@ -1963,6 +1963,7 @@
+  "semio-framework-3d-brep-vector",
+  "semio-framework-mesh-component-references",
+  "semio-framework-mesh-engine",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -2380,6 +2381,7 @@
+ dependencies = [
+  "semio-framework-actor",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -2504,6 +2506,7 @@
+ dependencies = [
+  "semio-framework-artifact-reference-borrow",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+ ]
+ 
+ [[package]]
+@@ -2613,6 +2616,7 @@
+  "semio-framework-dsl-record-receiving-owned",
+  "semio-framework-io-control",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-native-receiving-original",
+@@ -2638,6 +2642,7 @@
+ dependencies = [
+  "semio-framework-dsl-record-ownership",
+  "semio-framework-io-control",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-native-owned",
+@@ -2787,6 +2792,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-failure-owner",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -2808,6 +2814,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-sqlite-snapshot",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -3499,6 +3506,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+ ]
+@@ -3651,6 +3659,7 @@
+  "semio-framework-pack-record-retained",
+  "semio-framework-replication-codec",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -3675,6 +3684,7 @@
+  "semio-framework-pack-json-core",
+  "semio-framework-pack-json-float",
+  "semio-framework-pack-json-member-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding",
+@@ -3703,6 +3713,7 @@
+  "semio-framework-pack-json-canonical",
+  "semio-framework-pack-json-float",
+  "semio-framework-pack-json-member-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-owned",
+@@ -3729,6 +3740,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-native-owned",
+@@ -3742,6 +3754,7 @@
+  "semio-framework-job",
+  "semio-framework-job-native-decode",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -3763,6 +3776,7 @@
+ dependencies = [
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -3787,6 +3801,7 @@
+  "semio-framework-pack-record-encode",
+  "semio-framework-pack-record-schema",
+  "semio-framework-replication-codec",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+ ]
+@@ -3817,6 +3832,7 @@
+  "semio-framework-pack-record-preflight",
+  "semio-framework-pack-record-schema",
+  "semio-framework-replication-codec",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-paged-text",
+  "semio-framework-value-persistent",
+@@ -3999,6 +4015,7 @@
+  "semio-framework-replication-ids",
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -4010,6 +4027,7 @@
+ dependencies = [
+  "semio-framework-diagnostic",
+  "semio-framework-pack-error",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -4054,6 +4072,7 @@
+  "semio-framework-replication-history-index",
+  "semio-framework-replication-ids",
+  "semio-framework-replication-wire-core",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -4096,6 +4115,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-replication-interaction",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-ordered",
+ ]
+@@ -4113,6 +4133,7 @@
+  "semio-framework-replication-ids",
+  "semio-framework-replication-wire-core",
+  "semio-framework-schema-state",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -4156,6 +4177,7 @@
+  "semio-framework-replication-retained-field",
+  "semio-framework-replication-retained-key",
+  "semio-framework-replication-retained-span",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding-loan",
+@@ -4172,6 +4194,7 @@
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-mutation-messages",
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-paged-text",
+ ]
+@@ -4184,6 +4207,7 @@
+  "semio-framework-replication-mutation",
+  "semio-framework-replication-mutation-messages",
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -4198,6 +4222,7 @@
+ dependencies = [
+  "semio-framework-mutation-diff",
+  "semio-framework-replication-retained-field-prep",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -4206,6 +4231,7 @@
+ name = "semio-framework-replication-retained-field-prep"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-retained-clone",
+ ]
+ 
+@@ -4213,6 +4239,7 @@
+ name = "semio-framework-replication-retained-key"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -4221,6 +4248,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-replication-retained-field",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -4235,6 +4263,7 @@
+  "semio-framework-replication-codec",
+  "semio-framework-replication-crypto",
+  "semio-framework-replication-error",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -4356,6 +4385,7 @@
+  "semio-framework-job",
+  "semio-framework-machine",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -4367,6 +4397,7 @@
+  "semio-framework-pack",
+  "semio-framework-replication",
+  "semio-framework-tool-run-entities",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -4390,6 +4421,7 @@
+ name = "semio-framework-tool-run-entities"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-shared-issuance",
+  "semio-framework-value-source-hold",
+@@ -4401,6 +4433,7 @@
+ dependencies = [
+  "semio-framework-tool-run",
+  "semio-framework-tool-run-entities",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-shared-issuance",
+ ]
+@@ -4411,6 +4444,7 @@
+ dependencies = [
+  "semio-framework-pack",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -4423,6 +4457,7 @@
+  "semio-framework-job",
+  "semio-framework-replication",
+  "semio-framework-tool-machine",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -4450,6 +4485,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-base64",
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-equality",
+@@ -4478,6 +4514,7 @@
+ name = "semio-framework-value-allocation-return"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -4512,6 +4549,7 @@
+ name = "semio-framework-value-clone-source-lease"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -4532,6 +4570,7 @@
+ name = "semio-framework-value-control-contract"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-physical",
+  "semio-framework-value-control-reply",
+  "semio-framework-value-source-turn",
+@@ -4542,6 +4581,7 @@
+ name = "semio-framework-value-control-physical"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-source-turn",
+  "serde",
+ ]
+@@ -4550,6 +4590,7 @@
+ name = "semio-framework-value-control-reply"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-physical",
+ ]
+ 
+@@ -4576,6 +4617,7 @@
+ name = "semio-framework-value-edit"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -4594,6 +4636,7 @@
+ name = "semio-framework-value-equality"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+@@ -4608,6 +4651,7 @@
+ name = "semio-framework-value-factory"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+@@ -4636,6 +4680,7 @@
+ name = "semio-framework-value-native-array-backing"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -4643,6 +4688,7 @@
+ name = "semio-framework-value-native-bounded-ordering"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+@@ -4673,6 +4719,7 @@
+ name = "semio-framework-value-native-cursor-backing"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+  "semio-framework-value-native-storage",
+@@ -4683,6 +4730,7 @@
+ name = "semio-framework-value-native-decode-handoff"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-continuation",
+@@ -4692,6 +4740,7 @@
+ name = "semio-framework-value-native-decoding"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding-retirement",
+@@ -4710,6 +4759,7 @@
+ name = "semio-framework-value-native-decoding-continuation"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -4724,6 +4774,7 @@
+ name = "semio-framework-value-native-decoding-loan"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -4746,6 +4797,7 @@
+ name = "semio-framework-value-native-default"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -4760,11 +4812,15 @@
+ [[package]]
+ name = "semio-framework-value-native-dynamic-clone"
+ version = "0.1.0"
++dependencies = [
++ "semio-framework-trace",
++]
+ 
+ [[package]]
+ name = "semio-framework-value-native-encoding"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-call",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-outcome",
+@@ -4777,6 +4833,7 @@
+ name = "semio-framework-value-native-list-receiver"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -4794,6 +4851,7 @@
+ name = "semio-framework-value-native-number"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -4801,6 +4859,7 @@
+ name = "semio-framework-value-native-ordered-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-allocation-return",
+  "semio-framework-value-control-contract",
+ ]
+@@ -4809,6 +4868,7 @@
+ name = "semio-framework-value-native-outcome"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-receiving",
+  "semio-framework-value-retirement",
+@@ -4819,6 +4879,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-io-base64",
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -4848,6 +4909,7 @@
+ name = "semio-framework-value-native-owned-try-map"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-native-owned",
+ ]
+ 
+@@ -4855,6 +4917,7 @@
+ name = "semio-framework-value-native-receiver-protocol"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+  "semio-framework-value-native-decoding",
+@@ -4878,6 +4941,7 @@
+ name = "semio-framework-value-native-receiving-frame"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-outcome",
+  "semio-framework-value-retirement",
+@@ -4887,6 +4951,7 @@
+ name = "semio-framework-value-native-receiving-original"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -4903,6 +4968,7 @@
+ name = "semio-framework-value-native-record-machine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -4936,6 +5002,7 @@
+ name = "semio-framework-value-native-schema"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-backing",
+  "semio-framework-value-native-decoding",
+@@ -4950,6 +5017,7 @@
+ name = "semio-framework-value-native-schema-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -4968,6 +5036,7 @@
+ name = "semio-framework-value-native-shared-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-receiver-protocol",
+@@ -4983,6 +5052,7 @@
+ name = "semio-framework-value-native-shared-field"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -4997,6 +5067,7 @@
+ name = "semio-framework-value-native-shared-slots"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-allocation-return",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+@@ -5011,6 +5082,7 @@
+ name = "semio-framework-value-native-slice-equality"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -5018,6 +5090,7 @@
+ name = "semio-framework-value-native-sorted"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -5035,6 +5108,7 @@
+ name = "semio-framework-value-native-storage"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -5042,6 +5116,7 @@
+ name = "semio-framework-value-native-tree-engine"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -5055,6 +5130,7 @@
+ name = "semio-framework-value-ordered"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-native-decoding",
+@@ -5069,6 +5145,7 @@
+ name = "semio-framework-value-original-aliases"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -5077,6 +5154,7 @@
+ name = "semio-framework-value-original-slot"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-factory",
+  "semio-framework-value-retained-clone",
+@@ -5088,6 +5166,7 @@
+ name = "semio-framework-value-original-vector"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-contract",
+@@ -5119,6 +5198,7 @@
+ name = "semio-framework-value-paged-clone"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-clone-engine",
+@@ -5140,6 +5220,7 @@
+ name = "semio-framework-value-paged-text"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-clone-source",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-decoding",
+@@ -5152,6 +5233,7 @@
+ name = "semio-framework-value-persistent"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-equality",
+@@ -5171,6 +5253,7 @@
+ name = "semio-framework-value-read"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-array-backing",
+@@ -5183,6 +5266,7 @@
+ name = "semio-framework-value-receiving"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+ ]
+@@ -5219,6 +5303,7 @@
+ name = "semio-framework-value-retained-map"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-intrinsic",
+@@ -5233,6 +5318,7 @@
+ name = "semio-framework-value-retained-map-edit"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-bounded-ordering",
+@@ -5267,6 +5353,7 @@
+ name = "semio-framework-value-retirement-contract"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+ ]
+ 
+@@ -5290,6 +5377,7 @@
+ name = "semio-framework-value-retirement-queue"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-paged-list",
+  "semio-framework-value-retirement",
+@@ -5300,6 +5388,7 @@
+ name = "semio-framework-value-retirement-recipient"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-contract",
+@@ -5318,6 +5407,7 @@
+ name = "semio-framework-value-shared-issuance"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-storage",
+  "semio-framework-value-retirement",
+@@ -5327,6 +5417,7 @@
+ name = "semio-framework-value-shared-utf8"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-intrinsic",
+  "semio-framework-value-retained-clone",
+@@ -5338,6 +5429,7 @@
+ name = "semio-framework-value-snapshot-projection"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-native-array-backing",
+  "semio-framework-value-native-clone-backing",
+@@ -5351,6 +5443,7 @@
+ name = "semio-framework-value-snapshot-read"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-owned",
+@@ -5374,6 +5467,7 @@
+ name = "semio-framework-value-source-hold"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -5452,6 +5546,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-hash",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-os-channel-archive",
+@@ -5575,6 +5670,7 @@
+  "semio-framework-dsl-record",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-kernel-dsl-derive",
+@@ -5601,6 +5697,7 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -5665,6 +5762,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -5682,6 +5780,7 @@
+  "semio-framework-diagnostic",
+  "semio-framework-replication",
+  "semio-framework-replication-history",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -5706,6 +5805,7 @@
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-framework-value-retirement",
+@@ -5911,6 +6011,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-replication",
+  "semio-framework-replication-history-index",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-ordered",
+  "semio-framework-value-persistent",
+@@ -5943,6 +6044,7 @@
+ dependencies = [
+  "semio-framework-job",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-ordered",
+  "semio-os-kernel-neural-engine-model",
+@@ -6082,6 +6184,7 @@
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-paged-list",
+  "semio-os-dsl",
+@@ -6178,6 +6281,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-replication",
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -6209,6 +6313,7 @@
+  "semio-framework-job",
+  "semio-framework-job-native-decode",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -6325,6 +6430,7 @@
+  "semio-framework-hash",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -6425,6 +6531,7 @@
+  "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -6463,6 +6570,7 @@
+ dependencies = [
+  "semio-framework-hash",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-spr",
+  "semio-os-store-engine",
+@@ -6528,6 +6636,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-snapshot-read",
+@@ -6599,6 +6708,7 @@
+ name = "semio-os-store-engine-derived"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -6701,6 +6811,7 @@
+ dependencies = [
+  "semio-framework-diagnostic",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-spr",
+@@ -6727,6 +6838,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-replication",
+  "semio-framework-replication-edit",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-pack",
+@@ -7038,6 +7150,7 @@
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-replication-causal",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -7092,6 +7205,7 @@
+ dependencies = [
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-native-decoding",
+@@ -7115,6 +7229,7 @@
+  "semio-framework-io-sqlite-snapshot",
+  "semio-framework-job",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-snapshot-read",
+@@ -7226,6 +7341,7 @@
+ name = "semio-os-store-replay-post"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -7331,6 +7447,7 @@
+  "semio-framework-pack",
+  "semio-framework-replication",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-snapshot-read",
+@@ -7507,6 +7624,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-replication",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding-loan",
+  "semio-framework-value-persistent",
+@@ -7558,6 +7676,7 @@
+ name = "semio-os-vcs-history-page-stack"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -7711,6 +7830,7 @@
+  "semio-framework-pack-json-output-receiving",
+  "semio-framework-replication",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-decoding",
+@@ -7752,6 +7872,7 @@
+  "semio-framework-job-native-decode",
+  "semio-framework-pack-json",
+  "semio-framework-pack-json-output-receiving",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-plugin-abi",
+  "semio-plugin-actor-input-decoder",
+@@ -8008,6 +8129,7 @@
+ dependencies = [
+  "semio-framework-composition-admission",
+  "semio-framework-schema-composition",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -8080,6 +8202,7 @@
+ name = "semio-plugin-decl-media-export-retirement"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -8126,6 +8249,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-job-payload",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-original-job-ownership",
+@@ -8214,6 +8338,7 @@
+  "semio-framework-job",
+  "semio-framework-replication",
+  "semio-framework-tool-machine",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-plugin-mounted-owner",
+@@ -8338,6 +8463,7 @@
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-control-contract",
+  "semio-framework-value-derive",
+@@ -8481,6 +8607,7 @@
+  "semio-framework-artifact-reference",
+  "semio-framework-composition-admission",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-child",
+@@ -8600,6 +8727,7 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-command",
+@@ -8682,6 +8810,7 @@
+  "semio-framework-job-payload",
+  "semio-framework-job-worker",
+  "semio-framework-job-worker-authority",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-os-kernel",
+@@ -8829,6 +8958,7 @@
+ dependencies = [
+  "semio-framework",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-factory",
+  "semio-framework-value-snapshot-read",
+@@ -9111,6 +9241,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -9311,6 +9442,7 @@
+ dependencies = [
+  "semio-framework-artifact-reference",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-job-receiving",
+@@ -9322,6 +9454,7 @@
+ dependencies = [
+  "semio-framework-action-bus",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-native-receiving-original",
+@@ -9348,6 +9481,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+ ]
+ 
+@@ -9398,6 +9532,7 @@
+  "semio-framework-job-payload",
+  "semio-framework-replication",
+  "semio-framework-tool-typing-edit",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-ownership",
+@@ -9443,6 +9578,7 @@
+  "semio-framework",
+  "semio-framework-async",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-retirement-owner",
+@@ -9551,6 +9687,7 @@
+  "semio-framework-job-native-decode",
+  "semio-framework-pack-json",
+  "semio-framework-pack-json-output-receiving",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-plugin-abi",
+  "semio-plugin-actor-input",
+@@ -9862,6 +9999,7 @@
+  "semio-framework-actor",
+  "semio-framework-pack-json",
+  "semio-framework-pack-json-source-sink",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -10062,6 +10200,7 @@
+  "semio-framework-async",
+  "semio-framework-job",
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-os-kernel",
+@@ -10088,6 +10227,7 @@
+  "semio-framework",
+  "semio-framework-actor",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-media",
+@@ -10143,6 +10283,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-tool-machine",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-plugin-job-receiving",
+  "semio-plugin-ownership",
+@@ -10475,6 +10616,7 @@
+  "semio-framework",
+  "semio-framework-job",
+  "semio-framework-tool-machine",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-storage",
+@@ -10510,6 +10652,7 @@
+  "semio-framework-tool-run-entities",
+  "semio-framework-tool-run-presentation",
+  "semio-framework-tool-run-tick-wire",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -10543,6 +10686,7 @@
+  "semio-framework-job",
+  "semio-framework-tool-machine",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -10621,6 +10765,7 @@
+  "semio-framework-job",
+  "semio-framework-tool-machine",
+  "semio-framework-tool-typing-edit",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-kernel",
+  "semio-plugin-decl-app",
+@@ -10683,6 +10828,7 @@
+ name = "semio-plugin-window-config-mutation"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-retirement",
+  "semio-framework-value-retirement-queue",
+@@ -10698,6 +10844,7 @@
+  "semio-framework-hash",
+  "semio-framework-job",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-decoding",
+  "semio-framework-value-native-decoding-loan",
+@@ -10720,6 +10867,7 @@
+ name = "semio-plugin-window-config-registry"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+ ]
+@@ -10742,6 +10890,7 @@
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack-json",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-persistent",
+@@ -10790,6 +10939,7 @@
+  "semio-framework-job",
+  "semio-framework-pack-json",
+  "semio-framework-tool-run",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-retirement-queue",
+@@ -15165,6 +15315,7 @@
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack-json",
+  "semio-framework-schema-state",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -16567,6 +16718,7 @@
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+  "semio-framework-schema-state",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -19205,6 +19357,7 @@
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-state",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-os-kernel",
+@@ -19735,6 +19888,7 @@
+  "semio-framework-mesh-engine",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-os-flow-geometry",
+  "semio-os-flow-mesh",
+@@ -19749,6 +19903,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-schema-registry",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+@@ -19827,6 +19982,7 @@
+ name = "semio-ui-contract-operations"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-trace",
+  "semio-ui-contract-components",
+  "semio-ui-contract-values",
+  "semio-ui-contract-values-compare",
+@@ -19880,6 +20036,7 @@
+ dependencies = [
+  "semio-framework-job",
+  "semio-framework-job-testing-caller",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-native-owned",
+  "semio-framework-value-persistent",
+@@ -19908,6 +20065,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+  "semio-ui-contract-values",
+@@ -19947,6 +20105,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pack-json",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
+  "semio-framework-value-native-owned",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-construction.workspace = true
+ semio-framework-3d-brep-solid-boundaries.workspace = true
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ geometry-owned-receiving = []
+ 
+ [dependencies]
++semio-framework-trace = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-os-command = { path = "../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+ semio-os-store-one-item = { path = "../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { workspace = true }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🌊️flow/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-framework-2d = { workspace = true }
+ semio-framework-action-bus = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { path = "../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-s-spatial-kernel-semio-invoke = { path = "../../🌉️generic-invoke/📦️packages/🦀️rust" }
+ semio-s-spatial-kernel-semio-mesh-export = { path = "../../📤️mesh-export/📦️packages/🦀️rust" }
+ semio-s-spatial-kernel-semio-operator-registration = { path = "../../🧰️operator-registration/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/⏯️tool-run/🎞️tick/📦️packages/🦀️rust/Cargo.toml
+@@ -23,7 +23,7 @@
+ path = "../../🦀️.rs"
+ 
+ [features]
+-testkit = ["dep:semio-framework-trace"]
++testkit = []
+ 
+ [dependencies]
+ semio-framework-tool-run = { path = "../../../📦️packages/🦀️rust" }
+@@ -31,7 +31,7 @@
+ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-persistent = { path = "../../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+-semio-framework-trace = { workspace = true, optional = true }
++semio-framework-trace = { workspace = true }
+ 
+ [dev-dependencies]
+ semio-framework-trace-memory-testing = { path = "../../../../⏱️trace/🧮️memory/🧪️testing/📥️requests/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/⏯️tool-run/👥️entities/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/⏯️tool-run/👥️entities/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-shared-issuance = { path = "../../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
+ semio-framework-value-source-hold = { path = "../../../../🌱️value/🔗️source-hold/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-shared-issuance = { path = "../../../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-tool-run = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-owned = { path = "../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework-value-shared-issuance = { path = "../../../🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🏭️factory/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-receiving = { path="../../../../🫴️receiving/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️original-vector/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️original-vector/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️queue/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️queue/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path="../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️aliases/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️aliases/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path="../../../📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️allocation-return/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/📦️allocation-return/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🔗️arc-custody/🔒️sealed/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-storage = { path = "../../../../../🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path="../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path="../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧬️contract/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🧬️contract/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/♻️retirement/🫴️recipient/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🌳️tree/🟰️equal/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🌳️tree/🟰️equal/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-storage = { path = "../../../../🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-intrinsic = { path = "../../../../🌳️intrinsic/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/📨️reply/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/📨️reply/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ [lib]
+ path = "../../🦀️.rs"
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-physical = { path = "../../../🧬️contract/📏️physical/📦️packages/🦀️rust" }
+ [dev-dependencies]
+ serde_json.workspace = true
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-source-turn = { path = "../../../🎟️source-turn/📦️packages/🦀️rust" }
+ serde = { version = "1.0", features = ["derive"] }
+ 
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-reply = { path = "../../../📨️reply/📦️packages/🦀️rust" }
+ semio-framework-value-control-physical = { path = "../../📏️physical/📦️packages/🦀️rust" }
+ semio-framework-value-source-turn = { path = "../../🎟️source-turn/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-original-vector = { path = "../../../../♻️retirement/📋️original-vector/📦️packages/🦀️rust" }
+ semio-framework-value-retained-work = { path = "../../🎟️work/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📋️list/🔺️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-original-vector = { path = "../../../../♻️retirement/📋️original-vector/📦️packages/🦀️rust" }
+ semio-framework-value-sort = { path = "../../../../📶️sort/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📋️list/🟰️equal/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📋️list/🟰️equal/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📝️shared-utf8/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retained-clone = { path = "../../../🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-intrinsic = { path = "../../../🌳️intrinsic/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📝️text/📦️paged/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-clone-source = { path="../../../../🧬️retained-clone/🔗️source/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path="../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = ["semio-framework-value-read/testkit","dep:semio-framework-value-testing-effect-bank"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-paged = { path = "../../📦️paged/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-equality = { path = "../../🌳️tree/🟰️equal/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust/Cargo.toml
+@@ -33,7 +33,7 @@
+ path = "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🔗️read/🧾️return/🧪️tests/❄️cold-erased/🦀️.rs"
+ 
+ [features]
+-testkit = ["dep:semio-framework-trace", "dep:semio-framework-value-testing-presence-retirement"]
++testkit = ["dep:semio-framework-value-testing-presence-retirement"]
+ 
+ [dependencies]
+ semio-framework-value-snapshot-read-registry = { path = "../../../🔒️registry/📦️packages/🦀️rust" }
+@@ -41,7 +41,7 @@
+ semio-framework-value = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework-value-testing-presence-retirement = { path = "../../../../🧪️testing/👥️presence-retirement/📦️packages/🦀️rust", optional = true }
+-semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust", optional = true }
++semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ semio-framework-value-clone-source-testing = { path = "../../../../🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-clone-backing = { path = "../../../🧬️retained-clone/📦️backing/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path = "../../../🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value-native-array-backing = { path = "../../../🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🔗️read/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🔗️read/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-array-backing = { path = "../../../🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🔗️source-hold/📦️packages/🦀️rust/Cargo.toml
+@@ -23,4 +23,5 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🗂️ordered/⚙️engine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🗂️ordered/⚙️engine/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-allocation-return = { path="../../../../♻️retirement/📦️allocation-return/📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-ordered-engine = { path="../../../🗂️ordered/⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retained-clone = { path="../../../🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛫️encode/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-outcome = { path = "../../../🛬️decode/📬️outcome/📦️packages/🦀️rust" }
+ semio-framework-value-receiving = { path = "../../../🫴️receiving/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding-retirement = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value-retirement-contract = { path = "../../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../../../♻️retirement/📦️packages/🦀️rust" }
+ semio-framework-value-native-outcome = { path = "../../../../../📬️outcome/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🧳️slots/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-clone-source = { path = "../../../../../🧬️retained-clone/🔗️source/📦️packages/🦀️rust" }
+ semio-framework-value-retained-clone = { path = "../../../../../🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-allocation-return = { path = "../../../../../♻️retirement/📦️allocation-return/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🪡️field/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/🪡️field/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️handoff/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding-continuation = { path = "../../../🫴️recipient/🔁️continuation/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding-retirement = { path = "../../♻️retirement/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-recipient = { path = "../../../♻️retirement/🫴️recipient/📦️packages/🦀️rust" }
+ semio-framework-value-native-receiving-frame = { path = "../../🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-receiving = { path = "../../../../🫴️receiving/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧱️bulk/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🌳️value/🧱️bulk/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../../📦️packages/🦀️rust" }
+ semio-framework-value-intrinsic = { path = "../../../../../../🌳️intrinsic/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🏗️record-machine/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-native-schema = { path = "../../../🧩️record/🔎️schema/📦️packages/🦀️rust" }
+ semio-framework-value-native-schema-engine = { path = "../../../🧩️record/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📋️list/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📋️list/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📥️default/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-native-tree-engine = { path = "../../🌳️value/🧱️bulk/📦️packages/🦀️rust" }
+ semio-framework-value-native-schema = { path = "../../🧩️record/🔎️schema/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🔐️shared-slots/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🔐️shared-slots/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-shared-slots = { path = "../../../../🏭️construction/🧳️slots/📦️packages/🦀️rust" }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🛡️try-map/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🛡️try-map/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-owned = { path = "../../../📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧩️record/🔎️schema/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ doctest = false
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-schema-engine = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧬️protocol/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-clone-engine = { path = "../../../../../🧬️retained-clone/⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path = "../../../📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiver-protocol = { path = "../../../🧬️protocol/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🫴️recipient/🔁️continuation/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding-loan = { path = "../../../../♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+ semio-framework-value-call = { path = "../../../../../♻️retirement/📦️call/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🌱️dynamic/📦️packages/🦀️rust/Cargo.toml
+@@ -19,3 +19,6 @@
+ 
+ [lib]
+ path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-trace = { workspace = true }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📋️paged-list/⚙️engine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📋️paged-list/⚙️engine/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-clone-engine = { path="../../../../⚙️engine/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️backing/📦️storage/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path = "../../../../../🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value-native-clone-engine = { path = "../../../../⚙️engine/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retirement-contract = { path = "../../../../♻️retirement/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retained-clone = { path = "../../../🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️lease/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🪪️lease/📦️packages/🦀️rust/Cargo.toml
+@@ -21,5 +21,6 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path="../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path="../../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/✏️edit/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/✏️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retained-map = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value-native-bounded-ordering = { path = "../../../🔢️bounded-ord/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-clone-backing = { path = "../../../📦️backing/📦️packages/🦀️rust" }
+ semio-framework-value-native-bounded-ordering = { path = "../../🔢️bounded-ord/📦️packages/🦀️rust" }
+ semio-framework-value-control-contract = { path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/🔢️bounded-ord/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🗺️ordered-map/🔢️bounded-ord/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-clone-source = { path = "../../../../🔗️source/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../../♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🌱️value/🧺️collection/📐️sorted/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🧺️collection/📐️sorted/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ [lib]
+ path="../../🦀️.rs"
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract={path="../../../../🎟️control/🧬️contract/📦️packages/🦀️rust"}
+ semio-framework-value-retirement={path="../../../../♻️retirement/📦️packages/🦀️rust"}
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-control-contract = { path = "../../../🎟️control/🧬️contract/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../♻️retirement/📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️intrinsic/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️intrinsic/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-pack-error = { path = "../../../⚠️error/📦️packages/🦀️rust" }
+ semio-framework-pack-format = { path = "../../../📐️format/📦️packages/🦀️rust", features = ["deflate"] }
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-async = { workspace = true }
+ semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ deflate = ["semio-framework-replication-codec/deflate"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-value-paged-text = { path = "../../../../../../../🌱️value/📝️text/📦️paged/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🎟️source/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ doctest = false
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-pack-json = { path = "../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value-native-receiving-original = { path = "../../../../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiving-original = { path = "../../../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ testkit = ["semio-framework-pack-json-canonical/testkit"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-pack-json-core = { path = "../../🧱️core/📦️packages/🦀️rust" }
+ semio-framework-value-native-receiving-original = { path = "../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧱️core/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiving-original = { path = "../../../../../🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+ semio-framework-pack-json-canonical = { path = "../../../🛫️encode/📦️packages/🦀️rust" }
+ semio-framework-pack-json-float = { path = "../../../🎯️float-writer/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-actor = { path = "../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../🧵️job/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ testkit = ["dep:serde", "semio-framework-mesh-component-references/testkit"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-mesh-component-references = { path = "../../../🎯️component-references/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ protocol = { package = "semio-framework-replication", path = "../../../../📡️replication/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/⚠️error/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/⚠️error/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-pack-error = { path = "../../../../🎒️pack/⚠️error/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-value.workspace = true
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-hash = { path = "../../../../../🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-replication-crypto = { path = "../../../../🔐️crypto/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-dsl-record = { path = "../../../../🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-mutation-diff = { path = "../../🔺️diff/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-retained-field = { path = "../../../🪡️field/📦️packages/🦀️rust" }
+ semio-framework-replication-mutation = { path = "../../../../📦️packages/🦀️rust" }
+ semio-framework-replication-mutation-messages = { path = "../../../../📨️messages/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-retained-field = { path = "../../../🪡️field/📦️packages/🦀️rust" }
+ semio-framework-value.workspace = true
+ 
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@
+ path = "../../🧪️tests/work-grant.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-retained-diff = { path = "../../🔺️diff/📦️packages/🦀️rust" }
+ semio-framework-replication-retained-diagnostic = { path = "../../⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-replication-retained-span = { path = "../../✂️span/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️key/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔎️key/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value.workspace = true
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🔺️diff/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-mutation-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
+ semio-framework-replication-mutation = { path = "../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-retained-field-prep = { path = "../../🧳️preparation/📦️packages/🦀️rust" }
+ semio-framework-mutation-diff = { path = "../../../../🔺️diff/📦️packages/🦀️rust" }
+ semio-framework-value.workspace = true
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧳️preparation/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-retained-clone = { path = "../../../../../../../🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-interaction = { path = "../../../🕹️interaction/📦️packages/🦀️rust" }
+ semio-framework-value.workspace = true
+ semio-framework-value-ordered.workspace = true
+--- a/🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-replication-causal = { path = "../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📡️replication/🧾️wire/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-diagnostic = { path = "../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-pack-error = { path = "../../../../🎒️pack/⚠️error/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../🌱️value/♻️retirement/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/⚙️operations/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/⚙️operations/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ default = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-ui-contract-components = { path = "../../../🧩️component/📦️packages/🦀️rust" }
+ semio-ui-contract-values = { path = "../../../🌱️values/📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-ui-contract-values = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../🧵️job/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ testkit = ["dep:semio-framework-job-testing-caller"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { path="../../../../../🧵️job/📦️packages/🦀️rust" }
+ semio-framework-job-testing-caller = { workspace = true, optional = true }
+ semio-ui-contract-budget = { path = "../../../📏️budget/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust/Cargo.toml
+@@ -29,6 +29,7 @@
+ testkit = ["semio-ui-contract-values/testkit"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-ui-contract-typegen = { path = "../../🧬️schema/🟦️projection/📦️packages/🦀️rust", optional = true }
+ semio-ui-contract-text-edit = { path = "../../🪢️text-edit/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📐️model/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-dsl-record-ownership = { path = "../../🧳️ownership/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path="../../../../../🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path="../../../../../⚠️diagnostic/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-dsl-record-ownership = { path = "../../../../📐️model/🧳️ownership/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path="../../../../../../🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ semio-framework-value = { path="../../../../../../🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value.workspace = true
+ semio-framework-value-native-owned.workspace = true
+--- a/🧰️framework/🔨️modules/🚪️io/🔌️ports/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🚪️io/🔌️ports/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework-value-derive = { path = "../../../../🌱️value/✨️derive/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-value = { workspace = true }
+ semio-framework-replication = { workspace = true }
+--- a/🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🛠️tool-machine/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ # 🎰️ `statechart!` expansions name the kernel `machine::…`, so the dependency carries that name.
+ machine = { path = "../../../🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
+ semio-framework-replication = { workspace = true }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-3d-brep-construction.workspace = true
+ semio-framework-3d-brep-solid-boundaries.workspace = true
+ semio-framework-3d-brep-curve.workspace = true
+--- a/🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ path = "../../🧪️tests/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-schema-composition = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-artifact-reference-borrow = { path = "../../../../🗿️artifact-reference/🔗️borrow/📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌐️geometry/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌐️geometry/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/📚️history-page-stack/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ testkit = ["dep:serde"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ serde = { version = "1.0.219", features = ["derive"], optional = true }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🌿️branch/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ replay-census = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ 
+ semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value-snapshot-read = { path = "../../../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🗄️stage/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🗄️stage/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-replication-edit = { path = "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust" }
+ semio-os-semio = { path = "../../../../../🧬️semio/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ testkit = ["semio-os-store-ephemeral/testkit"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-os-store-ephemeral = { path = "../../../🫧️ephemeral/📦️packages/🦀️rust" }
+ semio-framework-io-control = { path = "../../../../../../../🔨️modules/🚪️io/⏱️control/📦️packages/🦀️rust" }
+ semio-os-store-read = { path = "../../../🔗️read/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-job-failure = { path = "../../../../../../../🔨️modules/🧵️job/⚠️failure/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value-native-storage = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️storage/📦️packages/🦀️rust" }
+ protocol = { path = "../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ durable-group-testing = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
+ semio-os-store-command = { path = "../../../📬️command/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/🎮️operation/🧬️native/👁️post/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ test-support = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-snapshot-projection = { path = "../../../../../../../../../../🔨️modules/🌱️value/📽️projection/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📦️packages/🦀️rust/Cargo.toml
+@@ -26,6 +26,7 @@
+ path = "../../🧪️wake/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-paged-list = { path = "../../../../../../../🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust" }
+ semio-os-dsl = { path = "../../../../🗣️dsl/📦️packages/🦀️rust" }
+ semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🎮️command/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+ semio-os-store-backbone = { path = "../../../../🔗️backbone/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-os-semio = { path = "../../../../🧬️semio/📦️packages/🦀️rust" }
+ semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-os-store-engine-command = { path = "../../../../🕰️history/🎮️command/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { workspace = true }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ durable-group-testing = ["semio-os-store-durable-group-wire/durable-group-testing"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-os-dsl = { path = "../../../../../🗣️dsl/📦️packages/🦀️rust" }
+ semio-os-semio = { path = "../../../../../🧬️semio/📦️packages/🦀️rust" }
+ semio-os-spr = { path = "../../../../../📡️spr/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-framework-replication-causal = { path = "../../../../../../../🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@
+ path = "../../🧪️tests/🔬️unit/📦️original-cache.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-snapshot-read = { path = "../../../../../../🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+ protocol = { path = "../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+ semio-framework-value = { path = "../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️record-set/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ protocol = { path = "../../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧬️schema/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path = "../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ protocol = { path = "../../../../../../../../🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🛬️ingress/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-hash = { workspace = true }
+ semio-framework-value-persistent = { path = "../../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📦️packages/🦀️rust/Cargo.toml
+@@ -52,7 +52,7 @@
+ semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ semio-os-store-engine-replay = { path = "../../../../🏪️store/🕰️history/🏁️replay/📦️packages/🦀️rust" }
+ 
+-semio-framework-trace = { workspace = true, optional = true }
++semio-framework-trace = { workspace = true }
+ semio-framework-value-testing-admission = { path = "../../../../../../../🔨️modules/🌱️value/🧪️testing/📥️admission/📦️packages/🦀️rust", optional = true }
+ serde_json = { version = "1.0.140", optional = true }
+ 
+@@ -64,4 +64,4 @@
+ serde_json = "1.0.140"
+ 
+ [features]
+-artifact-app-testing = ["dep:semio-framework-trace", "dep:semio-framework-value-testing-admission", "dep:serde_json"]
++artifact-app-testing = ["dep:semio-framework-value-testing-admission", "dep:serde_json"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🎮️operations/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ artifact-app-testing = ["semio-plugin-tool-run-operations/artifact-app-testing"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-owned = { workspace = true }
+ semio-os-store-operation-wire = { path = "../../../../🏪️store/🧵️operation-wire/📦️packages/🦀️rust" }
+ semio-framework-tool-run-presentation = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ doctest = false
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-actor-input-decoder = { path = "../../🛬️decoder/📦️packages/🦀️rust" }
+ semio-plugin-actor-input-wire = { path = "../../📡️wire/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ original-actor-context-testing = ["semio-plugin-guest-contract/original-actor-context-testing"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-actor-input = { path = "../../🌉️call/📥️input/📦️packages/🦀️rust" }
+ semio-plugin-abi = { path = "../../../../🚪️io/📦️packages/🦀️rust" }
+ semio-plugin-guest-contract = { path = "../../../../🧬️guest-contract/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-decl-media = { path = "../../../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
+ semio-plugin-reactor-app = { path = "../../../../../🔌️app/📦️packages/🦀️rust" }
+ semio-plugin-reactor-lifecycle = { path = "../../../../../📨️pending/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-guest-contract = { path = "../../../../../../🧬️guest-contract/📦️packages/🦀️rust" }
+ semio-plugin-abi = { path = "../../../../../../🚪️io/📦️packages/🦀️rust" }
+ semio-plugin-mounted-owner = { path = "../../../../../../🏇️mounted-owner/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👥️peer/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ artifact-app-testing = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-decl-views = { path = "../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
+ semio-plugin-decl-app = { path = "../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🪆️child-vcs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/🪆️child-vcs/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-job-receiving = { path = "../../../../🛬️receiving/📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🛬️receiving/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-receiving-original = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned.workspace = true
+ semio-plugin-decl-emission = { path = "../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-replication = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/📸️projection/📦️packages/🦀️rust/Cargo.toml
+@@ -13,6 +13,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework-job-payload = { path = "../../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🧱️ownership/📦️packages/🦀️rust/Cargo.toml
+@@ -18,7 +18,7 @@
+ path = "../../🦀️.rs"
+ 
+ [features]
+-reserved-producer-testing = ["dep:serde_json", "dep:semio-framework-trace", "semio-framework-job/testkit", "dep:semio-framework-value-testing-allocator"]
++reserved-producer-testing = ["dep:serde_json", "semio-framework-job/testkit", "dep:semio-framework-value-testing-allocator"]
+ 
+ [dependencies]
+ semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
+@@ -30,7 +30,7 @@
+ semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+ semio-framework-job-payload = { path = "../../../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
+ serde_json = { version = "1.0.140", optional = true }
+-semio-framework-trace = { path = "../../../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust", optional = true }
++semio-framework-trace = { path = "../../../../../../../../../🔨️modules/⏱️trace/📦️packages/🦀️rust" }
+ semio-framework-value-testing-allocator = { path = "../../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust", optional = true }
+ 
+ [dev-dependencies]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🎬️media-export/♻️retirement/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+ semio-plugin-decl-media = { path = "../../../../../../🎞️media/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/📋️child-row/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🧬️artifact-codec-table-and-replay/📋️child-row/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../../📋️child-row.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-composition-admission = { path = "../../../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📥️admission/📦️packages/🦀️rust" }
+ semio-framework-schema-composition = { path = "../../../../../../../../../../🔨️modules/🧬️schema/🧩️composition/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ pack.workspace = true
+ semio-framework-actor.workspace = true
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ artifact-app-testing = ["semio-plugin-tool-run-operations/artifact-app-testing"]
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
+ semio-plugin-ownership = { path = "../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+ semio-plugin-store-lifecycle = { path = "../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🫧️host/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛠️tool-machine/🫧️host/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-ownership = { path = "../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
+ semio-plugin-tool-run = { path = "../../../../⏯️tool-run/📦️packages/🦀️rust" }
+ semio-plugin-tool-machine = { path = "../../../../🛠️tool-machine/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ original-actor-context-testing = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-abi = { path = "../../../🚪️io/📦️packages/🦀️rust" }
+ semio-plugin-identity = { path = "../../../🪪️identity/📦️packages/🦀️rust" }
+ semio-plugin-decl-surface = { path = "../../../📜️declaration/🪟️surface/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-plugin-job = { path = "../../../../👷️job/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-decl-views = { path = "../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
+ semio-plugin-decl-app = { path = "../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
+ semio-plugin-job = { path = "../../../../👷️job/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework-job-native-decode = { path = "../../../../../../../../🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-plugin-decl-surface = { path = "../../../../📜️declaration/🪟️surface/📦️packages/🦀️rust" }
+ semio-plugin-window-kits-rich = { path = "../../../../🪟️window-kits/🧱️rich/📦️packages/🦀️rust" }
+ semio-plugin-decl-views = { path = "../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ artifact-app-testing = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-dsl-record = { path = "../../../../../../../🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📬️mutation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📬️mutation/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-retirement = { path = "../../../../../../../../../🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust" }
+ semio-framework-value-retirement-queue = { path = "../../../../../../../../../🔨️modules/🌱️value/♻️retirement/📋️queue/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗂️registry/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗂️registry/📦️packages/🦀️rust/Cargo.toml
+@@ -22,5 +22,6 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-persistent = { path = "../../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧿️original/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-value-native-decoding = { path = "../../../../../../../../../🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }
+ semio-os-store-text-io={path = "../../../../../../🏪️store/🚪️io/📦️packages/🦀️rust"}
+ semio-framework = { path = "../../../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ protocol-laws = []
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-tool-run = { path = "../../../../../../../🔨️modules/⏯️tool-run/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-framework-job = { path = "../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-os-semio = { path = "../../../🧬️semio/📦️packages/🦀️rust" }
+ dsl_derive = { path = "../../✨️derive/📦️packages/🦀️rust", package = "semio-os-kernel-dsl-derive" }
+ semio-framework-diagnostic = { path = "../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job.workspace = true
+ semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-trace = { workspace = true }
+ semio-framework-job.workspace = true
+ semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-ordered = { path = "../../../../../../../../🔨️modules/🌱️value/🗂️ordered/📦️packages/🦀️rust" }

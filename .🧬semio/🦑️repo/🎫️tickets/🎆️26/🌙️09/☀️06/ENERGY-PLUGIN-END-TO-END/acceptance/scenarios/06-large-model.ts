@@ -14,7 +14,7 @@ type Model = Record<string, any>;
 const tag = (zone: number, per: number): string => `${Math.floor(zone / per) + 1}.${String(zone % per + 1).padStart(3, "0")}`;
 
 /** 🏗️ The native JSON document of perimeter offices on five storeys, each with six surfaces, one window, gains, infiltration and conditioning. */
-function office(zones: number): {schema: string; model: Model; referencedModel: null; weatherLink: null} {
+export function office(zones: number): {schema: string; model: Model; referencedModel: null; weatherLink: null} {
   const base: Model = JSON.parse(readFileSync(energyModel("tests", "fixtures", "bestest-600", "model.json"), "utf8"));
   const per = Math.ceil(zones / STOREYS), model: Model = {...structuredClone(base), name: `Office ${STOREYS} storeys ${zones} zones`};
   for (const key of ["zones", "surfaces", "fenestrations", "equipment", "lighting", "people", "infiltrations", "thermostats", "ideal_loads"]) model[key] = [];
@@ -33,7 +33,7 @@ function office(zones: number): {schema: string; model: Model; referencedModel: 
     model.fenestrations.push({...base.fenestrations[0], id: 200_000 + z, name: `Window ${name}`, surface_id: 100_000 + 6 * z, area_m2: 4});
     model.equipment.push({...base.equipment[0], id: 300_000 + z, zone_id: id});
     model.lighting.push({id: 400_000 + z, zone_id: id, schedule_id: 1, watts_per_area: 8, radiant_fraction: 0.4, visible_fraction: 0.2, return_air_fraction: 0});
-    model.people.push({id: 450_000 + z, zone_id: id, schedule_id: 1, people_per_area: 0.1, activity_level_w_per_person: 120, sensible_fraction: 0.6, radiant_fraction: 0.3});
+    model.people.push({id: 450_000 + z, zone_id: id, schedule_id: 1, activity_schedule_id: 1, people_per_area: 0.1, sensible_fraction: 0.6, latent_fraction: 0.4, radiant_fraction: 0.3});
     model.infiltrations.push({...base.infiltrations[0], id: 500_000 + z, zone_id: id});
     model.thermostats.push({...base.thermostats[0], id: 600_000 + z, zone_id: id});
     model.ideal_loads.push({...base.ideal_loads[0], id: 700_000 + z, zone_id: id});

@@ -7,7 +7,8 @@ pub mod scoring;
 
 use super::FormsResponse;
 use crate::schema::definition::FormsDefinition;
-use semio_framework_value::DslValue;
+use semio_framework_value::{DslValue, Number};
+use crate::standards::v1::subsets::any::schema::value::{number_order, number_text};
 use std::collections::HashMap;
 
 pub const LATEST_TEXTS: usize = 5;
@@ -77,10 +78,6 @@ pub fn extend_columns(columns: &mut Vec<ReportColumn>, index: &mut HashMap<Strin
 /// 🗂️ Column positions by question id.
 pub fn column_index(columns: &[ReportColumn]) -> HashMap<String, usize> {
     columns.iter().enumerate().map(|(position, column)| (column.id.clone(), position)).collect()
-}
-
-fn number_text(value: &DslValue) -> Option<String> {
-    value.as_f64().map(|number| if number.fract() == 0.0 && number.abs() < 9.0e15 { format!("{}", number as i64) } else { number.to_string() })
 }
 
 fn member<'a>(entries: &'a [(String, DslValue)], name: &str) -> Option<&'a DslValue> {
@@ -163,11 +160,14 @@ pub struct ReportBar {
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
+#[value(rename_all = "camelCase")]
 pub struct NumberSummary {
     pub average: f64,
     pub median: f64,
     pub min: f64,
     pub max: f64,
+    pub min_text: String,
+    pub max_text: String,
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -193,31 +193,82 @@ pub struct ResponseReport {
 struct Tally {
     answered: u32,
     bars: Vec<ReportBar>,
-    numbers: Vec<f64>,
+    numbers: Vec<Number>,
     latest: Vec<(u64, String)>,
     months: std::collections::BTreeMap<String, u32>,
     day_first: bool,
 }
 
 fn rounded(value: f64) -> f64 {
-    (value * 100.0 + 0.5).floor() / 100.0
+    if value.abs() > f64::MAX / 100.0 { value } else { (value * 100.0 + 0.5).floor() / 100.0 }
+}
+
+fn number_label(value: f64, precise: bool) -> String {
+    let shown = if precise { value } else { rounded(value) };
+    if shown.abs() >= 1e21 || (precise && shown != 0.0 && shown.abs() < 0.01) { format!("{shown:e}") }
+    else { number_text(&DslValue::Number(semio_framework_value::Number::Float(shown))).unwrap_or_default() }
+}
+
+fn integer(number: Number) -> Option<i128> {
+    match number { Number::Int(value) => Some(i128::from(value)), Number::UInt(value) => Some(i128::from(value)), Number::Float(value) if value.is_finite() && value.fract() == 0.0 && value >= i64::MIN as f64 && value <= 18_446_744_073_709_551_616.0 => Some(value as i128), Number::Float(_) => None }
+}
+
+fn wide(number: Number) -> bool {
+    !matches!(number, Number::Float(_)) && integer(number).is_some_and(|value| value.abs() > 9_007_199_254_740_991)
+}
+
+fn exact_label(number: Number) -> String {
+    match number {
+        Number::Float(value) => number_label(value, true),
+        _ => number_text(&DslValue::Number(number)).unwrap_or_default(),
+    }
+}
+
+fn eighths(value: i128) -> String {
+    let magnitude = value.abs();
+    let sign = if value < 0 { "-" } else { "" };
+    if magnitude % 8 == 0 { return format!("{sign}{}", magnitude / 8); }
+    format!("{sign}{}.{:03}", magnitude / 8, magnitude % 8 * 125).trim_end_matches('0').to_string()
+}
+
+fn wide_histogram(sorted: &[Number]) -> Option<Vec<ReportBar>> {
+    if !sorted.iter().copied().any(wide) { return None; }
+    let mut groups: Vec<(Number, u32)> = Vec::new();
+    for &number in sorted {
+        if groups.last().is_some_and(|(last, _)| number_order(*last, number).is_eq()) { groups.last_mut().unwrap().1 += 1; }
+        else { groups.push((number, 1)); }
+        if groups.len() > HISTOGRAM_BINS { break; }
+    }
+    if groups.len() <= HISTOGRAM_BINS { return Some(groups.into_iter().map(|(value, count)| ReportBar { label: exact_label(value), count }).collect()); }
+    if !sorted.iter().all(|value| integer(*value).is_some()) { return None; }
+    let low = integer(sorted[0]).unwrap();
+    let high = integer(*sorted.last().unwrap()).unwrap();
+    let range = high - low;
+    let mut counts = [0u32; HISTOGRAM_BINS];
+    for &value in sorted { counts[(((integer(value).unwrap() - low) * HISTOGRAM_BINS as i128 / range) as usize).min(HISTOGRAM_BINS - 1)] += 1; }
+    Some(counts.iter().enumerate().map(|(bin, count)| ReportBar { label: format!("{} – {}", eighths(low * 8 + range * bin as i128), eighths(low * 8 + range * (bin + 1) as i128)), count: *count }).collect())
 }
 
 /// 📶️ One bar per distinct number while there are few, else equal-width intervals; `sorted` is ascending.
 fn histogram(sorted: &[f64]) -> Vec<ReportBar> {
     let (Some(&low), Some(&high)) = (sorted.first(), sorted.last()) else { return Vec::new() };
-    let text = |value: f64| number_text(&DslValue::Number(semio_framework_value::Number::Float(rounded(value)))).unwrap_or_default();
     let mut distinct = sorted.to_vec();
     distinct.dedup();
     if distinct.len() <= HISTOGRAM_BINS {
-        return distinct.iter().map(|value| ReportBar { label: text(*value), count: sorted.iter().filter(|number| *number == value).count() as u32 }).collect();
+        let precise = distinct.windows(2).any(|pair| number_label(pair[0], false) == number_label(pair[1], false));
+        return distinct.iter().map(|value| ReportBar { label: number_label(*value, precise), count: sorted.iter().filter(|number| *number == value).count() as u32 }).collect();
     }
-    let width = (high - low) / HISTOGRAM_BINS as f64;
+    let scale = if (high - low).is_finite() { 1.0 } else { 2.0 };
+    let start = low / scale;
+    let width = (high / scale - start) / HISTOGRAM_BINS as f64;
     let mut counts = [0u32; HISTOGRAM_BINS];
     for value in sorted {
-        counts[(((value - low) / width) as usize).min(HISTOGRAM_BINS - 1)] += 1;
+        counts[(((value / scale - start) / width) as usize).min(HISTOGRAM_BINS - 1)] += 1;
     }
-    counts.iter().enumerate().map(|(bin, count)| ReportBar { label: format!("{} – {}", text(low + width * bin as f64), text(low + width * (bin + 1) as f64)), count: *count }).collect()
+    let boundary = |bin: usize| if bin == 0 { low } else if bin == HISTOGRAM_BINS { high } else if scale == 1.0 { low + width * bin as f64 } else { (start + width * bin as f64) * scale };
+    let boundaries: Vec<f64> = (0..=HISTOGRAM_BINS).map(boundary).collect();
+    let precise = boundaries.windows(2).any(|pair| number_label(pair[0], false) == number_label(pair[1], false));
+    counts.iter().enumerate().map(|(bin, count)| ReportBar { label: format!("{} – {}", number_label(boundaries[bin], precise), number_label(boundaries[bin + 1], precise)), count: *count }).collect()
 }
 
 impl Tally {
@@ -229,7 +280,7 @@ impl Tally {
             "scale" => {
                 let low = column.minimum.unwrap_or(0.0) as i64;
                 let high = column.maximum.unwrap_or(10.0) as i64;
-                (low..=high.min(low + BAR_LIMIT as i64 - 1)).map(|value| value.to_string()).collect()
+                (low..=high.min(low.saturating_add(BAR_LIMIT as i64 - 1))).map(|value| value.to_string()).collect()
             }
             _ => Vec::new(),
         };
@@ -249,7 +300,7 @@ impl Tally {
         if text.is_empty() { return; }
         self.answered += 1;
         if column.summarises_numbers() {
-            if let Some(number) = value.as_f64() { self.numbers.push(number); }
+            if let DslValue::Number(number) = value { self.numbers.push(*number); }
         }
         if let ("date" | "dateTime", Some(month)) = (column.kind.as_str(), value.as_str().and_then(|date| date.get(..7))) {
             *self.months.entry(month.to_string()).or_default() += 1;
@@ -271,13 +322,23 @@ impl Tally {
     }
 
     fn summary(mut self, column: &ReportColumn) -> QuestionSummary {
-        self.numbers.sort_by(f64::total_cmp);
+        self.numbers.sort_by(|left, right| number_order(*left, *right));
+        let projected: Vec<f64> = self.numbers.iter().map(Number::as_f64).collect();
+        let has_wide = self.numbers.iter().copied().any(wide);
         let number = (!self.numbers.is_empty()).then(|| {
             let count = self.numbers.len();
-            NumberSummary { average: self.numbers.iter().sum::<f64>() / count as f64, median: (self.numbers[(count - 1) / 2] + self.numbers[count / 2]) / 2.0, min: self.numbers[0], max: self.numbers[count - 1] }
+            let sum = projected.iter().sum::<f64>();
+            let scale = projected[0].abs().max(projected[count - 1].abs());
+            let (low, high) = (projected[(count - 1) / 2], projected[count / 2]);
+            let mut scaled_mean = 0.0;
+            if !sum.is_finite() {
+                for i in 0..count / 2 { scaled_mean += (projected[i] / scale + projected[count - 1 - i] / scale) / count as f64; }
+                if count % 2 != 0 { scaled_mean += high / scale / count as f64; }
+            }
+            NumberSummary { average: if sum.is_finite() { sum / count as f64 } else { scaled_mean.clamp(-1.0, 1.0) * scale }, median: if (low + high).is_finite() { (low + high) / 2.0 } else { low / 2.0 + high / 2.0 }, min: projected[0], max: projected[count - 1], min_text: if has_wide && projected[0].abs() > 9_007_199_254_740_991.0 { exact_label(self.numbers[0]) } else { String::new() }, max_text: if has_wide && projected[count - 1].abs() > 9_007_199_254_740_991.0 { exact_label(self.numbers[count - 1]) } else { String::new() } }
         });
         if matches!(column.kind.as_str(), "number" | "slider") {
-            self.bars = histogram(&self.numbers);
+            self.bars = wide_histogram(&self.numbers).unwrap_or_else(|| histogram(&projected));
         }
         if !self.months.is_empty() {
             let skipped = self.months.len().saturating_sub(BAR_LIMIT);
@@ -290,7 +351,8 @@ impl Tally {
 
 enum SortKey {
     Missing,
-    Number(f64),
+    Timestamp(u64),
+    Number(Number),
     Text(String),
 }
 
@@ -301,7 +363,10 @@ impl SortKey {
             (Self::Missing, Self::Missing) => return Ordering::Equal,
             (Self::Missing, _) => return Ordering::Greater,
             (_, Self::Missing) => return Ordering::Less,
-            (Self::Number(left), Self::Number(right)) => left.total_cmp(right),
+            (Self::Timestamp(left), Self::Timestamp(right)) => left.cmp(right),
+            (Self::Timestamp(_), _) => Ordering::Less,
+            (_, Self::Timestamp(_)) => Ordering::Greater,
+            (Self::Number(left), Self::Number(right)) => number_order(*left, *right),
             (Self::Number(_), Self::Text(_)) => Ordering::Less,
             (Self::Text(_), Self::Number(_)) => Ordering::Greater,
             (Self::Text(left), Self::Text(right)) => left.cmp(right),
@@ -343,9 +408,9 @@ impl ReportBuilder {
             let texts: Vec<(usize, &DslValue, String)> = response.answers.iter().filter_map(|answer| self.index.get(&answer.question_id).map(|position| (*position, &answer.value, answer_text(&self.columns[*position], &answer.value, words)))).collect();
             if self.search.is_empty() || response.id.to_lowercase().contains(&self.search) || texts.iter().any(|(_, _, text)| text.to_lowercase().contains(&self.search)) {
                 let key = if self.query.sort.is_empty() {
-                    SortKey::Number(response.submitted_at as f64)
+                    SortKey::Timestamp(response.submitted_at)
                 } else {
-                    texts.iter().find(|(position, _, text)| self.columns[*position].id == self.query.sort && !text.is_empty()).map_or(SortKey::Missing, |(_, value, text)| value.as_f64().map_or_else(|| SortKey::Text(match value { DslValue::String(raw) if matches!(self.columns[self.index[&self.query.sort]].kind.as_str(), "date" | "dateTime") => raw.clone(), _ => text.to_lowercase() }), SortKey::Number))
+                    texts.iter().find(|(position, _, text)| self.columns[*position].id == self.query.sort && !text.is_empty()).map_or(SortKey::Missing, |(_, value, text)| match value { DslValue::Number(number) => SortKey::Number(*number), DslValue::String(raw) if matches!(self.columns[self.index[&self.query.sort]].kind.as_str(), "date" | "dateTime") => SortKey::Text(raw.clone()), _ => SortKey::Text(text.to_lowercase()) })
                 };
                 self.order.push((key, self.cursor as u32));
                 for (position, value, text) in texts {

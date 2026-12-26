@@ -449,6 +449,18 @@ use semio_framework_value::ToValue;
         Ok(out)
     }
 
+    /// 🧩️ Names the variant of `kind` in the payload's value tree; `None` when a field-tagged payload is no object.
+    pub(crate) fn tagged_value(tagging: VariantTag, kind: &str, payload: DslValue) -> Option<DslValue> {
+        match tagging {
+            VariantTag::Field(key) => {
+                let DslValue::Object(mut entries) = payload else { return None };
+                entries.insert(0, (key.to_string(), DslValue::String(cased(kind, false))));
+                Some(DslValue::Object(entries))
+            }
+            VariantTag::Key => Some(key_payload(kind, payload)),
+        }
+    }
+
     /// 🏷️ Decodes an op whose tag names its kind's record.
     pub fn decode_op<T: FromValue>(protocol: &str, tagging: VariantTag, bytes: &[u8]) -> Result<T, ProtocolError> {
         let mut reader = ByteReader::new(bytes);
@@ -460,14 +472,7 @@ use semio_framework_value::ToValue;
         let kind = protocol_record::kind(protocol, tag).ok_or_else(|| malformed("op tag", 1, format!("📡️.protocol.semio declares no record with tag {tag}")))?;
         let offset = reader.position();
         let payload = decode_wire_value(&bytes[offset..]).map_err(|error| malformed("op payload", offset as u64, error.to_string()))?;
-        let value = match tagging {
-            VariantTag::Field(key) => {
-                let semio_framework_value::DslValue::Object(mut entries) = payload else { return Err(malformed("op payload", offset as u64, "payload must be an object".into())) };
-                entries.insert(0, (key.to_string(), semio_framework_value::DslValue::String(cased(kind, false))));
-                semio_framework_value::DslValue::Object(entries)
-            }
-            VariantTag::Key => key_payload(kind, payload),
-        };
+        let value = tagged_value(tagging, kind, payload).ok_or_else(|| malformed("op payload", offset as u64, "payload must be an object".into()))?;
         T::from_value(value).map_err(|error| malformed("op value", offset as u64, error.to_string()))
     }
 }

@@ -90,7 +90,7 @@ test("the mounted Canvas2d session preloads and paints the asset selected by its
       const image = assetId === "-" ? { src } : { assetId, src };
       const json = JSON.stringify([{ image }]);
       const session = new JsonLayersCanvasSession(
-        () => json, { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, () => lane,
+        () => json, { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => lane,
       );
       await session.attachCanvas(recordingCanvas(painted), 100, 100, 1);
       await Promise.resolve();

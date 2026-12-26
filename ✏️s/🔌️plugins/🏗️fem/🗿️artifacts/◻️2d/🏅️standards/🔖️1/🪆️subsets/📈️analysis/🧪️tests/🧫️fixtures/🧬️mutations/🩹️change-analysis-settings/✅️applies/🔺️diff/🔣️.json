@@ -1,0 +1,24 @@
+{
+  "nodes": null,
+  "elements": null,
+  "regions": null,
+  "materials": null,
+  "sections": null,
+  "supports": null,
+  "loadCases": null,
+  "combinations": null,
+  "analysis": {
+    "modalCount": 5,
+    "bucklingCount": null,
+    "deformationScale": null,
+    "solver": null,
+    "tolerance": null,
+    "maxIterations": null,
+    "preconditioner": null,
+    "residualLimit": null,
+    "eigenTolerance": null,
+    "eigenMaxIterations": null,
+    "formulation": null
+  },
+  "mesh": null
+}

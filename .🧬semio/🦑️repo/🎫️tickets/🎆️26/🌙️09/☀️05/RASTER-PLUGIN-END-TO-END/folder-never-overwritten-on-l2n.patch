@@ -1,0 +1,183 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
+index 3416dc8..146d481 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts
+@@ -288,12 +288,15 @@ export async function restoreDocumentArchiveV1<Archive>(archive: Archive, curren
+  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
+  * batches another transport delivered were folded (once, when the folds in flight drain: N batches are one write) and
+  * after a read-back merge that left this replica ahead — never because a merge taught it only what the folder already held.
+- * Writes are single-flight with one trailing write, so the folder ends on the newest state. Corpus
++ * While the attachment holds an archive the program has not taken (before the first one, and after a read-back that failed)
++ * nothing is written; a write asked for meanwhile happens once an archive is taken. Writes are single-flight with one trailing write, so the folder ends on the newest state. Corpus
+  * `🧫️fixtures/🧫️folder-archive-persistence/🔣️.json`; law `💻️os/🧪️tests/🧪️folder-archive-persistence/🟦️.ts`. */
+ export class FolderArchivePersistenceV1 {
+   readonly #save: () => Promise<void>;
+   #folding = 0;
+   #folded = false;
++  #held = false;
++  #wanted = false;
+ 
+   /** 💾️ `write` saves the program's current archive as the folder's content. */
+   constructor(write: () => Promise<void>) {
+@@ -302,17 +305,28 @@ export class FolderArchivePersistenceV1 {
+ 
+   /** 📤️ The program published a batch. */
+   published(): Promise<void> {
+-    return this.#save();
++    return this.#write();
++  }
++
++  /** ✋️ The folder holds content the program has not taken: nothing is written until it has. */
++  hold(): void {
++    this.#held = true;
++  }
++
++  /** 📥️ The program took the folder's archive by loading it. */
++  loaded(): Promise<void> {
++    return this.#taken() ? this.#save() : Promise.resolve();
+   }
+ 
+   /** 🫙️ The bind's first folder read found no archive. */
+   absent(): Promise<void> {
++    this.#taken();
+     return this.#save();
+   }
+ 
+   /** 🔀️ A folder read-back was merged into the program; `ahead` counts the events the program holds that the archive lacks. */
+   merged(ahead: number): Promise<void> {
+-    return ahead > 0 ? this.#save() : Promise.resolve();
++    return this.#taken() || ahead > 0 ? this.#save() : Promise.resolve();
+   }
+ 
+   /** 📨️ A batch another transport delivered is being folded into the program: answers the fold, after the write it led to. */
+@@ -328,10 +342,24 @@ export class FolderArchivePersistenceV1 {
+       this.#folded ||= folded;
+       if (this.#folding === 0 && this.#folded) {
+         this.#folded = false;
+-        await this.#save();
++        await this.#write();
+       }
+     }
+   }
++
++  #write(): Promise<void> {
++    if (!this.#held) return this.#save();
++    this.#wanted = true;
++    return Promise.resolve();
++  }
++
++  /** 🔓️ Ends a hold; answers whether a write was asked for during it. */
++  #taken(): boolean {
++    const wanted = this.#wanted;
++    this.#held = false;
++    this.#wanted = false;
++    return wanted;
++  }
+ }
+ 
+ /** 🧊️ Retains one active and one latest cold pair; superseded work cannot publish a binding. */
+@@ -431,6 +459,7 @@ export class FolderReadBackRouteV1<Archive> {
+     this.#persistence = persistence;
+     this.#adopted = holdsDocument;
+     this.#unread = holdsDocument;
++    persistence.hold();
+   }
+ 
+   /** 🫙️ The bind's first folder read found no archive. */
+@@ -452,8 +481,12 @@ export class FolderReadBackRouteV1<Archive> {
+ 
+   async #drive(archive: Archive, current: () => boolean, ports: FolderReadBackPortsV1<Archive>): Promise<FolderReadBackOutcomeV1> {
+     if (this.#detached) return "superseded";
++    const untaken = (error: unknown): never => {
++      this.#persistence.hold();
++      throw error;
++    };
+     if (this.#adopted) {
+-      const merge = await ports.merge(archive);
++      const merge = await ports.merge(archive).catch(untaken);
+       if (merge.kind === "merged") {
+         this.#unread = false;
+         if (!current()) return "superseded";
+@@ -481,10 +514,11 @@ export class FolderReadBackRouteV1<Archive> {
+         return "detached";
+       }
+       if (declined.load.cancelled) return "cancelled";
+-      throw declined.load.error;
++      return untaken(declined.load.error);
+     }
+     if (!restored) return "superseded";
+     this.#adopted = true;
++    await this.#persistence.loaded();
+     return "held";
+   }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts b/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
+index 291fbe6..c6c591a 100644
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts
+@@ -4,10 +4,10 @@
+  * file's own reducer of the rule; an answer the route asks for that the case does not script fails the case. A load the
+  * person cancels is never told as a failure (live fault F13), and a FIRST archive that is not taken detaches the folder
+  * instead of leaving the program to write over it. */
+-import { expect, test } from "bun:test";
++import { describe, expect, it, test } from "bun:test";
+ import { readFileSync } from "node:fs";
+ import Ajv2020 from "ajv/dist/2020";
+-import { FolderArchivePersistenceV1, FolderReadBackRouteV1, type FolderReadBackMergeV1, type FolderReadBackOutcomeV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
++import { FolderArchivePersistenceV1, type FolderReadBackPortsV1, FolderReadBackRouteV1, type FolderReadBackMergeV1, type FolderReadBackOutcomeV1 } from "../../🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+ 
+ type Merge = "unmergeable" | { readonly merged: number; readonly ahead: number };
+ type Answers = { readonly merge?: Merge; readonly load?: "loaded" | "stale" | "cancelled" | "failed" };
+@@ -192,3 +192,52 @@ test("only the load's own rejection is read as a cancel: a cancel-shaped failure
+   const ports = { merge: async (): Promise<FolderReadBackMergeV1> => ({ kind: "unmergeable" }), load: async () => true, cancelled, detach: async () => { throw new Error("a re-read that fails detaches nothing"); }, history: async () => { throw cancel(); }, refresh: async () => {} };
+   await expect(route.archive("archive", () => true, ports)).rejects.toThrow("the person cancelled the load");
+ });
++
++describe("✋️ nothing is written over an archive the program did not take", () => {
++  const ports = (load: () => Promise<boolean>): FolderReadBackPortsV1<string> => ({
++    merge: () => Promise.reject(new Error("merge refused")),
++    load,
++    cancelled: () => false,
++    detach: async () => {},
++    history: async () => {},
++    refresh: async () => {},
++  });
++  const attach = () => {
++    const written: string[] = [];
++    const persistence = new FolderArchivePersistenceV1(async () => { written.push("write"); });
++    return { written, persistence, route: new FolderReadBackRouteV1<string>(persistence) };
++  };
++
++  it("keeps the folder while the first archive loads and after it failed", async () => {
++    const { written, persistence, route } = attach();
++    let fail = (_: Error) => {};
++    const reading = route.archive("stored", () => true, ports(() => new Promise<boolean>((_, reject) => { fail = reject; })));
++    await persistence.published();
++    await persistence.ingested(Promise.resolve());
++    await Promise.resolve();
++    fail(new Error("load stood still"));
++    expect(await reading).toBe("detached");
++    await persistence.published();
++    expect(written).toEqual([]);
++  });
++
++  it("writes what was published during the load once the archive is taken", async () => {
++    const { written, persistence, route } = attach();
++    let take = (_: boolean) => {};
++    const reading = route.archive("stored", () => true, ports(() => new Promise<boolean>((resolve) => { take = resolve; })));
++    await persistence.published();
++    expect(written).toEqual([]);
++    await new Promise((resolve) => setTimeout(resolve));
++    take(true);
++    expect(await reading).toBe("held");
++    expect(written).toEqual(["write"]);
++  });
++
++  it("stops writing when a later read-back fails", async () => {
++    const { written, persistence, route } = attach();
++    expect(await route.archive("first", () => true, ports(async () => true))).toBe("held");
++    await expect(route.archive("newer", () => true, ports(async () => true))).rejects.toThrow("merge refused");
++    await persistence.published();
++    expect(written).toEqual([]);
++  });
++});

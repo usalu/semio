@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": {
+    "en": "DWG editor",
+    "de": "DWG-Editor"
+  },
+  "purpose": {
+    "en": "Open a DWG drawing, look at it, change it and save it again, right in your browser. Your drawing stays on your device.",
+    "de": "Eine DWG-Zeichnung öffnen, ansehen, ändern und wieder speichern, direkt im Browser. Die Zeichnung bleibt auf deinem Gerät."
+  },
+  "icon": "icon.svg",
+  "budgetBytes": 300000000,
+  "engines": [
+    "surface",
+    "editor"
+  ],
+  "editors": [
+    {
+      "variant": "stdio-dwg-ac1024",
+      "name": {
+        "en": "DWG drawings",
+        "de": "DWG-Zeichnungen"
+      },
+      "purpose": {
+        "en": "Draw and edit plans in the DWG format of CAD programs.",
+        "de": "Pläne im DWG-Format der CAD-Programme zeichnen und bearbeiten."
+      },
+      "picture": "stdio-dwg.svg",
+      "example": "demo"
+    }
+  ]
+}

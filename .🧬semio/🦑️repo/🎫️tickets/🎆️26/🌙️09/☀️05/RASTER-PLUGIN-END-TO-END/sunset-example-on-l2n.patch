@@ -1,0 +1,834 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
+index 7cf1562..d9454ab 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs
+@@ -27,10 +27,14 @@ fn drain_owned_map<V>(map: &mut RasterOwnedMap<V>) {
+ /// 🎞️ Media a committed example declares but its `.dsl.semio` carrier cannot carry — the same split
+ /// `📸️remodel`'s `example_media_operations` uses for synthetic-orbit frame PNGs.
+ pub fn example_media(example_id: &str) -> Vec<(String, semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot)> {
++    let decoded = |asset| semio_s_artifact_raster_raster_io::semio_image_snapshot_from_raster_asset(&asset).expect("curated image decodes");
++    if example_id == semio_s_artifact_raster_raster_examples::art_raster_sunset::ID {
++        return semio_s_artifact_raster_raster_examples::art_raster_sunset::image_assets().map(|(key, asset)| (key.to_owned(), decoded(asset))).collect();
++    }
+     if example_id != semio_s_artifact_raster_raster_examples::art_raster_demo::ID && example_id != semio_s_artifact_raster_raster_examples::art_raster_emblem_study::ID {
+         return Vec::new();
+     }
+-    vec![("semio-emblem".to_owned(), semio_s_artifact_raster_raster_io::semio_image_snapshot_from_raster_asset(&semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset()).expect("curated image decodes"))]
++    vec![("semio-emblem".to_owned(), decoded(semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset()))]
+ }
+ 
+ /// 🌱️ The registered example as a complete document, its declared media already planted in the asset pool.
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
+index c7c24f5..bb5656f 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,6 +8,19 @@ fn demo_example_declares_the_emblem_media() {
+     assert!(!media[0].1.frames.is_empty());
+ }
+ 
++/// ⚖️ LAW: every image a sunset layer or mask names is materialized in the pool under the same key.
++#[test]
++fn sunset_example_document_materializes_every_named_image() {
++    let media = example_media(semio_s_artifact_raster_raster_examples::art_raster_sunset::ID);
++    assert_eq!(media.len(), semio_s_artifact_raster_raster_examples::art_raster_sunset::MEDIA.len());
++    let document = example_document(semio_s_artifact_raster_raster_examples::art_raster_sunset::ID).expect("the sunset example document");
++    let present: Vec<bool> = media.iter().map(|(key, _)| semio_s_artifact_raster_raster_model::raster_image(&document.assets, key).is_some()).collect();
++    let count = document.assets.len();
++    dismantle(document);
++    assert_eq!(count, media.len(), "the carrier names no image the media lacks");
++    assert!(present.into_iter().all(|found| found));
++}
++
+ #[test]
+ fn demo_example_document_carries_its_media_in_the_pool() {
+     let document = example_document(semio_s_artifact_raster_raster_examples::art_raster_demo::ID).expect("the demo example document");
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+index 8f9778f..bfd0529 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -189,7 +189,7 @@ impl ArtifactEditor for RasterPlayApp {
+ 
+     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
+     fn examples() -> Vec<semio_plugin::ExampleSource> {
+-        vec![semio_s_artifact_raster_raster_examples::art_raster_demo::source(), semio_s_artifact_raster_raster_examples::art_raster_emblem_study::source()]
++        vec![semio_s_artifact_raster_raster_examples::art_raster_sunset::source(), semio_s_artifact_raster_raster_examples::art_raster_demo::source(), semio_s_artifact_raster_raster_examples::art_raster_emblem_study::source()]
+     }
+     type Snapshot = RasterSnapshot;
+     type Mutation = RasterMutation;
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🐍️.py b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🐍️.py
+new file mode 100644
+index 0000000..69cbef0
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🐍️.py
+@@ -0,0 +1,279 @@
++"""🌅️ Writes the sunset example: its document carrier and the pixels of its layers, from the standard library and the shipped Anta font only."""
++
++import math
++import struct
++import sys
++import zlib
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++ASSETS = HERE.parents[1] / "🖼️assets" / "🌅️sunset"
++FONT = Path("🧰️framework/🛍️products/📓️print/🖼️assets/🔤️font/🅰️anta/🅰️Anta-Regular.ttf")
++CANVAS = (1200, 800)
++TITLE, TITLE_SIZE = "semio raster", 72
++SUN_SIDE, SUN_COLOR = 208, "#ffd58aff"
++CARD, CARD_RADIUS, CARD_COLOR = (512, 112), 24, "#141c38a6"
++
++
++def png(width, height, pixel):
++    """🖼️ An RGBA PNG whose pixel at `(x, y)` is `pixel(x, y)`."""
++    rows = b"".join(b"\x00" + bytes(channel for x in range(width) for channel in pixel(x, y)) for y in range(height))
++
++    def chunk(tag, body):
++        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
++
++    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
++
++
++def mix(stops, at):
++    """🎨️ The colour at `at` of ascending `(position, channels)` stops."""
++    for (left, first), (right, second) in zip(stops, stops[1:]):
++        if at <= right:
++            share = max(0.0, at - left) / (right - left)
++            return tuple(round(a + (b - a) * share) for a, b in zip(first, second))
++    return stops[-1][1]
++
++
++def rgba(color):
++    return tuple(int(color[index:index + 2], 16) for index in (1, 3, 5, 7))
++
++
++def painted(width, height, color, inside, samples=4):
++    """🖌️ One flat paint over the region `inside(x, y)`, antialiased by supersampling."""
++    red, green, blue, alpha = rgba(color)
++
++    def pixel(x, y):
++        hits = sum(inside(x + (i + 0.5) / samples, y + (j + 0.5) / samples) for i in range(samples) for j in range(samples))
++        covered = round(alpha * hits / samples ** 2)
++        return (red, green, blue, covered) if covered else (0, 0, 0, 0)
++
++    return png(width, height, pixel)
++
++
++def ellipse(width, height):
++    return lambda x, y: ((x - width / 2) / (width / 2)) ** 2 + ((y - height / 2) / (height / 2)) ** 2 <= 1
++
++
++def rounded(width, height, radius):
++    return lambda x, y: math.hypot(max(radius - x, x - (width - radius), 0), max(radius - y, y - (height - radius), 0)) <= radius
++
++
++def ridge(width, height, base, waves, top, bottom):
++    """⛰️ A hill silhouette with a soft vertical gradient; `waves` are `(amplitude, periods, phase)` of the crest."""
++    crest = [base + sum(amplitude * math.sin(math.tau * (periods * x / width + phase)) for amplitude, periods, phase in waves) for x in range(width)]
++
++    def pixel(x, y):
++        coverage = min(1.0, max(0.0, y + 1 - crest[x]))
++        red, green, blue = mix([(0.0, top), (1.0, bottom)], y / (height - 1))
++        return (red, green, blue, round(255 * coverage)) if coverage else (0, 0, 0, 0)
++
++    return png(width, height, pixel)
++
++
++class Font:
++    """🔤️ Glyph outlines of one TrueType font."""
++
++    def __init__(self, data):
++        self.data = data
++        self.tables = {data[12 + 16 * i:16 + 16 * i]: struct.unpack_from(">I", data, 20 + 16 * i)[0] for i in range(struct.unpack_from(">H", data, 4)[0])}
++        self.units = struct.unpack_from(">H", data, self.tables[b"head"] + 18)[0]
++        self.long_loca = struct.unpack_from(">h", data, self.tables[b"head"] + 50)[0]
++        self.metrics = struct.unpack_from(">H", data, self.tables[b"hhea"] + 34)[0]
++
++    def glyph(self, character):
++        cmap = self.tables[b"cmap"]
++        for record in range(struct.unpack_from(">H", self.data, cmap + 2)[0]):
++            table = cmap + struct.unpack_from(">I", self.data, cmap + 8 + 8 * record)[0]
++            if struct.unpack_from(">H", self.data, table)[0] != 4:
++                continue
++            segments = struct.unpack_from(">H", self.data, table + 6)[0] // 2
++            code = ord(character)
++            for index in range(segments):
++                end, start = (struct.unpack_from(">H", self.data, table + offset + 2 * index)[0] for offset in (14, 16 + 2 * segments))
++                if start <= code <= end:
++                    delta = struct.unpack_from(">H", self.data, table + 16 + 4 * segments + 2 * index)[0]
++                    place = table + 16 + 6 * segments + 2 * index
++                    shift = struct.unpack_from(">H", self.data, place)[0]
++                    if shift:
++                        found = struct.unpack_from(">H", self.data, place + shift + 2 * (code - start))[0]
++                        return (found + delta) % 65536 if found else 0
++                    return (code + delta) % 65536
++        raise ValueError(f"no glyph for {character!r}")
++
++    def advance(self, glyph):
++        return struct.unpack_from(">H", self.data, self.tables[b"hmtx"] + 4 * min(glyph, self.metrics - 1))[0]
++
++    def contours(self, glyph):
++        loca, glyf = self.tables[b"loca"], self.tables[b"glyf"]
++        if self.long_loca:
++            start, end = struct.unpack_from(">II", self.data, loca + 4 * glyph)
++        else:
++            start, end = (2 * value for value in struct.unpack_from(">HH", self.data, loca + 2 * glyph))
++        if start == end:
++            return []
++        at = glyf + start
++        count = struct.unpack_from(">h", self.data, at)[0]
++        at += 10
++        if count < 0:
++            found, more = [], True
++            while more:
++                flags, part = struct.unpack_from(">HH", self.data, at)
++                wide = flags & 1
++                dx, dy = struct.unpack_from(">hh" if wide else ">bb", self.data, at + 4)
++                at += 4 + (4 if wide else 2) + (2 if flags & 8 else 4 if flags & 64 else 8 if flags & 128 else 0)
++                found += [[(x + dx, y + dy, on) for x, y, on in contour] for contour in self.contours(part)]
++                more = flags & 32
++            return found
++        ends = struct.unpack_from(f">{count}H", self.data, at)
++        at += 2 * count
++        at += 2 + struct.unpack_from(">H", self.data, at)[0]
++        flags = []
++        while len(flags) <= ends[-1]:
++            flag = self.data[at]
++            at += 1
++            flags.append(flag)
++            if flag & 8:
++                flags += [flag] * self.data[at]
++                at += 1
++
++        def axis(at, short, same):
++            values, value = [], 0
++            for flag in flags:
++                if flag & short:
++                    value += self.data[at] if flag & same else -self.data[at]
++                    at += 1
++                elif not flag & same:
++                    value += struct.unpack_from(">h", self.data, at)[0]
++                    at += 2
++                values.append(value)
++            return values, at
++
++        xs, at = axis(at, 2, 16)
++        ys, at = axis(at, 4, 32)
++        points = [(x, y, flag & 1) for x, y, flag in zip(xs, ys, flags)]
++        return [points[first:last + 1] for first, last in zip((0, *(end + 1 for end in ends)), ends)]
++
++
++def flattened(contour, steps=12):
++    """〰️ The polygon of one quadratic TrueType contour."""
++    points = []
++    for index, (x, y, on) in enumerate(contour):
++        nx, ny, next_on = contour[(index + 1) % len(contour)]
++        points.append((x, y, on))
++        if not on and not next_on:
++            points.append(((x + nx) / 2, (y + ny) / 2, 1))
++    first = next(index for index, point in enumerate(points) if point[2])
++    points = points[first:] + points[:first] + [points[first]]
++    out, index = [points[0][:2]], 1
++    while index < len(points):
++        x, y, on = points[index]
++        if on:
++            out.append((x, y))
++            index += 1
++            continue
++        (ax, ay), (bx, by) = out[-1], points[index + 1][:2]
++        out += [((1 - t) ** 2 * ax + 2 * (1 - t) * t * x + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * y + t * t * by) for t in (step / steps for step in range(1, steps + 1))]
++        index += 2
++    return out
++
++
++def text_image(font, text, size, color, samples=4):
++    """🔤️ The text cropped to its ink, filled by the non-zero rule."""
++    scale, pen, polygons = size / font.units, 0, []
++    for character in text:
++        glyph = font.glyph(character)
++        polygons += [[(pen + x * scale, -y * scale) for x, y in flattened(contour)] for contour in font.contours(glyph)]
++        pen += font.advance(glyph) * scale
++    xs, ys = [x for polygon in polygons for x, _ in polygon], [y for polygon in polygons for _, y in polygon]
++    left, top = math.floor(min(xs)), math.floor(min(ys))
++    width, height = math.ceil(max(xs)) - left, math.ceil(max(ys)) - top
++    covered = [[0] * width for _ in range(height)]
++    for line in range(height * samples):
++        level = top + (line + 0.5) / samples
++        crossings = sorted((ax + (level - ay) * (bx - ax) / (by - ay), 1 if by > ay else -1) for polygon in polygons for (ax, ay), (bx, by) in zip(polygon, polygon[1:]) if (ay <= level) != (by <= level))
++        winding = 0
++        for (x, step), (following, _) in zip(crossings, crossings[1:]):
++            winding += step
++            if winding:
++                for column in range(math.ceil((x - left) * samples - 0.5), math.ceil((following - left) * samples - 0.5)):
++                    covered[line // samples][column // samples] += 1
++    red, green, blue, alpha = rgba(color)
++
++    def pixel(x, y):
++        value = round(alpha * covered[y][x] / samples ** 2)
++        return (red, green, blue, value) if value else (0, 0, 0, 0)
++
++    return width, height, png(width, height, pixel)
++
++
++def number(value):
++    return str(int(value)) if value == int(value) else repr(float(value))
++
++
++def layer(ordinal, identity, name, *, kind="pixel", parent=None, blend="normal", opacity=1, at=(0, 0), size=None, image=None, mask=None, content=None, adjustment=None, parameters=()):
++    """🧱️ One layer row of the carrier in its printed field order."""
++    head = f"{f'parent={parent} ' if parent else ''}ordinal={ordinal} kind={kind} id={identity} name={name if name.isalnum() else chr(34) + name + chr(34)} visible=true locked=false clipping=false alpha-locked=false opacity={number(opacity)} blend={blend}"
++    if size:
++        head += f" width={size[0]} height={size[1]}"
++    if image:
++        head += f" image={image}"
++    if adjustment:
++        head += f" adjustment={adjustment}"
++    body = [head, f"transform {{\n  x={number(at[0])} y={number(at[1])} a=1 b=0 c=0 d=1\n}}"]
++    if mask:
++        body.append(f"mask {{\n  enabled=true linked=true invert=false width={mask[0]} height={mask[1]} image-key={mask[2]}\n  transform {{\n    x=0 y=0 a=1 b=0 c=0 d=1\n  }}\n}}")
++    body.append("content {\n" + (f"  {content}\n" if content else "") + "}")
++    body.append("parameters=[" + "".join(f" {{ key={key} root={root} }}" for key, root in parameters) + " ]")
++    return "{ " + "\n".join(body) + " }"
++
++
++def document(layers, keys, values):
++    assets = " ".join(f"{{ key={key} child=child_id=raster-asset-{index:016x} target=artifact-id={key}-image artifact-kind=s.stdio.semio standard=v1 subset=image }}" for index, key in enumerate(keys, 1))
++    rows = "".join(f" {{ kind=signed signed={value} }}" for value in values)
++    return (
++        "semio raster.raster.dsl v1\n"
++        'schema=raster.document id=semio-sunset title="Sunset"\n'
++        f"canvas {{\n  x={-CANVAS[0] // 2} y={-CANVAS[1] // 2} width={CANVAS[0]} height={CANVAS[1]}\n}}\n"
++        f"guides=[ ] layers=[ {' '.join(layers)} ] assets=[ {assets} ] values=[{rows} ] items=[ ] members=[ ]\n"
++    )
++
++
++def build(root):
++    font = Font((root / FONT).read_bytes())
++    sky = [(0.0, (24, 32, 72)), (0.45, (92, 68, 128)), (0.72, (232, 118, 104)), (1.0, (255, 196, 128))]
++    title_width, title_height, title = text_image(font, TITLE, TITLE_SIZE, "#ffffffff")
++    images = {
++        "sky": png(96, 200, lambda x, y: (*mix(sky, y / 199), 255)),
++        "sun": painted(SUN_SIDE, SUN_SIDE, SUN_COLOR, ellipse(SUN_SIDE, SUN_SIDE)),
++        "hills-far": ridge(400, 100, 34, [(16, 1.3, 0.1), (7, 3.1, 0.6)], (116, 78, 128), (82, 58, 108)),
++        "hills-near": ridge(400, 80, 30, [(13, 1.1, 0.55), (6, 2.7, 0.2)], (46, 74, 96), (18, 34, 58)),
++        "glow": png(96, 64, lambda x, y: (255, 170, 110, 150)),
++        "glow-mask": png(32, 64, lambda x, y: (*mix([(0.0, (0, 0, 0)), (0.62, (255, 255, 255)), (1.0, (0, 0, 0))], y / 63), 255)),
++        "card": painted(*CARD, CARD_COLOR, rounded(*CARD, CARD_RADIUS)),
++        "title": title,
++    }
++    card_at, sun_at = (-300, -276), (210, 70)
++    shape = lambda body, color: f'shape fill="{color}"\n  shape {{\n    {body}\n  }}'
++    layers = [
++        layer(0, "sky", "Sky", size=CANVAS, image="sky"),
++        layer(1, "sun", "Sun", blend="screen", at=sun_at, size=(SUN_SIDE, SUN_SIDE), image="sun", content=shape(f"ellipse x=0 y=0 width={SUN_SIDE} height={SUN_SIDE}", SUN_COLOR)),
++        '{ ordinal=2 kind=group id=hills name=Hills visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal\ntransform {\n  x=0 y=0 a=1 b=0 c=0 d=1\n}\ncontent {\n}\nparameters=[ ] }',
++        layer(0, "hills-far", "Far hills", parent=3, at=(0, 250), size=(1200, 300), image="hills-far"),
++        layer(1, "hills-near", "Near hills", parent=3, blend="multiply", at=(0, 280), size=(1200, 240), image="hills-near"),
++        layer(3, "glow", "Evening glow", blend="softLight", at=(0, 80), size=(1200, 480), image="glow", mask=(1200, 480, "glow-mask")),
++        layer(4, "warmth", "Warmth", kind="adjustment", adjustment="hueSaturation", parameters=(("hue", 1), ("lightness", 2), ("saturation", 3))),
++        layer(5, "card", "Title card", at=card_at, size=CARD, image="card", content=shape(f"rounded-rectangle x=0 y=0 width={CARD[0]} height={CARD[1]} radius={CARD_RADIUS}", CARD_COLOR)),
++        layer(6, "title", "Title", at=card_at, size=(title_width, title_height), image="title", content=f'text text="{TITLE}" font-family=anta size={TITLE_SIZE} weight=400 italic=false alignment=center color="#ffffffff" line-height=1.25'),
++    ]
++    return document(layers, list(images), [0, 0, 14]), images
++
++
++if __name__ == "__main__":
++    root = Path(sys.argv[1]) if len(sys.argv) > 1 else next(parent for parent in HERE.parents if (parent / FONT).is_file())
++    target = Path(sys.argv[2]) if len(sys.argv) > 2 else ASSETS
++    carrier, images = build(root)
++    target.mkdir(parents=True, exist_ok=True)
++    (target / "🗣️.dsl.semio").write_text(carrier, encoding="utf-8")
++    for key, data in images.items():
++        (target / f"🖼️{key}.png").write_bytes(data)
++    print(f"{len(images)} images, {sum(map(len, images.values()))} bytes, carrier {len(carrier.encode())} bytes")
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🟦️.ts
+new file mode 100644
+index 0000000..b4b67f3
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🟦️.ts
+@@ -0,0 +1,4 @@
++/** 📚️ Example `sunset`. */
++export const id = "sunset";
++export const label = { en: "Sunset", de: "Abendrot" } as const;
++export const icon = "file";
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🦀️.rs
+new file mode 100644
+index 0000000..5c9d685
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🦀️.rs
+@@ -0,0 +1,33 @@
++//! 📚️ Example `sunset`: the layered picture a first visit opens, written by [`🐍️.py`](🐍️.py).
++
++use semio_s_artifact_raster_raster_model::RasterImageAsset;
++use semio_plugin::ExampleSource;
++use semio_ui_locale::LocalizedLabel;
++
++pub const ID: &str = "sunset";
++pub fn label() -> LocalizedLabel {
++    LocalizedLabel::native("Sunset", "Abendrot")
++}
++pub const ICON: &str = "file";
++pub const PRIMARY_TEXT: &str = include_str!("../../🖼️assets/🌅️sunset/🗣️.dsl.semio");
++
++/// 🖼️ The committed pixels of every layer and mask the carrier names.
++pub const MEDIA: [(&str, &[u8]); 8] = [
++    ("sky", include_bytes!("../../🖼️assets/🌅️sunset/🖼️sky.png")),
++    ("sun", include_bytes!("../../🖼️assets/🌅️sunset/🖼️sun.png")),
++    ("hills-far", include_bytes!("../../🖼️assets/🌅️sunset/🖼️hills-far.png")),
++    ("hills-near", include_bytes!("../../🖼️assets/🌅️sunset/🖼️hills-near.png")),
++    ("glow", include_bytes!("../../🖼️assets/🌅️sunset/🖼️glow.png")),
++    ("glow-mask", include_bytes!("../../🖼️assets/🌅️sunset/🖼️glow-mask.png")),
++    ("card", include_bytes!("../../🖼️assets/🌅️sunset/🖼️card.png")),
++    ("title", include_bytes!("../../🖼️assets/🌅️sunset/🖼️title.png")),
++];
++
++/// 🎞️ [`MEDIA`] as image assets keyed as the carrier keys them.
++pub fn image_assets() -> impl Iterator<Item = (&'static str, RasterImageAsset)> {
++    MEDIA.into_iter().map(|(key, data)| (key, RasterImageAsset { mime: "image/png".into(), data: data.to_vec() }))
++}
++
++pub fn source() -> ExampleSource {
++    ExampleSource::new(ID, label(), PRIMARY_TEXT, ICON)
++}
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🟦️.ts b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🟦️.ts
+new file mode 100644
+index 0000000..1b8ba42
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🟦️.ts
+@@ -0,0 +1,49 @@
++import { spawnSync } from "node:child_process";
++import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { inflateSync } from "node:zlib";
++import { describe, expect, it } from "bun:test";
++import { id, label } from "../../🟦️.ts";
++
++const here = dirname(fileURLToPath(import.meta.url));
++const assets = join(here, "../../../../🖼️assets/🌅️sunset");
++const carrier = () => readFileSync(join(assets, "🗣️.dsl.semio"), "utf8");
++const images = () => readdirSync(assets).filter((name) => name.endsWith(".png"));
++const content = (path: string) => {
++  const data = readFileSync(path);
++  return path.endsWith(".png") ? Buffer.concat([data.subarray(16, 24), inflateSync(data.subarray(41, 41 + data.readUInt32BE(33)))]) : data;
++};
++
++describe("sunset", () => {
++  it("is what its generator writes", () => {
++    const written = mkdtempSync(join(tmpdir(), "raster-sunset-"));
++    try {
++      const run = spawnSync(process.platform === "win32" ? "python" : "python3", ["-I", join(here, "../../🐍️.py"), join(here, "../../../../../../../../../../../../.."), written], { encoding: "utf8" });
++      expect(run.status, run.stderr).toBe(0);
++      expect(readdirSync(written).sort()).toEqual(readdirSync(assets).sort());
++      for (const name of readdirSync(assets)) expect(content(join(written, name)).equals(content(join(assets, name))), name).toBe(true);
++    } finally {
++      rmSync(written, { recursive: true, force: true });
++    }
++  });
++
++  it("stays small and keeps every image within one synced change", () => {
++    expect(label).toEqual({ en: "Sunset", de: "Abendrot" });
++    expect(carrier()).toContain(`id=semio-${id}`);
++    let bytes = carrier().length;
++    for (const name of images()) {
++      const image = readFileSync(join(assets, name));
++      expect(image.readUInt32BE(16) * image.readUInt32BE(20), name).toBeLessThanOrEqual(64_512);
++      bytes += image.length;
++    }
++    expect(bytes).toBeLessThan(64 * 1024);
++  });
++
++  it("shows shapes, text, a group, a mask, blend modes and an adjustment", () => {
++    const text = carrier();
++    for (const part of ["kind=group", "kind=adjustment", "adjustment=hueSaturation", "mask {", "blend=screen", "blend=multiply", "blend=softLight", "ellipse ", "rounded-rectangle ", "text text="]) expect(text).toContain(part);
++    for (const name of images()) expect(text).toContain(`key=${name.replace("🖼️", "").replace(".png", "")} `);
++  });
++});
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs
+new file mode 100644
+index 0000000..8892d70
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs
+@@ -0,0 +1,15 @@
++use semio_s_artifact_raster_raster_examples::{art_raster_sunset, raster_example_document};
++use semio_s_artifact_raster_raster_model::io::text::snapshot::print_dsl;
++use semio_s_artifact_raster_raster_model::{layer_node_id, retire_raster_value_cold, RasterLayerNode};
++
++/// ⚖️ The committed carrier parses into the advertised layers and is the printer's own text.
++#[test]
++fn the_sunset_carrier_parses_and_reprints_itself() {
++    let document = raster_example_document(art_raster_sunset::ID).expect("the sunset example resolves");
++    assert_eq!(document.layers.iter().map(layer_node_id).collect::<Vec<_>>(), ["sky", "sun", "hills", "glow", "warmth", "card", "title"]);
++    let RasterLayerNode::Group { children, .. } = &document.layers[2] else { panic!("the hills are one group") };
++    assert_eq!(children.len(), 2);
++    assert_eq!((document.canvas.width, document.canvas.height), (1200, 800));
++    assert_eq!(print_dsl(&document), art_raster_sunset::PRIMARY_TEXT);
++    retire_raster_value_cold(document).expect("the example retires");
++}
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs
+index 1453e12..296584a 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs
+@@ -21,6 +21,7 @@ pub fn default_raster_document() -> RasterSnapshot {
+ pub fn raster_example_document(example_id: &str) -> Option<RasterSnapshot> {
+     match example_id {
+         art_raster_demo::ID => Some(default_raster_document()),
++        art_raster_sunset::ID => semio_s_artifact_raster_raster_model::io::text::snapshot::parse_dsl(art_raster_sunset::PRIMARY_TEXT).ok(),
+         art_raster_emblem_study::ID => semio_s_artifact_raster_raster_model::io::text::snapshot::parse_dsl(art_raster_emblem_study::PRIMARY_TEXT).ok(),
+         _ => None,
+     }
+@@ -31,4 +32,6 @@ pub fn raster_example_document(example_id: &str) -> Option<RasterSnapshot> {
+ pub mod art_raster_demo;
+ #[path = "🖼️emblem-study/🦀️.rs"]
+ pub mod art_raster_emblem_study;
++#[path = "🌅️sunset/🦀️.rs"]
++pub mod art_raster_sunset;
+ //#endregion 🪢️TaxonomyMounts
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️card.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️card.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..93f9645a6725a3b63b728911f13c113661870eed
+GIT binary patch
+literal 825
+zcmeAS@N?(olHy`uVBq!ia0y~yU;;833OLw+WX91GLJSPd44y8IAr-gY-d(%ywt+-L
+z;^POid{5=_w6e3eKUX@`eYm@P?&eaPm8({*b65YnS>C&U%jStES?|w2@{%*Lz4XUd
+zYc*#h_3TZm^$ZR2w@>BFJ-w#);Z*Iv?7LEY`s`#FDpn=WJb2fby?)=V_(_xb85rVT
+zg`^eLeEBe+r;efGw7?8G!ynb#e=$B#mgD_W&HMjgs69i?mAegz{SWhv86SM+X|reO
+zU^pz#;Bw$AbN#%Z%nr8cOuwp`4rJCdta$Ubq59tE?STvd^Iu*w|FiQeKf_l$u8!+W
+z2^%dL0=7QArT?uEBzB+m#X07LEt(7$S}vZfXUO>4+fel5d>ey<^`iX0%njdoEE&?I
+z85w+M7Bj3dV`7-K=^4X~92N$XRBkgyhFi)E3=Y8X0tTG`149Fl#lpa#0Hhch7&r(?
+zk*FNW5@Jk8QjTyF>F#`B&$!_x2SdiGY0L>*1sN_(F=aoHqs*{CvzV{ppc{ijaGMOn
+zMG&2ILi_K-3}c1`oX0=pFO_$bW@7M_IM2Mm+s}-ZVb!$sTJdw?zq*eeV{o`StzhS=
+zM2B)lh6VRl|Cd;|_6z@HUZw^u--p*exiK(=)O`By#_&asmBAr&`@i1>=dFH}IWVj^
+zDzI;}3j>3R*&kORY4t~6>A*||h97g%|Jh6b6K7}ME6c!;Uw7;OJLdZPJdG#sG5}N1
+z>VKLxMY8+$85RgKF?<kfwm<(wV%}E1`27wUUowEnt!TCV`3HJ?il**n`nlo3oHZw(
+o9cFBZ%}L#MF7?{GqOJeMmj%UNSDzpo4UAC+Pgg&ebxsLQ0NbkyWdHyG
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow-mask.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow-mask.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5100a3bbe236baad9cb2efaa947216ede93b577e
+GIT binary patch
+literal 383
+zcmV-_0f7FAP)<h;3K|Lk000e1NJLTq001BW002M;1^@s6dyaLk0003-Nkl<Zc-qC;
+zArC<T7=_`}1k)(em2R*}B*kqun<gnH*#wCs*lr>zG@DJ66uZeLNSa`p2@=g_(~h6<
+ze%tdK&e{1S$*5E+Ws)+Pj7iF7vnDB@&zqz|p<t52Ff>V}QpqHh%Vm>PtyWD^6h$Vf
+zUay;^X0vIMTCJ8zYPZ`asoU+Eq+YLQk_Ll;Ng9ntCTTn#o1{37P11BaHA(aN+$1fR
+zOOv!(txVEpvoT5A?bamib~}@lB#B8n91bSwbUK-&^Z9I&E|-f*y4`Lj>3+YPr04T#
+zlHTvPN&0*~Ch7P4nIyxf@AqqxUayx)dORK`>3Y4I#D~%Gcr;1-{oW+Ll&;rnleAbY
+zOww#NGf9)l#3T)eLzC3+_f1l#(=mx(N*j%aNvhRqCaF@Xn51H{Xp({;FiE*w&LpMN
+dX_G|1@BgTky?)fN1yuk5002ovPDHLkV1mb|u(<#L
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..888636d7ec3810f87a820e5fba6646037a10d355
+GIT binary patch
+literal 172
+zcmeAS@N?(olHy`uVBq!ia0vp^2|(<?!3HFsniTN?sbWtT$B>F!Z!a1$GB9u)HW2aW
+zQ!?N*swleR5Nw_KH&l&*L4kpRg`t6gL4bjQiNOJ=ih+TV0zr*h(M#3`|3)Wi0Ig^6
+MboFyt=akR{0J~fpu>b%7
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-far.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-far.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..598820b76b098b01a61f757e4a3bfb627ae4759a
+GIT binary patch
+literal 1669
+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
+N5Dts?xwb!&@ds<43qJq=
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-near.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-near.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ff15c9ff6bb9e6f7a832462a95a0868a2a2840d
+GIT binary patch
+literal 1611
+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
+ZJf{1ATd3*dzw}7}@VEfaGLHjk{{qcQ0CNBU
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sky.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sky.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..f509f73aa9904b60fa108a935fb3597950d55e4b
+GIT binary patch
+literal 1183
+zcmW+$e^3;46hB6~MevqLKp<9}G@vBlWQACPJcRh+?ZNOn6}g1)PLRV~fndVM1r6j!
+ziovm<odFB#2^fJGUb-qo4k6r<Fd%_S+9niAAUYwv>5tug-+7<!=Y2l!z1gBjMTo@Q
+z!CWK~Ny0*dqTs89r`Jpj?={0yT_TZbYFLmgCTDbJaIeP3)UNyKoOG9KTe@pa)Pnmd
+zNnxdJ_}PI&d1GT+M#l<G5i6QjX1*?c-%N~H`Ea_TBB|8bx#yNvYu7Ms@C}%FaMjl%
+z-(~qZQvOepoagG6wyTJo^sOsN7c?P|=N_)8GE%caC4z3^dK81cloWf~`}wNuNhCtD
+zTfxhg?f9Y<aRZd6vNxPT#XVY7Y@`2HSQO2h&=zq#<(cw_1B06Hkt46&ylbR9sS$!f
+zk9KR(qm~|Z|HIaQsBaXMQ(sDOtfW|qm8|_p0hI5m2s^LyM_Bq&owt#Sv`Z#j9TUTN
+zu5&OJa8A*|JXavCQ4t5Or!uH>**HkAzw|4P$=&s=aLZ(;iqJ+SY~#711DkQox^yg@
+zmkloNhx~CVW?kOWAShoJ>|hj*t*2Sqeswk&@amyF)1ol&-2{5FN(5#9l$b#ufu%>J
+zx*kYL9P2BWVs2VSCn)a^L1A0lVC^bfo43_Of+Hxbz8eVAcfcv?UO3MgA6Sz}LpM}C
+zr6~8bcdI$W3d$EHIEidbO#$g!D_Qz$uQnXhGu3s1a$cXslvzePwWh`)B$BolM73sQ
+zonh(kd{5(;lP*BHRO`;5-hDHyp!4gYA_H2Ev2?K=&-Hv}z_FPAi7;Lk3zN!~d639v
+zi##>alsL4FmyJJI%b*V7xhf*mO<;v}SH7=d=@|7I5~=<q5yz$~vyIeONrP~E__iO3
+z7%n`+v1u5^^zLyP&mBx7RK!SI2Q<p?WK>Oz#8=h{lfTdVGU$S)*GOgR{I>HPSL{Y2
+znvA{yDzj-5^!@&Muo>drpeAxO(QiWNb9s=;)Dtkbr|-SPpaJK?;JhboBZ;_NZif{M
+z-fux7NgB;rVREQ!1Bo;~If-Mn=QOM^dF&{(IzL@LK+Q%+!%BRUEJv<wU{u6n`;{V=
+zo;X>GWB>kU4COheixLQ{_vwVmmX2HoeWe)Yso4k?ns~VF5TvRufcEq}e-ha{XXQ-)
+z*bfta`NMj-_;Y_a9y9<`Z60wWB{M&MHHkdV4$-da|DXcsZnUjrP<KD4k2iI8HdeFr
+zagQMFD)+xg@Go?O+^U6ku>PXK7EssT0MxU6U@d+D2$~&3!RmZFEJM6y2ZS^8-VEAo
+zI04p1cS6}G$Ba0(>+lw6Tj@=E2F<uy(I8AdIsqN^nfL`R%q^K!a2G8<#j$(DsDkHa
+zl4l@%)k?GU*iRrnJK#1?Wj=lgsPTw7NcqDsx$!%1$;HnVSwQgj9Hf>!y3|DHa%{oR
+zlbp{uj`=Ni!2TeOfU=Bu4kMWDGOIATGhHuyF%hEeTQ21O4C*!~;lCpig#{~ungf+b
+F{sWS$B~kzY
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sun.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sun.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..113573acfc135bee38feae0042d4c90b21306434
+GIT binary patch
+literal 1659
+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
+FV1fWi5|01?
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️title.png b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️title.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ab60c154c34ad62e16ac79ccd611b5624fe5523
+GIT binary patch
+literal 1992
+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
+a`}QAB@0MSiq!pC_0000<MNUMnLSTYMla^@!
+
+literal 0
+HcmV?d00001
+
+diff --git b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🗣️.dsl.semio b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🗣️.dsl.semio
+new file mode 100644
+index 0000000..58a935d
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🗣️.dsl.semio
+@@ -0,0 +1,75 @@
++semio raster.raster.dsl v1
++schema=raster.document id=semio-sunset title="Sunset"
++canvas {
++  x=-600 y=-400 width=1200 height=800
++}
++guides=[ ] layers=[ { ordinal=0 kind=pixel id=sky name=Sky visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=1200 height=800 image=sky
++transform {
++  x=0 y=0 a=1 b=0 c=0 d=1
++}
++content {
++}
++parameters=[ ] } { ordinal=1 kind=pixel id=sun name=Sun visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=screen width=208 height=208 image=sun
++transform {
++  x=210 y=70 a=1 b=0 c=0 d=1
++}
++content {
++  shape fill="#ffd58aff"
++  shape {
++    ellipse x=0 y=0 width=208 height=208
++  }
++}
++parameters=[ ] } { ordinal=2 kind=group id=hills name=Hills visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal
++transform {
++  x=0 y=0 a=1 b=0 c=0 d=1
++}
++content {
++}
++parameters=[ ] } { parent=3 ordinal=0 kind=pixel id=hills-far name="Far hills" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=1200 height=300 image=hills-far
++transform {
++  x=0 y=250 a=1 b=0 c=0 d=1
++}
++content {
++}
++parameters=[ ] } { parent=3 ordinal=1 kind=pixel id=hills-near name="Near hills" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=multiply width=1200 height=240 image=hills-near
++transform {
++  x=0 y=280 a=1 b=0 c=0 d=1
++}
++content {
++}
++parameters=[ ] } { ordinal=3 kind=pixel id=glow name="Evening glow" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=softLight width=1200 height=480 image=glow
++transform {
++  x=0 y=80 a=1 b=0 c=0 d=1
++}
++mask {
++  enabled=true linked=true invert=false width=1200 height=480 image-key=glow-mask
++  transform {
++    x=0 y=0 a=1 b=0 c=0 d=1
++  }
++}
++content {
++}
++parameters=[ ] } { ordinal=4 kind=adjustment id=warmth name=Warmth visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal adjustment=hueSaturation
++transform {
++  x=0 y=0 a=1 b=0 c=0 d=1
++}
++content {
++}
++parameters=[ { key=hue root=1 } { key=lightness root=2 } { key=saturation root=3 } ] } { ordinal=5 kind=pixel id=card name="Title card" visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=512 height=112 image=card
++transform {
++  x=-300 y=-276 a=1 b=0 c=0 d=1
++}
++content {
++  shape fill="#141c38a6"
++  shape {
++    rounded-rectangle x=0 y=0 width=512 height=112 radius=24
++  }
++}
++parameters=[ ] } { ordinal=6 kind=pixel id=title name=Title visible=true locked=false clipping=false alpha-locked=false opacity=1 blend=normal width=422 height=51 image=title
++transform {
++  x=-300 y=-276 a=1 b=0 c=0 d=1
++}
++content {
++  text text="semio raster" font-family=anta size=72 weight=400 italic=false alignment=center color="#ffffffff" line-height=1.25
++}
++parameters=[ ] } ] assets=[ { key=sky child=child_id=raster-asset-0000000000000001 target=artifact-id=sky-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=sun child=child_id=raster-asset-0000000000000002 target=artifact-id=sun-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=hills-far child=child_id=raster-asset-0000000000000003 target=artifact-id=hills-far-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=hills-near child=child_id=raster-asset-0000000000000004 target=artifact-id=hills-near-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=glow child=child_id=raster-asset-0000000000000005 target=artifact-id=glow-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=glow-mask child=child_id=raster-asset-0000000000000006 target=artifact-id=glow-mask-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=card child=child_id=raster-asset-0000000000000007 target=artifact-id=card-image artifact-kind=s.stdio.semio standard=v1 subset=image } { key=title child=child_id=raster-asset-0000000000000008 target=artifact-id=title-image artifact-kind=s.stdio.semio standard=v1 subset=image } ] values=[ { kind=signed signed=0 } { kind=signed signed=0 } { kind=signed signed=14 } ] items=[ ] members=[ ]
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/🦀️.rs
+index 234deec..24999af 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/🦀️.rs
+@@ -9,6 +9,8 @@ extern crate semio_os_kernel as store;
+ mod model_protection_tests;
+ #[path = "../../🧬️schema/🧪️tests/🔬️boot-document/🦀️.rs"]
+ mod model_boot_document_tests;
++#[path = "../../📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs"]
++mod sunset_example_tests;
+ #[path = "../../🧬️schema/🧪️tests/🖼️decoded-image/🦀️.rs"]
+ mod model_decoded_image_tests;
+ #[path = "../../🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs"]

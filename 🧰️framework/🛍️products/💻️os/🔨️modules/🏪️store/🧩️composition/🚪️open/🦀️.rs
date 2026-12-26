@@ -137,6 +137,8 @@ pub trait MemberOpenOperation {
     fn close_step(&mut self, parent:&semio_framework_job::OriginalCallerSourceParent, cx: &mut StepContext<'_>) -> Result<RetainedCloneStep, OriginalTurnFailure>;
     fn terminal_is_empty(&self) -> bool;
     fn close_diagnostic(&self) -> &'static str { "member-open" }
+    /// 📈️ Moves while the open advances below the record counts it reports, so a long history is no stalled open.
+    fn progress_mark(&self) -> [u64; 10] { [0; 10] }
     fn next_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;
     fn next_capacity_byte_demand(&self, body: usize) -> Result<usize, semio_framework_value::ValueError>;
     fn next_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError>;

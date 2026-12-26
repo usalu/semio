@@ -14,6 +14,7 @@ import {decodeHostCancel,decodeHostReceipt,hostEffectKey,hostReceiptMatchesV1,Ho
 import { type ActorDocumentMessagePortV1 } from "@semio-tech/framework/backbone/binding";
 import { beginSpawnedJobV1 } from "../💼️job-ledger/🟦️.ts";
 import { isGuestBlobEffect } from "../🛰️runtime-singletons/guest-blob-effect.ts";
+import { isLinkedReadEffect } from "../🛰️runtime-singletons/linked-read-effect.ts";
 import {
   coerceWireBytes,
   commandIngressFaultDisplay,
@@ -416,6 +417,10 @@ export function createSpawnedJobDriver(scope: PluginHandleScope, instances: Retu
     }
     if (isGuestBlobEffect(effect) && scope.guestBlobs.serve) {
       scope.guestBlobs.serve(instanceId, effect);
+      return false;
+    }
+    if (isLinkedReadEffect(effect) && scope.linkedReads.serve) {
+      scope.linkedReads.serve(instanceId, effect);
       return false;
     }
     const value = effect.val as { target?: WireVariant; payload?: unknown } | undefined;

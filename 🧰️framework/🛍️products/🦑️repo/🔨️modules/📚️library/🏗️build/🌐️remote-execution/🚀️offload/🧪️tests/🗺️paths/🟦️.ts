@@ -2,8 +2,9 @@ import {expect,test} from "bun:test";
 import {readdirSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
-import {dirname,isAbsolute,join,relative} from "node:path";
-import {environmentReadNamesV1,exactReadsV1,includedSourcesV1,MUTATION_AUTHORITY_LOCATOR_V1,deriveMarkersV1,deriveWorkspaceRootV1,planOffloadV1,workspaceDeriveFilesV1} from "../../🗺️paths/🟦️.ts";
+import {dirname,isAbsolute,join,relative,sep} from "node:path";
+import sources from "./🔣️sources.json" with {type:"json"};
+import {environmentReadNamesV1,exactReadsV1,includedSourcesV1,MUTATION_AUTHORITY_LOCATOR_V1,deriveMarkersV1,deriveWorkspaceRootV1,planOffloadV1,reachedFilesV1,workspaceDeriveFilesV1} from "../../🗺️paths/🟦️.ts";
 import {parseDepInfoV1} from "../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts";
 import {testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
 
@@ -139,6 +140,18 @@ test("the mutation derive is found in applications only: a derive list of the so
  for(const text of["#[derive(Clone, Debug)]\nstruct A;","#[derive(CompositeMutation)]\nenum M{}","#[derive(MutationLeafs, XMutations, Mutations2)]\nstruct A;","#[proc_macro_derive(MutationLeaf, attributes(mutation_leaf))]\npub fn d()->u8{0}","pub use derive_crate::{MutationLeaf, Mutations};"])expect(find(text),text).toEqual([]);
  expect(workspaceDeriveFilesV1(["/data.json"],()=>"derive(Mutations)")).toEqual([]);
  expect(workspaceDeriveFilesV1(["/a.rs","/b.rs","/c.rs"],path=>path==="/b.rs"?"#[derive(Clone)]":"#[derive(MutationLeaf)]")).toEqual(["/a.rs","/c.rs"]);
+});
+
+for(const row of sources.derives)test(`the mutation derive is read from code only: ${row.name}`,()=>{
+ expect(workspaceDeriveFilesV1(["/x.rs"],()=>row.source)).toEqual(row.found?["/x.rs"]:[]);
+});
+
+test("a module declaration is shipped with its file: behind an attribute, with a raw identifier and under every inline module that names it",()=>{
+ const root=mkdtempSync(join(tmpdir(),"semio-modules-"));
+ try{
+  for(const [name,text] of Object.entries(sources.modules.files)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),text);}
+  expect(reachedFilesV1(join(root,sources.modules.entry))?.map(file=>relative(root,file).split(sep).join("/")).sort()).toEqual(sources.modules.reached);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 
 test("the authority file name the planner looks for is the one the derive reads, and the derive's expansion is path-independent: its token hashes the authority content, never a path",()=>{

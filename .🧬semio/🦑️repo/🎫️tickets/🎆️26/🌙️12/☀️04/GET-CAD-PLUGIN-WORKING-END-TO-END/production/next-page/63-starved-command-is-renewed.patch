@@ -1,0 +1,76 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts	2026-12-26 06:52:31
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts	2026-12-26 06:52:31
+@@ -227,6 +227,8 @@
+     await prepareExclusive(cleanup);
+     return run();
+   });
++  const PENDING_STARVATION_PERIOD = 264, PENDING_STARVATION_AFTER = 256;
++  let pendingTurns = 0;
+   let contextReady = false;
+   let jobsStarted = false;
+   const runFundedJob = (budget, run, cleanup = false) => originalSourceJob(originalSource, (receipt) => originalReturn.receipt(receipt), originalJobWallUs(budget), run, cleanup);
+@@ -338,7 +340,11 @@
+       try { receiveOriginal(result.retainedReceipt, result.retainedReceipt.workUnitsSpent); }
+       finally { raw = hostShim.__returnOriginal(turn); if (raw !== undefined) { originalSource.holdProducerRefusal(raw); originalReturn.hold(raw); } }
+       if (raw !== undefined) throw Object.assign(new Error("original-turn.producer-held"), { originalProducer: raw });
+-      succession.observeTurn(result.status?.tag === "more-work" && Object.values(result.retainedReceipt.spent).every((amount) => amount === 0n) && result.effects.length === 0 && result.uiPatches.length === 0 && optionValue(result.lifecycleReceipt) === undefined && normalizeCommandIngress(result.commandIngress).tag === "idle");
++      const ingress = normalizeCommandIngress(result.commandIngress).tag;
++      pendingTurns = ingress === "command-pending" ? pendingTurns + 1 : 0;
++      const waiting = pendingTurns > 0 && (pendingTurns - 1) % PENDING_STARVATION_PERIOD >= PENDING_STARVATION_AFTER;
++      const idle = ingress === "idle" && Object.values(result.retainedReceipt.spent).every((amount) => amount === 0n);
++      succession.observeTurn(result.status?.tag === "more-work" && (waiting || idle) && result.effects.length === 0 && result.uiPatches.length === 0 && optionValue(result.lifecycleReceipt) === undefined);
+       return { ...result, nextWake: optionValue(result.nextWake) ?? null, lifecycleReceipt: lifecycleReceipt(result.lifecycleReceipt, activationGeneration), uiPatchReceipt: uiPatchReceipt(result, activationGeneration), commandIngress: normalizeCommandIngress(result.commandIngress) };
+     }),
+     startJob: async (job, kind, input) => fundedJob(undefined, async (funds) => { jobsStarted = true; await funds.start({ reactor, jobs }, job, kind, input); succession.started(job); }),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts	2026-12-26 06:52:31
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts	2026-12-26 06:52:31
+@@ -12,7 +12,7 @@
+ const operation = { grant: fixture.stock.grant, fuel: fixture.stock.fuel, maximumElapsedUs: 3_600_000_000n };
+ const packs = new URL("../../../../../../../../🔨️modules/🎁️packs/🟦️.ts", import.meta.url).href;
+ 
+-async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit") {
++async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit", pendingUntilRenewed = false) {
+   const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
+   const { pluginComponentBridgeSource } = await import("../../🌉️component-bridge-source/🟦️.ts");
+   const { hostShimSource } = await import("../../🪢️host-shim-source/🟦️.ts");
+@@ -32,6 +32,7 @@
+     const command = ${JSON.stringify(command)};
+     const contextClose = ${JSON.stringify(contextClose)};
+     let pollFailure = ${JSON.stringify(pollFailure)};
++    const pendingUntilRenewed = ${JSON.stringify(pendingUntilRenewed)};
+     let closeStep = 0;
+     const number = (value) => packUIntSafeOrNull(value);
+     let staged, left, fuel, epoch = 0n, source, tenure, input, document = 0, successions = 0;
+@@ -77,7 +78,8 @@
+           pollFailure = undefined;
+           throw Object.assign(new Error("guest poll refused"), { payload: { ...receipt, failure } });
+         }
+-        return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
++        const pending = pendingUntilRenewed && successions === 0;
++        return { retainedReceipt: receipt, uiPatches: [], effects: [], presence: [], nextWake: { tag: "none" }, status: { tag: pending ? "more-work" : "idle" }, fuelUsed: BigInt(work), commandIngress: { kind: pending ? 3 : 0, cursor: {}, fault: new Uint8Array() }, coldPairIngress: { tag: "idle" }, lifecycleReceipt: { tag: "none" }, uiPatchReceipt: { tag: "none" }, probe: { document, successions, tenure, jobs: jobs.size } };
+       },
+       closeActorContext: async () => {
+         const budget = staged;
+@@ -184,6 +186,20 @@
+     expect(jobs).toBeGreaterThan(1);
+     await Promise.all(actor.state.originalReturns.values());
+     expect([actor.stock.liveSources, actor.stock.fuelRemaining, actor.stock.retainedRemaining.maximumCopyBytes]).toEqual([1, 0, 0]);
++  } finally { await actor.close(); }
++}, 60_000);
++
++test("a command that stays pending on a guest short of stock is renewed and completes", async () => {
++  const actor = await host(2, fixture.run.command, undefined, undefined, true);
++  try {
++    let turns = 0, last: any;
++    do {
++      if (turns > 600) throw new Error("the pending command was never renewed");
++      last = await actor.turn(); turns += 1;
++    } while (last.commandIngress.tag !== "idle");
++    expect(last.probe.successions).toBe(1);
++    expect(turns).toBeGreaterThan(256);
++    expect(turns).toBeLessThan(280);
+   } finally { await actor.close(); }
+ }, 60_000);
+ 

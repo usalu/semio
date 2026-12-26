@@ -140,9 +140,13 @@ impl Canvas2dSession {
                         let source = self.image_source(image)?;
                         context.draw_image_with_html_canvas_element(source, 0.0, 0.0)?;
                     }
-                    SceneCommand::PushClipLayer { rule, clip, .. } | SceneCommand::PushLayer { rule, blend: BlendMode::Normal, alpha: 1.0, clip, .. } => {
+                    SceneCommand::PushClipLayer { rule, clip, .. } | SceneCommand::PushLayer { rule, clip, .. } => {
                         context.save();
                         depth += 1;
+                        if let SceneCommand::PushLayer { blend, alpha, .. } = command {
+                            context.set_global_alpha(context.global_alpha() * f64::from(*alpha));
+                            context.set_global_composite_operation(composite_operation(*blend))?;
+                        }
                         trace_shape(&context, clip)?;
                         context.clip_with_canvas_winding_rule(winding(*rule));
                     }
@@ -154,9 +158,7 @@ impl Canvas2dSession {
                         stroke_style = None;
                     }
                     SceneCommand::PopLayer => {}
-                    SceneCommand::PushLayer { .. } | SceneCommand::VelloFragment { .. } => {
-                        return Err(JsValue::from_str("scene requires an unsupported Canvas2D operation"));
-                    }
+                    SceneCommand::VelloFragment { .. } => {}
                 }
             }
             Ok(())
@@ -185,6 +187,28 @@ impl Canvas2dSession {
         debug_assert!(Weak::ptr_eq(&entry.data, &Arc::downgrade(&image.data)));
         entry.used = true;
         Ok(&entry.canvas)
+    }
+}
+
+/// 🎚️ The Canvas2D name of a blend mode. A layer applies its alpha and blend to each of its strokes and fills, not to their union.
+fn composite_operation(blend: BlendMode) -> &'static str {
+    match blend {
+        BlendMode::Normal => "source-over",
+        BlendMode::Multiply => "multiply",
+        BlendMode::Screen => "screen",
+        BlendMode::Overlay => "overlay",
+        BlendMode::Darken => "darken",
+        BlendMode::Lighten => "lighten",
+        BlendMode::ColorDodge => "color-dodge",
+        BlendMode::ColorBurn => "color-burn",
+        BlendMode::HardLight => "hard-light",
+        BlendMode::SoftLight => "soft-light",
+        BlendMode::Difference => "difference",
+        BlendMode::Exclusion => "exclusion",
+        BlendMode::Hue => "hue",
+        BlendMode::Saturation => "saturation",
+        BlendMode::Color => "color",
+        BlendMode::Luminosity => "luminosity",
     }
 }
 

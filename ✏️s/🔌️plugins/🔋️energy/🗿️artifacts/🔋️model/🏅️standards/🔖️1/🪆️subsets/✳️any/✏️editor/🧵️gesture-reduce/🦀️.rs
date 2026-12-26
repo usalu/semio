@@ -25,6 +25,7 @@ pub(super) fn handles(command: &EnergyModelEditorCommand) -> bool {
             | Command::GestureCommit
             | Command::GestureCancel
             | Command::SetDrawHeight { .. }
+            | Command::SetResultPeriod { .. }
             | Command::DrawZone { .. }
             | Command::AddWindow { .. }
             | Command::SetWindowRatio { .. }
@@ -43,7 +44,7 @@ fn refused(refused: Refusal) -> Fault {
 }
 
 /// 🏗️ The building of the live document, with the boundaries, exposures, volumes and adjacencies the scene does not read.
-fn building(view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Building {
+pub(super) fn building(view: &EnergyModelView<'_>, rows: &crate::snapshot::state::EnergyRowsView<'_>) -> Building {
     let mut building = Building::of(view);
     for (zone, row) in building.zones.iter_mut().zip(rows.zones.iter()) {
         zone.volume = row.volume_m3;
@@ -231,16 +232,18 @@ pub(super) fn gesture_emit(
     command: &EnergyModelEditorCommand,
     doc: &ArtifactView<'_, EnergyModelSnapshot>,
     selection: &[String],
+    hidden: &[u32],
     view: Option<&semio_plugin::ViewModel>,
     transient: &State,
 ) -> Result<(Output, Option<State>), Fault> {
-    gesture_step(command, doc, selection, view, transient).map_err(|fault| localized(fault, view.map(|view| view.locale)))
+    gesture_step(command, doc, selection, hidden, view, transient).map_err(|fault| localized(fault, view.map(|view| view.locale)))
 }
 
 fn gesture_step(
     command: &EnergyModelEditorCommand,
     doc: &ArtifactView<'_, EnergyModelSnapshot>,
     selection: &[String],
+    hidden: &[u32],
     view: Option<&semio_plugin::ViewModel>,
     transient: &State,
 ) -> Result<(Output, Option<State>), Fault> {
@@ -249,16 +252,19 @@ fn gesture_step(
     let latch = ProjectionFault::default();
     let model = doc.snapshot.model.read();
     let rows = model.rows(&latch);
-    let before = building(&model, &rows);
+    let selection = if matches!(command, Command::WorldPointerDown { .. } | Command::WorldPointerMove { .. } | Command::WorldPointerUp { .. }) { model_window::visibility::Visible::new(&model, hidden).selection(&selection) } else { selection };
+    let mut before = building(&model, &rows);
+    before.concealed = hidden.to_vec();
     let locale = view.map_or(Locale::En, |view| view.locale);
     let tool = Tool::of(view.and_then(|view| view.active_utility_id.as_deref()));
     let step = match command {
         Command::WorldPointerDown { x, y, z, units_per_pixel, free } => Some(session::advance(transient, &before, tool, &selection, Phase::Down, Pointer { at: [*x, *y, *z], units_per_pixel: *units_per_pixel, free: *free }, locale)),
         Command::WorldPointerMove { x, y, z, units_per_pixel, free } => Some(session::advance(transient, &before, tool, &selection, Phase::Move, Pointer { at: [*x, *y, *z], units_per_pixel: *units_per_pixel, free: *free }, locale)),
         Command::WorldPointerUp { x, y, z, units_per_pixel, free } => Some(session::advance(transient, &before, tool, &selection, Phase::Up, Pointer { at: [*x, *y, *z], units_per_pixel: *units_per_pixel, free: *free }, locale)),
-        Command::GesturePoint { x, y, relative } => Some(session::typed_point(transient, *x, *y, *relative)),
+        Command::GesturePoint { x, y, relative } => Some(session::typed_point(transient, &before, *x, *y, *relative)),
         Command::GestureCommit => Some(session::commit(transient, &before, locale)),
         Command::GestureCancel => Some(session::Step { state: session::idle(transient, tool), commit: None }),
+        Command::SetResultPeriod { period } => Some(session::Step { state: session::State { period: *period, ..transient.clone() }, commit: None }),
         Command::SetDrawHeight { height, base } => {
             if !(0.1..=1000.0).contains(height) || base.is_some_and(|base| !base.is_finite()) { return Err(refused(Refusal::BadHeight)); }
             let mut state = transient.clone();

@@ -1,0 +1,183 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml	2026-12-26 00:04:45
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml	2026-12-26 00:04:45
+@@ -63,6 +63,8 @@
+ stl_io = { workspace = true }
+ tobj = { workspace = true }
+ serde_json = { workspace = true }
++semio-os-store-canonical-json = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/📦️packages/🦀️rust" }
++semio-framework-hash = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-os-store-test-support = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+ semio-framework-async-macros = { workspace = true }
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-26 00:04:45
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-26 00:04:45
+@@ -1001,3 +1001,7 @@
+     analyzer: CadAnalyzer,
+     composer: CadComposer,
+ );
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️record-digest/🦀️.rs"]
++mod record_digest_laws;
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️record-digest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️record-digest/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️record-digest/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️record-digest/🦀️.rs	2026-12-26 02:40:34
+@@ -0,0 +1,78 @@
++//! ⚖️ Law: every saved edit of a real document drawn with 400 edits (`🧫️fixtures/🗄️drawn-400.bin`, the archive a browser
++//! stored) digests as it did when its canonical bytes were taken one at a time.
++
++use semio_framework_hash::Sha256;
++use semio_framework_value::retained_clone::RetainedCloneGrant;
++use semio_os_kernel::os_store::serialization::{decode_document_pack_bytes, ArtifactStoreSnapshot};
++use semio_os_store_canonical_json::{ArtifactCanonicalJsonCursor, ArtifactCanonicalRecordDigest, ArtifactCanonicalTreeSource};
++
++const DRAWN: &[u8] = include_bytes!("../🧫️fixtures/🗄️drawn-400.bin");
++
++fn grant() -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 128 }
++}
++
++/// 🔏️ Digests `value` both ways and compares them.
++fn alike<T: semio_framework_pack_json::ArtifactCanonicalJsonTree>(value: &T, domain: &[u8], prefix: &[u8], what: &str) {
++    let view = ArtifactCanonicalTreeSource::view(value);
++    let (mut cursor, mut canonical) = (ArtifactCanonicalJsonCursor::default(), Vec::new());
++    while !cursor.is_complete() {
++        let mut byte = [0];
++        let step = cursor.encode_chunk_admitted(view, &mut byte, grant()).map_err(|error| error.reason).expect("a saved record encodes");
++        canonical.extend_from_slice(&byte[..step.written_bytes]);
++    }
++    let mut hash = Sha256::new();
++    hash.update(b"semio.artifact.cursor.v2");
++    for part in [domain, prefix] {
++        hash.update(&(part.len() as u64).to_be_bytes());
++        hash.update(part);
++    }
++    hash.update(&(canonical.len() as u64).to_be_bytes());
++    hash.update(&canonical);
++    let mut digest = ArtifactCanonicalRecordDigest::default();
++    let mut units = 0usize;
++    while digest.digest().is_none() {
++        digest.advance(ArtifactCanonicalTreeSource::view(value), domain, prefix, grant()).result.expect("a saved record digests");
++        units += 1;
++        assert!(units <= 16 + canonical.len(), "{what}: the digest does not end");
++    }
++    assert_eq!(digest.digest().expect("finished"), hash.finalize(), "{what}: {} canonical bytes", canonical.len());
++}
++
++/// 📜️ Every edit of one saved history, as a whole and by its forwards and their metadata.
++async fn history<P, M>(pack: &[u8], spr: &[u8]) -> usize
++where
++    P: semio_os_kernel::StoreState + ArtifactStoreSnapshot + pack::snapshot::ArtifactPack,
++    M: semio_os_kernel::StoreMutationFor<P> + semio_framework_pack_json::ArtifactCanonicalJsonTree,
++{
++    let parsed = semio_os_kernel::os_store::text_format::parse_document_pack::<P, M>(pack, spr, &semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("a saved history parses");
++    let mut edits = 0;
++    for edit in parsed.envelope.vcs.edits.iter() {
++        alike(edit, b"edit", edit.id.as_bytes(), &edit.id);
++        for forward in edit.forwards.iter() {
++            alike(forward, b"edit-forward", &[0; 32], &edit.id);
++        }
++        for meta in edit.mutation_meta.iter() {
++            alike(meta, b"edit-meta", &[0; 32], &edit.id);
++        }
++        edits += 1;
++    }
++    let _ = parsed.into_snapshot();
++    edits
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_saved_edit_of_a_drawn_document_digests_as_byte_by_byte() {
++    use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
++    use semio_s_artifact_cad_cad_mutations::CadMutation;
++    let archive = semio_os_kernel::decode_document_archive_bytes(DRAWN).await.expect("the saved archive decodes");
++    let mut edits = history::<CadSnapshot, CadMutation>(&archive.parent_pack, &archive.parent_spr).await;
++    for member in &archive.members {
++        if !member.reference.subset.contains("model") {
++            continue;
++        }
++        let (pack, spr) = decode_document_pack_bytes(&member.envelope_pack).await.expect("a member decodes");
++        edits += history::<semio_s_artifact_stdio_semio_model::schema::snapshot::SemioModelSnapshot, semio_s_artifact_stdio_semio_model::schema::mutations::SemioModelMutation>(&pack, &spr).await;
++    }
++    assert!(edits >= 400, "the document holds its drawn edits: {edits}");
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🦀️.rs	2026-12-26 00:00:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🦀️.rs	2026-12-26 00:00:27
+@@ -14,6 +14,8 @@
+ }
+ /// 🎟️ The most canonical encoder steps one record digest unit batches inside its grant.
+ const ARTIFACT_CANONICAL_RECORD_UNIT_STEPS:usize=64;
++/// 📏️ The most canonical bytes one encoder call of a record digest writes: what the encoder copies at once for text and byte arrays.
++const ARTIFACT_CANONICAL_RECORD_CALL_BYTES:usize=64;
+ impl Default for ArtifactCanonicalRecordDigest{fn default()->Self{Self{cursor:Default::default(),hash:Sha256::new(),length:0,offset:0,phase:0,result:None}}}
+ impl ArtifactCanonicalRecordDigest{
+  pub fn digest(&self)->Option<[u8;32]>{self.result}
+@@ -32,14 +34,14 @@
+    self.offset+=copied;self.phase=3;
+    return Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))
+   }
+-  let mut output=[0];let mut total=RetainedCloneProgress::default();
++  let mut output=[0;ARTIFACT_CANONICAL_RECORD_CALL_BYTES];let mut total=RetainedCloneProgress::default();
+   for _ in 0..ARTIFACT_CANONICAL_RECORD_UNIT_STEPS{
+-   let left=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(total.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
++   let left=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
+    let step=self.cursor.encode_chunk_admitted(source,&mut output,left).map_err(|error|error.reason)?;
+    if self.phase==0{self.length=self.length.checked_add(step.written_bytes as u64).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"canonical record byte extent overflow"))?}else{self.hash.update(&output[..step.written_bytes])}
+-   let progress=step.ownership.progress();total=total.saturating_add(progress);
++   let progress=step.ownership.progress();let idle=progress==RetainedCloneProgress::default();total=total.saturating_add(progress);total.copied_items=total.copied_items.min(1);
+    if matches!(step.ownership,RetainedCloneStep::Complete(_)){self.phase=if self.phase==0{1}else{4};break}
+-   if progress==RetainedCloneProgress::default()||total.copied_items>=grant.maximum_items{break}
++   if idle{break}
+   }
+   Ok(RetainedCloneStep::Progress(total))
+   })();semio_framework_value::RetainedWorkOutcome{result,work}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🧪️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🧪️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🧪️.rs	2026-12-26 00:00:27
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️canonical-edit/🔏️borrowed-digest/🧪️.rs	2026-12-26 02:40:34
+@@ -26,3 +26,43 @@
+   }
+  }
+ }
++
++/// 🐢️ The digest the way it was first computed: the canonical bytes taken one at a time, then hashed behind their frame.
++fn byte_by_byte(source:&str,domain:&[u8])->(usize,[u8;32]){
++ let source=source.to_owned();let view=ArtifactCanonicalTreeSource::view(&source);let mut cursor=ArtifactCanonicalJsonCursor::default();let mut canonical=Vec::new();
++ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};
++ while !cursor.is_complete(){let mut byte=[0];let step=cursor.encode_chunk_admitted(view,&mut byte,grant).map_err(|error|error.reason).unwrap();canonical.extend_from_slice(&byte[..step.written_bytes]);}
++ let mut hash=Sha256::new();hash.update(b"semio.artifact.cursor.v2");hash.update(&(domain.len()as u64).to_be_bytes());hash.update(domain);hash.update(&0u64.to_be_bytes());hash.update(&(canonical.len()as u64).to_be_bytes());hash.update(&canonical);
++ (canonical.len(),hash.finalize())
++}
++
++/// ⚖️ A record whose canonical length ends on, just before and just after an encoder call's 64 bytes digests as it did byte by
++/// byte; every unit before the last reports exactly one item of progress and copies no more than its grant and its 64 calls
++/// allow, so the owner's cancellation and time checks come at least that often.
++#[test]
++fn a_record_digests_as_byte_by_byte_at_the_call_boundaries(){
++ for canonical in [64usize,128,192,64+63,64+64,64+65,64+128,4096,4096+63,4096+64,4096+65,4096+128]{
++  let source:String="a\"\n7".chars().cycle().filter(|character|character.is_ascii_alphanumeric()).take(canonical-2).collect();
++  let (length,expected)=byte_by_byte(&source,b"law");assert_eq!(length,canonical);
++  for copy in [1usize<<16,1<<20]{
++   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};
++   let mut digest=ArtifactCanonicalRecordDigest::default();let mut units=0;
++   while digest.digest().is_none(){
++    let progress=digest.advance(ArtifactCanonicalTreeSource::view(&source),b"law",&[],grant).result.unwrap().progress();
++    assert_eq!(progress.copied_items,1,"a unit that goes on has moved");assert!(progress.copied_bytes<=copy.min(size_of::<ArtifactCanonicalJsonCursor>().max(2*ARTIFACT_CANONICAL_RECORD_CALL_BYTES*ARTIFACT_CANONICAL_RECORD_UNIT_STEPS)));
++    units+=1;assert!(units<10_000);
++   }
++   assert_eq!(digest.digest().unwrap(),expected,"canonical length {canonical}, copy grant {copy}");
++  }
++ }
++}
++
++/// ⚖️ A text with every kind of escape digests as it did byte by byte.
++#[test]
++fn an_escaped_record_digests_as_byte_by_byte(){
++ let source:String="a\"\\\n\r\t\u{1}é€𝄞".repeat(97);let (_,expected)=byte_by_byte(&source,b"law");
++ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:1<<20,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:64};
++ let mut digest=ArtifactCanonicalRecordDigest::default();
++ for _ in 0..100_000{digest.advance(ArtifactCanonicalTreeSource::view(&source),b"law",&[],grant).result.unwrap();if digest.digest().is_some(){break}}
++ assert_eq!(digest.digest().unwrap(),expected);
++}

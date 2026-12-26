@@ -1,0 +1,7 @@
+[
+  { "name": "concurrent", "holder": "shared", "releaseAfterMs": 150, "patienceMs": 5000, "expected": "held" },
+  { "name": "busy-beyond-patience", "holder": "shared", "patienceMs": 150, "expected": "refused" },
+  { "name": "cancelled-while-waiting", "holder": "shared", "patienceMs": 5000, "cancelAfterMs": 100, "expected": "refused" },
+  { "name": "other-document", "holder": "other", "patienceMs": 0, "expected": "held" },
+  { "name": "holder-process-dies", "holder": "process", "releaseAfterMs": 150, "patienceMs": 10000, "expected": "held" }
+]

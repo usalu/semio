@@ -10,6 +10,33 @@
   "slider": { "id": "slider", "label": "Number", "initial": 3, "edited": 10, "key": "End" },
   "inspection": { "tab": "framework.panel.inspection", "row": "Number (slider)", "focusKey": "ArrowDown", "selectKey": " ", "clearKey": "Escape" },
   "evaluation": { "id": "add", "status": "ok" },
+  "quantity": {
+    "operators": {
+      "number": "primitive.number",
+      "wall": "bim.element.wall",
+      "measure": "bim.measure.wallLength",
+      "store": "dictionary.set",
+      "read": "dictionary.get"
+    },
+    "connections": [
+      { "from": "number", "output": "number", "to": "wall", "input": "length" },
+      { "from": "wall", "output": "wall", "to": "measure", "input": "model" },
+      { "from": "measure", "output": "length", "to": "store", "input": "value" },
+      { "from": "store", "output": "dictionaryOut", "to": "read", "input": "dictionary" }
+    ],
+    "key": "wallLength",
+    "initialLength": 6,
+    "editedLength": 9
+  },
+  "preview": {
+    "surface": "flow.play.preview",
+    "drawing": "draw.shape.ellipse",
+    "geometry": "brep.mesh.box",
+    "labels": {
+      "en-US": { "drawing": "Drawing preview", "geometry": "Shape preview", "outline": "Drawing preview objects" },
+      "de-DE": { "drawing": "Zeichnungsvorschau", "geometry": "Formvorschau", "outline": "Objekte der Zeichnungsvorschau" }
+    }
+  },
   "wires": [
     { "from": "slider", "fromPort": "number", "to": "add", "toPort": "a" },
     { "from": "add", "fromPort": "sum", "to": "preview" }

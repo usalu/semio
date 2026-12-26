@@ -55,8 +55,35 @@ describe("roving tabindex on a real tree", () => {
   });
 });
 
+describe("selection keys", () => {
+  const press = (multiple: boolean, key: string, modifiers: Readonly<Record<string, boolean>> = {}, selected = false) => {
+    const clicks: string[] = [];
+    const row = (id: string) => <div role="treeitem" aria-level={1} aria-selected={selected && id === "a"} tabIndex={0} data-id={id} onClick={(event) => clicks.push(id + (event.ctrlKey ? "+ctrl" : "") + (event.shiftKey ? "+shift" : ""))}>{id}</div>;
+    const view = render(<div role="tree" aria-multiselectable={multiple ? true : undefined} onKeyDown={(event) => { handleTreeKeyDownV1(event.currentTarget, event.nativeEvent); }}>{row("a")}{row("b")}</div>);
+    const first = view.container.querySelector<HTMLElement>('[data-id="a"]')!;
+    first.focus();
+    fireEvent.keyDown(first, { key, ...modifiers });
+    return { clicks, focus: (document.activeElement as HTMLElement).dataset.id };
+  };
+  it("Space clicks, and toggles with Ctrl or Cmd in a multiple selection only", () => {
+    expect(press(false, " ").clicks).toEqual(["a"]);
+    expect(press(true, " ", { metaKey: true }).clicks).toEqual(["a+ctrl"]);
+    expect(press(false, " ", { ctrlKey: true }).clicks).toEqual([]);
+  });
+  it("Shift with an arrow ranges from the row focus came from, and only moves in a single selection", () => {
+    expect(press(true, "ArrowDown", { shiftKey: true })).toEqual({ clicks: ["a", "b+shift"], focus: "b" });
+    expect(press(true, "ArrowDown", { shiftKey: true }, true)).toEqual({ clicks: ["b+shift"], focus: "b" });
+    expect(press(false, "ArrowDown", { shiftKey: true })).toEqual({ clicks: [], focus: "b" });
+  });
+  it("Ctrl with an arrow moves without selecting; Shift+Enter and Cmd+arrow are left alone", () => {
+    expect(press(true, "ArrowDown", { ctrlKey: true })).toEqual({ clicks: [], focus: "b" });
+    expect(press(true, "Enter", { shiftKey: true })).toEqual({ clicks: [], focus: "a" });
+    expect(press(true, "ArrowDown", { metaKey: true })).toEqual({ clicks: [], focus: "a" });
+  });
+});
+
 type RovingVectorItem = { readonly id: string; readonly expanded?: boolean; readonly items?: readonly RovingVectorItem[] };
-const REACT_VECTOR_KEYS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter"]);
+const REACT_VECTOR_KEYS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "]);
 
 describe("treeNavigateV1 against the neutral vectors the Rust twin also answers", () => {
   const visibleRows = (items: readonly RovingVectorItem[], expanded: ReadonlySet<string>, level = 1): { id: string; level: number; expanded: boolean | undefined }[] =>

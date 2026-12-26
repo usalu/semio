@@ -5,7 +5,7 @@ import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, Orthographic
 import { renderHook } from "@testing-library/react";
 import { frameWorldProjectionPose, worldProjectionDefaults, worldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
 import { describe, expect, it } from "vitest";
-import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../../⏳️fit-arrival/🟦️.ts";
+import { WORLD_AUTO_FIT_PATIENCE_MS, WORLD_AUTO_FIT_UNFITTED_V1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1, worldShapedContentBoundsV1 } from "../../⏳️fit-arrival/🟦️.ts";
 import { fitCameraFromBounds, parseCameraState, world3dAutoFitKey, world3dBoundsRadius, world3dFramingInstances, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../../🔭️scene-schema/🟦️.ts";
 import { useWorldPaintAndProjection } from "../../🔀️paint-and-projection/🟦️.ts";
 
@@ -139,4 +139,24 @@ describe("🚶️ a first visit ends on the whole model", () => {
       expect(camera).toEqual(framed);
     });
   }
+});
+
+describe("📐️ a projection pane frames the shapes, not the point they are placed at", () => {
+  const baked: WorldInstanceRecord[] = ["a", "b"].map((id) => ({ id, meshId: id, position: [0, 0, 0] }) as WorldInstanceRecord);
+  const shifted = (id: string, by: number): WorldMeshRecord => ({ id, data: { positions: fixture.cube.map((value, at) => value + (at % 3 === 0 ? by : 0)), normals: [], indices: [] } });
+  const meshes = [shifted("a", 0), shifted("b", 20)];
+
+  it("spans baked geometry like Three does", () => {
+    const box = new Box3();
+    for (const mesh of meshes) box.union(new Box3().setFromBufferAttribute(new Float32BufferAttribute(mesh.data!.positions, 3)));
+    const framed = worldShapedContentBoundsV1(worldSceneContentBounds(baked), baked, meshes)!;
+    expect(framed.center).toEqual(box.getCenter(new Vector3()).toArray());
+    expect(framed.halfExtent[0]).toBeCloseTo(box.getSize(new Vector3()).x / 2, 6);
+  });
+
+  it("keeps the box of the places where the shapes are placed apart or not here yet", () => {
+    const apart = baked.map((instance, at) => ({ ...instance, position: [at * 9, 0, 0] as [number, number, number] }));
+    expect(worldShapedContentBoundsV1(worldSceneContentBounds(apart), apart, meshes)).toEqual(worldSceneContentBounds(apart));
+    expect(worldShapedContentBoundsV1(worldSceneContentBounds(baked), baked, [])).toEqual(worldSceneContentBounds(baked));
+  });
 });

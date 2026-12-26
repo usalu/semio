@@ -117,6 +117,8 @@ mod ui_node_wire_format_tests {
                         attractions_json: None,
                         target_volumes_json: None,
                         references_json: None,
+                        drawing_planes_json: None,
+                        selection_outline_json: None,
                         brush_preview_json: None,
                         interaction_json: None,
                         engagement_preview_json: None,

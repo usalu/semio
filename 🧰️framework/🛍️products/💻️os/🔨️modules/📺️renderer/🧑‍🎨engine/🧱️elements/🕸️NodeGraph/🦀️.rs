@@ -316,11 +316,13 @@ impl GraphHost {
             let fixture = fixture_from_node_graph_records(&payload.nodes, &payload.edges, viewport.as_ref());
             let marks = std::mem::take(&mut self.dag.paint.marks);
             let declared = std::mem::take(&mut self.dag.pointer.drop_rows);
+            let theme = self.dag.viewport.canvas_theme;
             let selected = self.dag.graph.selection_domains();
             self.dag = DagHost::from_host_snapshot_without_layout(fixture);
             self.dag.graph.set_selection_domains(&selected);
             self.dag.set_marks(marks);
             self.dag.pointer.drop_rows = declared;
+            self.dag.viewport.canvas_theme = theme;
             let (width, height, dpr) = self.viewport_size;
             self.dag.viewport.set_viewport(width, height, dpr);
             self.last_payload_signature = Some(signature);
@@ -389,6 +391,9 @@ impl GraphHost {
         let mut payload = payload_from_json(value)?;
         expand_payload_pack_fields(&mut payload)?;
         self.sync_from_payload(&payload)?;
+        if let Some(viewport) = payload.viewport.as_ref().filter(|_| value.get("viewportFollows").and_then(Value::as_bool) == Some(true)) {
+            self.dag.graph.set_camera(viewport.x, viewport.y, viewport.zoom);
+        }
         self.dag.set_marks(dag::DagMarks::from_json(&value.get("marks").map(Value::to_string).unwrap_or_default()));
         let editable = value.get("editable").and_then(Value::as_bool) != Some(false);
         self.dag.pointer.drop_rows = if editable { drop_rows(payload.capabilities_json.as_deref()) } else { Default::default() };
@@ -741,7 +746,7 @@ mod wasm_session {
             let pw = ((lw as f64 * dpr).round() as u32).max(1);
             let ph = ((lh as f64 * dpr).round() as u32).max(1);
             future_to_promise(async move {
-                let admission = canvas::gpu_session::CanvasGpuSession::create_canvas_surface(canvas.clone(), pw, ph).await.map_err(|err| JsValue::from_str(&err))?;
+                let admission = canvas::gpu_session::CanvasGpuSession::open_canvas(canvas.clone(), pw, ph).await.map_err(|err| JsValue::from_str(&err))?;
                 let mut g = inner.borrow_mut();
                 g.gate.invalidate();
                 g.width = lw;

@@ -7,7 +7,7 @@ use semio_plugin_job::{EmitWire, TransactionProposalDraft, TypedOperationComplet
 use semio_plugin_job::reserved_jobs::FrameworkReservedCommitProgress;
 use semio_plugin_composition_publication::ComposedGestureResult;
 use semio_plugin_decl_media::{ArtifactMediaExportHandle, ArtifactMediaExportPoll};
-use semio_plugin_document_media::lifted_app::MediaArtifact;
+use semio_plugin_document_media::MediaArtifact;
 use semio_plugin_ownership::bounded_ownership::plugin_demand_grant;
 use semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorKind;
 use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_initialization_job;

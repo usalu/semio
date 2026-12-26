@@ -113,7 +113,7 @@ async fn a_node_row_names_its_selection_verb_over_one_target() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let scene = forest_play_scene();
     let node = scene.nodes.first().expect("a forest node").clone();
-    let row = node_tree_item(&node, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the node row is admitted");
+    let row = node_tree_item(&node, 0, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))).expect("the node row is admitted");
     let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
     let target = props.target.as_ref().expect("the node row carries one target");
     assert_eq!(target.activation.as_ref().map(|activation| activation.as_str()), Some("setNodeSelection"));
@@ -195,6 +195,7 @@ async fn a_closed_container_stamps_its_total_without_children() {
     assert!(shape.children.is_empty(), "a closed section builds no rows: {:?}", row_keys(shape));
     let references = child(&tree, &format!("cad-play-document.references.{CAD_MODEL_DEFINITION_SHAPE}"));
     assert!(references.children.is_empty(), "an author-collapsed section builds no rows: {:?}", row_keys(references));
+    snapshot_json(tree);
 }
 
 /// 🪟️ Law (c): a `TreeWindowRequest{offset, rows}` materialises exactly entries `[offset, offset +
@@ -215,6 +216,7 @@ async fn a_window_request_materialises_exactly_its_slice_keyed_by_the_raw_id() {
     assert_eq!(window.offset, offset, "the stamped offset is the one the host asked for");
     let expected: Vec<&str> = objects[offset as usize..(offset + rows) as usize].iter().map(|object| object.id.as_str()).collect();
     assert_eq!(row_keys(section), expected, "exactly the requested slice, in document order");
+    snapshot_json(tree);
 }
 
 /// 🕹️ Law (d): a domain pick row carries `granularity` and NO binding of its own; the one
@@ -231,6 +233,7 @@ async fn object_rows_are_domain_picks_without_a_row_binding() {
     assert!(row.bindings.is_empty(), "a pick row binds nothing of its own, found {}", row.bindings.len());
     let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("object row is a tree item") };
     assert_eq!(props.granularity.as_ref().map(|granularity| granularity.as_str()), Some(edit::CAD_WORLD_PICK_GRANULARITY), "the row names the domain granularity it picks at");
+    snapshot_json(tree);
 }
 
 /// 🧾️ Every node record one body spends — the tree root, every section, every object group and every
@@ -407,7 +410,7 @@ async fn node_names_read_in_the_viewer_language_from_the_shared_fixture() {
         for (locale, key) in [(semio_ui_locale::Locale::En, "en"), (semio_ui_locale::Locale::De, "de")] {
             let labels = cad_labels(&ViewModel { locale, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
             assert_eq!(node_name(&node, labels), text(key), "{}", text("name"));
-            let row = node_tree_item(&node, labels).expect("the node row is admitted");
+            let row = node_tree_item(&node, 0, labels).expect("the node row is admitted");
             let semio_plugin::Component::TreeItem(props) = &row.component else { panic!("a node row is a tree item") };
             assert_eq!(props.label.0.as_str(), text(key), "{}", text("name"));
             semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(row)).expect("the node row retires");

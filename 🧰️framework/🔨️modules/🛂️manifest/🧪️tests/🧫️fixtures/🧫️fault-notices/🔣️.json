@@ -467,6 +467,43 @@
       "errors": []
     }
   ],
+  "worded": [
+    {
+      "id": "both languages, german reader",
+      "params": {
+        "en": "Create a daily schedule first.",
+        "de": "Zuerst einen Tageszeitplan anlegen."
+      },
+      "locale": "de",
+      "expected": {
+        "code": "app.command.invalid-payload",
+        "text": "Zuerst einen Tageszeitplan anlegen."
+      }
+    },
+    {
+      "id": "both languages, english reader",
+      "params": {
+        "en": "Create a daily schedule first.",
+        "de": "Zuerst einen Tageszeitplan anlegen."
+      },
+      "locale": "en",
+      "expected": {
+        "code": "app.command.invalid-payload",
+        "text": "Create a daily schedule first."
+      }
+    },
+    {
+      "id": "one language is not told",
+      "params": {
+        "en": "Create a daily schedule first."
+      },
+      "locale": "de",
+      "expected": {
+        "code": "app.command.invalid-payload",
+        "text": "Die Daten der Aktion sind ungültig."
+      }
+    }
+  ],
   "resolutions": [
     {
       "id": "app notice in german",

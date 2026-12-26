@@ -167,6 +167,11 @@ impl SectionPick {
     }
 }
 
+fn clip_span([start, end]: [f64; 2], length: f64) -> Option<[f64; 2]> {
+    let (start, end) = (start.max(0.0), end.min(length));
+    (end > start).then_some([start, end])
+}
+
 fn rectangle(element: &str, [u0, z0, u1, z1]: [f64; 4]) -> PlanRegion {
     let corner = |x: f64, y: f64| PlanVertex { x, y, bulge: 0.0 };
     PlanRegion { id: format!("unlined:{element}:{u0:.3}"), element: element.to_string(), kind: PlanKind::Silhouette, style: PlanStyle::Projection, outer: vec![corner(u0, z0), corner(u1, z0), corner(u1, z1), corner(u0, z1)], holes: Vec::new() }
@@ -197,7 +202,9 @@ pub fn unlined(snapshot: &ModelSnapshot, inference: &ModelInference, id: &str, d
             let (u0, u1) = span(corners.map(|(px, py)| along(px, py)));
             let (near, far) = span(corners.map(|(px, py)| behind(px, py)));
             if far >= 0.0 && near <= view.depth {
-                found.holes.push(Hole { host: row.host.clone(), region: rectangle(opening, [u0, origin.z, u1, origin.z + frame.height]) });
+                if let Some([u0, u1]) = clip_span([u0, u1], length) {
+                    found.holes.push(Hole { host: row.host.clone(), region: rectangle(opening, [u0, origin.z, u1, origin.z + frame.height]) });
+                }
             }
         }
     }

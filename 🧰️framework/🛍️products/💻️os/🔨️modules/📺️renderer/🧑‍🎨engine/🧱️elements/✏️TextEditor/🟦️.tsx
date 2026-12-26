@@ -6,7 +6,9 @@ import { Surface } from "@semio-tech/ui-react";
  * (grammar highlighting, hover tokens, F2 rename with multi-span preview, alt-click completions),
  * its context menu and keyboard-editing wiring, and the SSR-safe `Textarea`-based fallback. */
 // #region 🔌️Adapters
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { ownWheel } from "../🛞️own-wheel/🟦️.ts";
+import { Canvas2dWindowInputContext } from "../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
@@ -58,6 +60,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
     setTimer: (callback, milliseconds) => { const handle = window.setTimeout(callback, milliseconds); return () => window.clearTimeout(handle); },
     selectWord: (x, y) => selectWordRef.current(x, y),
   }), []);
+  const windowInput = useContext(Canvas2dWindowInputContext);
   const tabTrapRef = useRef<TabTrapStateV1>({ armed: false, leaveMode: false });
   const [tabAnnouncement, setTabAnnouncement] = useState("");
   const editorLocale = typeof document === "undefined" ? "" : document.documentElement.lang;
@@ -75,6 +78,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
       <TextPeerCaretsOverlayV1 windowId={presenceWindowId} project={projectPeerCaret} frame={presenceFrame + sessionEpoch} lineHeightPx={16} locale={typeof document !== "undefined" ? document.documentElement.lang : undefined} />
       <div
         className="absolute inset-0"
+        ref={ownWheel}
         data-text-editor-pointer-layer=""
         style={{ touchAction: "none" }}
         onPointerDown={(event) => {
@@ -84,12 +88,19 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
           const sx = event.clientX - rect.left;
           const sy = event.clientY - rect.top;
           if (event.pointerType === "touch") touchSelection.down(sx, sy);
-          if (event.detail >= 2) {
-            session.selectSpanAtScreen(sx, sy);
-            emitSelection();
-            return;
-          }
+          else event.currentTarget.setPointerCapture?.(event.pointerId);
           session.pointerDownScreen(sx, sy, event.button);
+          emitSelection();
+        }}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          sinkRef.current?.focus({ preventScroll: true });
+        }}
+        onDoubleClick={(event) => {
+          const session = sessionRef.current;
+          if (!session) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          session.selectSpanAtScreen(event.clientX - rect.left, event.clientY - rect.top);
           emitSelection();
         }}
         onPointerMove={(event) => {
@@ -105,7 +116,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
               lastHoverRangeRef.current = hover;
               if (hover) {
                 session.setHoverRange(hover.start, hover.end);
-                dispatch(textEditorActions.hover, { start: hover.start, end: hover.end });
+                if (windowInput?.textHover !== false) dispatch(textEditorActions.hover, { start: hover.start, end: hover.end });
               }
             }
           } catch {}
@@ -127,9 +138,8 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
         onWheel={(event) => {
           const session = sessionRef.current;
           if (!session) return;
-          event.preventDefault();
           session.wheelScrollScreen(event.deltaY);
-          dispatch("setCamera", { camera: JSON.parse(session.cameraJson()) });
+          if (windowInput?.camera !== false) dispatch("setCamera", { camera: JSON.parse(session.cameraJson()) });
           publishCaretPresence();
           setPresenceFrame((frame) => frame + 1);
         }}
@@ -289,7 +299,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
       <textarea
         ref={sinkRef}
         id={`${surfaceId}.textbox`}
-        className="absolute inset-0 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground opacity-0"
+        className="pointer-events-none absolute inset-0 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground opacity-0"
         value={scene.buffer}
         onChange={ignoreInputSinkChange}
         onCompositionEnd={(event) => {
@@ -689,9 +699,9 @@ export function TextEditorHost({ node, onAction, requestContextMenu }: Component
         <WasmEditorSurface onAttachFailure={useTextFallback} scene={displayedScene} controllerId={node.controllerId} surfaceId={node.surfaceId} onAction={sourceOnAction} onSourceCommit={valueSource ? commitSource : undefined} label={valueSource?.label} readOnly={readOnly} explicitDraft={explicitDraft} explicitDraftDirty={currentDraft.dirty} descriptionId={failure ? statusId : undefined} invalid={Boolean(failure)} onDraftChange={valueSource ? changeSource : changeDraft} requestContextMenu={requestContextMenu} />
       ) : (
         <div className="relative min-h-0 flex-1">
-          <HighlightedBuffer buffer={draft} tokens={tokens} />
+          {canvasUnavailable ? null : <HighlightedBuffer buffer={draft} tokens={tokens} />}
           <Textarea
-            className="relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs caret-foreground text-transparent"
+            className={`relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs caret-foreground ${canvasUnavailable ? "text-foreground" : "text-transparent"}`}
             id={`${node.surfaceId}.editor`}
             lazy={!explicitDraft}
             rows={24}

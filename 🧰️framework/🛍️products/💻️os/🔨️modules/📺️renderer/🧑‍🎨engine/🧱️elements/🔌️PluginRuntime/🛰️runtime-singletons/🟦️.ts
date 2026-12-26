@@ -1,3 +1,4 @@
+import { PACKED_LOAD_SCOPE_PREFIX } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import { createOpeningLossRegistry } from "./opening-loss.ts";
 import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
 import { createActorTrapRegistryV1 } from "./actor-trap.ts";
@@ -16,7 +17,7 @@ import { type ShardWorkerLike } from "@semio-tech/framework/actor/shard-client/q
 import { shardWorkerUrl,DEFAULT_SHARD_BUDGET } from "@semio-tech/framework/actor/shard-runtime";
 import { OwnedResidentLedger } from "@semio-tech/framework/value/resident";
 import { rendererResidentLedger } from "@semio-tech/framework/canvas/renderer-resident";
-import { browserSupportV1, showUnsupportedBrowserV1, UNSUPPORTED_BROWSER_TEXTS_V1, watchPackedLoadsV1 } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
+import { browserSupportV1, showUnsupportedBrowserV1, UNSUPPORTED_BROWSER_TEXTS_V1, watchPackedLoadsV1, packedLoadScopeV1 } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
 import { notePluginLoadProgressForInFlightV1 } from "../🫀️load-progress/🟦️.ts";
 
 //#region 🔖️plugin-runtime
@@ -264,7 +265,7 @@ export function forgetInstanceForRecovery(actorId: string): void {
  * is untestable in isolation since it hardcodes a real DOM `Worker`, which this suite's `jsdom`
  * environment doesn't provide. `createWorker` defaults to the real `Worker` constructor for every
  * production call (`getShardClient` never passes an override). */
-export function buildShardClientOptions(createWorker: () => ShardWorkerLike = () => new Worker(shardWorkerUrl(), { type: "module" }) as unknown as ShardWorkerLike): {
+export function buildShardClientOptions(createWorker: () => ShardWorkerLike = () => new Worker(shardWorkerUrl(), { type: "module", name: PACKED_LOAD_SCOPE_PREFIX + packedLoadScopeV1(document) }) as unknown as ShardWorkerLike): {
   readonly residentLedger: OwnedResidentLedger;
   readonly originalWorkStock: ReturnType<typeof rendererOriginalWorkStock>;
   readonly shardCount: number;

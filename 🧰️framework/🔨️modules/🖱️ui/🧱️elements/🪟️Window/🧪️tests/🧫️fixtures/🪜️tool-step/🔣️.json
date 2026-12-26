@@ -2,5 +2,17 @@
   "cases": [
     { "locale": "en", "first": "Wall (W) · Click the start point", "next": "Wall (W) · Click the next point or type a length" },
     { "locale": "de", "first": "Wand (W) · Startpunkt anklicken", "next": "Wand (W) · Nächsten Punkt anklicken oder Länge eingeben" }
-  ]
+  ],
+  "valueControl": {
+    "label": "Diameter: —",
+    "step": "Click a point on the sphere or type the radius",
+    "slot": "window-tool-value",
+    "interactiveClass": "pointer-events-auto",
+    "transparentClass": "pointer-events-none",
+    "selectionStates": [
+      { "pressed": true, "ariaPressed": "true", "dataState": "on", "highlighted": true },
+      { "pressed": false, "ariaPressed": "false", "dataState": "off", "highlighted": false },
+      { "ariaPressed": null, "dataState": null, "highlighted": false }
+    ]
+  }
 }

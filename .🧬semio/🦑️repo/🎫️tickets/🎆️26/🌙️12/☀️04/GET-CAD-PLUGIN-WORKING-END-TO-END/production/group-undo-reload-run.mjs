@@ -3,6 +3,7 @@
  * ONLY=gumball-move,label limits the operations, SKIP=group,menu-group leaves some out; a stopped editor is reported as CRASH and the next one starts fresh.
  * SHOT=<prefix> keeps a picture of every failed one. */
 import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+import { anchorDrawing } from "./drawn-points.mjs";
 const [url, count = "1", mode] = process.argv.slice(2);
 let browser, context, page;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -12,7 +13,7 @@ const renew = async () => {
   await context?.close().catch(() => {});
   if (!browser?.isConnected()) browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
   context = await browser.newContext({ viewport: { width: 1400, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
-  page = await context.newPage();
+  page = anchorDrawing(await context.newPage());
   page.on("console", m => { if ((m.type() === "warning" || m.type() === "error") && !/^\s+at |^IO /.test(m.text())) logs.push(m.text().slice(0, 260)); });
   page.on("pageerror", e => logs.push("pageerror " + e.message));
   page.on("crash", () => logs.push("page crashed"));

@@ -100,7 +100,7 @@ export async function registerTurnDispatchLifecycleTests(vitest: PluginRuntimeVi
         const close = owner.beginClose(); ui.beginClose();
         const post = worker.postMessage; worker.postMessage = () => { throw new Error("fixture post refusal"); };
         await expect(submitPluginLifecycleTurn(owner, { kind: "issued-ui-acks", entries }, "Interactive")).rejects.toThrow("fixture post refusal");
-        const replies = surfaces.map((_, index) => ({...plain, nextWake: index + 1}));
+        const replies = surfaces.map((_, index) => ({...plain, nextWake: BigInt(index + 1)}));
         let sentAcks = 0;
         worker.postMessage = message => {
           post.call(worker, message);

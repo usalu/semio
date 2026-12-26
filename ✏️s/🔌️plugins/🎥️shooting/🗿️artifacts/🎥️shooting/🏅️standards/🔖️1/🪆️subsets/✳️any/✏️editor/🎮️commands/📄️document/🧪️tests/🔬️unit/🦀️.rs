@@ -14,6 +14,31 @@ use crate::editor::shooting::commands::document::*;
 use crate::editor::shooting::unit_tests::context::{dispatch, shooting_app};
 use crate::editor::shooting::ShootingCommand;
 
+#[test]
+fn snapshot_json_export_round_trips_the_edited_document() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!("snapshot-json.json")).unwrap();
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let shot = &mut snapshot.shots[0];
+    shot.shape = expected["shape"].as_str().unwrap().into();
+    shot.width = expected["width"].as_u64().unwrap() as u32;
+    shot.height = expected["height"].as_u64().unwrap() as u32;
+    let history = semio_plugin::HistoryView::empty();
+    let doc = ArtifactView::new(&snapshot, &history);
+    let config = ShootingConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let mut ctx = ShootingDispatchCtx::default();
+    let emit = save_download::handle(&save_download::SaveDownload {}, &doc, &cfg, &mut ctx).unwrap();
+    let Effect::DownloadMediaExport { filename, mime_type, data, .. } = &emit.effects[0] else { panic!("expected JSON download") };
+    assert_eq!(Some(filename.as_str()), expected["filename"].as_str());
+    assert_eq!(Some(mime_type.as_str()), expected["mediaType"].as_str());
+    let independent: serde_json::Value = serde_json::from_str(data).unwrap();
+    assert!(independent.is_object());
+    let imported = import_snapshot_json::handle(&import_snapshot_json::ImportSnapshotJson { json: data.clone() }, &doc, &cfg, &mut ctx).unwrap();
+    let Effect::LoadDocument { pack, .. } = &imported.effects[0] else { panic!("expected loaded snapshot") };
+    let restored = <ShootingSnapshot as pack::snapshot::ArtifactPack>::decode_pack(pack).unwrap();
+    assert_eq!(restored, snapshot);
+}
+
 /// 🧬️ `reset_snapshot::handle` emits a `Effect::LoadDocument` (outside undo history), not an
 /// `artifact_mutations` entry — driven directly through `handle` (not `dispatch`, which routes
 /// through `VcsArtifactApp` and never applies `effects` to its own store, that's the real host's

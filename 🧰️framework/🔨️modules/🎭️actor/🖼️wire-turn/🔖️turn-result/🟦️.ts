@@ -79,7 +79,7 @@ export type WireTurnResult = {
    * never rides a revisioned `UiPatch`: this array is the ONLY channel by which a guest-owned
    * selection reaches a rendered row, on either renderer. */
   readonly presence?: readonly { readonly update?: unknown }[];
-  readonly nextWake: number | null;
+  readonly nextWake: bigint | null;
   readonly status?: unknown;
   /** ✂️ Events of a host batch this answer did not cross (the batch was cut at a patch-carrying answer); `0` once a later answer crossed them. Absent on answers that never deferred anything. */
   readonly deferredEvents?: number;
@@ -95,7 +95,7 @@ export function coerceTurnResult(raw: unknown): WireTurnResult {
   const uiPatches = Array.isArray(record.uiPatches) ? (record.uiPatches as WireUiPatch[]) : [];
   const effects = Array.isArray(record.effects) ? record.effects.map(wireHostEffect) : [];
   const presence = Array.isArray(record.presence) ? (record.presence as { readonly update?: unknown }[]) : [];
-  const nextWake = typeof record.nextWake === "number" ? record.nextWake : null;
+  const nextWake = typeof record.nextWake === "bigint" && record.nextWake >= 0n && record.nextWake <= 0xffffffffffffffffn ? record.nextWake : null;
   const lifecycleReceipt = record.lifecycleReceipt;
   if (lifecycleReceipt !== undefined && lifecycleReceipt !== null && !(lifecycleReceipt instanceof Uint8Array)) throw new Error("actor-lifecycle.receipt-bytes");
   const uiPatchReceipt = record.uiPatchReceipt;
@@ -391,8 +391,8 @@ export function typedOperationPageAnswerV1(page: TypedOperationPage): Readonly<{
   return { acknowledgement: typedOperationGenericAcknowledgement(page), refused: page.lane === TYPED_OPERATION_LANE_FAULT, artifact: page.lane === TYPED_OPERATION_LANE_ARTIFACT };
 }
 
-type TypedOperationTurn = { readonly status: unknown; readonly nextWake: number | null };
-type TypedOperationDrain = { readonly polls: number; readonly stopped: "idle" | "closed" | "budget"; readonly nextWake: number | null };
+type TypedOperationTurn = { readonly status: unknown; readonly nextWake: bigint | null };
+type TypedOperationDrain = { readonly polls: number; readonly stopped: "idle" | "closed" | "budget"; readonly nextWake: bigint | null };
 
 /** 🔁️ The bounded poll that keeps a mounted typed operation advancing once no host call is left to
  * drive it: submit one continuation settle, stop the moment the actor reports anything other than

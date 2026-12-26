@@ -427,13 +427,15 @@ pub(crate) fn obj_plan(text: &str) -> Option<CadObjectImport> {
     }
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
     let handle = kernel.import_obj(text, AUTOMATIC_WELD).ok()?;
+    let open_mesh = !crate::encloses_volume(&kernel, &handle);
     let mut object = crate::model_element_from_solid_handle(&kernel, "object-obj", handle);
+    object.open_mesh = open_mesh;
     let name = snapshot.as_ref().and_then(|snapshot| snapshot.meshes.first()).map(|mesh| mesh.id.as_str()).filter(|name| !is_placeholder(name));
     describe(&mut object, name, 1, None);
     Some(CadObjectImport::converted(vec![object]))
 }
 
-/// 🔺️ The single solid of an STL file as an import already converted.
+/// 🏗️ The elements of an IFC file as an import already converted.
 pub(crate) fn ifc_plan(text: &str) -> Option<CadObjectImport> {
     crate::import::deserializers::artifacts::ifc::v4::any::deserialize_objects(text).map(CadObjectImport::converted)
 }
@@ -447,7 +449,9 @@ pub(crate) fn stl_plan(bytes: &[u8]) -> Option<CadObjectImport> {
 pub(crate) fn stl_objects(bytes: &[u8]) -> Option<Vec<CadImportedObject>> {
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
     let Ok(handle) = kernel.import_stl(bytes, AUTOMATIC_WELD) else { return mesh_file_objects(bytes, SemioMeshFormat::Stl, "object-stl") };
+    let open_mesh = !crate::encloses_volume(&kernel, &handle);
     let mut object = crate::model_element_from_mesh_handle(&mut kernel, "object-stl", handle);
+    object.open_mesh = open_mesh;
     let name = std::str::from_utf8(bytes).ok().and_then(|text| text.trim_start().lines().next()?.strip_prefix("solid "));
     describe(&mut object, name, 1, None);
     Some(vec![object])

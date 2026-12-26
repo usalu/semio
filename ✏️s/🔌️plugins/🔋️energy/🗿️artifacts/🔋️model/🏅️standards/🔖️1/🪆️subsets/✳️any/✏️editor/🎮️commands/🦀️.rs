@@ -79,6 +79,21 @@ pub const CREATE_ENTITY_ACTION_ID: &str = "create-entity";
 pub const DELETE_ENTITY_ACTION_ID: &str = "delete-entity";
 pub const SET_ENTITY_FIELD_ACTION_ID: &str = "set-entity-field";
 pub const INSERT_LIBRARY_ITEM_ACTION_ID: &str = "insert-library-item";
+pub const APPLY_LIBRARY_BUNDLE_ACTION_ID: &str = "apply-library-bundle";
+pub const HIDE_ZONES_ACTION_ID: &str = "hide-zones";
+pub const ISOLATE_ZONES_ACTION_ID: &str = "isolate-zones";
+pub const SHOW_ALL_ZONES_ACTION_ID: &str = "show-all-zones";
+pub const VIEW_PLAN_ACTION_ID: &str = "view-plan";
+pub const VIEW_3D_ACTION_ID: &str = "view-3d";
+pub const COPY_ZONES_ACTION_ID: &str = "copy-zones";
+pub const ARRAY_ZONES_ACTION_ID: &str = "array-zones";
+pub const MIRROR_ZONES_ACTION_ID: &str = "mirror-zones";
+pub const ROTATE_ZONES_ACTION_ID: &str = "rotate-zones";
+pub const STACK_STOREYS_ACTION_ID: &str = "stack-storeys";
+pub const SET_UNIT_SYSTEM_ACTION_ID: &str = "set-unit-system";
+pub const READ_WEATHER_STATION_ACTION_ID: &str = "read-weather-station";
+pub const STORE_WEATHER_STATION_ACTION_ID: &str = "store-weather-station";
+pub const OPEN_WEATHER_FILE_ACTION_ID: &str = "open-weather-file";
 /// 🕹️ The verbs of direct editing and their typed twins.
 pub const POINTER_DOWN_ACTION_ID: &str = "worldPointerDown";
 pub const POINTER_MOVE_ACTION_ID: &str = "worldPointerMove";
@@ -87,6 +102,8 @@ pub const GESTURE_POINT_ACTION_ID: &str = "gesture-point";
 pub const GESTURE_COMMIT_ACTION_ID: &str = "gesture-commit";
 pub const GESTURE_CANCEL_ACTION_ID: &str = "gesture-cancel";
 pub const SET_DRAW_HEIGHT_ACTION_ID: &str = "set-draw-height";
+/// 🗓️ Chooses the month whose results the 3d window shows.
+pub const SET_RESULT_PERIOD_ACTION_ID: &str = "set-result-period";
 pub const DRAW_ZONE_ACTION_ID: &str = "draw-zone";
 pub const ADD_WINDOW_ACTION_ID: &str = "add-window";
 pub const SET_WINDOW_RATIO_ACTION_ID: &str = "set-window-ratio";
@@ -159,6 +176,22 @@ pub const ENERGY_MODEL_AUTHORED_TOOL_IDS: &[&str] = &[
     KEEP_RESULTS_RUN_ACTION_ID,
     DISCARD_RESULTS_RUNS_ACTION_ID,
     EXPORT_RESULTS_ACTION_ID,
+    APPLY_LIBRARY_BUNDLE_ACTION_ID,
+    HIDE_ZONES_ACTION_ID,
+    ISOLATE_ZONES_ACTION_ID,
+    SHOW_ALL_ZONES_ACTION_ID,
+    VIEW_PLAN_ACTION_ID,
+    VIEW_3D_ACTION_ID,
+    COPY_ZONES_ACTION_ID,
+    ARRAY_ZONES_ACTION_ID,
+    MIRROR_ZONES_ACTION_ID,
+    ROTATE_ZONES_ACTION_ID,
+    STACK_STOREYS_ACTION_ID,
+    SET_UNIT_SYSTEM_ACTION_ID,
+    READ_WEATHER_STATION_ACTION_ID,
+    STORE_WEATHER_STATION_ACTION_ID,
+    OPEN_WEATHER_FILE_ACTION_ID,
+    SET_RESULT_PERIOD_ACTION_ID,
 ];
 
 /// ⚠️ The verbs that discard user content no later verb reconstructs — the two inspector deletes and
@@ -205,6 +238,12 @@ pub const ENERGY_MODEL_AUTHORED_DOCUMENT_TOOL_IDS: &[&str] = &[
     MOVE_SELECTION_ACTION_ID,
     MOVE_CORNER_ACTION_ID,
     MATCH_ZONES_ACTION_ID,
+    APPLY_LIBRARY_BUNDLE_ACTION_ID,
+    COPY_ZONES_ACTION_ID,
+    ARRAY_ZONES_ACTION_ID,
+    MIRROR_ZONES_ACTION_ID,
+    ROTATE_ZONES_ACTION_ID,
+    STACK_STOREYS_ACTION_ID,
 ];
 pub const ENERGY_MODEL_NATIVE_DESCRIPTORS: &[protocol::MutationLeafDescriptor] = <semio_s_artifact_energy_model_mutations::EnergyModelMutation as protocol::Mutation<semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot>>::DESCRIPTORS;
 const fn with_native_tools<const N: usize>(authored: &[&'static str]) -> [&'static str; N] {
@@ -364,6 +403,54 @@ pub enum EnergyModelEditorCommand {
     /// 📤️ Downloads the run's results as `summaryCsv`, `seriesCsv` or `report`.
     #[dsl(key = "export-results")]
     ExportResults { format: String },
+    /// 🎁️ One library bundle set on the zones `zones` (comma-separated ids), else on the selected ones.
+    #[dsl(key = "apply-library-bundle")]
+    ApplyLibraryBundle { bundle: String, zones: String, language: String },
+    /// 🙈️ Hides the zones of the selection in one 3d model window.
+    #[dsl(key = "hide-zones")]
+    HideZones,
+    /// 🔦️ Hides every zone outside the selection in one 3d model window.
+    #[dsl(key = "isolate-zones")]
+    IsolateZones,
+    /// 🌍️ Shows every zone of one 3d model window again.
+    #[dsl(key = "show-all-zones")]
+    ShowAllZones,
+    /// 🗺️ Shows the plan in the 3d model window.
+    #[dsl(key = "view-plan")]
+    ViewPlan,
+    /// 🧊️ Returns the 3d model window to the perspective view.
+    #[dsl(key = "view-3d")]
+    View3d,
+    /// 🧬️ Copies zones by an offset.
+    #[dsl(key = "copy-zones")]
+    CopyZones { zone: u32, dx: f64, dy: f64, dz: f64 },
+    /// 🧱️ A row of copies of zones.
+    #[dsl(key = "array-zones")]
+    ArrayZones { zone: u32, count: u32, dx: f64, dy: f64, dz: f64 },
+    /// 🪞️ Mirrors zones at a plan line.
+    #[dsl(key = "mirror-zones")]
+    MirrorZones { zone: u32, x1: f64, y1: f64, x2: f64, y2: f64, in_place: bool },
+    /// 🔄️ Rotates zones about a plan point.
+    #[dsl(key = "rotate-zones")]
+    RotateZones { zone: u32, degrees: f64, x: Option<f64>, y: Option<f64>, in_place: bool },
+    /// 🏢️ Repeats a floor upwards.
+    #[dsl(key = "stack-storeys")]
+    StackStoreys { zone: u32, count: u32, height: f64 },
+    /// 📏️ Chooses the unit system values are shown and typed in.
+    #[dsl(key = "set-unit-system")]
+    SetUnitSystem { system: String },
+    /// 🛰️ Reads the station of the linked weather artifact.
+    #[dsl(key = "read-weather-station")]
+    ReadWeatherStation,
+    /// 📝️ Shows a station that was read in the simulation windows.
+    #[dsl(key = "store-weather-station")]
+    StoreWeatherStation { windows: String, station: String },
+    /// 📂️ Opens the linked weather artifact and then reads its station.
+    #[dsl(key = "open-weather-file")]
+    OpenWeatherFile,
+    /// 🗓️ Shows one closed month of the results, `0` the whole run.
+    #[dsl(key = "set-result-period")]
+    SetResultPeriod { period: u32 },
 }
 
 impl EnergyModelEditorCommand {
@@ -422,6 +509,22 @@ impl EnergyModelEditorCommand {
             Self::KeepResultsRun => KEEP_RESULTS_RUN_ACTION_ID,
             Self::DiscardResultsRuns => DISCARD_RESULTS_RUNS_ACTION_ID,
             Self::ExportResults { .. } => EXPORT_RESULTS_ACTION_ID,
+            Self::ApplyLibraryBundle { .. } => APPLY_LIBRARY_BUNDLE_ACTION_ID,
+            Self::HideZones => HIDE_ZONES_ACTION_ID,
+            Self::IsolateZones => ISOLATE_ZONES_ACTION_ID,
+            Self::ShowAllZones => SHOW_ALL_ZONES_ACTION_ID,
+            Self::ViewPlan => VIEW_PLAN_ACTION_ID,
+            Self::View3d => VIEW_3D_ACTION_ID,
+            Self::CopyZones { .. } => COPY_ZONES_ACTION_ID,
+            Self::ArrayZones { .. } => ARRAY_ZONES_ACTION_ID,
+            Self::MirrorZones { .. } => MIRROR_ZONES_ACTION_ID,
+            Self::RotateZones { .. } => ROTATE_ZONES_ACTION_ID,
+            Self::StackStoreys { .. } => STACK_STOREYS_ACTION_ID,
+            Self::SetUnitSystem { .. } => SET_UNIT_SYSTEM_ACTION_ID,
+            Self::ReadWeatherStation => READ_WEATHER_STATION_ACTION_ID,
+            Self::StoreWeatherStation { .. } => STORE_WEATHER_STATION_ACTION_ID,
+            Self::OpenWeatherFile => OPEN_WEATHER_FILE_ACTION_ID,
+            Self::SetResultPeriod { .. } => SET_RESULT_PERIOD_ACTION_ID,
         }
     }
 }
@@ -480,6 +583,8 @@ pub mod args_bridge {
     }
 
     pub fn command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<Command, Fault> {
+        let converted = crate::display_units::in_si(args);
+        let args = converted.as_ref().or(args);
         let text_or = |key: &str, fallback: &str| text(args, key).unwrap_or_else(|| fallback.to_string());
         let f64_or = |key: &str, fallback: f64| number(args, key).unwrap_or(fallback);
         let u32_or = |key: &str, fallback: u32| number(args, key).map_or(fallback, |value| value as u32);
@@ -594,6 +699,22 @@ pub mod args_bridge {
             super::KEEP_RESULTS_RUN_ACTION_ID => Command::KeepResultsRun,
             super::DISCARD_RESULTS_RUNS_ACTION_ID => Command::DiscardResultsRuns,
             super::EXPORT_RESULTS_ACTION_ID => Command::ExportResults { format: text_or("format", "") },
+            super::HIDE_ZONES_ACTION_ID => Command::HideZones,
+            super::ISOLATE_ZONES_ACTION_ID => Command::IsolateZones,
+            super::SHOW_ALL_ZONES_ACTION_ID => Command::ShowAllZones,
+            super::VIEW_PLAN_ACTION_ID => Command::ViewPlan,
+            super::VIEW_3D_ACTION_ID => Command::View3d,
+            super::READ_WEATHER_STATION_ACTION_ID => Command::ReadWeatherStation,
+            super::STORE_WEATHER_STATION_ACTION_ID => Command::StoreWeatherStation { windows: text_or("windows", ""), station: text_or("station", "") },
+            super::OPEN_WEATHER_FILE_ACTION_ID => Command::OpenWeatherFile,
+            super::SET_RESULT_PERIOD_ACTION_ID => Command::SetResultPeriod { period: u32_or("period", u32_or("value", 0)) },
+            super::SET_UNIT_SYSTEM_ACTION_ID => Command::SetUnitSystem { system: text(args, "system").unwrap_or_else(|| text_or("value", "si")) },
+            super::COPY_ZONES_ACTION_ID => Command::CopyZones { zone: u32_or("zone", 0), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+            super::ARRAY_ZONES_ACTION_ID => Command::ArrayZones { zone: u32_or("zone", 0), count: u32_or("count", 0), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+            super::MIRROR_ZONES_ACTION_ID => Command::MirrorZones { zone: u32_or("zone", 0), x1: f64_or("x1", f64::NAN), y1: f64_or("y1", f64::NAN), x2: f64_or("x2", f64::NAN), y2: f64_or("y2", f64::NAN), in_place: bool_or("inPlace", false) },
+            super::ROTATE_ZONES_ACTION_ID => Command::RotateZones { zone: u32_or("zone", 0), degrees: f64_or("degrees", f64::NAN), x: number(args, "x"), y: number(args, "y"), in_place: bool_or("inPlace", false) },
+            super::STACK_STOREYS_ACTION_ID => Command::StackStoreys { zone: u32_or("zone", 0), count: u32_or("count", 0), height: f64_or("height", 0.0) },
+            super::APPLY_LIBRARY_BUNDLE_ACTION_ID => Command::ApplyLibraryBundle { bundle: text_or("bundle", ""), zones: text_or("zones", ""), language: text_or("language", "") },
             _ => return Err(unknown(action)),
         })
     }
@@ -874,12 +995,21 @@ pub fn inspector_action_definitions() -> Vec<semio_framework::CommandDefinition>
             "Aus der Bibliothek einfügen",
             vec![Arg::text("item", LocalizedLabel::native("Library entry", "Bibliothekseintrag")).required(), Arg::text("parent", LocalizedLabel::native("Zone id", "Zonen-ID")), Arg::text("language", LocalizedLabel::native("Language of new names", "Sprache neuer Namen")).required()],
         ),
+        inspector_action(
+            APPLY_LIBRARY_BUNDLE_ACTION_ID,
+            "Apply library bundle",
+            "Bibliothekspaket anwenden",
+            vec![Arg::text("bundle", LocalizedLabel::native("Bundle", "Paket")).required(), Arg::text("zones", LocalizedLabel::native("Zone ids", "Zonen-IDs")), Arg::text("language", LocalizedLabel::native("Language of new names", "Sprache neuer Namen")).required()],
+        ),
     ];
     actions.extend(native_mutation_actions());
     actions
 }
 
 //#endregion 🔍️InspectorActions
+
+#[path = "📏️display-units/🦀️.rs"]
+pub mod display_units;
 
 #[path = "💬️descriptions/🦀️.rs"]
 mod mutation_descriptions;

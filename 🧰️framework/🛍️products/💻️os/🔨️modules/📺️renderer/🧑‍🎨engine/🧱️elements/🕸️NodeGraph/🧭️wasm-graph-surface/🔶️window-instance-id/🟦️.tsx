@@ -7,8 +7,9 @@ import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContex
 import { WindowInstanceIdContext } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
 import { createGraphSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
 import { DEFAULT_NODE_GRAPH_VIEWPORT, type FrameworkGraphSession, publishNodeGraphSelection, syncOptionalGraphCanvasTheme } from "../../🧰️graph-core/🟦️.ts";
+import { createSelectionReplyGuardV1, SELECTION_REPLY_MAXIMUM_MS } from "../../🫱️interaction-publication/🟦️.ts";
 import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
-import { openingGraphCameraV1 } from "../../🎯️fit-graph/🟦️.ts";
+import { followingGraphCameraV1, openingGraphCameraV1, sameGraphCameraV1 } from "../../🎯️fit-graph/🟦️.ts";
 
 /** 🔷 Builds windowInstanceId, sessionRef, labelCanvasRef, containerRef of WasmGraphSurface. */
 export function useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId }: { readonly scene: NodeGraphScene; readonly onAction: (action: ActionDescriptor) => void; readonly controllerId: string; readonly surfaceId: string }) {
@@ -25,11 +26,19 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
   const scenePack = useMemo(() => sceneToSyncPack(scene), [scene]);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  const [selectionReplies] = useState(() => createSelectionReplyGuardV1());
+  const framedRef = useRef<ReturnType<typeof openingGraphCameraV1>>(DEFAULT_NODE_GRAPH_VIEWPORT);
+  const shownCamera = () => sessionRef.current?.viewport?.() as typeof DEFAULT_NODE_GRAPH_VIEWPORT | undefined;
   const syncScene = useCallback(() => {
+    const nodeIds = new Set((sceneRef.current.nodes ?? []).map((node) => node.id));
+    const newest = selectionReplies.received((sceneRef.current.selection ?? []).filter((id) => nodeIds.has(id)));
     const rect = containerRef.current?.getBoundingClientRect();
     const opening = openingGraphCameraV1(sceneRef.current.viewport, sceneRef.current.nodes, rect?.width ?? 0, rect?.height ?? 0);
-    sessionRef.current?.syncFromScenePack?.(opening ? sceneToSyncPack({ ...sceneRef.current, viewport: opening }) : scenePack);
-  }, [scenePack]);
+    const following = opening && followingGraphCameraV1(framedRef.current, shownCamera(), sceneRef.current.nodes, rect?.width ?? 0, rect?.height ?? 0);
+    sessionRef.current?.syncFromScenePack?.(opening || newest ? sceneToSyncPack({ ...sceneRef.current, ...(opening ? { viewport: opening } : {}), ...(following ? { viewportFollows: true } : {}), ...(newest ? { selection: newest.filter((id) => nodeIds.has(id)) } : {}) }) : scenePack);
+    const shown = shownCamera();
+    if (opening && shown && sameGraphCameraV1(opening, shown)) framedRef.current = opening;
+  }, [scenePack, selectionReplies]);
 
   const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: { surfaceId, ...args } }), [controllerId, onAction, surfaceId]);
   const dispatchRef = useRef(dispatch);
@@ -64,6 +73,8 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     } catch {}
   }, []);
 
+  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(replyTimerRef.current), []);
   const syncSceneRef = useRef(syncScene);
   syncSceneRef.current = syncScene;
   useEffect(() => {
@@ -75,9 +86,16 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     }
   }, [syncScene, paintOverlays]);
 
+  const onCanvasResize = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (rect && openingGraphCameraV1(sceneRef.current.viewport, sceneRef.current.nodes, rect.width, rect.height) && followingGraphCameraV1(framedRef.current, shownCamera(), sceneRef.current.nodes, rect.width, rect.height)) syncSceneRef.current();
+    paintOverlays();
+  }, [paintOverlays]);
+
   const onSessionReady = useCallback(
     (session: WasmCanvasSession) => {
       sessionRef.current = session as FrameworkGraphSession;
+      framedRef.current = DEFAULT_NODE_GRAPH_VIEWPORT;
       syncOptionalGraphCanvasTheme(sessionRef.current);
       try {
         syncSceneRef.current();
@@ -158,11 +176,18 @@ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfac
     if (!session) return;
     try {
       const nodeIds = JSON.parse(session.selectedNodeIdsJson()) as string[];
+      selectionReplies.published(nodeIds);
+      clearTimeout(replyTimerRef.current);
+      if (selectionReplies.waits()) replyTimerRef.current = setTimeout(() => {
+        if (!selectionReplies.waits() || sessionRef.current !== session) return;
+        syncSceneRef.current();
+        paintOverlays();
+      }, SELECTION_REPLY_MAXIMUM_MS);
       publishNodeGraphSelection(dispatch, sceneRef.current.interactionDomain, { nodeIds });
       const openId = session.takePendingOpenInstanceId?.();
       if (openId) dispatch("openInstance", { instanceId: openId });
     } catch {}
     paintOverlays();
-  }, [dispatch, paintOverlays]);
-  return { sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu };
+  }, [dispatch, paintOverlays, selectionReplies]);
+  return { sessionRef, paintOverlays, onCanvasResize, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu };
 }

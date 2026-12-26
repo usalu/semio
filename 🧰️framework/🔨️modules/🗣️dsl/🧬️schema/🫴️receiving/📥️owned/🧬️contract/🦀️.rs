@@ -116,3 +116,22 @@ impl DeclaredRecordShape{
   perform(effect)?;let p=receipt(d);self.check(record,declared).map(|()|p).map_err(|error|error.with_retained_progress(p))
  }
 }
+/// 🧺️ The most work one batch of local actions performs before it returns, so one turn stays far below a frame.
+pub const BATCH_WORK:u128=4096;
+/// 🧺️ Lets one level keep working on its selected child while the effect allows it. The first action runs in the caller's
+/// own effect; each later one is lent only what the earlier receipts left, and none runs after an allocation, which an
+/// effect records once. A later action that `next` declines or that the rest cannot fund stays for the next turn.
+pub fn batch(effect:&mut RetainedAllocationEffect<'_>,mut next:impl FnMut(&mut RetainedAllocationEffect<'_>,bool)->Option<OwnedPoll>)->OwnedPoll{
+ let start=effect.performed_work();let grant=effect.grant();
+ let Some(first)=next(effect,true)else{return idle(effect)};
+ let mut total=match first{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(progress),..})if progress!=RetainedCloneProgress::default()=>progress,poll=>return poll};
+ while effect.actual().is_none()&&effect.performed_work().saturating_sub(start)<BATCH_WORK{
+  let left=RetainedCloneGrant{maximum_items:grant.maximum_items.saturating_sub(total.copied_items),maximum_copy_bytes:grant.maximum_copy_bytes.saturating_sub(total.copied_bytes),maximum_capacity_bytes:grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes),maximum_release_bytes:grant.maximum_release_bytes.saturating_sub(total.released_bytes),..grant};
+  match next(&mut effect.nested(left),false){
+   Some(RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(progress),..}))if progress!=RetainedCloneProgress::default()=>total=total.saturating_add(progress),
+   Some(RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Err(mut error),..}))=>{error.progress=total.saturating_add(error.progress);return done(effect,Err(error))},
+   _=>break,
+  }
+ }
+ done(effect,Ok(total))
+}

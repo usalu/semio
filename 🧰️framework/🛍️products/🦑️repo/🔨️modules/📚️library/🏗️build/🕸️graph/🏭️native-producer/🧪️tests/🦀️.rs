@@ -272,7 +272,7 @@ fn the_assembly_frames_address_the_member_rows_and_the_receipt_binds_the_stream(
     let root = workspace("assembly", case["files"].as_object().unwrap());
     let options = Options { threads: 2, identity: Some("a".repeat(64)), registry_source: Some("b".repeat(64)), ..Options::default() };
     let prepared = super::prepare(&root, &options, &|| false, &|_| {}).expect("prepared");
-    let built = super::seal::build(&prepared.sealing, 2).unwrap();
+    let built = super::seal::build(&prepared.sealing, 2, &|| false).unwrap();
     let receipt = &built.manifest["assembly"];
     let leaf = built.leaves.iter().find(|leaf| leaf.name.ends_with(".graph")).expect("assembly leaf");
     assert_eq!(receipt["sha256"], semio_framework_hash::sha256_hex(&leaf.bytes));

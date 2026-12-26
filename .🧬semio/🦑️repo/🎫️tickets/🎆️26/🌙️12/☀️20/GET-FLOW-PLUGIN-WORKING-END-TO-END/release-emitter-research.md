@@ -1,0 +1,9 @@
+# Release emitter provenance
+
+The old release emitter under `/private/tmp/claude-501/flowapp/.cache/b/p/m/browser/release/tools/descriptor-emitter/darwin` has a successful uncancelled Cargo receipt and retained index. Its origin is the old checkout and its Cargo home is `/Users/ueli/.l/1bb3/x/p-fb6e48d8/m/cargo/home`. Comparing 2,577 workspace file rows to retained Flow cut `/Users/ueli/.l/3f08/c/a0fd8437d08a` found 2,416 matching and 161 changed digests, including root and framework Cargo manifests. The live comparison had the same counts. These checks do not replace the full owner provenance validation.
+
+The descriptor emitter owner validates workspace, Cargo home, exact inventory, compiler observation and freshness. Its release handoff issues an attempt nonce bound to the admitted Original and validates the sealed reply; this is not a foreign artifact import API. No supported reuse of this stale foreign emitter was established. The `/Volumes/semio-store` mount is NFS and does not establish a local compiler volume. A fresh owner-managed release emitter on genuinely admitted capacity remains necessary. No builds or artifact mutations were performed.
+
+## Current product and fleet check at 17:00 UTC
+
+The live products mount contains `browser/prototype` but neither `browser/release` nor the release handoff `eh` namespace. The fleet status had no idle worker. g1-m21 withheld cargo/run; g1-m14 had 187 unapplied replica events; g1-m02, g1-m07 and g1-m11 showed unsettled fleet-host grants. An unrelated remote cargo operation was visible without action or source identity, so it is not evidence of a matching Flow artifact. `repo fleet run` is the declared-operation submission route, not a catalog of finished exact artifacts; no new job was submitted. No exact current release artifact or supported ready download was established.

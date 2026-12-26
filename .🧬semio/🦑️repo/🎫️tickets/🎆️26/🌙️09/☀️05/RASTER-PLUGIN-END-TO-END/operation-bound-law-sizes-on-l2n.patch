@@ -1,0 +1,14 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs
+@@ -275,8 +275,9 @@
+     assert_eq!(drain_announced(&remote).1.len(), 2, "the new line and its checkpoint are announced");
+ }
+ 
+-/// 📦️ Edit sizes around and far above one causal page, up to a photograph's.
+-const EDIT_BYTES: [usize; 4] = [100 << 10, 300 << 10, 1_400_000, 20 << 20];
++/// 📦️ Edit sizes around and far above one causal page and both sides of the 262,144 bytes a shared operation may hold, up
++/// to a photograph's.
++const EDIT_BYTES: [usize; 6] = [100 << 10, 261_000, 262_145, 300 << 10, 1_400_000, 20 << 20];
+ 
+ /// 🛫️ Publishes one replacement as an outbound batch and delivers what it queued.
+ fn outbound_publish(store: &mut TextStore, operation: u64, text: &str) {

@@ -1,0 +1,139 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-26 04:51:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	2026-12-26 04:51:29
+@@ -35,6 +35,8 @@
+     trace_turn_phase_retention("lifecycle");
+     let idle_ingress = events.is_none() && command_page.is_none() && cold_pair_page.is_none();
+     let close_cleanup_work = drive_turn_retirement(runtime, state, cx)?;
++    let mut live_cleanup_ran = false;
++    drive_turn_maintenance(runtime, true, &mut live_cleanup_ran, cx)?;
+     semio_plugin_runtime_instances::inst_opening::plugin_resume_actor_openings(runtime, identity, cx, |ready, progressed, cx| {
+         opening_slice_open(opening_pacing, ready, progressed, cx.is_cancelled(), cx.should_yield(), guest_turn_executing_us())
+     }).await?;
+@@ -118,6 +120,8 @@
+     if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={} grant={:?} {} {}",cx.retained_grant().maximum_items,cx.retained_grant(),semio_framework_job::StepLedger::silent_gate_text(),semio_framework_job::StepLedger::silent_gate_detail_text()))}
+ 
+     trace_turn_phase_retention("continuation");
++    drive_turn_maintenance(runtime, false, &mut live_cleanup_ran, cx)?;
++    let close_cleanup_work = close_cleanup_work || (!live_cleanup_ran && semio_plugin_runtime_instances::inst_cleanup_turns::plugin_live_cleanup_has_work(runtime));
+     let result_page_work=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx)?;
+     let displaced_surface_work=semio_plugin_runtime_ops::ops_surface_render::plugin_drive_displaced_surfaces(runtime,cx)?;
+     let now_ms = u64::try_from(semio_plugin_actor_host::now_ms().await).unwrap_or(0);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🪜️entry-lifecycle-and-retirement/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🪜️entry-lifecycle-and-retirement/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🪜️entry-lifecycle-and-retirement/🦀️.rs	2026-12-26 04:51:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🪜️entry-lifecycle-and-retirement/🦀️.rs	2026-12-26 04:51:35
+@@ -76,12 +76,7 @@
+ /// instance whose cleanup faulted is already gone and has already left quarantine; what is left is a
+ /// diagnostic, not a live window's crash.
+ ///
+-/// 🌡️ One fair live-maintenance step per turn — and a burst while the stepped instance reports
+-/// displaced-owner pressure, bounded by the turn's retirement deadline. A results-window
+-/// playback (a coalesced window-config amend per frame, three displaced owners each) outran the
+-/// single step's one owner per 26-stage rotation and saturated its 1 024-slot queue after
+-/// ~340 frames (ticket 26/09/16/FEM-3D-INTERACTIVE-FEATURE-COMPLETE).
+-/// A funded document archive repeats the live pump within the turn on command turns too, for a slice scaled to the turn: the host's status poll of the load is itself a command turn.
++/// 🧯️ The lifecycle retirement every turn starts with: closing reactors, patches and instances.
+ pub(super) fn drive_turn_retirement<PA: PluginApp>(runtime: &PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+     cx.with_original_retirement(|cx|{
+     retire_while_progress_fallible(cx, REACTOR_CLOSE_UNITS_PER_TURN, |cx|step_reactor_close(state,cx))?;
+@@ -118,12 +113,56 @@
+     with_pending_patches(|pending| pending.borrow_mut().advance_rejection(|surface, generation| PATCHES.with(|patches| patches.mark_rejected(surface, generation))));
+     step_pending_patch_close(cx)?;
+     let close_cleanup_work=semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(runtime,cx)?;
++    Ok(close_cleanup_work)
++    })
++}
++
++/// 🥇️ The turns in a row the live cleanup may be left without time before it runs ahead of the input of a turn.
++pub const LIVE_CLEANUP_SKIPPED_TURN_LIMIT: u32 = 4;
++
++thread_local!{
++    static LIVE_CLEANUP_SKIPPED_TURNS:std::cell::Cell<u32>=const{std::cell::Cell::new(0)};
++}
++
++/// 🚦️ When a turn steps the live cleanup: input and commands go first and cleanup gets what is left of the turn; a cleanup
++/// that found nothing left for [`LIVE_CLEANUP_SKIPPED_TURN_LIMIT`] turns in a row goes first once, so it is never starved.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum LiveCleanupTurn { First, Last, Skipped }
++
++/// 🚦️ The decision at one of the two places of a turn: `leading` ahead of the input, otherwise behind it.
++#[doc(hidden)]
++pub fn live_cleanup_turn(leading: bool, skipped: u32, yielding: bool) -> LiveCleanupTurn {
++    match (leading, skipped >= LIVE_CLEANUP_SKIPPED_TURN_LIMIT) {
++        (true, true) => LiveCleanupTurn::First,
++        (false, _) if !yielding => LiveCleanupTurn::Last,
++        _ => LiveCleanupTurn::Skipped,
++    }
++}
++
++/// 🌡️ One fair live-maintenance step per turn — and a burst while the stepped instance reports
++/// displaced-owner pressure, bounded by the turn's retirement deadline. A results-window
++/// playback (a coalesced window-config amend per frame, three displaced owners each) outran the
++/// single step's one owner per 26-stage rotation and saturated its 1 024-slot queue after
++/// ~340 frames (ticket 26/09/16/FEM-3D-INTERACTIVE-FEATURE-COMPLETE).
++/// A funded document archive repeats the live pump within the turn on command turns too, for a slice scaled to the turn: the host's status poll of the load is itself a command turn.
++pub(super) fn drive_turn_maintenance<PA: PluginApp>(runtime: &PluginRuntime<PA>, leading: bool, ran: &mut bool, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
++    if *ran { return Ok(()) }
++    match live_cleanup_turn(leading, LIVE_CLEANUP_SKIPPED_TURNS.with(std::cell::Cell::get), cx.should_yield()) {
++        LiveCleanupTurn::Skipped => {
++            if !leading { LIVE_CLEANUP_SKIPPED_TURNS.with(|turns| turns.set(turns.get().saturating_add(1))) }
++            return Ok(())
++        }
++        LiveCleanupTurn::First | LiveCleanupTurn::Last => {}
++    }
++    *ran = true;
++    LIVE_CLEANUP_SKIPPED_TURNS.with(|turns| turns.set(0));
++    cx.with_original_retirement(|cx|{
+     use semio_plugin_runtime_instances::inst_cleanup_turns as cleanup;
+     let archive_started = guest_turn_executing_us();
+     let archive_slice_us = archive_maintenance_slice_us(cx.now_us().map_or(0, |now| cx.deadline_us().saturating_sub(now)));
+     let command_waits = retained_command_waits_for_maintenance() && cleanup::plugin_live_cleanup_has_work(runtime);
+     for pump in 0..cleanup::LIVE_CLEANUP_PRESSURE_STEPS_PER_TURN {
+-        if cx.retirement_should_yield() { break; }
++        if cx.retirement_should_yield() || (pump != 0 && cx.should_yield()) { break; }
+         if pump != 0 && !command_waits && !cleanup::plugin_live_cleanup_under_pressure(runtime) {
+             if archive_started.is_none() || !archive_maintenance_slice_open(
+                 cx.is_cancelled(), cx.should_yield(), archive_started, guest_turn_executing_us(), archive_slice_us,
+@@ -137,7 +176,7 @@
+         if !stepped? { break; }
+         if command_waits && !cleanup::plugin_live_cleanup_has_work(runtime) { break; }
+     }
+-    Ok(close_cleanup_work)
++    Ok(())
+     })
+ }
+ 
+@@ -160,4 +199,33 @@
+         }
+     }
+     Ok(())
++}
++
++#[cfg(test)]
++mod live_cleanup_order_laws {
++    use super::*;
++
++    #[test]
++    fn input_goes_first_and_a_cleanup_without_time_is_never_starved() {
++        let (mut skipped, mut runs, mut leading_runs) = (0, 0, 0);
++        for _ in 0..40 {
++            let mut ran = false;
++            for leading in [true, false] {
++                if ran { continue }
++                match live_cleanup_turn(leading, skipped, true) {
++                    LiveCleanupTurn::Skipped => skipped += u32::from(!leading),
++                    decision => {
++                        ran = true;
++                        skipped = 0;
++                        runs += 1;
++                        leading_runs += u32::from(decision == LiveCleanupTurn::First);
++                    }
++                }
++            }
++            assert!(skipped <= LIVE_CLEANUP_SKIPPED_TURN_LIMIT);
++        }
++        assert_eq!((runs, leading_runs), (8, 8), "turns whose input takes all the time still clean up every fifth turn, ahead of it");
++        assert_eq!(live_cleanup_turn(true, 0, false), LiveCleanupTurn::Skipped, "a waiting command is served before the cleanup");
++        assert_eq!(live_cleanup_turn(false, 0, false), LiveCleanupTurn::Last);
++    }
+ }

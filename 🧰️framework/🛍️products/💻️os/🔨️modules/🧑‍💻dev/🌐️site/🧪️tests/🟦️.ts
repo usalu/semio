@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -13,19 +14,42 @@ import { parse, type DefaultTreeAdapterMap } from "parse5";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import yargsParser from "yargs-parser";
+import { parse as parseToml } from "smol-toml";
 import { semioHostHtmlString } from "../../../../../../🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
 import { applyUiPreferencesConfigMutation } from "../../../../../../🔨️modules/🎚️config/🧬️schema/🧬️mutations/🟦️.ts";
 import { OsShellConfig } from "../../../../../../🔨️modules/🖥️platform/🟦️.ts";
 import { packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
 import { RUNTIME_BASE_META, runtimeBasePath } from "../../../../../../🔨️modules/🖼️assets/🌐️published-page/🟦️.ts";
 import { parseDevContribution } from "../../🧩️contribution/🧬️schema/🟦️.ts";
+import { withStaticSitePublicationLockV1 } from "../../🚚️distribution/🌐️static-site/📤️installation/🟦️.ts";
 import { renderEditorPageV1, renderStartPageV1, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
-import { firstDownloadBytesV1, listBuildOutputV1, parseSitePublishArgsV1, publishSiteV1, SITE_MANIFEST } from "../📤️publication/🟦️.ts";
+import { firstDownloadBytesV1, listBuildOutputV1, parseSitePublishArgsV1, parseSitePromoteArgsV1, publishSiteV1, promoteSiteV1, readSitePromotionCandidateV1, SITE_MANIFEST } from "../📤️publication/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1, type EmbeddedSiteV1 } from "../🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
+import flowFixture from "./flow.json" with { type: "json" };
 
 const site = fixture.site as PlaygroundSiteV1;
+
+test("the Flow contribution publishes its declared editor at the root", () => studio(async ({ build, destination }) => {
+  const workspace = join(import.meta.dir, "../../../../../../..");
+  const contribution = parseDevContribution(JSON.parse(await readFile(join(workspace, flowFixture.contribution), "utf8")));
+  assert.equal(contribution.site, flowFixture.site);
+  const manifest = parseToml(await readFile(join(workspace, flowFixture.manifest), "utf8")) as { package: { metadata: { semio: { playground: { variant: string; guests?: string[] }[] } } } };
+  assert.deepEqual(manifest.package.metadata.semio.playground.find(({ variant }) => variant === flowFixture.variant)?.guests, flowFixture.guests);
+  const siteFile = join(workspace, contribution.site!);
+  const flow = JSON.parse(await readFile(siteFile, "utf8")) as PlaygroundSiteV1;
+  const ajv = new Ajv({ strict: false });
+  const validate = ajv.compile({ ...schema, $id: "flow-site-test" });
+  assert.equal(validate(flow), true, ajv.errorsText(validate.errors));
+  assert.deepEqual(flow.engines, flowFixture.engines);
+  assert.deepEqual(flow.editors.map((editor) => editor.variant), [flowFixture.variant]);
+  await publishSiteV1({ buildOutput: build, siteRoot: dirname(siteFile), site: flow, destination });
+  const { document } = new JSDOM(await readFile(join(destination, "index.html"), "utf8")).window;
+  assert.equal(document.title, flowFixture.title);
+  assert.equal(readEmbeddedSiteV1(document)!.current, flowFixture.variant);
+  for (const picture of [flow.icon, ...flow.editors.map((editor) => editor.picture)]) assert.ok((await readFile(join(dirname(siteFile), picture), "utf8")).includes("<svg"));
+}));
 
 async function tree(root: string, files: Record<string, string>): Promise<void> {
   for (const [path, content] of Object.entries(files)) {
@@ -114,11 +138,104 @@ test("a publication writes the site, keeps foreign files and removes only its ow
   await assert.rejects(publish(smaller, { signal: AbortSignal.abort() }));
 }));
 
+test("versioned publications keep the assets used by open editors across later staging", () => studio(async ({ build, data, destination }) => {
+  const declaration = { ...site, releaseAssets: true };
+  const publish = (options: Pick<Parameters<typeof publishSiteV1>[0], "dryRun" | "deployedRelease" | "limits" | "signal" | "progress"> = {}) =>
+    publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration, ...options });
+  const editor = join(destination, declaration.editors[0]!.variant, "index.html");
+  const bootFile = "🧶️bundles/boot.js";
+  const editorRoot = async () => {
+    const { document } = new JSDOM(await readFile(editor, "utf8"), { url: "https://flow.test/alpha/" }).window;
+    const base = document.querySelector(`meta[name="${RUNTIME_BASE_META}"]`)?.getAttribute("content");
+    assert.match(base ?? "", /^\/r\/[a-f0-9]{12}\/$/u);
+    const script = document.querySelector<HTMLScriptElement>("script[src]")!;
+    assert.equal(decodeURI(new URL(script.src).pathname), base + bootFile);
+    return base!;
+  };
+
+  const a = await publish(), first = await editorRoot();
+  assert.equal(await readFile(join(destination, first, bootFile), "utf8"), fixture.build[bootFile]);
+  assert.equal(a.release, first.split("/")[2]);
+  assert.equal((await publish()).release, a.release);
+  await writeFile(join(build, bootFile), "export const version = 2;");
+  const draft = await publish({ dryRun: true });
+  assert.equal(await editorRoot(), first);
+  const originalReceipt = await readFile(join(destination, SITE_MANIFEST), "utf8");
+  const controller = new AbortController();
+  await assert.rejects(publish({ signal: controller.signal, progress: path => { if (path === "index.html") controller.abort(); } }), { name: "AbortError" });
+  assert.equal(await editorRoot(), first);
+  assert.equal(await readFile(join(destination, SITE_MANIFEST), "utf8"), originalReceipt);
+  await assert.rejects(readFile(join(destination, "r", draft.release!, bootFile)), { code: "ENOENT" });
+  const b = await publish();
+  assert.equal(b.release, draft.release);
+  const second = await editorRoot();
+  assert.notEqual(first, second);
+  assert.equal(await readFile(join(destination, second, bootFile), "utf8"), "export const version = 2;");
+  assert.equal(await readFile(join(destination, first, bootFile), "utf8"), fixture.build[bootFile]);
+
+  await writeFile(join(build, bootFile), "export const version = 3;");
+  await assert.rejects(publish({ deployedRelease: "000000000000" }), /deployed release/);
+  const c = await publish({ deployedRelease: b.release });
+  assert.notEqual(await editorRoot(), second);
+  assert.equal(await readFile(join(destination, first, bootFile), "utf8"), fixture.build[bootFile]);
+  await writeFile(join(build, bootFile), "export const version = 4;");
+  const d = await publish({ deployedRelease: c.release });
+  await assert.rejects(readFile(join(destination, first, bootFile)), { code: "ENOENT" });
+  assert.equal(await readFile(join(destination, second, bootFile), "utf8"), "export const version = 2;");
+  assert.deepEqual((await publish()).written, []);
+  assert.equal((await publish()).release, d.release);
+  const manifest = JSON.parse(await readFile(join(destination, SITE_MANIFEST), "utf8"));
+  const validate = new Ajv({ strict: false }).compile({ ...schema.$defs.SiteManifestV1, $defs: schema.$defs });
+  assert.equal(validate(manifest), true, JSON.stringify(validate.errors));
+  const retainedPath = join(destination, second, bootFile);
+  await writeFile(retainedPath, "locally edited");
+  await assert.rejects(publish(), /retained asset is missing or changed/);
+  assert.equal(await readFile(retainedPath, "utf8"), "locally edited");
+  await writeFile(retainedPath, "export const version = 2;");
+  await assert.rejects(publish({ limits: { maxFileBytes: d.totalBytes, maxTotalBytes: d.totalBytes - 1 } }), /retained site.*budget/);
+}));
+
+test("identical existing files remain outside the publisher's ownership", () => studio(async ({ build, data, destination }) => {
+  const publish = (declaration = site) => publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
+  const path = "site/beta-2d.svg";
+  const contents = await readFile(join(data, site.editors[1]!.picture), "utf8");
+  await tree(destination, { [path]: contents });
+  const first = await publish();
+  assert.ok(first.unchanged.includes(path));
+  const manifest = JSON.parse(await readFile(join(destination, SITE_MANIFEST), "utf8")) as { files: { path: string }[] };
+  assert.ok(!manifest.files.some((file) => file.path === path));
+  await publish({ ...site, editors: site.editors.slice(0, 1) });
+  assert.equal(await readFile(join(destination, path), "utf8"), contents);
+}));
+
+test("a publication preserves local edits to files marked for replacement or removal", () => studio(async ({ build, data, destination }) => {
+  const publish = (declaration = site) => publishSiteV1({ buildOutput: build, siteRoot: data, destination, site: declaration });
+  await publish();
+  const index = join(destination, "index.html"), removed = join(destination, "beta-2d", "index.html");
+  const originalIndex = await readFile(index), originalManifest = await readFile(join(destination, SITE_MANIFEST));
+  const smaller = { ...site, editors: site.editors.slice(0, 1) };
+  const edited = fixture.foreignTemporaryName.contents;
+
+  await writeFile(index, edited);
+  await assert.rejects(publish(smaller), /locally edited site file: index\.html/);
+  assert.equal(await readFile(index, "utf8"), edited);
+  await writeFile(index, originalIndex);
+
+  await writeFile(removed, edited);
+  await assert.rejects(publish(smaller), /locally edited site file: beta-2d\/index\.html/);
+  assert.equal(await readFile(removed, "utf8"), edited);
+  assert.deepEqual(await readFile(index), originalIndex);
+  assert.deepEqual(await readFile(join(destination, SITE_MANIFEST)), originalManifest);
+}));
+
 test("a publication is refused before anything is written", () => studio(async ({ build, data, destination }) => {
   const publish = (request: Partial<Parameters<typeof publishSiteV1>[0]> = {}) => publishSiteV1({ buildOutput: build, siteRoot: data, site, destination, ...request });
   await assert.rejects(publish({ limits: { maxFileBytes: 3, maxTotalBytes: 100000 } }), /over 3 bytes/);
   await assert.rejects(publish({ site: { ...site, budgetBytes: 10 } }), /budget/);
   await assert.rejects(publish({ destination: join(build, "inside") }), /contain/);
+  const buildAlias = join(dirname(build), "build-alias");
+  await symlink(build, buildAlias, "junction");
+  await assert.rejects(publish({ destination: buildAlias }), /contain/);
   for (const reference of fixture.outside) {
     await writeFile(join(build, "index.html"), fixture.build["index.html"].replace("/🧶️bundles/boot.js", reference));
     await assert.rejects(publish(), /outside the site|does not hold/, reference);
@@ -146,10 +263,78 @@ test("the packing step runs on a copy and publishes the packed cores", () => stu
   assert.equal(await readFile(join(build, name), "utf8"), core);
   const listed = JSON.parse(await readFile(join(destination, SITE_MANIFEST), "utf8")).files.map((file: { path: string }) => file.path);
   assert.ok(parts.every((path) => listed.includes(path)));
-  assert.deepEqual((await readdir(dirname(build))).sort(), ["build", "data", "destination"]);
+  assert.deepEqual((await readdir(dirname(build))).sort(), ["build", "data", "destination", "destination.publishing.lock"]);
   await rm(join(build, name));
   const later = await publishSiteV1({ buildOutput: build, siteRoot: data, site, destination });
   assert.ok(parts.every((path) => later.removed.includes(path)));
+}));
+
+test("packing can rewrite a staged file without changing the compiled build", () => studio(async ({ build, data, destination }) => {
+  const { path, contents } = fixture.packingRewrite;
+  const original = await readFile(join(build, path), "utf8");
+  await publishSiteV1({
+    buildOutput: build, siteRoot: data, site, destination,
+    pack: async (folder) => {
+      await writeFile(join(folder, path), contents);
+      return listBuildOutputV1(folder);
+    },
+  });
+  assert.equal(await readFile(join(destination, path), "utf8"), contents);
+  assert.equal(await readFile(join(build, path), "utf8"), original);
+}));
+
+test("another publisher holds the same destination lock through an alias", () => studio(async ({ build, data, destination }) => {
+  const alias = join(dirname(destination), "alias");
+  await symlink(destination, alias, "junction");
+  const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, site, destination: alias });
+  await withStaticSitePublicationLockV1(destination, async () => {
+    await assert.rejects(publish(), /Publication already running/);
+    await assert.rejects(readFile(join(destination, SITE_MANIFEST)), { code: "ENOENT" });
+  });
+  await publish();
+  assert.ok(await readFile(join(destination, SITE_MANIFEST)));
+}));
+
+test("publication preserves a foreign file at the former temporary name", () => studio(async ({ build, data, destination }) => {
+  const { path, contents } = fixture.foreignTemporaryName;
+  await tree(destination, { [path]: contents });
+  await publishSiteV1({ buildOutput: build, siteRoot: data, site, destination });
+  assert.equal(await readFile(join(destination, path), "utf8"), contents);
+}));
+
+test("an interrupted publication can be retried into a new checkout folder", () => studio(async ({ build, data, destination }) => {
+  const target = join(destination, "new", "checkout");
+  const { path, contents } = fixture.publicationRetry;
+  await tree(build, { [path]: contents });
+  const request = { buildOutput: build, siteRoot: data, site, destination: target };
+  const plan = await publishSiteV1({ ...request, dryRun: true });
+  await assert.rejects(readdir(join(destination, "new")), { code: "ENOENT" });
+  const cancellation = new AbortController();
+  await assert.rejects(publishSiteV1({ ...request, signal: cancellation.signal, progress: () => cancellation.abort() }), { name: "AbortError" });
+  await publishSiteV1(request);
+  assert.equal(await readFile(join(target, path), "utf8"), contents);
+  assert.deepEqual((await listBuildOutputV1(target)).map((file) => file.path).sort(), [...plan.files.map((file) => file.path), SITE_MANIFEST].sort());
+}));
+
+test("cancelling an update restores the previous Pages contents", () => studio(async ({ build, data, destination }) => {
+  const request = { buildOutput: build, siteRoot: data, destination, site };
+  const snapshot = async () => Promise.all((await listBuildOutputV1(destination)).map(async ({ path }) => [path, await readFile(join(destination, path), "utf8")]));
+  await publishSiteV1(request);
+  const previous = await snapshot();
+  const { path, contents } = fixture.publicationRetry;
+  await tree(build, { [path]: contents });
+  const cancellation = new AbortController();
+  await assert.rejects(publishSiteV1({ ...request, signal: cancellation.signal, progress: () => cancellation.abort() }), { name: "AbortError" });
+  assert.deepEqual(await snapshot(), previous);
+}));
+
+test("a publication refuses a foreign directory at the installation path", () => studio(async ({ build, data, destination }) => {
+  const work = `${destination}.publishing`;
+  const { path, contents } = fixture.foreignTemporaryName;
+  await tree(work, { [path]: contents });
+  await assert.rejects(publishSiteV1({ buildOutput: build, siteRoot: data, destination, site }), /not owned by the publisher/);
+  assert.equal(await readFile(join(work, path), "utf8"), contents);
+  await assert.rejects(readFile(join(destination, SITE_MANIFEST)), { code: "ENOENT" });
 }));
 
 test("an editor page says what loads, in the reader's language, before the shell arrives", () => {
@@ -164,6 +349,10 @@ test("an editor page says what loads, in the reader's language, before the shell
     });
     assert.equal(window.document.documentElement.getAttribute("data-lang"), row.lang, row.id);
     const loading = window.document.querySelector("#root [data-site-loading]")!;
+    const preview = loading.querySelector("img")!;
+    assert.equal(preview.getAttribute("src"), "/site/alpha.svg", row.id);
+    assert.equal(preview.getAttribute("alt"), "", row.id);
+    assert.equal(preview.width / preview.height, 4 / 3, row.id);
     assert.match(loading.querySelector('[role="status"] span[lang="de"]')!.textContent!, /geladen/);
     assert.match(loading.textContent!, /49 MB/);
     assert.equal(loading.querySelector("a")!.getAttribute("href"), "/");
@@ -268,11 +457,11 @@ function nxArgumentInterpolation(): (command: string, options: object, forwardAl
 test("arguments the task runner forwards reach the publication unchanged", () => {
   const interpolate = nxArgumentInterpolation();
   const command = `"${process.execPath}" -e "console.log(JSON.stringify(process.argv.slice(1)))" -- --build out --contribution a.json --variants a,b`;
-  for (const forwarded of [["--destination", "/a b/✏️site", "--dry-run"], ["--destination=/a b/✏️site", "--dry-run"]]) {
+  for (const forwarded of [["--destination", "/a b/✏️site", "--dry-run", "--deployed-release", "0123456789ab"], ["--destination=/a b/✏️site", "--dry-run", "--deployed-release=0123456789ab"]]) {
     const parsedArgs = yargsParser(forwarded, { configuration: { "parse-numbers": false, "camel-case-expansion": false } });
     const full = interpolate(command, { __unparsed__: forwarded, parsedArgs, unknownOptions: {} }, true);
     const received = JSON.parse(execFileSync("/bin/sh", ["-c", full], { encoding: "utf8" }));
-    assert.deepEqual(parseSitePublishArgsV1(received), { build: "out", contribution: "a.json", variants: ["a", "b"], destination: "/a b/✏️site", dryRun: true }, full);
+    assert.deepEqual(parseSitePublishArgsV1(received), { build: "out", contribution: "a.json", variants: ["a", "b"], destination: "/a b/✏️site", dryRun: true, deployedRelease: "0123456789ab" }, full);
   }
   assert.throws(() => parseSitePublishArgsV1(["--destination"]), /publish --build/);
 });
@@ -289,6 +478,7 @@ test("the first download counts what an editor loads, compressed, and one engine
   const listed = Object.keys(files).map((path) => ({ path, bytes: 0 }));
   const sent = (path: keyof typeof files) => gzipSync(Buffer.from(files[path])).length;
   assert.equal(await firstDownloadBytesV1(build, listed, 100), 100 + sent("🧶️bundles/app.js") + sent("🔌️plugin-modules/neutral/🔣️.json") + Math.max(sent("🧶️bundles/one/engine.wasm"), sent("🧶️bundles/two/engine.wasm")));
+  await assert.rejects(firstDownloadBytesV1(build, listed, 100, AbortSignal.abort()), { name: "AbortError" });
 }));
 
 test("the build-site target publishes a covering distribution of one contribution's playgrounds", async () => {
@@ -354,4 +544,104 @@ test("a publication ships the files its plugins declare and refuses other bytes"
   assert.equal(await readFile(join(destination, "renderer-modules/package-assets", name), "utf8"), body);
   await declare("0".repeat(64));
   await assert.rejects(publish, /differs from its declaration/u);
+}));
+
+test("the editor loading page is visible immediately and explains disabled JavaScript", () => {
+  const shell = semioHostHtmlString({ title: "semio · os", entry: "/bundles/boot.js" });
+  const html = renderEditorPageV1(shell, site, "alpha");
+  const { window } = new JSDOM(html);
+  assert.equal(window.getComputedStyle(window.document.body).visibility, "visible");
+  const loading = window.document.querySelector("[data-site-loading]")!;
+  assert.equal(window.getComputedStyle(loading.querySelector('[role="status"]')!).display, "none");
+  assert.match(loading.textContent!, /The editors need JavaScript/);
+  assert.match(loading.textContent!, /Die Editoren brauchen JavaScript/);
+  const enabled = new JSDOM(html, {
+    url: "https://studio.example/alpha/",
+    runScripts: "dangerously",
+    beforeParse(window) { Object.defineProperty(window, "matchMedia", { value: () => ({ matches: false }) }); },
+  }).window;
+  assert.equal(enabled.getComputedStyle(enabled.document.body).visibility, "visible");
+  assert.notEqual(enabled.getComputedStyle(enabled.document.querySelector('[data-site-loading] [role="status"]')!).display, "none");
+  enabled.close();
+  window.close();
+});
+
+
+test("promotion installs only the pinned current release with exact bytes", () => studio(async ({ build, data, destination }) => {
+  const candidate = join(dirname(destination), "candidate");
+  const publish = () => publishSiteV1({ buildOutput: build, siteRoot: data, destination: candidate, site: { ...site, releaseAssets: true } });
+  const old = await publish();
+  await writeFile(join(build, "🧶️bundles/boot.js"), "export const version = 2;");
+  const latest = await publish();
+  const receipt = await readFile(join(candidate, SITE_MANIFEST));
+  const pin = createHash("sha256").update(receipt).digest("hex");
+  const view = await readSitePromotionCandidateV1(candidate, pin);
+  assert.equal(view.release, latest.release);
+  assert.ok(view.files.some(file => file.path.startsWith(`r/${latest.release}/`)));
+  assert.ok(view.files.every(file => !file.path.startsWith(`r/${old.release}/`)));
+  const plan = await promoteSiteV1({ candidate, receiptSha256: pin, destination, dryRun: true });
+  assert.equal(plan.release, latest.release);
+  assert.deepEqual(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+  const accepted = new Map(await Promise.all(view.files.map(async file => [file.path, await readFile(join(candidate, file.path))] as const)));
+  let mutated = false;
+  await promoteSiteV1({ candidate, receiptSha256: pin, destination, progress: () => { if (!mutated) { mutated = true; writeFileSync(join(candidate, "index.html"), "changed during installation"); } } });
+  assert.equal(mutated, true);
+  for (const file of view.files) assert.deepEqual(await readFile(join(destination, file.path)), accepted.get(file.path), file.path);
+  await writeFile(join(candidate, "index.html"), accepted.get("index.html")!);
+  const cliDestination = join(dirname(destination), "cli-destination");
+  execFileSync("repo", ["tools", "exec", "--light", "bun", "--", join(import.meta.dir, "../📜️script.ts"), "promote", "--candidate", candidate, "--receipt-sha256", pin, "--destination", cliDestination], { cwd: process.cwd(), env: process.env });
+  for (const file of view.files) assert.deepEqual(await readFile(join(cliDestination, file.path)), accepted.get(file.path), file.path);
+  assert.deepEqual(await readFile(join(destination, "CNAME"), "utf8"), fixture.destination.CNAME);
+  assert.deepEqual((await promoteSiteV1({ candidate, receiptSha256: pin, destination })).written, []);
+  await assert.rejects(promoteSiteV1({ candidate, receiptSha256: "0".repeat(64), destination }), /receipt|digest/i);
+  await writeFile(join(candidate, view.files.find(file => file.path.startsWith(`r/${latest.release}/`))!.path), "tampered");
+  await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /changed|digest/i);
+}));
+
+test("promotion CLI requires a pinned receipt", () => {
+  const pin = "a".repeat(64);
+  const args = ["--candidate", "scratch", "--receipt-sha256", pin, "--destination", "pages", "--dry-run"];
+  assert.deepEqual(parseSitePromoteArgsV1(args), { candidate: "scratch", receiptSha256: pin, destination: "pages", dryRun: true });
+  const oracle = yargsParser(args);
+  assert.equal(oracle["receipt-sha256"], pin);
+  assert.equal(oracle.candidate, "scratch");
+  assert.throws(() => parseSitePromoteArgsV1(["--candidate", "scratch", "--receipt-sha256", "bad", "--destination", "pages"]));
+});
+
+
+test("promotion retains deployed assets and refuses foreign edits and host budget violations", () => studio(async ({ build, data, destination }) => {
+  const candidate = join(dirname(destination), "candidate");
+  const declaration = { ...site, releaseAssets: true };
+  const publish = (target: string) => publishSiteV1({ buildOutput: build, siteRoot: data, destination: target, site: declaration });
+  const previous = await publish(destination);
+  await writeFile(join(build, "🧶️bundles/boot.js"), "export const next = true;");
+  const current = await publish(candidate);
+  const pin = createHash("sha256").update(await readFile(join(candidate, SITE_MANIFEST))).digest("hex");
+  await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination, limits: { maxFileBytes: 1, maxTotalBytes: 1 } }), /budget/i);
+  const before = await readFile(join(destination, SITE_MANIFEST));
+  const originalIndex = await readFile(join(destination, "index.html"));
+  await writeFile(join(destination, "index.html"), "local edit");
+  await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /locally edited/i);
+  assert.deepEqual(await readFile(join(destination, SITE_MANIFEST)), before);
+  await writeFile(join(destination, "index.html"), originalIndex);
+  await promoteSiteV1({ candidate, receiptSha256: pin, destination, deployedRelease: previous.release });
+  assert.equal(await readFile(join(destination, "r", previous.release!, "🧶️bundles/boot.js"), "utf8"), fixture.build["🧶️bundles/boot.js"]);
+  assert.equal(await readFile(join(destination, "r", current.release!, "🧶️bundles/boot.js"), "utf8"), "export const next = true;");
+}));
+
+test("promotion receipt and arguments follow the schema and reject linked files", () => studio(async ({ build, data, destination }) => {
+  const candidate = join(dirname(destination), "candidate");
+  await publishSiteV1({ buildOutput: build, siteRoot: data, destination: candidate, site: { ...site, releaseAssets: true } });
+  const bytes = await readFile(join(candidate, SITE_MANIFEST));
+  const pin = createHash("sha256").update(bytes).digest("hex");
+  const validate = new Ajv({ strict: false }).compile({ ...schema.$defs.SitePromotionV1, $defs: schema.$defs });
+  assert.equal(validate({ candidate, receiptSha256: pin, destination }), true);
+  assert.equal(validate({ candidate, receiptSha256: "bad", destination }), false);
+  const view = await readSitePromotionCandidateV1(candidate, pin);
+  const victim = join(candidate, view.files.find(file => file.path.startsWith(`r/${view.release}/`))!.path);
+  await rm(victim);
+  await symlink(join(destination, "CNAME"), victim);
+  await assert.rejects(promoteSiteV1({ candidate, receiptSha256: pin, destination }), /something else/i);
+  await writeFile(join(candidate, SITE_MANIFEST), Buffer.concat([bytes, Buffer.from(" ")]));
+  await assert.rejects(readSitePromotionCandidateV1(candidate, pin), /receipt digest/i);
 }));

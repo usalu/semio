@@ -15,7 +15,7 @@ use semio_s_artifact_cad_cad_commands::preview_result;
 use semio_s_artifact_cad_cad_commands::{layer::add_layer, layer::delete_layer, layer::move_layer, layer::rename_layer, layer::set_layer_color, layer::set_layer_hidden, layer::set_layer_locked, layer::set_layer_material};
 use semio_s_artifact_cad_cad_commands::{node::add_node, node::rename_node, node::set_node_selection};
 use semio_s_artifact_cad_cad_commands::{annotation::delete_annotation, annotation::delete_construction_plane, annotation::drag_annotation, annotation::patch_annotation, annotation::rename_construction_plane, annotation::set_construction_plane};
-use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::patch_object, object::patch_selection};
+use semio_s_artifact_cad_cad_commands::{object::add_object, object::delete_object, object::duplicate_object, object::group_selection, object::ungroup_selection, object::patch_object, object::patch_selection};
 use semio_s_artifact_cad_cad_commands::{reference::patch_cad_play_reference, reference::reference_hover, reference::set_reference_hidden, reference::set_reference_locked, reference::set_reference_selection};
 use semio_s_artifact_cad_cad_commands::{sun::set_sun_azimuth, sun::set_sun_elevation, sun::set_sun_intensity, sun::toggle_sun};
 use semio_s_artifact_cad_cad_commands::{transform::apply_transformation, transform::rotate_selection, transform::scale_selection, transform::translate_selection};
@@ -258,13 +258,28 @@ pub fn drive_engagement_in_view(scene: &CadSnapshot, action: &str, args: Option<
 /// 🪟️ Dispatches one command with a host-authenticated concrete CAD window instance.
 pub fn drive_in_window(app: &CadPlayApp, scene: &CadSnapshot, action: &str, args: Option<Value>, config: &CadConfig, window_id: &str, window_kind_id: &str) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
     let _ = app;
-    let view_state = ViewModel {
+    drive_in_view(scene, action, args, config, one_window_view(window_id, window_kind_id))
+}
+
+/// 🪟️ The host view of one open and addressed CAD window.
+fn one_window_view(window_id: &str, window_kind_id: &str) -> ViewModel {
+    ViewModel {
         window_id: Some(window_id.into()),
         active_window_kind_id: Some(window_kind_id.into()),
         window_instances: vec![semio_plugin::ViewWindowInstance { id: window_id.into(), window_kind_id: window_kind_id.into() }],
         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
-    };
-    drive_in_view(scene, action, args, config, view_state)
+    }
+}
+
+/// 🎯️ [`drive_in_window`] with `ids` selected.
+pub fn drive_selected_in_window(scene: &CadSnapshot, action: &str, window_id: &str, window_kind_id: &str, ids: Vec<String>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    let history = empty_history();
+    let doc = ArtifactView::new(scene, &history);
+    let config = CadConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let interaction = CadInteractionSnapshot { ids, ..CadInteractionSnapshot::default() };
+    let mut ctx = CadDispatchCtx::new(interaction, Some(one_window_view(window_id, window_kind_id)), CadWorldWindowTransient::default());
+    command_from_action(action, None).dispatch(&doc, &cfg, &mut ctx)
 }
 
 /// 🪟️ Dispatches a command with the supplied host view, including every open window.
@@ -461,6 +476,8 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: Vec::new(), field: "label".into(), value: None, delta: None }),
         CadCommand::DeleteObject(delete_object::DeleteObject { object_id: "object-1".into() }),
         CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: "object-1".into() }),
+        CadCommand::GroupSelection(group_selection::GroupSelection { object_ids: vec!["object-1".into()] }),
+        CadCommand::UngroupSelection(ungroup_selection::UngroupSelection { object_ids: Vec::new() }),
         CadCommand::AddNode(add_node::AddNode { kind: "solid".into() }),
         CadCommand::RenameNode(rename_node::RenameNode { node_id: "node-1".into(), value: "Renamed".into() }),
         CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: vec!["object-1".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
@@ -472,8 +489,9 @@ pub fn every_command() -> Vec<CadCommand> {
         CadCommand::PatchCadPlayReference(patch_cad_play_reference::PatchCadPlayReference { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), field: "hidden".into(), value: None, delta: None }),
         CadCommand::SetReferenceHidden(set_reference_hidden::SetReferenceHidden { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), hidden: true }),
         CadCommand::SetReferenceLocked(set_reference_locked::SetReferenceLocked { model_definition_id: "spatial.shape".into(), reference_id: "ref-1".into(), locked: false }),
-        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()) }),
-        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None }),
+        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()), value: None }),
+        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: None, value: None }),
+        CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: Some("shape".into()), value: Some("d 2.75".into()) }),
         CadCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: "hexagonal-cut-concrete-forest-left".into() }),
         CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: Some("shape".into()), surface_id: Some("cad.play.scene3d/shape".into()), x: Some(1.0), y: Some(2.0), z: Some(3.0), revision: None, units_per_pixel: Some(0.02), shift_key: Some(true), ctrl_key: Some(false), alt_key: None, meta_key: None, ray_origin: Some([1.0, 2.0, 9.0]), ray_direction: Some([0.0, 0.0, -1.0]) }),
         CadCommand::WorldPointerDown(world_pointer_down::WorldPointerDown { pane: None, surface_id: None, x: None, y: None, z: None, revision: None, units_per_pixel: None, shift_key: None, ctrl_key: None, alt_key: None, meta_key: None, ray_origin: None, ray_direction: None }),

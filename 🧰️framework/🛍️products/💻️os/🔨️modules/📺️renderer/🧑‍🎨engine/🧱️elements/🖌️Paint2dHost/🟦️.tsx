@@ -844,6 +844,11 @@ function Paint2dCanvasSurface({
         event.preventDefault();
         event.stopPropagation();
       }
+    }} onKeyDownCapture={event => {
+      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") && (event.key === "Enter" || event.key === " ") && !event.ctrlKey && !event.metaKey && !event.altKey && readInput().blocked) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender} />
       {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}

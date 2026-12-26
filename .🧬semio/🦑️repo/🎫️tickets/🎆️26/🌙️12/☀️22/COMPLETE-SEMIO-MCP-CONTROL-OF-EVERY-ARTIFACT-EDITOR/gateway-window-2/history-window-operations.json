@@ -1,0 +1,20 @@
+{
+  "description": "Every row of the table of operations on a folder document: a gateway that opened it by its saved head answers each step as one that loaded it whole, and loads the whole log at most once per step. `args` names `$oldestEdit`, `$newestEdit`, `$oldestSeq`, `$alternative` and `$checkpoint` are read from the history of the whole-loading gateway. Check-in exists on a hub only, where nothing is windowed.",
+  "seed": { "edits": 8, "checkpointAfter": 3 },
+  "saves": 24,
+  "windowEditsAtMost": 12,
+  "rows": [
+    { "name": "history list", "steps": [ { "do": "history" }, { "do": "history" } ] },
+    { "name": "past state at a checkpoint", "steps": [ { "do": "past", "at": { "checkpointId": "cp-1" } } ] },
+    { "name": "past state at an edit ordinal", "steps": [ { "do": "past", "at": { "editOrdinal": 2 } } ] },
+    { "name": "live read", "steps": [ { "do": "live" } ] },
+    { "name": "export", "steps": [ { "do": "export" } ] },
+    { "name": "checkpoint commit", "steps": [ { "do": "commitCheckpoint", "args": {} }, { "do": "live" } ] },
+    { "name": "undo and redo", "steps": [ { "do": "undo", "args": {} }, { "do": "redo", "args": {} }, { "do": "history" } ] },
+    { "name": "undo to the first edit", "steps": [ { "do": "revertToCommand", "args": { "entrySeq": "$oldestSeq" } }, { "do": "history" } ] },
+    { "name": "restore", "steps": [ { "do": "undo", "args": {} }, { "do": "restore", "args": { "editId": "$newestEdit" } }, { "do": "history" } ] },
+    { "name": "edit past", "steps": [ { "do": "editPast", "args": { "editId": "$oldestEdit", "name": "branch", "inputs": [ { "path": "/y", "value": 7 } ] } }, { "do": "history" } ] },
+    { "name": "alternative created and switched", "steps": [ { "do": "createAlternative", "args": {} }, { "do": "switchAlternative", "args": { "alternativeId": "$alternative" } }, { "do": "history" } ] },
+    { "name": "checkout", "steps": [ { "do": "checkoutCheckpoint", "args": { "checkpointId": "$checkpoint" } }, { "do": "history" }, { "do": "live" } ] }
+  ]
+}

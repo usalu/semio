@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,8 @@
   a.app:hover img { border-color: var(--ink); }
   a.app:hover h2 { text-decoration: underline; text-decoration-color: var(--mark); text-underline-offset: .2em; }
   h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.1; letter-spacing: -.02em; margin: .25rem 0 0; }
+  [data-en] > span + span { display: block; margin-top: .25em; }
+  h2 > span + span { font-size: .75em; }
   p { margin: 0; color: var(--quiet); max-width: 55ch; }
   footer { color: var(--quiet); font-size: .875rem; }
   footer a { color: inherit; }
@@ -35,25 +37,30 @@
 <header>
   <h1>semio GIS</h1>
   <fieldset aria-label="Language / Sprache">
-    <button type="button" data-language="en" lang="en" aria-label="English">EN</button>
-    <button type="button" data-language="de" lang="de" aria-label="Deutsch">DE</button>
+    <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    <button type="button" data-language="de" lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
   </fieldset>
 </header>
 <main>
   <a class="app" href="/map/">
     <img src="/preview/map.jpg" width="1280" height="800" data-alt-en="The map editor with points, routes and a region near Grindelwald" data-alt-de="Der Karteneditor mit Orten, Routen und einem Gebiet bei Grindelwald" alt="">
-    <h2 data-en="Map" data-de="Karte"></h2>
-    <p data-en="Draw points, routes and regions, edit their vertices, style and measure them. Reads and writes GeoJSON, GPX, KML and CSV." data-de="Orte, Routen und Gebiete zeichnen, Stützpunkte bearbeiten, gestalten und messen. Liest und schreibt GeoJSON, GPX, KML und CSV."></p>
+    <h2 data-en="Map" data-de="Karte"><span lang="en">Map</span> <span lang="de">Karte</span></h2>
+    <p data-en="Draw points, routes and regions, edit their vertices, style and measure them. Reads and writes GeoJSON, GPX, KML and CSV." data-de="Orte, Routen und Gebiete zeichnen, Stützpunkte bearbeiten, gestalten und messen. Liest und schreibt GeoJSON, GPX, KML und CSV."><span lang="en">Draw points, routes and regions, edit their vertices, style and measure them. Reads and writes GeoJSON, GPX, KML and CSV.</span> <span lang="de">Orte, Routen und Gebiete zeichnen, Stützpunkte bearbeiten, gestalten und messen. Liest und schreibt GeoJSON, GPX, KML und CSV.</span></p>
   </a>
   <a class="app" href="/terrain/">
     <img src="/preview/terrain.jpg" width="1280" height="800" data-alt-en="The terrain editor showing an alpine valley in 3D" data-alt-de="Der Geländeeditor mit einem Alpental in 3D" alt="">
-    <h2 data-en="Terrain" data-de="Gelände"></h2>
-    <p data-en="Sculpt elevation grids, read slope, aspect and hillshade, draw contours and measure profiles. Reads and writes ASCII grids and GeoJSON." data-de="Höhenraster formen, Neigung, Exposition und Schummerung ablesen, Höhenlinien ziehen und Profile messen. Liest und schreibt ASCII-Raster und GeoJSON."></p>
+    <h2 data-en="Terrain" data-de="Gelände"><span lang="en">Terrain</span> <span lang="de">Gelände</span></h2>
+    <p data-en="Sculpt elevation grids, read slope, aspect and hillshade, draw contours and measure profiles. Reads and writes ASCII grids and GeoJSON." data-de="Höhenraster formen, Neigung, Exposition und Schummerung ablesen, Höhenlinien ziehen und Profile messen. Liest und schreibt ASCII-Raster und GeoJSON."><span lang="en">Sculpt elevation grids, read slope, aspect and hillshade, draw contours and measure profiles. Reads and writes ASCII grids and GeoJSON.</span> <span lang="de">Höhenraster formen, Neigung, Exposition und Schummerung ablesen, Höhenlinien ziehen und Profile messen. Liest und schreibt ASCII-Raster und GeoJSON.</span></p>
   </a>
 </main>
-<footer data-en="Your documents stay in this browser. Map tiles come from OpenStreetMap and OpenFreeMap." data-de="Deine Dokumente bleiben in diesem Browser. Die Kartenkacheln kommen von OpenStreetMap und OpenFreeMap."></footer>
+<footer data-en="Your documents stay in this browser. Map tiles come from OpenStreetMap and OpenFreeMap." data-de="Deine Dokumente bleiben in diesem Browser. Die Kartenkacheln kommen von OpenStreetMap und OpenFreeMap."><span lang="en">Your documents stay in this browser. Map tiles come from OpenStreetMap and OpenFreeMap.</span> <span lang="de">Deine Dokumente bleiben in diesem Browser. Die Kartenkacheln kommen von OpenStreetMap und OpenFreeMap.</span></footer>
 <script>
-  const key = "semio.gis.start.language";
+  const store = "semio.os.config", schema = "os.config.ui-preferences";
+  const read = () => {
+    const config = JSON.parse(localStorage.getItem(store) ?? '{"version":1,"preferences":{}}');
+    config.preferences ??= {};
+    return { config, log: JSON.parse(config.preferences[schema] ?? '{"version":1,"events":[]}') };
+  };
   const show = (language) => {
     document.documentElement.lang = language;
     for (const node of document.querySelectorAll("[data-en]")) node.textContent = node.dataset[language];
@@ -61,10 +68,20 @@
     for (const node of document.querySelectorAll("[data-language]")) node.setAttribute("aria-pressed", String(node.dataset.language === language));
   };
   let stored = null;
-  try { stored = localStorage.getItem(key); } catch {}
-  show(stored ?? (navigator.languages.find((tag) => /^(en|de)\b/i.test(tag)) ?? "en").slice(0, 2).toLowerCase());
+  try { stored = read().log.events.findLast((event) => event.mutation === "setLocale")?.locale ?? null; } catch {}
+  const supported = (tag) => {
+    const language = typeof tag === "string" && tag.toLowerCase().split("-")[0];
+    return language === "en" || language === "de" ? language : undefined;
+  };
+  const initial = supported(stored) ?? (navigator.languages ?? []).map(supported).find(Boolean);
+  if (initial) show(initial);
   for (const node of document.querySelectorAll("[data-language]")) node.addEventListener("click", () => {
-    try { localStorage.setItem(key, node.dataset.language); } catch {}
+    try {
+      const { config, log } = read();
+      log.events.push({ mutation: "setLocale", locale: node.dataset.language });
+      config.preferences[schema] = JSON.stringify(log);
+      localStorage.setItem(store, JSON.stringify(config));
+    } catch {}
     show(node.dataset.language);
   });
 </script>

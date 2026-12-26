@@ -22,6 +22,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-surface-paint-model = { path = "../../🧬️model/📦️packages/🦀️rust" }
 canvas = { path = "../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
 semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }

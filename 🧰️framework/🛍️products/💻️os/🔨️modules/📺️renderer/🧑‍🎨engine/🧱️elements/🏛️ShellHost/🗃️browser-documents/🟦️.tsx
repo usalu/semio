@@ -13,7 +13,7 @@ const PENDING_REMOVAL_KEY = "semio.browser-documents.remove";
 /** ⏱️ How long the program may stand still, without a load step, before the saved document counts as not opened. */
 const UNOPENED_AFTER_MS = 120_000;
 const HELD_POLL_MS = { opening: 500, open: 3_000 } as const;
-const CALM_STATES: ReadonlySet<BrowserDocumentStateV1> = new Set(["fresh", "starting", "saving", "saved", "follower"]);
+const CALM_STATES: ReadonlySet<BrowserDocumentStateV1> = new Set(["fresh", "starting", "saving", "saved"]);
 
 type OpenBrowserDocument = Readonly<{ documentId: string; clientInstanceId: string; status: ArtifactSyncStatus | null }> | null;
 

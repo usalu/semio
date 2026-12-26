@@ -13,7 +13,7 @@
     "energy": { "artifactKind": "s.energy.model", "role": "editor", "formatKind": "s.stdio.idf@25.2", "extension": ".idf", "openExtensions": ".epjson,.gbxml,.xml" }
   },
   "routes": [
-    { "fileName": "Office.gbXML", "installed": ["bim", "energy"], "artifactRef": "s.energy.model@1/*" },
+    { "fileName": "House.IDF", "installed": ["energy"], "artifactRef": "s.energy.model@1/*" }, { "fileName": "Office.gbXML", "installed": ["bim", "energy"], "artifactRef": "s.energy.model@1/*" },
     { "fileName": "model.epJSON", "installed": ["energy"], "artifactRef": "s.energy.model@1/*" },
     { "fileName": "notes.unknown", "installed": ["energy", "bim"], "artifactRef": null }
   ],

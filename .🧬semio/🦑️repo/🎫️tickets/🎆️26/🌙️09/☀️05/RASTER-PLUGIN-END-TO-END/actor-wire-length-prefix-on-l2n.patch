@@ -1,0 +1,36 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs	2026-12-24 22:04:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs	2026-12-24 22:04:58
+@@ -43,7 +43,7 @@
+ ) -> Result<RetainedCloneProgress, VcsError> {
+         let Backbones::Port(port) = endpoint else { return Err(VcsError::InverseRefused(invalid())); };
+         let Some(BackboneChannelPorts::Actor(channel)) = port.channel.as_deref() else { return Err(VcsError::InverseRefused(invalid())); };
+-        let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0];
++        let mut prefix = [1, 1, 0, 1, 0, 8, 0, 0, 0, 0];
+         let mut len = body.byte_len();
+         if len > super::super::BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES { return Err(VcsError::InverseRefused(invalid())); }
+         let mut width = 6;
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📥️atomic-inbox.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📥️atomic-inbox.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📥️atomic-inbox.rs	2026-12-24 22:04:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📥️atomic-inbox.rs	2026-12-24 22:04:58
+@@ -207,7 +207,7 @@
+     let prefix = [1, 1, 0, 1, 0, 8];
+     let tail = wire.strip_prefix(&prefix).ok_or_else(invalid)?;
+     let mut extent = 0usize;
+-    for (index, &byte) in tail.iter().take(3).enumerate() {
++    for (index, &byte) in tail.iter().take(4).enumerate() {
+         extent |= usize::from(byte & 127) << (index * 7);
+         if byte & 128 != 0 { continue; }
+         let body = &tail[index + 1..];
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs	2026-12-24 22:04:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs	2026-12-24 22:04:58
+@@ -112,7 +112,7 @@
+ pub(crate) fn atomic_wire_front(bytes: &[u8]) -> bool {
+     const MUTATIONS_BYTES_FIELD: [u8; 6] = [1, 1, 0, 1, 0, 8];
+     let Some(after_header) = bytes.strip_prefix(&MUTATIONS_BYTES_FIELD) else { return false; };
+-    let Some(last_length_byte) = after_header.iter().take(3).position(|byte| byte & 0x80 == 0) else { return false; };
++    let Some(last_length_byte) = after_header.iter().take(4).position(|byte| byte & 0x80 == 0) else { return false; };
+     AtomicBackbonePart::matches(&after_header[last_length_byte + 1..])
+ }
+ 

@@ -1,0 +1,32 @@
+{
+  "viewport": {
+    "width": 800,
+    "height": 600
+  },
+  "framing": {
+    "x": 0.1,
+    "y": 0.1,
+    "zoom": 2000000,
+    "span": [
+      0.001,
+      0.0005
+    ],
+    "keep": true,
+    "focus": true
+  },
+  "resolved": {
+    "x": 0.1,
+    "y": 0.1,
+    "zoom": 64
+  },
+  "resizedHeight": 576,
+  "limits": {
+    "min": 300,
+    "max": 100000000
+  },
+  "keptView": {
+    "x": 0.04,
+    "y": -0.3,
+    "zoom": 2000000
+  }
+}

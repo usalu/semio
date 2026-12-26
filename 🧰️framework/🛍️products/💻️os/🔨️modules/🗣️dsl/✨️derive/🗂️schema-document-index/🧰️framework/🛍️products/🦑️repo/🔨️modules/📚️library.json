@@ -228,7 +228,7 @@
     "semio/build/graph-persist.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/💽️persist/🧬️schema/🔣️.json",
     "semio://os/catalog-publication/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📇️catalog/📣️publication/🧬️schema/🔣️.json",
     "semio://repo/build/graph/forgotten-paths/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🪦️forgotten-paths/🧬️schema/🔣️.json",
-    "semio://repo/build/graph/owner-checkpoint/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/💾️owner-checkpoint/🧬️schema/🔣️.json",
+    "semio://repo/build/graph/owner-checkpoint/v2": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/💾️owner-checkpoint/🧬️schema/🔣️.json",
     "semio://repo/build/graph/owner-recycle/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/♻️owner-recycle/🧬️schema/🔣️.json",
     "semio://repo/build/graph/owner-splice/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🪡️owner-splice/🧬️schema/🔣️.json",
     "semio://repo/build/graph/owner-vouch/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🪪️owner-vouch/🧬️schema/🔣️.json",

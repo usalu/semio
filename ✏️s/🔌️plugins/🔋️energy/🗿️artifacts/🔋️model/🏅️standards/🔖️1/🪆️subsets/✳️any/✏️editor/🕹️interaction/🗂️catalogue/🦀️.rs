@@ -17,6 +17,12 @@ pub mod problems;
 #[path = "📚️library/🦀️.rs"]
 pub mod library;
 
+#[path = "🚨️findings/🦀️.rs"]
+pub mod findings;
+
+#[path = "🎁️bundles/🦀️.rs"]
+pub mod bundles;
+
 //#region 🔖️Table
 /// 🗣️ One text in both authored languages.
 #[derive(Clone, Debug, Default, PartialEq, FromValueDerive)]
@@ -535,12 +541,6 @@ pub fn field_note(family: &str, field: &str, locale: Locale) -> Option<&'static 
 }
 //#endregion 🔖️Coverage
 
-/// 🔎️ The engine's findings about what a run takes at face value, with the entities each concerns.
-pub fn coverage_findings(snapshot: &EnergyModelSnapshot, locale: Locale) -> Vec<(String, String)> {
-    let Ok(model) = crate::model::Model::from_value(snapshot.model.to_value()) else { return Vec::new() };
-    let language = if locale == Locale::De { "de" } else { "en" };
-    coverage::coverage_findings(&model).into_iter().filter_map(|finding| Some((coverage::coverage_text(&finding.code, language)?.to_string(), finding.entities.join(", ")))).collect()
-}
 
 //#region 🔖️Fields
 /// 🧩️ One field of a stored row and the input that describes it.
@@ -696,6 +696,8 @@ impl<'v, 'a> Draft<'v, 'a> {
         for input in &leaf.inputs {
             let given = values.iter().find(|(key, _)| *key == input.key).map(|(_, value)| value);
             let default = family.create.get(&input.key);
+            let stated = stated_presence(&input.key, values);
+            let given = stated.as_ref().or(given.filter(|value| input.optional || **value != DslValue::Null));
             let value = match (input.key.as_str(), given.or(default)) {
                 ("index", _) => uint(self.position(family_key) as u64),
                 ("id", _) => {
@@ -913,6 +915,9 @@ pub fn set(view: &EnergyModelView<'_>, target: &str, field: &str, text: &str) ->
         let step = if text.is_empty() { mutation("clearFenestrationGlazingConstruction", vec![id()])? } else { mutation("bindFenestrationGlazingConstruction", vec![id(), entry("constructionId", uint(parse_reference(text)?))])? };
         return Ok(vec![step]);
     }
+    if key == "daily" && matches!(field, "limits_min" | "limits_max") {
+        return set_limits(&row, id(), field == "limits_min", text);
+    }
     let (leaf, edited) = setter_of(key, field).ok_or_else(|| unknown(field))?;
     let mut inputs = Vec::new();
     let present = leaf.inputs.iter().any(|input| input.key.ends_with("Present"));
@@ -934,6 +939,33 @@ pub fn set(view: &EnergyModelView<'_>, target: &str, field: &str, text: &str) ->
         inputs.push((input.key.clone(), value));
     }
     Ok(vec![mutation(&leaf.tag, inputs)?])
+}
+
+/// 🏷️ Whether a copied entity holds the optional value the flag `key` announces; `None` for every other input and where the flag is given itself.
+fn stated_presence(key: &str, values: &[(String, DslValue)]) -> Option<DslValue> {
+    let stem = key.strip_suffix("Present")?;
+    if values.iter().any(|(other, _)| other == key) {
+        return None;
+    }
+    values.iter().find(|(other, _)| other.starts_with(stem)).map(|(_, value)| DslValue::Bool(*value != DslValue::Null))
+}
+
+/// 📏️ Sets one limit of a daily schedule. The document holds both or none: the other one starts at the extreme of the hourly
+/// values that is still in order with the typed one, and an emptied limit takes both away.
+fn set_limits(row: &[(String, DslValue)], id: (String, DslValue), lower: bool, text: &str) -> Result<Vec<EnergyModelMutation>, Refusal> {
+    let stored = |name: &str| value_of(row, name).and_then(DslValue::as_f64);
+    let (minimum, maximum) = if text.trim().is_empty() {
+        (DslValue::Null, DslValue::Null)
+    } else {
+        let typed = parse_number(text)?;
+        let hourly = value_of(row, "hourly_values").and_then(DslValue::as_array).unwrap_or_default().iter().filter_map(DslValue::as_f64);
+        let (minimum, maximum) = if lower { (typed, stored("limits_max").unwrap_or_else(|| hourly.fold(typed, f64::max))) } else { (stored("limits_min").unwrap_or_else(|| hourly.fold(typed, f64::min)), typed) };
+        if minimum > maximum {
+            return Err(Refusal::new(format!("The lower limit {minimum} is above the upper limit {maximum}."), format!("Die untere Grenze {minimum} liegt über der oberen Grenze {maximum}.")));
+        }
+        (DslValue::float(minimum), DslValue::float(maximum))
+    };
+    Ok(vec![mutation("changeDailyScheduleLimits", vec![id, entry("newLimitsMin", minimum), entry("newLimitsMax", maximum)])?])
 }
 
 /// 🌡️ The target id of the model's ground temperatures.

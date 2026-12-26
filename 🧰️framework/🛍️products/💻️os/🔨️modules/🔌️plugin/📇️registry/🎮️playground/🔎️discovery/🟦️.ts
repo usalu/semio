@@ -34,8 +34,7 @@ export function parsePlaygroundBlock(block: string, declaringPluginId: string, c
   const compositionConfigPath = declaredPlaygroundCompositionPathV1(block);
   const distDir = block.match(/^distDir\s*=\s*"([^"]+)"/m)?.[1];
   const aliases = parseTomlStringArray(block, "aliases");
-  const hostedBy = block.match(/^hosted_by\s*=\s*"([^"]+)"/m)?.[1];
-  const { pluginId, guests } = hostedPlaygroundOwnerV1({ hosted_by: hostedBy, app }, declaringPluginId);
+  const { pluginId, guests } = hostedPlaygroundOwnerV1(runtimeParseTomlV1(block) as Record<string, unknown>, declaringPluginId);
   const portsBlock = block.match(/^ports\s*=\s*\{([^}]*)\}/m)?.[1];
   const react = portsBlock?.match(/react\s*=\s*(\d+)/)?.[1];
   const wgpu = portsBlock?.match(/wgpu\s*=\s*(\d+)/)?.[1];

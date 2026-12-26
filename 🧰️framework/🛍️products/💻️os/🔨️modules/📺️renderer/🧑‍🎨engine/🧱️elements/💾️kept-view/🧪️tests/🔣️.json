@@ -1,0 +1,74 @@
+{
+  "schema": {
+    "type": "object",
+    "required": ["position", "target", "zoom", "projection"],
+    "properties": {
+      "position": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+      "target": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+      "zoom": { "type": "number", "exclusiveMinimum": 0 },
+      "projection": { "enum": ["perspective", "orthographic"] }
+    }
+  },
+  "cases": [
+    { "id": "perspective", "kept": "{\"position\":[11.86,-7.46,7.28],\"target\":[3,1.4,1.375],\"zoom\":1,\"projection\":\"perspective\",\"fov\":45}", "read": true },
+    { "id": "top-view", "kept": "{\"position\":[0,0,40],\"target\":[0,0,0],\"up\":[0,1,0],\"zoom\":32.5,\"projection\":\"orthographic\"}", "read": true },
+    { "id": "nothing-kept", "kept": null, "read": false },
+    { "id": "cut-off", "kept": "{\"position\":[1,2", "read": false },
+    { "id": "two-part-position", "kept": "{\"position\":[1,2],\"target\":[0,0,0],\"zoom\":1,\"projection\":\"perspective\"}", "read": false },
+    { "id": "no-zoom", "kept": "{\"position\":[1,2,3],\"target\":[0,0,0],\"projection\":\"perspective\"}", "read": false },
+    { "id": "zoom-zero", "kept": "{\"position\":[1,2,3],\"target\":[0,0,0],\"zoom\":0,\"projection\":\"perspective\"}", "read": false },
+    { "id": "unknown-projection", "kept": "{\"position\":[1,2,3],\"target\":[0,0,0],\"zoom\":1,\"projection\":\"fisheye\"}", "read": false }
+  ],
+  "map": [
+    { "id": "city", "view": { "x": 0.53, "y": 0.35, "zoom": 12 }, "read": true },
+    { "id": "no-zoom", "view": { "x": 0.5, "y": 0.5 }, "read": false },
+    { "id": "zoom-zero", "view": { "x": 0.5, "y": 0.5, "zoom": 0 }, "read": false },
+    { "id": "text", "view": { "x": "0.5", "y": 0.5, "zoom": 2 }, "read": false }
+  ],
+  "sessions": [
+    {
+      "id": "a-reload-puts-the-view-back-per-document-and-window",
+      "steps": [
+        { "tab": 1, "remember": ["first", "shape", "a"] },
+        { "tab": 2, "recall": ["first", "shape"], "expect": "a" },
+        { "tab": 2, "recall": ["first", "other"], "expect": null },
+        { "tab": 2, "recall": ["second", "shape"], "expect": null }
+      ]
+    },
+    {
+      "id": "the-last-tab-wins-and-an-open-tab-keeps-its-own",
+      "steps": [
+        { "tab": 1, "remember": ["first", "shape", "a"] },
+        { "tab": 2, "remember": ["first", "shape", "b"] },
+        { "tab": 1, "recall": ["first", "shape"], "expect": "a" },
+        { "tab": 3, "recall": ["first", "shape"], "expect": "b" }
+      ]
+    },
+    {
+      "id": "a-document-gets-its-identity-and-takes-the-view-along",
+      "steps": [
+        { "tab": 1, "remember": [null, "shape", "a"] },
+        { "tab": 1, "recall": ["first", "shape"], "expect": "a" },
+        { "tab": 2, "recall": ["first", "shape"], "expect": "a" },
+        { "tab": 1, "recall": ["second", "shape"], "expect": null }
+      ]
+    },
+    {
+      "id": "a-kept-view-wins-over-one-without-identity",
+      "steps": [
+        { "tab": 1, "remember": ["first", "shape", "a"] },
+        { "tab": 2, "remember": [null, "shape", "b"] },
+        { "tab": 2, "recall": ["first", "shape"], "expect": "a" }
+      ]
+    },
+    {
+      "id": "forgetting-a-document-forgets-its-views",
+      "steps": [
+        { "tab": 1, "remember": ["first", "shape", "a"] },
+        { "tab": 1, "forget": "first" },
+        { "tab": 1, "recall": ["first", "shape"], "expect": null },
+        { "tab": 2, "recall": ["first", "shape"], "expect": null }
+      ]
+    }
+  ]
+}

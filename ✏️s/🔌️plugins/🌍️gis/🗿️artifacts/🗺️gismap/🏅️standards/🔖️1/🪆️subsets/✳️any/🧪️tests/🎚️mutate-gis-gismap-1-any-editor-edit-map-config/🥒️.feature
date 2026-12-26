@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 @mutations-gis-gismap-1-any-editor-edit-map-config
 Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config to its committed vector
-  `MapWindowConfigMutation` is the config lane of this subset's editor: it holds per-layer visibility and stroke scale, the map camera, the render mode, the vector style and the LOD tier. It is this
+  `MapWindowConfigMutation` is the config lane of this subset's editor: it holds per-layer visibility and stroke scale, the map camera, the render mode, the vector style, the LOD tier, the layer order and vertex snapping. It is this
   repository's own state record, so the case records the no-oracle decision `gis-gismap-1-any-editor-edit-map-config-state-lane-semantics` in
   `✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🔮️oracles/🔣️.json` and asserts every law inside the subject handlers through the shared
   `semio_s_plugin_stdio_test_oracle::law::vector` module: the applied snapshot is the committed after-snapshot, the
@@ -28,6 +28,7 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-lod-mode |
       | set-layer-stroke-scale |
       | set-layer-order |
+      | set-free-placement |
 
   @id-inverse
   @level-exhaustive
@@ -45,6 +46,7 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-lod-mode |
       | set-layer-stroke-scale |
       | set-layer-order |
+      | set-free-placement |
 
   @id-keep
   @level-exhaustive
@@ -62,3 +64,4 @@ Feature: Apply every config state-lane mutation of s.gis.gismap's ✏️editor/�
       | set-lod-mode |
       | set-layer-stroke-scale |
       | set-layer-order |
+      | set-free-placement |

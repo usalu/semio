@@ -1,0 +1,94 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-25 00:50:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-25 00:50:58
+@@ -17,7 +17,7 @@
+ const IMPORTING: &str = r#"{"en":"Importing. Your other changes are applied after the import. You can cancel at any time; undo cancels the import.","de":"Import läuft. Ihre anderen Änderungen werden danach angewendet. Abbrechen ist jederzeit möglich; Rückgängig bricht den Import ab."}"#;
+ pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
+ const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
+-const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2).work_items();
++const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(3).work_items();
+ /// 🧾️ Most rows one JSON import folds into its single edit.
+ const JSON_ITEMS: usize = 512;
+ const JSON_WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(JSON_ITEMS).work_items();
+@@ -188,15 +188,22 @@
+         };
+         let notice_bytes = notice.as_ref().map_or(0, |message| message.capacity() + size_of::<semio_framework::kernel::Effect>());
+         let selection_bytes = notice_bytes + size_of::<semio_plugin::InteractionWrite>() + size_of::<protocol::InteractionTarget>() + crate::RASTER_INTERACTION_DOMAIN.len() + crate::RASTER_INTERACTION_GRANULARITY.len() + layer.len();
++        let canvas = crate::commands::change_canvas_size::first_image(input.snapshot, properties.width, properties.height);
++        let (rows, room) = self.import.mutations.as_ref().map_or((0, 0), |mutations| (mutations.len(), mutations.capacity()));
++        let (moved, grown, released) = if canvas.is_some() { (rows * size_of::<RasterMutation>(), (rows + 1) * size_of::<RasterMutation>(), room * size_of::<RasterMutation>()) } else { (0, 0, 0) };
+         let mut emit = None;
+-        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: selection_bytes, release_bytes: 0, depth: 1 }, 1, |_, actual| {
++        admit_original_construction_settled(cx, &mut self.import.construction, &mut emit, OriginalConstructionDemand { items: 1, copy_bytes: bytes + moved, capacity_bytes: selection_bytes + grown, release_bytes: released, depth: 1 }, 1, |_, actual| {
+             let taken = self.import.mutations.take();
+-            let result = taken.ok_or_else(import_invalid).map(|artifact_mutations| {
++            let result = taken.ok_or_else(import_invalid).and_then(|mut artifact_mutations| {
++                if let Some(canvas) = canvas {
++                    artifact_mutations.try_reserve_exact(1).map_err(|_| import_invalid())?;
++                    artifact_mutations.push(canvas);
++                }
+                 let interaction_writes = imported_layer_id(Some(&artifact_mutations)).map(|layer| semio_plugin::InteractionWrite::replace(crate::RASTER_INTERACTION_DOMAIN, crate::RASTER_INTERACTION_GRANULARITY, Some(layer.to_owned()))).into_iter().collect();
+                 let effects = notice.map(|message| semio_framework::kernel::Effect::Notify { message }).into_iter().collect();
+-                *actual = Some(selection_bytes);
++                *actual = Some(selection_bytes + grown);
+                 let emit = Emit { artifact_mutations, interaction_writes, effects, ui_scope: semio_framework::kernel::UiDirtyScope::Full, ..Default::default() };
+-                (emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: selection_bytes, ..Default::default() })
++                Ok((emit, semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: bytes + moved, retained_capacity_bytes: selection_bytes + grown, released_bytes: released, ..Default::default() }))
+             });
+             RetainedWorkOutcome { result, work: 1 }
+         })?;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🦀️.rs	2026-12-25 00:50:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🦀️.rs	2026-12-25 00:50:58
+@@ -53,6 +53,16 @@
+     Ok((canvas != expected).then(|| ChangeCanvas { expected, canvas }))
+ }
+ 
++/// 🖼️ The canvas an image imported into a document without layers takes, in the import's own edit: the image's size,
++/// centred where its layer sits. `None` when the document has layers, already has that canvas, or cannot cover it.
++pub fn first_image(snapshot: &RasterSnapshot, width: u32, height: u32) -> Option<RasterMutation> {
++    if !snapshot.layers.is_empty() {
++        return None;
++    }
++    let canvas = RasterCanvas::centered(width, height);
++    (canvas.validate().is_ok() && canvas != snapshot.canvas).then(|| RasterMutation::ChangeCanvas(ChangeCanvas { expected: snapshot.canvas, canvas }))
++}
++
+ pub fn handle(payload: &ChangeCanvasSize, doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+     Ok(Emit::mutations(change(payload, doc.snapshot.canvas).map_err(fault)?.map(RasterMutation::ChangeCanvas).into_iter().collect()))
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🦀️.rs	2026-12-25 00:50:58
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🦀️.rs	2026-12-25 00:51:17
+@@ -18,3 +18,17 @@
+     assert!(resized(&ChangeCanvasSize { width: 10, height: 10, anchor: "middle".into(), constrain: false }, old).is_err());
+     assert!(resized(&ChangeCanvasSize { width: 0, height: 10, anchor: "center".into(), constrain: false }, old).is_err());
+ }
++
++#[test]
++fn the_first_image_of_an_empty_document_sets_the_canvas() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🖼️first-image.json")).expect("the fixture parses");
++    let old: RasterCanvas = decoded(&fixture["canvas"]);
++    for row in fixture["cases"].as_array().expect("rows") {
++        let layers = if row["layered"].as_bool().expect("a flag") { vec![fixture["layer"].clone()] } else { Vec::new() };
++        let document: RasterSnapshot = decoded(&serde_json::json!({ "schema": "raster.document", "id": "first", "canvas": fixture["canvas"], "guides": [], "layers": layers }));
++        let side = |key: &str| row[key].as_u64().expect("a side") as u32;
++        let expected = (!row["expected"].is_null()).then(|| RasterMutation::ChangeCanvas(ChangeCanvas { expected: old, canvas: decoded(&row["expected"]) }));
++        assert_eq!(first_image(&document, side("width"), side("height")), expected, "{row}");
++        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🧫️fixtures/🖼️first-image.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🧫️fixtures/🖼️first-image.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🧫️fixtures/🖼️first-image.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🧫️fixtures/🖼️first-image.json	2026-12-25 00:51:28
+@@ -0,0 +1,10 @@
++{
++  "canvas": { "x": -256, "y": -256, "width": 512, "height": 512 },
++  "layer": { "kind": "pixel", "id": "paint", "name": "Paint", "visible": true, "locked": false, "opacity": 1, "blendMode": "normal", "transform": { "x": 0, "y": 0, "a": 1, "b": 0, "c": 0, "d": 1 }, "mask": null, "width": 4, "height": 4, "imageKey": "source" },
++  "cases": [
++    { "name": "a photo larger than the canvas", "layered": false, "width": 1000, "height": 700, "expected": { "x": -500, "y": -350, "width": 1000, "height": 700 } },
++    { "name": "a picture smaller than the canvas", "layered": false, "width": 301, "height": 200, "expected": { "x": -150.5, "y": -100, "width": 301, "height": 200 } },
++    { "name": "a picture of the canvas size", "layered": false, "width": 512, "height": 512, "expected": null },
++    { "name": "a document that already has a layer", "layered": true, "width": 1000, "height": 700, "expected": null }
++  ]
++}

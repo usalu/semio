@@ -1,0 +1,15 @@
+import re
+r=open('🎮️commands/🦀️.rs').read()
+rows=re.findall(r'^\s+"(\w+)" as "([\w-]+)" => \w+::(\w+),',r,re.M)
+t=open('🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs').read()
+have=re.findall(r'RasterCommand::(\w+)\(semio',t)
+kw=re.findall(r'RasterCommand::(\w+)\(_\) => "([\w-]+)"',t)
+print(len(rows),len(set(have)),len(kw))
+print('missing every',[x for x in rows if x[2] not in have])
+print('missing kw',[x[2] for x in rows if x[2] not in dict(kw)])
+c=open('🎮️commands/🔭️view/📇️contracts/🦀️.rs').read()
+ret=re.findall(r'"(\w+)"',c.split('RASTER_RETAINED_TOOL_IDS: &[&str] = &[')[1].split('];')[0])
+pub=re.findall(r'tool_id: ?"(\w+)"',c.split('RASTER_PUBLICATION_CONTRACTS')[1].split('pub const RASTER_VIEW_COMMANDS')[0])
+other=['paintStroke','fillRegion','applyFilter','transformImage','fillSelection','flattenLayers','mergeDown','mergeLayers','selectPixels','maskFromSelection','exportPng','exportJpeg','exportBmp','exportTiff','exportGif','exportWebp','importPngFile','transformLayer','transformSelection','nudgeLayer','resizeImage','changeCanvasSize','cropCanvas']
+print(len(ret),len(pub))
+print('rows not routed',[x[0] for x in rows if x[0] not in ret+other])

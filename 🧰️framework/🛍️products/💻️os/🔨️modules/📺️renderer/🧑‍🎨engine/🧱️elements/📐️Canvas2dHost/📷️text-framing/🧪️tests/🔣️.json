@@ -1,0 +1,177 @@
+{
+  "cases": [
+    {
+      "name": "multiline rotation",
+      "layer": {
+        "x": 10,
+        "y": 20,
+        "text": {
+          "content": "A\nBB",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          0,
+          1,
+          -1,
+          0,
+          100,
+          0
+        ]
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ],
+        "BB": [
+          0,
+          12,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        56,
+        9,
+        78,
+        22
+      ]
+    },
+    {
+      "name": "shear and translation",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "A",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0.5,
+          1,
+          7,
+          -4
+        ]
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        10.5,
+        1,
+        22.5,
+        11
+      ]
+    },
+    {
+      "name": "empty",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      "metrics": {},
+      "expected": null
+    },
+    {
+      "name": "mitered stroke",
+      "layer": {
+        "x": 2,
+        "y": 3,
+        "text": {
+          "content": "A",
+          "size": 10,
+          "fontFamily": "Anta"
+        },
+        "transform": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "stroke": {
+          "width": 2,
+          "join": "miter",
+          "miterLimit": 4
+        }
+      },
+      "metrics": {
+        "A": [
+          1,
+          6,
+          8,
+          2
+        ]
+      },
+      "expected": [
+        -3,
+        1,
+        12,
+        19
+      ]
+    }
+  ],
+  "browserCases": [
+    {
+      "name": "rotation",
+      "x": 10,
+      "y": 20,
+      "text": {
+        "content": "Wide words\nDraw",
+        "fontFamily": "Share Tech Mono",
+        "size": 40
+      },
+      "transform": [
+        0,
+        1,
+        -1,
+        0,
+        180,
+        30
+      ]
+    },
+    {
+      "name": "shear",
+      "x": 10,
+      "y": 20,
+      "text": {
+        "content": "Wide words\nDraw",
+        "fontFamily": "Share Tech Mono",
+        "size": 40
+      },
+      "transform": [
+        1,
+        0.2,
+        0.35,
+        1,
+        25,
+        15
+      ]
+    }
+  ]
+}

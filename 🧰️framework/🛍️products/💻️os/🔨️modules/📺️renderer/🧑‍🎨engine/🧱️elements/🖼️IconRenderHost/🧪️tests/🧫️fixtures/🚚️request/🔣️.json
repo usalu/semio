@@ -14,6 +14,12 @@
       "transport": "data:model/gltf+json;base64,e30="
     }
   ],
+  "extentCases": [
+    { "width": 4096, "height": 4096, "accept": true },
+    { "width": 4096, "height": 4097, "accept": false },
+    { "width": 16384, "height": 1024, "accept": true },
+    { "width": 16384, "height": 1025, "accept": false }
+  ],
   "drawingCases": [
     {
       "drawing": {

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { type SceneLane, type SceneLaneRef, type UiNodeRecord } from "@semio-tech/framework";
-import { WINDOW_RESOURCE, windowResourceTextDigest, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
+import { WINDOW_RESOURCE, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { type UiDocumentStore } from "../../../📃️UiDocumentStore/🟦️.tsx";
 import { GuestDocumentWindowContext } from "../../🧭️local-document-owner/🟦️.ts";
 import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
@@ -10,7 +10,7 @@ import { SCENE_IMAGE_CLAIM_MILLISECONDS, sceneImageCache } from "../🗃️image
 import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
 
 type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
-type Cursor = { identity: string; bodyKey: string; ref: SceneLaneRef; reader: SceneLaneResourceReader; requested?: WindowResourcePage; clear?: () => void };
+type Cursor = { identity: string; bodyKey: string; ref: SceneLaneRef; reader: SceneLaneResourceReader; asked: Map<string, number> };
 
 function laneIdentity(lane: SceneResourceLane): string {
   return `${lane.bodyKey}:${lane.ref.hash}:${lane.segments.map(({ page }) => page.resource.key).join(",")}`;
@@ -24,28 +24,30 @@ function verifiedInlineLane(record: UiNodeRecord, store: UiDocumentStore, cursor
   return text !== undefined && windowResourceTextDigest([text]) === cursor.ref.hash;
 }
 
-/** 🚚️ Receives one addressed scene page at a time and releases its window request when the owner changes. */
+/** 🚚️ Receives the scene pages of every missing lane segment, asking for all of them at once, and withdraws each request when its segment is here or its owner changes. A guest that answers one segment per render is served as well: each arrival changes the requests, which renders the next. */
 export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentStore, declared: readonly SceneLaneRef[], lanes: readonly SceneLane<Record<string, unknown>>[]) {
   const windowId = useContext(GuestDocumentWindowContext);
   const setFormPage = useTreeWindowContext()?.setFormPage;
-  const cursor = useRef<Cursor | undefined>(undefined);
+  const cursors = useRef(new Map<string, Cursor>());
   const owner = useRef({ store, windowId, key: record.key });
   const segments = useRef(new Map<string, Map<string, string>>());
   const [collected, setCollected] = useState<ReadonlyMap<string, CollectedLane>>(() => new Map());
-  const [received, setReceived] = useState({ identity: "", bytes: 0 });
+  const [, setReceived] = useState(0);
   const plans = windowId && setFormPage ? findSceneLaneResources(record, store.getState(), declared, lanes, windowId) : [];
-  const plan = plans.find(plan => {
+  const missing = plans.filter(plan => {
     const entry = collected.get(plan.bodyKey);
     return entry?.hash !== plan.ref.hash || entry.identity !== laneIdentity(plan);
   });
-  const identity = plan ? laneIdentity(plan) : undefined;
+  const withdraw = (cursor: Cursor) => {
+    for (const key of cursor.asked.keys()) setFormPage?.(key, 0);
+    cursor.asked.clear();
+  };
 
   useEffect(() => {
     if (owner.current.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) {
       owner.current = { store, windowId, key: record.key };
       segments.current.clear();
       setCollected(new Map());
-      setReceived({ identity: "", bytes: 0 });
       return;
     }
     const state = store.getState();
@@ -64,68 +66,64 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
       for (const [bodyKey, entry] of stale) if (next.get(bodyKey) === entry) next.delete(bodyKey);
       return next;
     });
-    if (!plan && received.identity) setReceived({ identity: "", bytes: 0 });
   });
 
   useEffect(() => () => {
-    const active = cursor.current;
-    cursor.current = undefined;
-    active?.clear?.();
+    for (const cursor of cursors.current.values()) withdraw(cursor);
+    cursors.current.clear();
   }, [store, windowId, record.key]);
 
   useEffect(() => {
-    let active = cursor.current;
-    const retained = active;
-    if (retained && windowId && setFormPage && !plans.some(plan => plan.bodyKey === retained.bodyKey)
-      && declared.some(ref => ref.lane === retained.ref.lane && ref.hash === retained.ref.hash)
-      && !verifiedInlineLane(record, store, retained)) return;
-    if (active?.identity !== identity) {
-      active?.clear?.();
-      if (plan && identity) {
+    for (const [bodyKey, cursor] of [...cursors.current]) {
+      const plan = missing.find(plan => plan.bodyKey === bodyKey);
+      if (plan && laneIdentity(plan) === cursor.identity) continue;
+      const arriving = windowId && setFormPage && !plans.some(plan => plan.bodyKey === bodyKey)
+        && declared.some(ref => ref.lane === cursor.ref.lane && ref.hash === cursor.ref.hash)
+        && !verifiedInlineLane(record, store, cursor);
+      if (arriving) continue;
+      withdraw(cursor);
+      cursors.current.delete(bodyKey);
+    }
+    for (const plan of missing) {
+      let cursor = cursors.current.get(plan.bodyKey);
+      if (!cursor) {
         const held = segments.current.get(plan.bodyKey) ?? new Map<string, string>();
         segments.current.set(plan.bodyKey, held);
-        active = { identity, bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held) };
-      } else active = undefined;
-      cursor.current = active;
-    }
-    if (!active || !plan) return;
-    if (!active.reader.request) {
-      const { identity, reader } = active;
-      active.clear?.();
-      cursor.current = undefined;
-      if (reader.text === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
-      setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: reader.text }));
-      return;
-    }
-    const current = active.reader.request;
-    const segment = current && plan.segments.find(({ page }) => page.resource.key === current.resource.key && page.index === current.index);
-    if (current && segment?.carrier.children?.length) {
-      const text = surfaceSceneLaneText(store.getState(), segment.carrier);
-      const extent = Math.min(current.index * WINDOW_RESOURCE.pageBytes, current.resource.bytes) - active.reader.completedBytes;
-      if (utf8ByteLength(text) >= extent - (current.index === current.resource.pages ? 0 : 3)) {
-        const accepted = active.reader.accept(segment.page, text);
-        const next = active.reader.request;
-        if (!accepted || !next) {
-          active.clear?.();
-          cursor.current = undefined;
-          const text = accepted ? active.reader.text : undefined;
-          if (text === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
-          const identity = active.identity;
-          setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text }));
-          return;
-        }
-        const index = plan.segments.findIndex(({ page }) => page.resource.key === next.resource.key);
-        const bytes = plan.segments.slice(0, index).reduce((total, { page }) => total + page.resource.bytes, active.reader.completedBytes);
-        setReceived({ identity: active.identity, bytes });
+        cursor = { identity: laneIdentity(plan), bodyKey: plan.bodyKey, ref: plan.ref, reader: new SceneLaneResourceReader(plan, held), asked: new Map() };
+        cursors.current.set(plan.bodyKey, cursor);
+      }
+      const { reader, asked, identity } = cursor;
+      let refused = false;
+      for (const wanted of reader.requests) {
+        const segment = plan.segments.find(({ page }) => page.resource.key === wanted.resource.key && page.index === wanted.index);
+        if (!segment?.carrier.children?.length) continue;
+        const text = surfaceSceneLaneText(store.getState(), segment.carrier);
+        const done = Math.max(0, wanted.index - 1) * WINDOW_RESOURCE.pageBytes;
+        const extent = Math.min(wanted.index * WINDOW_RESOURCE.pageBytes, wanted.resource.bytes) - done;
+        if (utf8ByteLength(text) < extent - (wanted.index === wanted.resource.pages ? 0 : 3)) continue;
+        if (reader.accept(segment.page, text)) setReceived(reader.completedBytes);
+        else refused = true;
+      }
+      if (refused || reader.requests.length === 0) {
+        withdraw(cursor);
+        cursors.current.delete(plan.bodyKey);
+        const complete = refused ? undefined : reader.text;
+        if (complete === undefined) console.error("Retained scene resource failed its content check", record.key, plan.ref.lane);
+        setCollected(previous => new Map(previous).set(plan.bodyKey, { hash: plan.ref.hash, identity, text: complete }));
+        continue;
+      }
+      const next = new Map(reader.requests.map(page => [page.resource.key, page.index] as const));
+      for (const key of [...asked.keys()]) {
+        if (next.has(key)) continue;
+        asked.delete(key);
+        setFormPage?.(key, 0);
+      }
+      for (const [key, index] of next) {
+        if (asked.get(key) === index) continue;
+        asked.set(key, index);
+        setFormPage?.(key, index);
       }
     }
-    const next = active.reader.request;
-    const prior = active.requested;
-    if (!next || prior?.resource.key === next.resource.key && prior.index === next.index) return;
-    if (prior && prior.resource.key !== next.resource.key) active.clear?.();
-    active.requested = next;
-    active.clear = () => setFormPage?.(next.resource.key, 0);
-    setFormPage?.(next.resource.key, next.index);
   });
 
   const texts = new Map<string, string>();
@@ -134,7 +132,9 @@ export function useSceneResourceTexts(record: UiNodeRecord, store: UiDocumentSto
     const plan = plans.find(plan => plan.bodyKey === lane.bodyKey);
     if (plan && entry?.text !== undefined && entry.hash === plan.ref.hash && entry.identity === laneIdentity(plan)) texts.set(lane.bodyKey, entry.text);
   }
-  const progress = plan ? { received: received.identity === identity ? received.bytes : 0, total: plan.ref.bytes } : undefined;
+  const progress = missing.length
+    ? { received: missing.reduce((sum, plan) => sum + (cursors.current.get(plan.bodyKey)?.identity === laneIdentity(plan) ? cursors.current.get(plan.bodyKey)!.reader.completedBytes : 0), 0), total: missing.reduce((sum, plan) => sum + plan.ref.bytes, 0) }
+    : undefined;
   const failed = plans.some(plan => {
     const entry = collected.get(plan.bodyKey);
     return entry?.text === undefined && entry?.identity === laneIdentity(plan);

@@ -12,6 +12,8 @@ fn number_of(value: &serde_json::Value) -> f64 {
 fn ledger(law: &serde_json::Value) -> Ledger {
     let zone = &law["zone"];
     let plan = LedgerPlan {
+        sizing: None,
+        faces: 0,
         zones: vec![ZoneSpec { id: 1, name: zone["name"].as_str().expect("name").into(), floor_area_m2: number_of(&zone["floorAreaM2"]), multiplier: 1, counts_floor_area: true, ideal: true }],
         series: vec![SeriesSpec { quantity: Quantity::AirTemperature, zone: Some(0), period: Period::Hour }],
         ignored_outputs: Vec::new(),
@@ -55,14 +57,14 @@ fn annual_figures_and_cost_match_the_hand_computed_fixture_in_both_languages() {
     close(costs(&figures, &source, &prices(&law))[0].1, &expected["electricityCost"]);
     assert!(costs(&figures, &source, &Assumptions::default()).is_empty(), "no price entered, no cost shown");
     for (locale, key) in [(Locale::En, "summaryEn"), (Locale::De, "summaryDe")] {
-        let table = summary_table(&figures, &source, &Assumptions::default(), locale);
+        let table = summary_table(&figures, &source, &Assumptions::default(), Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: locale });
         for (row, expected) in table.rows.iter().zip(expected[key].as_array().expect("rows")) {
             let expected: Vec<&str> = expected.as_array().expect("row").iter().map(|cell| cell.as_str().expect("cell")).collect();
             assert!(row[0].starts_with(expected[0]), "{row:?}");
             assert_eq!([&row[1], &row[2]], [expected[1], expected[2]], "{row:?}");
         }
     }
-    assert!(summary_table(&figures, &source, &Assumptions::default(), Locale::En).rows[0][0].ends_with("(approximate)"));
+    assert!(summary_table(&figures, &source, &Assumptions::default(), Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).rows[0][0].ends_with("(approximate)"));
 }
 
 #[test]
@@ -71,7 +73,7 @@ fn the_exports_carry_every_hour_and_the_findings_of_the_run() {
     let ledger = ledger(&law);
     let source = ledger.bytes();
     let figures = LedgerFigures::read(&source).expect("ledger");
-    let csv = series_csv(&figures, &source, Locale::En);
+    let csv = series_csv(&figures, &source, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     let mut lines = csv.split("\r\n");
     let header: Vec<&str> = lines.next().expect("header").splitn(9, ',').collect();
     for (actual, expected) in header.iter().zip(law["expected"]["seriesHeaderEn"].as_array().expect("header")) {
@@ -83,9 +85,9 @@ fn the_exports_carry_every_hour_and_the_findings_of_the_run() {
     }
     assert_eq!(csv.matches("\r\n").count(), 49);
     assert!(csv.contains("\"Büro, Süd: Air temperature [°C]\""));
-    let german = summary_csv(&figures, &source, &prices(&law), &[], Locale::De);
+    let german = summary_csv(&figures, &source, &prices(&law), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::De });
     assert!(german.contains("Personen werden mit Büroaktivität simuliert") && german.contains("13.90"));
-    let report = report_html(&figures, &source, &prices(&law), &[], Locale::En);
+    let report = report_html(&figures, &source, &prices(&law), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     assert!(report.starts_with("<!DOCTYPE html>") && report.contains("<html lang=\"en\">") && report.contains("Zürich") && report.contains("office activity"));
 }
 
@@ -107,8 +109,8 @@ fn every_trace_has_a_chart_and_a_table_of_the_same_window() {
         }
     }
     assert_eq!(Span::Week.window(&figures, 9), (0, 48, 0));
-    assert_eq!(monthly_table(&figures, Locale::En).rows.len(), 1);
-    assert_eq!(monthly_chart(&figures, Locale::En).series.len(), 3);
+    assert_eq!(monthly_table(&figures, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).rows.len(), 1);
+    assert_eq!(monthly_chart(&figures, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).series.len(), 3);
 }
 
 #[test]
@@ -120,7 +122,7 @@ fn a_kept_run_is_compared_with_the_current_one() {
     let current = comparable(&figures, &source, &prices(&law));
     let mut kept = current;
     kept.values[0] -= 5.0;
-    let table = comparison_table(current, &[("#1".to_string(), kept)], Locale::En);
+    let table = comparison_table(current, &[("#1".to_string(), kept)], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     assert_eq!(table.columns.len(), 4);
     assert_eq!(table.rows.len(), COMPARED);
     assert_eq!(table.rows[0][3], "5.0");
@@ -172,8 +174,8 @@ fn summary_counters_csv_and_report_state_the_ledgers_figures() {
     }
     near(engine("Site Energy Use Intensity"), figures.site_energy_kwh() / figures.floor_area_m2());
 
-    let summary = summary_table(&figures, &source, &Assumptions::default(), Locale::En);
-    let monthly = monthly_table(&figures, Locale::En);
+    let summary = summary_table(&figures, &source, &Assumptions::default(), Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
+    let monthly = monthly_table(&figures, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     for (column, (end_use, _)) in figures.end_uses_kwh().into_iter().enumerate() {
         let shown = number(end_use_kwh(source, end_use), 0, Locale::En);
         let row = summary.rows.iter().find(|row| row[0].starts_with(end_use_label(end_use, Locale::En))).expect("an end-use row");
@@ -181,16 +183,16 @@ fn summary_counters_csv_and_report_state_the_ledgers_figures() {
         assert_eq!(monthly.rows[0][column + 1], shown, "{end_use:?} in the only month");
     }
 
-    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], Locale::En);
+    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     let records: Vec<Vec<String>> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(csv.as_bytes()).records().map(|record| record.expect("record").iter().map(str::to_string).collect()).collect();
-    let report = report_html(&figures, &source, &Assumptions::default(), &[], Locale::En);
+    let report = report_html(&figures, &source, &Assumptions::default(), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     for row in summary.rows.iter().chain(&monthly.rows) {
         assert!(records.contains(row), "CSV lacks {row:?}");
         let cells: String = row.iter().map(|cell| format!("<td>{}</td>", escape(cell))).collect();
         assert!(report.contains(&format!("<tr>{cells}</tr>")), "report lacks {row:?}");
     }
 
-    let hourly = series_csv(&figures, &source, Locale::En);
+    let hourly = series_csv(&figures, &source, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     let mut reader = csv::Reader::from_reader(hourly.as_bytes());
     let header = reader.headers().expect("header").clone();
     let column = header.iter().position(|name| name == format!("{} [W]", consumption_label(Carrier::Electricity, Locale::En))).expect("electricity column");
@@ -235,8 +237,8 @@ fn the_shown_electricity_figures_balance_and_cost_applies_to_import() {
     let shown_balance = shown("Electricity consumption of the building") - shown("On-site generation") + shown("Grid export") + shown("Storage losses") + shown("Change in stored energy");
     assert!((shown("Grid import") - shown_balance).abs() <= 0.3 + 1e-9, "{} != {shown_balance}", shown("Grid import"));
     let monthly = electricity_monthly_table(&figures, Locale::En);
-    let records: Vec<Vec<String>> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(summary_csv(&figures, &source, &Assumptions::default(), &[], Locale::En).as_bytes()).records().map(|record| record.expect("record").iter().map(str::to_string).collect()).collect();
-    let report = report_html(&figures, &source, &Assumptions::default(), &[], Locale::En);
+    let records: Vec<Vec<String>> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(summary_csv(&figures, &source, &Assumptions::default(), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).as_bytes()).records().map(|record| record.expect("record").iter().map(str::to_string).collect()).collect();
+    let report = report_html(&figures, &source, &Assumptions::default(), &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En });
     for row in table.rows.iter().chain(&monthly.rows) {
         assert!(records.contains(row), "CSV lacks {row:?}");
         let cells: String = row.iter().map(|cell| format!("<td>{}</td>", escape(cell))).collect();
@@ -259,7 +261,7 @@ fn primary_energy_and_emissions_appear_only_with_set_factors_and_name_their_sour
     let source = ledger.bytes();
     let figures = LedgerFigures::read(&source).expect("ledger");
     let imported = figures.flow(Flow::Import).annual_kwh();
-    let row = |assumptions: &Assumptions, label: &str| summary_table(&figures, &source, assumptions, Locale::En).rows.into_iter().find(|row| row[0].starts_with(label)).expect("row");
+    let row = |assumptions: &Assumptions, label: &str| summary_table(&figures, &source, assumptions, Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).rows.into_iter().find(|row| row[0].starts_with(label)).expect("row");
 
     let none = Assumptions::default();
     for kind in FactorKind::ALL {
@@ -282,9 +284,9 @@ fn primary_energy_and_emissions_appear_only_with_set_factors_and_name_their_sour
     assert!(shown[0].contains("GModG annex 4") && shown[0].contains("own value"), "{}", shown[0]);
     assert_eq!(row(&chosen, "Greenhouse gas")[1], "–");
 
-    let report = report_html(&figures, &source, &chosen, &[], Locale::De);
+    let report = report_html(&figures, &source, &chosen, &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::De });
     assert!(report.contains("BGBl. I 2020, 1775") && report.contains("GModG Anlage 9"));
-    assert!(summary_csv(&figures, &source, &chosen, &[], Locale::En).contains("Sources of the factors"));
+    assert!(summary_csv(&figures, &source, &chosen, &[], Measure { system: crate::editor_config::display_units::UnitSystem::Si, locale: Locale::En }).contains("Sources of the factors"));
 
     assert_eq!(Factors::from_text(&chosen.factors.to_text()), Some(chosen.factors));
     assert_eq!(Factors::from_text("primary.0=-1@entered"), None);

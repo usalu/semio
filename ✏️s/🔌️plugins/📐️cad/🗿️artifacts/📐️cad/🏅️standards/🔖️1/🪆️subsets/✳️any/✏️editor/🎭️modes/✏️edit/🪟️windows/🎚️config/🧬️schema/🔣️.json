@@ -32,6 +32,7 @@
       "properties": {
         "position": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
         "target": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+        "up": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
         "zoom": { "type": "number" },
         "fov": { "type": "number" },
         "projection": { "$ref": "#/$defs/CadWorldProjection" }

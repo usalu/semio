@@ -1,0 +1,117 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
+@@ -13,6 +13,49 @@
+ const PENDING_REMOVAL_KEY = "semio.browser-documents.remove";
+ const UNOPENED_AFTER_MS = 15_000;
+ 
++const NOT_KEPT_TEXT_V1 = {
++  said: { en: "Your work is not being saved: this browser does not allow storage (a private window or blocked site data).", de: "Ihre Arbeit wird nicht gespeichert: Dieser Browser erlaubt keinen Speicher (privates Fenster oder blockierte Websitedaten)." },
++  export: { en: "Export Document", de: "Dokument exportieren" },
++} as const;
++
++/** 🔬️ Whether this browser stores anything for this page: a database can be opened. */
++export function browserStorageOpensV1(factory: Pick<IDBFactory, "open"> | undefined): Promise<boolean> {
++  return new Promise((resolve) => {
++    try {
++      if (!factory) return resolve(false);
++      const request = factory.open("semio-storage-probe");
++      request.onsuccess = () => {
++        request.result.close();
++        resolve(true);
++      };
++      request.onerror = () => resolve(false);
++    } catch {
++      resolve(false);
++    }
++  });
++}
++
++/** 🚨️ The lasting band of a page that keeps nothing: it says so and offers the document as a file, and is not there while storage works. */
++export function BrowserNotKeptV1({ locale, onExport, factory }: Readonly<{ locale: string; onExport: () => void; factory?: Pick<IDBFactory, "open"> | null }>): React.ReactElement | null {
++  const [refused, setRefused] = React.useState(false);
++  React.useEffect(() => {
++    let live = true;
++    void browserStorageOpensV1(factory === undefined ? globalThis.indexedDB : (factory ?? undefined)).then((opens) => live && setRefused(!opens));
++    return () => void (live = false);
++  }, [factory]);
++  if (!refused) return null;
++  return (
++    <div role="alert" data-semio-not-kept="" className="flex w-full flex-wrap items-center justify-between gap-single px-single py-half text-xs">
++      <span className="font-medium text-destructive">{localizedLabelTextV1(NOT_KEPT_TEXT_V1.said, locale)}</span>
++      <SharedBorderRow className="w-fit">
++        <button type="button" {...sharedBorderlessBoxProps} className="px-single py-single hover:text-foreground" onClick={onExport}>
++          {localizedLabelTextV1(NOT_KEPT_TEXT_V1.export, locale)}
++        </button>
++      </SharedBorderRow>
++    </div>
++  );
++}
++
+ export type BrowserDocumentsProps = Readonly<{
+   folder: BrowserFolderV1;
+   path: string;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -35,7 +35,7 @@
+ import { resolveDialogDefinition, resolveIntroductionDefinition, resolveManifestLabel, shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { HistoryReprojectionStatus, TimeTravelBand } from "../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
+ import { localFolderAutosavePathV1, localFolderNameV1, LocalFolderReconnectBand } from "./📎️local-folders/🟦️.tsx";
+-import { BrowserDocumentsV1 } from "./🗃️browser-documents/🟦️.tsx";
++import { BrowserDocumentsV1, BrowserNotKeptV1 } from "./🗃️browser-documents/🟦️.tsx";
+ import { isBrowserFolderPathV1 } from "../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { sharedBrowserFolderV1 } from "../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
+ import { parseHubProgramIdV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
+@@ -470,8 +470,9 @@
+               }
+               footer={<Footer items={footerItems} />}
+               subfooter={
+-                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments !== null ? (
++                !hostMode || focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments !== null ? (
+                   <div data-semio-bottom-bands="" className="flex w-full flex-col items-stretch">
++                    {hostMode ? null : <BrowserNotKeptV1 locale={uiLocale} onExport={() => void exportDocumentArchive()} />}
+                     {browserDocuments}
+                     {folderReconnectOffer === null ? null : (
+                       <LocalFolderReconnectBand
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,40 @@
++/** 🚨️ Law: a page that cannot store says so for as long as that is so, in the reader's language, and offers the document as a file. */
++// @vitest-environment jsdom
++import { cleanup, fireEvent, render, screen } from "@testing-library/react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { BrowserNotKeptV1, browserStorageOpensV1 } from "../🟦️.tsx";
++
++const opening = (end: "success" | "error"): Pick<IDBFactory, "open"> => ({
++  open: () => {
++    const request = { result: { close: () => undefined } } as unknown as IDBOpenDBRequest;
++    queueMicrotask(() => (end === "success" ? request.onsuccess : request.onerror)?.call(request, new Event(end)));
++    return request;
++  },
++});
++const refusing: Pick<IDBFactory, "open"> = { open: () => { throw new DOMException("blocked", "SecurityError"); } };
++
++describe("a page that keeps nothing", () => {
++  afterEach(cleanup);
++
++  it("knows storage works only when a database opens", async () => {
++    expect(await browserStorageOpensV1(undefined)).toBe(false);
++    expect(await browserStorageOpensV1(refusing)).toBe(false);
++    expect(await browserStorageOpensV1(opening("error"))).toBe(false);
++    expect(await browserStorageOpensV1(opening("success"))).toBe(true);
++  });
++
++  it("says so in both languages with the export as its button, and says nothing while storage works", async () => {
++    const exported = vi.fn();
++    render(<BrowserNotKeptV1 locale="en" onExport={exported} factory={null} />);
++    expect((await screen.findByRole("alert")).textContent).toContain("Your work is not being saved");
++    fireEvent.click(screen.getByText("Export Document"));
++    expect(exported).toHaveBeenCalledOnce();
++    cleanup();
++    render(<BrowserNotKeptV1 locale="de" onExport={exported} factory={refusing} />);
++    expect((await screen.findByRole("alert")).textContent).toContain("Ihre Arbeit wird nicht gespeichert");
++    cleanup();
++    render(<BrowserNotKeptV1 locale="en" onExport={exported} factory={opening("success")} />);
++    await new Promise((resolve) => setTimeout(resolve, 10));
++    expect(screen.queryByRole("alert")).toBeNull();
++  });
++});

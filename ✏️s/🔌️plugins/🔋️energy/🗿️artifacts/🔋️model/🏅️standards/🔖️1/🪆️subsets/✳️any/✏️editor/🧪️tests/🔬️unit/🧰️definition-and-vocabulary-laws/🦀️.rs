@@ -68,11 +68,16 @@ async fn document_verbs_publish_to_the_artifact_lane_settings_to_the_config_lane
     for contract in <EnergyModelCommandJobFactory as ArtifactOwnedToolJobFactory>::PUBLICATION_CONTRACTS {
         use super::model_window::actions as gestures;
         let expected: &[ArtifactToolPublicationLane] = match contract.tool_id {
+            crate::editor_commands::SELECT_WEATHER_FILE_ACTION_ID => &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::EphemeralWrite],
+            crate::editor_commands::READ_WEATHER_STATION_ACTION_ID | crate::editor_commands::STORE_WEATHER_STATION_ACTION_ID => &[ArtifactToolPublicationLane::EphemeralWrite],
+            crate::editor_commands::OPEN_WEATHER_FILE_ACTION_ID => &[ArtifactToolPublicationLane::HostOnly],
             id if crate::editor_commands::ENERGY_MODEL_DOCUMENT_TOOL_IDS.contains(&id) => &[ArtifactToolPublicationLane::Artifact],
-            simulation::SET_SETTINGS_ACTION_ID | simulation::SET_RESULT_FIELD_ACTION_ID => &[ArtifactToolPublicationLane::Config],
+            simulation::SET_SETTINGS_ACTION_ID | simulation::SET_RESULT_FIELD_ACTION_ID | simulation::SET_UNIT_SYSTEM_ACTION_ID => &[ArtifactToolPublicationLane::Config],
             model_window::SET_CAMERA_ACTION_ID => &[ArtifactToolPublicationLane::WindowConfig],
+            model_window::visibility::HIDE_ZONES_ACTION_ID | model_window::visibility::ISOLATE_ZONES_ACTION_ID | model_window::visibility::SHOW_ALL_ZONES_ACTION_ID => &[ArtifactToolPublicationLane::WindowConfig],
+            model_window::view::VIEW_PLAN_ACTION_ID | model_window::view::VIEW_3D_ACTION_ID => &[ArtifactToolPublicationLane::WindowConfig],
             gestures::POINTER_DOWN_ACTION_ID | gestures::POINTER_UP_ACTION_ID | gestures::GESTURE_COMMIT_ACTION_ID => &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::WindowTransient],
-            gestures::POINTER_MOVE_ACTION_ID | gestures::GESTURE_POINT_ACTION_ID | gestures::GESTURE_CANCEL_ACTION_ID | gestures::SET_DRAW_HEIGHT_ACTION_ID => &[ArtifactToolPublicationLane::WindowTransient],
+            gestures::POINTER_MOVE_ACTION_ID | gestures::GESTURE_POINT_ACTION_ID | gestures::GESTURE_CANCEL_ACTION_ID | gestures::SET_DRAW_HEIGHT_ACTION_ID | gestures::SET_RESULT_PERIOD_ACTION_ID => &[ArtifactToolPublicationLane::WindowTransient],
             _ => &[ArtifactToolPublicationLane::HostOnly],
         };
         assert_eq!(contract.lanes, expected, "wrong publication lane for {}", contract.tool_id);

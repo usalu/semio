@@ -1,0 +1,216 @@
+Error blocks of round 8, copy of live-next of 15:31.
+Complete logs: .cache/f/remote-operations/day/crates-r8-named/cargo.log
+
+🔱️trinity ♻️rewriting: 1
+📋️forms 📋️forms: 4
+🏙️bim 🏢️model: 2
+🔋️energy 🔋️model: 9
+
+
+######## 🔱️trinity ♻️rewriting (1)
+
+error: `let` bindings require top-level or-patterns in parentheses
+  --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/📦️packages/🦀️rust/././././././../../🧬️schema/📸️snapshot/🔣️json/🦀️.rs:22:115
+   |
+22 | ...t<(),ValueError>)->Result<(),ValueError>{let DslValue::Array(_)|DslValue::Object(_)=member(delta,"entries")? else{return Err(inva...
+   |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: wrap the pattern in parentheses
+   |
+22 | fn delta_values(delta:&mut DslValue,set:impl Fn(&mut DslValue)->Result<(),ValueError>)->Result<(),ValueError>{let (DslValue::Array(_)|DslValue::Object(_))=member(delta,"entries")? else{return Err(invalid("Rewriting map delta entries required"))};for(_,entry)in fields(member(delta,"entries")?)?{let operation=member(entry,"operation")?;let kind=member(operation,"kind")?.as_str().ok_or_else(||invalid("Rewriting map delta operation required"))?;if kind=="set"{set(operation)?}}Ok(())}
+   |                                                                                                                   +                                      +
+
+######## 📋️forms 📋️forms (4)
+
+error[E0432]: unresolved import `crate::editor::forms::questions::visibility`
+ --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../✏️editor/📌️panels/🔍️inspection/🫥️visibility/🦀️.rs:3:38
+  |
+3 | use crate::editor::forms::questions::visibility::{condition_issues, condition_sentence, earlier_questions, operators_for, parse_rule,...
+  |                                      ^^^^^^^^^^ could not find `visibility` in `questions`
+
+error[E0433]: cannot find `playbook` in `crate`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↩️reset-try/📦️packages/🦀️rust/./././../../../✅️submit/🦀️.rs:29:20
+   |
+29 |     values: crate::playbook::PlaybookValues,
+   |                    ^^^^^^^^ could not find `playbook` in the crate root
+
+error[E0433]: cannot find `visibility` in `questions`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../✏️editor/📌️panels/🔍️inspection/🦀️.rs:139:94
+    |
+139 | ...ps, crate::editor::forms::questions::visibility::ConditionTarget::Step(&step.id), view)?;
+    |                                         ^^^^^^^^^^ could not find `visibility` in `questions`
+    |
+help: consider importing one of these enums
+    |
+  3 + use semio_s_artifact_forms_forms_diff::editor::forms::questions::visibility::ConditionTarget;
+    |
+  3 + use semio_s_artifact_forms_forms_schema::editor::forms::questions::visibility::ConditionTarget;
+    |
+help: if you import `ConditionTarget`, refer to it directly
+    |
+139 -         panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Step(&step.id), view)?;
+139 +         panel = visibility::section(panel, windows, &steps, ConditionTarget::Step(&step.id), view)?;
+    |
+
+error[E0433]: cannot find `visibility` in `questions`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/./././../../../../../../✏️editor/📌️panels/🔍️inspection/🦀️.rs:145:98
+    |
+145 | ...ps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), view)?;
+    |                                         ^^^^^^^^^^ could not find `visibility` in `questions`
+    |
+help: consider importing one of these enums
+    |
+  3 + use semio_s_artifact_forms_forms_diff::editor::forms::questions::visibility::ConditionTarget;
+    |
+  3 + use semio_s_artifact_forms_forms_schema::editor::forms::questions::visibility::ConditionTarget;
+    |
+help: if you import `ConditionTarget`, refer to it directly
+    |
+145 -             panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), view)?;
+145 +             panel = visibility::section(panel, windows, &steps, ConditionTarget::Question(&question.id), view)?;
+    |
+
+######## 🏙️bim 🏢️model (2)
+
+error[E0283]: type annotations needed
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/./././././././../../🕸️model-graph/📡️session/🦀️.rs:476:38
+    |
+476 | ...f.begin(&Touches(TouchedPaths::new(pending.into_iter().flat_map(|diff| diff.touches().paths).collect()))), 1, true, changed)
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot infer type for type parameter `impl Into<String>` declared on the associated function `new`
+    |
+    = note: the type must implement `Into<std::string::String>`
+note: required by a bound in `TouchedPaths::new`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust/../../🦀️.rs:53:53
+    |
+ 53 |     pub fn new(paths: impl IntoIterator<Item = impl Into<String>>) -> Self {
+    |                                                     ^^^^^^^^^^^^ required by this bound in `TouchedPaths::new`
+
+error[E0283]: type annotations needed
+    --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/./././././././../../🕸️model-graph/📡️session/🦀️.rs:476:114
+     |
+ 476 | ...iff.touches().paths).collect()))), 1, true, changed)
+     |                         ^^^^^^^ cannot infer type of the type parameter `B` declared on the method `collect`
+     |
+     = note: multiple `impl`s satisfying `_: FromIterator<std::string::String>` found in the following crates: `alloc`, `semio_framework_value_ordered`, `semio_plugin_window_kits_rich`:
+             - impl FromIterator<std::string::String> for SelectionSet;
+             - impl FromIterator<std::string::String> for semio_framework_value_ordered::ordered::set::OrderedSet;
+             - impl FromIterator<std::string::String> for std::boxed::Box<str>;
+             - impl FromIterator<std::string::String> for std::string::String;
+note: required by a bound in `std::iter::Iterator::collect`
+    --> /Users/ueli/.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/iter/traits/iterator.rs:2077:19
+     |
+2077 |     fn collect<B: FromIterator<Self::Item>>(self) -> B
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Iterator::collect`
+help: consider specifying the generic argument
+     |
+ 476 |                 (self.begin(&Touches(TouchedPaths::new(pending.into_iter().flat_map(|diff| diff.touches().paths).collect::<Vec<_>>()))), 1, true, changed)
+     |                                                                                                                         ++++++++++
+
+######## 🔋️energy 🔋️model (9)
+
+error[E0432]: unresolved imports `crate::editor_commands::ADD_WINDOW_ACTION_ID`, `crate::editor_commands::DRAW_ZONE_ACTION_ID`, `crate::editor_commands::GESTURE_CANCEL_ACTION_ID`, `crate::editor_commands::GESTURE_COMMIT_ACTION_ID`, `crate::editor_commands::GESTURE_POINT_ACTION_ID`, `crate::editor_commands::MATCH_ZONES_ACTION_ID`, `crate::editor_commands::MOVE_CORNER_ACTION_ID`, `crate::editor_commands::MOVE_SELECTION_ACTION_ID`, `crate::editor_commands::POINTER_DOWN_ACTION_ID`, `crate::editor_commands::POINTER_MOVE_ACTION_ID`, `crate::editor_commands::POINTER_UP_ACTION_ID`, `crate::editor_commands::SET_DRAW_HEIGHT_ACTION_ID`, `crate::editor_commands::SET_WINDOW_RATIO_ACTION_ID`
+ --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/🧊️model/🎬️actions/🦀️.rs:7:34
+  |
+7 | ...::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+  |       ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |       |                     |                    |                         |                         |                        |                      |                      |                         |                       |
+  |       |                     |                    |                         |                         |                        |                      |                      |                         |                       no `POINTER_MOVE_ACTION_ID` in the root
+  |       |                     |                    |                         |                         |                        |                      |                      |                         no `POINTER_DOWN_ACTION_ID` in the root
+  |       |                     |                    |                         |                         |                        |                      |                      no `MOVE_SELECTION_ACTION_ID` in the root
+  |       |                     |                    |                         |                         |                        |                      no `MOVE_CORNER_ACTION_ID` in the root
+  |       |                     |                    |                         |                         |                        no `MATCH_ZONES_ACTION_ID` in the root
+  |       |                     |                    |                         |                         no `GESTURE_POINT_ACTION_ID` in the root
+  |       |                     |                    |                         no `GESTURE_COMMIT_ACTION_ID` in the root
+  |       |                     |                    no `GESTURE_CANCEL_ACTION_ID` in the root
+  |       |                     no `DRAW_ZONE_ACTION_ID` in the root
+  |       no `ADD_WINDOW_ACTION_ID` in the root
+  |
+help: a similar name exists in the module
+  |
+7 - pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+7 + pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, CREATE_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+  |
+help: a similar name exists in the module
+  |
+7 - pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+7 + pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, CREATE_ZONE_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+  |
+help: a similar name exists in the module
+  |
+7 - pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+7 + pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, CREATE_ZONE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+  |
+
+error[E0432]: unresolved import `crate::editor_commands::refusal`
+ --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:8:51
+  |
+8 | use crate::editor_commands::{energy_model_action, refusal, ui_label};
+  |                                                   ^^^^^^^ no `refusal` in the root
+  |
+  = help: consider importing this module instead:
+          semio_framework_value::refusal
+
+error[E0432]: unresolved import `crate::editor_results::indexed::PayloadLedger`
+  --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:10:5
+   |
+10 | use crate::editor_results::indexed::PayloadLedger;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-------------
+   |                                     |
+   |                                     no `PayloadLedger` in `indexed`
+
+error[E0425]: cannot find function `refusal` in crate `crate::editor_commands`
+   --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🎚️config/🦀️.rs:113:69
+    |
+113 |     let window_id = window_id.ok_or_else(|| crate::editor_commands::refusal("energy.results.window-required", "a results view chang...
+    |                                                                     ^^^^^^^ not found in `crate::editor_commands`
+    |
+help: consider importing this function
+    |
+  5 + use semio_plugin::operation_authority::refusal;
+    |
+help: if you import `refusal`, refer to it directly
+    |
+113 -     let window_id = window_id.ok_or_else(|| crate::editor_commands::refusal("energy.results.window-required", "a results view change requires a results window", "eine Ansichtsänderung braucht ein Ergebnisfenster"))?;
+113 +     let window_id = window_id.ok_or_else(|| refusal("energy.results.window-required", "a results view change requires a results window", "eine Ansichtsänderung braucht ein Ergebnisfenster"))?;
+    |
+
+error[E0425]: cannot find value `SET_RESULTS_VIEW_ACTION_ID` in crate `semio_s_artifact_energy_model_editor_commands`
+  --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:24:85
+   |
+24 | pub const SET_VIEW_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_RESULTS_VIEW_ACTION_ID;
+   |                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+  ::: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/../../🦀️.rs:41:1
+   |
+41 | pub const SET_RESULT_FIELD_ACTION_ID: &str = "set-result-field";
+   | ------------------------------------------ similarly named constant `SET_RESULT_FIELD_ACTION_ID` defined here
+   |
+help: a constant with a similar name exists
+   |
+24 - pub const SET_VIEW_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_RESULTS_VIEW_ACTION_ID;
+24 + pub const SET_VIEW_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::SET_RESULT_FIELD_ACTION_ID;
+   |
+
+error[E0425]: cannot find value `KEEP_RESULTS_RUN_ACTION_ID` in crate `semio_s_artifact_energy_model_editor_commands`
+  --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:25:85
+   |
+25 | pub const KEEP_RUN_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::KEEP_RESULTS_RUN_ACTION_ID;
+   |                                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_energy_model_editor_commands`
+
+error[E0425]: cannot find value `DISCARD_RESULTS_RUNS_ACTION_ID` in crate `semio_s_artifact_energy_model_editor_commands`
+  --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:26:89
+   |
+26 | pub const DISCARD_RUNS_ACTION_ID: &str = semio_s_artifact_energy_model_editor_commands::DISCARD_RESULTS_RUNS_ACTION_ID;
+   |                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_s_artifact_energy_model_editor_commands`
+
+error[E0425]: cannot find function `entry` in module `report`
+   --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:453:56
+    |
+453 |     let amount = |value: f64| if value > 0.0 { report::entry(value, locale) } else { String::new() };
+    |                                                        ^^^^^ not found in `report`
+
+error[E0425]: cannot find function `entry` in module `report`
+   --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/../../🪟️windows/📈️results/🦀️.rs:485:129
+    |
+485 | ...&factor.map_or_else(String::new, |factor| report::entry(factor.value, locale)), InputKind::Text)?);
+    |                                                      ^^^^^ not found in `report`

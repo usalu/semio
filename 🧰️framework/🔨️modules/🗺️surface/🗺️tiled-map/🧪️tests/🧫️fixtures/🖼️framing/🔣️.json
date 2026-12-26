@@ -1,0 +1,16 @@
+{
+  "cases": [
+    { "name": "frames to the narrower side of a wide window", "viewport": [800, 600], "camera": [0, 0, 1000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "expected": [0.1, 0.1, 640000] },
+    { "name": "frames to the narrower side of a tall window", "viewport": [400, 800], "camera": [0, 0, 1000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "expected": [0.1, 0.1, 320000] },
+    { "name": "a single point takes the closest framing zoom", "viewport": [800, 600], "camera": [0, 0, 1000], "framing": [0.1, 0.1, 2000000], "span": [0, 0], "keep": false, "expected": [0.1, 0.1, 2000000] },
+    { "name": "stays while the span is in view and large enough", "viewport": [800, 600], "camera": [0.1, 0.1, 300000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": true, "expected": "stays" },
+    { "name": "moves when the span is in view but tiny", "viewport": [800, 600], "camera": [0.1, 0.1, 100000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": true, "expected": [0.1, 0.1, 640000] },
+    { "name": "moves when the span is out of view", "viewport": [800, 600], "camera": [0.2, 0.1, 300000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": true, "expected": [0.1, 0.1, 640000] },
+    { "name": "moves without keep even when in view", "viewport": [800, 600], "camera": [0.1, 0.1, 300000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "expected": [0.1, 0.1, 640000] },
+    { "name": "focus only centres a closer window that shows the span", "viewport": [800, 600], "camera": [0.10005, 0.10005, 700000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "focus": true, "expected": [0.1, 0.1, 700000] },
+    { "name": "focus keeps the zoom of a window closer than the point framing", "viewport": [800, 600], "camera": [0.1001, 0.1, 3000000], "framing": [0.1, 0.1, 2000000], "span": [0, 0], "keep": false, "focus": true, "expected": [0.1, 0.1, 3000000] },
+    { "name": "focus zooms in on a point from further out", "viewport": [800, 600], "camera": [0.1, 0.1, 1000000], "framing": [0.1, 0.1, 2000000], "span": [0, 0], "keep": false, "focus": true, "expected": [0.1, 0.1, 2000000] },
+    { "name": "focus frames the span when the closer window does not show it", "viewport": [800, 600], "camera": [0.2, 0.1, 700000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "focus": true, "expected": [0.1, 0.1, 640000] },
+    { "name": "focus frames the span a closer window cuts off", "viewport": [800, 600], "camera": [0.1, 0.1, 900000], "framing": [0.1, 0.1, 2000000], "span": [0.001, 0.0005], "keep": false, "focus": true, "expected": [0.1, 0.1, 640000] }
+  ]
+}

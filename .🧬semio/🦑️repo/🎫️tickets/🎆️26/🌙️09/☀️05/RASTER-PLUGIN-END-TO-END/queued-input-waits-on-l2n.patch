@@ -1,0 +1,89 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
+@@ -20,6 +20,34 @@
+  * faulted worker, a torn-down instance). Past it the caller resumes: a background tick loop must be
+  * able to recover from a lost frame, never wedge on one. */
+ export const OPERATION_SETTLE_WATCHDOG_MS = 30_000;
++
++const operationStallWatchers = new Map<number, Set<() => void>>();
++
++/** ⏳️ Calls `stalled` once [`OPERATION_SETTLE_WATCHDOG_MS`] passed in which no watched operation of this instance
++ * completed: input queued behind slower work waits for its turn instead of being reported unconfirmed. */
++export function watchOperationStallV1(instanceId: number, stalled: () => void): { completed(): void; stop(): void } {
++  const watchers = operationStallWatchers.get(instanceId) ?? new Set<() => void>();
++  operationStallWatchers.set(instanceId, watchers);
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const rearm = (): void => {
++    clearTimeout(timer);
++    timer = setTimeout(stalled, OPERATION_SETTLE_WATCHDOG_MS);
++  };
++  const stop = (): void => {
++    clearTimeout(timer);
++    watchers.delete(rearm);
++    if (watchers.size === 0 && operationStallWatchers.get(instanceId) === watchers) operationStallWatchers.delete(instanceId);
++  };
++  watchers.add(rearm);
++  rearm();
++  return {
++    completed: () => {
++      stop();
++      for (const other of operationStallWatchers.get(instanceId) ?? []) other();
++    },
++    stop,
++  };
++}
+ 
+ /** 📌️ Uncommitted-since-last-checkpoint count, derived purely from a projection's entries (no new wire field): every applied
+  * `mutation`-kind entry counts, reset to 0 the moment a `commitCheckpoint` (`kind: "history"`) entry is seen — mirrors
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -16,7 +16,7 @@
+ import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+-import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1 } from "../../../🏁️operation-settle/🟦️.ts";
++import { startedTypedOperationV1, typedOperationCancellationActionV1, watchOperationStallV1, type StartedTypedOperationV1 } from "../../../🏁️operation-settle/🟦️.ts";
+ import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
+ import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
+@@ -106,8 +106,8 @@
+         if (terminal !== undefined) {
+           const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
+             let done = false;
+-            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; clearTimeout(watchdog); clearInterval(ownerCheck); resolve(value); };
+-            const watchdog = setTimeout(() => finish(null), OPERATION_SETTLE_WATCHDOG_MS);
++            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; if (value === null) stall.stop(); else stall.completed(); clearInterval(ownerCheck); resolve(value); };
++            const stall = watchOperationStallV1(targetSession.instanceId, () => finish(null));
+             const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
+             void terminal!.then(finish);
+           });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🔣️.json
+@@ -0,0 +1 @@
++{"watchdogMs": 30000, "cases": [{"name": "a lone operation that never completes is reported", "operations": [0], "completions": [], "at": 30000, "stalled": [0]}, {"name": "queued input waits while earlier input completes", "operations": [0, 0, 0], "completions": [[20000, 0], [45000, 1]], "at": 74000, "stalled": []}, {"name": "silence after progress is reported", "operations": [0, 0], "completions": [[20000, 0]], "at": 50000, "stalled": [1]}, {"name": "another document's progress does not count", "operations": [0, 1], "completions": [[20000, 1]], "at": 30000, "stalled": [0]}]}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts
+@@ -0,0 +1,23 @@
++/** ⏳️ Input queued behind slower work is unconfirmed only after a whole watchdog period without any completion. */
++import { expect, jest, test } from "bun:test";
++import { OPERATION_SETTLE_WATCHDOG_MS, watchOperationStallV1 } from "../../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++test("the watchdog measures silence, not the time one operation waited", () => {
++  expect(OPERATION_SETTLE_WATCHDOG_MS).toBe(law.watchdogMs);
++  for (const row of law.cases) {
++    jest.useFakeTimers();
++    const stalled: number[] = [];
++    const watches = row.operations.map((instance, index) => watchOperationStallV1(instance, () => stalled.push(index)));
++    let now = 0;
++    for (const [at, index] of row.completions) {
++      jest.advanceTimersByTime(at! - now);
++      now = at!;
++      watches[index!]!.completed();
++    }
++    jest.advanceTimersByTime(row.at - now);
++    expect([row.name, stalled]).toEqual([row.name, row.stalled]);
++    for (const watch of watches) watch.stop();
++    jest.useRealTimers();
++  }
++});

@@ -1,6 +1,6 @@
 {
   "schema": "spatial.modelspace",
-  "revision": 1,
+  "revision": 2,
   "models": [
     {
       "id": "spatial.shape",
@@ -23,5 +23,11 @@
   "breps": [{
     "childId": "topology-a",
     "snapshot": { "schema": "stdio.semio.brep", "vertices": [{ "id": "vertex-a", "point": { "x": 1, "y": 2, "z": 3 }, "tol": 0 }], "edges": [], "loops": [], "faces": [], "shells": [], "solids": [], "coedges": [], "nextLabel": 1 }
-  }]
+  }],
+  "drawings": [{"childId": "drawing-a", "snapshot": {"schema": "stdio.semio.drawing", "canvas": {"width": 100, "height": 50}, "styles": [], "layers": []}}],
+  "layers": [{"id": "layer-a", "name": "Walls", "color": "#112233", "hidden": false, "locked": false}],
+  "nodes": [{"id": "node-a", "label": "Frame", "kind": "group"}],
+  "constructionPlanes": [{"id": "plane-a", "label": "P1", "origin": [0, 0, 1], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0]}],
+  "annotations": [{"id": "annotation-a", "modelDefinitionId": "spatial.shape", "kind": "note", "anchors": [{"objectId": "object-a", "fraction": [0, 0, 0], "point": [1, 2, 3]}], "text": "check"}],
+  "references": {"spatial.shape": [{"id": "reference-a", "sourceUrl": "data:image/png;base64,AA==", "mediaKind": "image", "origin": [0, 0, 0], "widthWorld": 10, "hidden": false, "locked": true}]}
 }

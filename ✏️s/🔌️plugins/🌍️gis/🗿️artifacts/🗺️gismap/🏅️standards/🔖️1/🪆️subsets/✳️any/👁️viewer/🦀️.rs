@@ -125,7 +125,7 @@ pub fn view_emit(command: &GisMapViewCommand, document: &GisMapSnapshot, window:
         GisMapViewCommand::FitWorld => camera(map::world_camera()),
         GisMapViewCommand::FocusFeature { feature_id } => {
             let id = Some(feature_id).filter(|id| !id.is_empty()).or_else(|| selected.first()).ok_or_else(|| refusal("gis.map.viewer.nothing-selected", "no feature is selected"))?;
-            camera(map::focus_camera(document, window.camera, id).ok_or_else(|| refusal("gis.map.viewer.feature-unframed", format!("the map cannot frame '{id}'")))?)
+            camera(map::focus_camera(document, id).ok_or_else(|| refusal("gis.map.viewer.feature-unframed", format!("the map cannot frame '{id}'")))?)
         }
         GisMapViewCommand::ToggleLayerVisibility { layer_id } => {
             let layer_id = known(layer_id, crate::tile_coordinates::gis_policy::GIS_MAP_LAYER_KEYS.iter().map(|key| (*key).to_string()))?;

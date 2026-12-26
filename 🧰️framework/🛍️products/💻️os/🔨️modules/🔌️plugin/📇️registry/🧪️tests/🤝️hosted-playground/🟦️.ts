@@ -33,7 +33,7 @@ describe("a hosted playground row", () => {
     expect(parseProjectedPlaygroundV1(JSON.parse(JSON.stringify({ ...row, examples: [], engines: [], assets: [] }))).guests).toEqual(fixture.expected.guests);
   });
 
-  test("refuses a host that is itself, malformed, or bound to one app", () => {
+  test("refuses conflicting or malformed host and guest declarations", () => {
     for (const refused of fixture.refused) expect(() => hostedPlaygroundOwnerV1(refused, fixture.declaringPluginId)).toThrow();
   });
 
@@ -64,4 +64,29 @@ describe("a hosted playground row", () => {
     expect(resolvePluginHostConfig(catalog, row.variant)?.hostAppId).toBe("studio");
     expect(() => admitPluginCatalogV1({ ...input, playgrounds: [{ ...input.playgrounds[0], guests: ["absent"] }] }, { maxBytes: 65536, maxRows: 32, maxEdges: 64, maxWork: 1024, deadlineMs: 30000, now: () => 0, cancelled: () => false, progress: () => {} })).toThrow();
   });
+});
+
+test("a standalone app includes its extra guests without changing its launch app", () => {
+  const { toml, app, guests, plugins } = fixture.standalone;
+  const authored = parse(toml) as Record<string, unknown>;
+  const direct = hostedPlaygroundOwnerV1(authored, fixture.declaringPluginId);
+  expect(direct).toEqual({ pluginId: fixture.declaringPluginId, guests });
+  const playground = parsePlaygroundBlock(toml, fixture.declaringPluginId, "compositions/sketch")!;
+  expect(playground.app).toBe(app);
+  expect(playground.guests).toEqual(guests);
+  for (const scope of ["boot", "full"] as const) expect(runtimeComponentClosure(components, playgroundClosureRootsV1(playground, scope))).toEqual(plugins);
+  expect(reachable([fixture.declaringPluginId, ...guests])).toEqual(plugins);
+  expect(filterProjectedPluginRegistry({ entries, playgrounds: [playground] } as never, playground.variant).map(entry => entry.pluginId)).toEqual(plugins);
+  const input = {
+    version: 1,
+    targets: components.map(component => ({ pluginId: component.pluginId, wasmOut: component.pluginId + ".wasm", moduleUrl: `https://example.test/${component.pluginId}.js`, role: "plugin", dependsOn: component.dependsOn, contributes: component.contributes, consumes: component.consumes, activationEvents: [], capabilities: [] })),
+    hosts: [],
+    playgrounds: [{ variant: playground.variant, pluginId: playground.pluginId, guests, aliases: playground.aliases, app }],
+  };
+  expect(new Ajv({ strict: false }).compile(schema)(input)).toBe(true);
+  const catalog = pluginCatalogV1(admitPluginCatalogV1(input, { maxBytes: 65536, maxRows: 32, maxEdges: 64, maxWork: 1024, deadlineMs: 30000, now: () => 0, cancelled: () => false, progress: () => {} }));
+  const boot = resolvePlaygroundBoot(catalog, playground.variant);
+  expect(boot.defaultAppId).toBe(app);
+  expect(boot.plugins.map(plugin => plugin.pluginId).sort()).toEqual(plugins);
+  expect(resolvePluginHostConfig(catalog, playground.variant)).toBeUndefined();
 });

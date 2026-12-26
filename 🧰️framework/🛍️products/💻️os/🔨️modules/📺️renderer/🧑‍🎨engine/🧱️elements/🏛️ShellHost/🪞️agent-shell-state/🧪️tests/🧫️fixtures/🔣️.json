@@ -1,0 +1,108 @@
+{
+  "syncStatus": [
+    {
+      "name": "saved and idle",
+      "status": {
+        "persisted": true,
+        "pendingMutations": 0,
+        "remote": {
+          "kind": "detached"
+        }
+      },
+      "expected": {
+        "kind": "clean"
+      }
+    },
+    {
+      "name": "unsaved",
+      "status": {
+        "persisted": false,
+        "pendingMutations": 0,
+        "remote": {
+          "kind": "detached"
+        }
+      },
+      "expected": {
+        "kind": "dirty"
+      }
+    },
+    {
+      "name": "waiting out a backoff",
+      "status": {
+        "persisted": true,
+        "pendingMutations": 2,
+        "remote": {
+          "kind": "backoff",
+          "retryInMs": 500
+        }
+      },
+      "expected": {
+        "kind": "dirty"
+      }
+    },
+    {
+      "name": "sending",
+      "status": {
+        "persisted": true,
+        "pendingMutations": 2,
+        "remote": {
+          "kind": "live",
+          "peerCount": 1
+        }
+      },
+      "expected": {
+        "kind": "syncing"
+      }
+    },
+    {
+      "name": "connecting",
+      "status": {
+        "persisted": true,
+        "pendingMutations": 0,
+        "remote": {
+          "kind": "connecting"
+        }
+      },
+      "expected": {
+        "kind": "syncing"
+      }
+    },
+    {
+      "name": "refused write",
+      "status": {
+        "persisted": false,
+        "pendingMutations": 1,
+        "remote": {
+          "kind": "live",
+          "peerCount": 1
+        },
+        "writeFailure": {
+          "code": "denied"
+        }
+      },
+      "expected": {
+        "kind": "errored",
+        "message": "denied"
+      }
+    },
+    {
+      "name": "refused write with words",
+      "status": {
+        "persisted": false,
+        "pendingMutations": 1,
+        "remote": {
+          "kind": "live",
+          "peerCount": 1
+        },
+        "writeFailure": {
+          "code": "denied",
+          "message": "No write access"
+        }
+      },
+      "expected": {
+        "kind": "errored",
+        "message": "No write access"
+      }
+    }
+  ]
+}

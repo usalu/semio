@@ -1,0 +1,33 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/👯️copies/🦀️.rs
+@@ -465,6 +465,9 @@
+             patch.end_join = (old.1 != *end).then(|| Assigned::new(*end));
+         });
+     }
++    if let Some(id) = semio_s_artifact_bim_model_diff::standards::v1::subsets::any::schema::mutations::pin_guard::pin_fault(base, &diff) {
++        return Err(Refusal::new(OutcomeCode::Invariant, format!("\"{id}\" is pinned; unpin it first."), [id]));
++    }
+     Ok(Placed { diff, before, joins, carried: found.openings.len() })
+ }
+ //#endregion 🔖️InPlace
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/🧪️tests/🔬️unit/🦀️.rs
+@@ -139,6 +139,18 @@
+             assert_point(pattern.map_of(copy as u32 + 1).point(point(&case["point"])), expected, 1e-9, "array copy");
+         }
+     }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_mirror_where_the_elements_stand_leaves_a_pinned_wall_where_it_is() {
++    let mut model = joined_model(&cases()["joins"][0]);
++    let ids = ["a".to_string()];
++    let map = Map::Mirror { start: Point2 { x: 100.0, y: 0.0 }, end: Point2 { x: 100.0, y: 1.0 } };
++    let Ok(free) = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::in_place(&model, &ids, &map) else { panic!("an unpinned wall is mirrored") };
++    assert!(!free.is_empty());
++    model.pins.cold_insert("a".to_string(), semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::entities::Pin { reason: Default::default() });
++    let Err(refusal) = semio_s_artifact_bim_model_modify::standards::v1::subsets::any::schema::mutations::modify::in_place(&model, &ids, &map) else { panic!("a pinned wall is not mirrored") };
++    assert_eq!(refusal.path, ids);
+ }
+ 
+ fn joined_model(case: &Value) -> ModelSnapshot {

@@ -1,0 +1,723 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/☑️options/🕹️dislocate/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/☑️options/🕹️dislocate/🦀️.rs
+index 0fd691d..836b1c2 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/☑️options/🕹️dislocate/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/☑️options/🕹️dislocate/🦀️.rs
+@@ -1,21 +1,20 @@
+-//! 🕹️ Edit-mode window option — the Dislocate gumball's Move and Rotate handle toggles, shown only
+-//! while the window that owns them has the Dislocate utility active.
++//! 🕹️ Edit-mode window option — the gumball of the selected objects: on or off, and which of its Move and Rotate handles it has.
+ 
+ use semio_s_artifact_cad_cad_config::CadDislocateOptions;
+-use semio_s_artifact_cad_cad_kit::{cad_window_action, CAD_DISLOCATE_UTILITY_ID};
++use semio_s_artifact_cad_cad_kit::{cad_window_action};
+ use semio_plugin::WindowMeasure;
+ 
+ fn dislocate_option_args(option: &str) -> semio_framework_value::DslValue {
+     semio_framework_value::DslValue::object([("option".to_string(), semio_framework_value::DslValue::String(option.to_string()))])
+ }
+ 
+-/// 🎛️ Move and Rotate handle groups shown only while this window owns the Dislocate utility.
++/// 🎛️ The gumball switch of a window and its handle groups.
+ pub fn measure(options: CadDislocateOptions, is_de: bool) -> WindowMeasure {
+     WindowMeasure::Group {
+         id: "cad-play-utility-options-dislocate".into(),
+-        label: String::new(),
++        label: "Gumball".into(),
+         default_open: Some(true),
+-        active_utility_id: Some(CAD_DISLOCATE_UTILITY_ID.into()),
++        active_utility_id: None,
+         value: None,
+         min: None,
+         max: None,
+@@ -25,6 +24,14 @@ pub fn measure(options: CadDislocateOptions, is_de: bool) -> WindowMeasure {
+         waiting: None,
+         on_change: None,
+         children: vec![
++            WindowMeasure::Toggle {
++                id: "cad-gumball".into(),
++                icon_id: "move-3d".into(),
++                label: Some(if is_de { "Gumball anzeigen" } else { "Show gumball" }.into()),
++                pressed: options.move_enabled || options.rotate_enabled,
++                text: None,
++                on_change: cad_window_action("setDislocateOption", Some(dislocate_option_args("gumball"))),
++            },
+             WindowMeasure::Toggle {
+                 id: "cad-dislocate-move".into(),
+                 icon_id: "move-3d".into(),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+index ffc62d8..8af611e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -44,7 +44,7 @@ use semio_s_artifact_cad_cad_typology::{presented_model_definition_ids, resolve_
+ use crate::{windows::building, windows::energy, windows::shape, windows::structure_classic};
+ use semio_s_artifact_cad_cad_kit::editor::cad::terminology::{object_name, CadLabels};
+ use semio_s_artifact_cad_cad_kit::CadComposedPane;
+-use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CadStep, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
++use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_pane_suffix, camera_json, CadPlayRuntime, CadPlayView, CadStep, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN, CAD_PLAY_APP_ID};
+ use semio_s_artifact_cad_cad_model::{geometry::cad_presented_objects, snapshot::CadLayer};
+ use semio_s_artifact_cad_cad_model::{geometry::CadGeometry, geometry::CadObject};
+ use semio_s_artifact_cad_cad_model::{snapshot::CadPaneId, snapshot::CadSnapshot, snapshot::CadWorkingScene};
+@@ -338,11 +338,12 @@ fn owner_id<'a>(id: &'a str, objects: &[CadObject]) -> &'a str {
+ }
+ 
+ /// 🕹️ The scene's selection lane: the `"cad"` domain's selected/hovered ids RESTRICTED TO THIS PANE's
+-/// objects, plus the dislocate gumball and engagement flags. The four panes share one domain, but
++/// objects, plus the gumball and engagement flags. The gumball stands on the movable selected objects of a pane where no tool
++/// runs, until its handles are switched off. The four panes share one domain, but
+ /// `World3dHost` reads the lane's `hoveredId` as "the target THIS pane is publishing" (its
+ /// background click re-picks it instead of clearing), so a hover that lives in another pane must not
+ /// leak into this one's lane.
+-pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadObject], active_utility: Option<&str>, options: CadDislocateOptions) -> String {
++pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadObject], options: CadDislocateOptions) -> String {
+     let runtime = &view.runtime;
+     let wanted: std::collections::HashSet<&str> = view.interaction.ids.iter().chain(&view.interaction.hovered_ids).map(String::as_str).collect();
+     let owners: std::collections::HashSet<&str> = wanted.iter().map(|id| owner_id(id, objects)).collect();
+@@ -353,24 +354,23 @@ pub fn world_selection_json(view: &CadPlayView, pane: CadPaneId, objects: &[CadO
+     let mut value: DslValue = semio_framework_pack_json::from_json_str(&world3d_selection_json("rectangle", &ids, hovered), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| DslValue::object(Vec::new()));
+     if let DslValue::Object(entries) = &mut value {
+         let mut gumball_objects = Vec::new();
+-        if active_utility == Some(CAD_DISLOCATE_UTILITY_ID) {
+-            if options.move_enabled || options.rotate_enabled {
+-                gumball_objects.extend(ids.iter().filter_map(|id| held.get(id.as_str()).copied().filter(|object| object.is_pickable(&view.document.layers))));
+-            }
+-            dsl_object_upsert(entries, "transformMode", DslValue::String("transform".into()));
+-            dsl_object_upsert(
+-                entries,
+-                "gumballConfig",
+-                DslValue::object([
+-                    ("moveAxes".to_string(), DslValue::Bool(options.move_enabled)),
+-                    ("movePlanes".to_string(), DslValue::Bool(options.move_enabled)),
+-                    ("rotate".to_string(), DslValue::Bool(options.rotate_enabled)),
+-                    ("scaleAxes".to_string(), DslValue::Bool(false)),
+-                    ("scalePlanes".to_string(), DslValue::Bool(false)),
+-                    ("scaleUniform".to_string(), DslValue::Bool(false)),
+-                ]),
+-            );
++        let running = runtime.engagement_session.as_ref().is_some_and(|session| session.pane == pane);
++        if !running && (options.move_enabled || options.rotate_enabled) {
++            gumball_objects.extend(ids.iter().filter_map(|id| held.get(id.as_str()).copied().filter(|object| object.is_pickable(&view.document.layers))));
+         }
++        dsl_object_upsert(entries, "transformMode", DslValue::String("transform".into()));
++        dsl_object_upsert(
++            entries,
++            "gumballConfig",
++            DslValue::object([
++                ("moveAxes".to_string(), DslValue::Bool(options.move_enabled)),
++                ("movePlanes".to_string(), DslValue::Bool(options.move_enabled)),
++                ("rotate".to_string(), DslValue::Bool(options.rotate_enabled)),
++                ("scaleAxes".to_string(), DslValue::Bool(false)),
++                ("scalePlanes".to_string(), DslValue::Bool(false)),
++                ("scaleUniform".to_string(), DslValue::Bool(false)),
++            ]),
++        );
+         dsl_object_upsert(entries, "gumballActive", DslValue::Bool(!gumball_objects.is_empty()));
+         if let Some(target) = gumball_objects.first() {
+             dsl_object_upsert(entries, "gumballTarget", f64_array_value(&target.origin));
+@@ -574,8 +574,8 @@ fn preserving_camera(camera: &str) -> String {
+ /// 🌍️ One pane's world scene: its objects as the pane's composed `s.stdio.semio@v1/model` child holds them now and the
+ /// raw geometry of the genesis scene its stable child id names (`envelope.panes`, design §20.15) — a pane without a
+ /// handle renders empty, never a fabricated one.
+-pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    let (scene, _, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, true)?;
++pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let (scene, _, handled) = world_scene_for_pane(envelope, pane, options, terminology, true)?;
+     let surface = scene_surface(surface_id, semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d, &scene, world_surface_name(pane, locale), None)?;
+     bound_surface(surface, handled, pane)
+ }
+@@ -584,8 +584,8 @@ pub fn build_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surfa
+ /// asks for, and every mesh is named by content, so the number of objects a window shows is not bounded by its UI tree and
+ /// an unchanged mesh is sent once.
+ #[allow(clippy::too_many_arguments)]
+-pub fn publish_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let (scene, content, handled) = world_scene_for_pane(envelope, pane, active_utility, options, terminology, false)?;
++pub fn publish_world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, surface_id: &str, options: CadDislocateOptions, terminology: Terminology, locale: Locale, requests: &WindowResourceRequests<'_>) -> UiAssemblyResult<BuiltNode> {
++    let (scene, content, handled) = world_scene_for_pane(envelope, pane, options, terminology, false)?;
+     let asked = requests.with_content_pushed(surface_id, newly_named(requests.window_id, surface_id, &content).iter().map(String::as_str));
+     let pushed = WindowResourceRequests { window_id: requests.window_id, body_key: requests.body_key, requests: &asked };
+     let pages = prepare_scene_pages_with_content(surface_id, scene, content, requests.window_id)?;
+@@ -625,7 +625,7 @@ fn bound_surface(surface: BuiltNode, handled: bool, pane: CadPaneId) -> UiAssemb
+ }
+ 
+ /// 🌍️ The scene of `pane` with the mesh content it names (none when `inline`) and whether its annotations have handles.
+-fn world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, inline: bool) -> UiAssemblyResult<(World3dScene, SceneContent, bool)> {
++fn world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, options: CadDislocateOptions, terminology: Terminology, inline: bool) -> UiAssemblyResult<(World3dScene, SceneContent, bool)> {
+     let composed = envelope.panes.pane(pane);
+     let lanes = scene_lanes(envelope, pane)?;
+     let (objects, geometry) = (lanes.shown.as_slice(), composed.geometry(pane));
+@@ -639,7 +639,7 @@ fn world_scene_for_pane(envelope: &CadPlayView, pane: CadPaneId, active_utility:
+         },
+         if inline { world_meshes_json_cached(pane, composed.genesis.as_ref(), objects, geometry, composed.geometry_stamp()) } else { lanes.meshes.entries.clone() },
+         lanes.instances.clone(),
+-        world_selection_json(envelope, pane, objects, active_utility, options),
++        world_selection_json(envelope, pane, objects, options),
+     );
+     scene.references_json = world_references_json(&envelope.document, pane);
+     let plane = semio_s_artifact_cad_cad_kit::cad_active_plane(&envelope.runtime, &envelope.document);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏛️structure-classic/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏛️structure-classic/🦀️.rs
+index 120d305..c38af69 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏛️structure-classic/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏛️structure-classic/🦀️.rs
+@@ -58,8 +58,8 @@ pub fn window_measures(runtime: &CadPlayRuntime, locale: semio_plugin::Locale) -
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(view: &CadPlayView, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, active_utility, options, terminology, locale)
++pub fn render(view: &CadPlayView, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, options, terminology, locale)
+ }
+ 
+ pub fn engagement(runtime: &CadPlayRuntime, selected_count: usize, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏢️building/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏢️building/🦀️.rs
+index 9c34145..9306ba0 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏢️building/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🏢️building/🦀️.rs
+@@ -58,8 +58,8 @@ pub fn window_measures(runtime: &CadPlayRuntime, locale: semio_plugin::Locale) -
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(view: &CadPlayView, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, active_utility, options, terminology, locale)
++pub fn render(view: &CadPlayView, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, options, terminology, locale)
+ }
+ 
+ pub fn engagement(runtime: &CadPlayRuntime, selected_count: usize, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️shape/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️shape/🦀️.rs
+index 3987019..b7ef6ac 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️shape/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📐️shape/🦀️.rs
+@@ -58,8 +58,8 @@ pub fn window_measures(runtime: &CadPlayRuntime, locale: semio_plugin::Locale) -
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(view: &CadPlayView, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, active_utility, options, terminology, locale)
++pub fn render(view: &CadPlayView, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, options, terminology, locale)
+ }
+ 
+ pub fn engagement(runtime: &CadPlayRuntime, selected_count: usize, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔥️energy/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔥️energy/🦀️.rs
+index 18416bd..f1223d4 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔥️energy/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🔥️energy/🦀️.rs
+@@ -58,8 +58,8 @@ pub fn window_measures(runtime: &CadPlayRuntime, locale: semio_plugin::Locale) -
+ //#endregion 🔖️Definition
+ 
+ //#region 🔖️Render
+-pub fn render(view: &CadPlayView, active_utility: Option<&str>, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, active_utility, options, terminology, locale)
++pub fn render(view: &CadPlayView, options: CadDislocateOptions, terminology: Terminology, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    edit::build_world_scene_for_pane(view, PANE, SURFACE_ID, options, terminology, locale)
+ }
+ 
+ pub fn engagement(runtime: &CadPlayRuntime, selected_count: usize, labels: &CadLabels, terminology: Terminology, locale: Locale) -> WindowEngagement {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️utility/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️utility/🦀️.rs
+index 179a020..b5b7fc2 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️utility/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️utility/🦀️.rs
+@@ -26,6 +26,10 @@ pub mod set_dislocate_option {
+         match payload.option.as_str() {
+             "move" => options.move_enabled = payload.pressed.unwrap_or(!options.move_enabled),
+             "rotate" => options.rotate_enabled = payload.pressed.unwrap_or(!options.rotate_enabled),
++            "gumball" => {
++                let shown = payload.pressed.unwrap_or(!(options.move_enabled || options.rotate_enabled));
++                (options.move_enabled, options.rotate_enabled) = (shown, shown);
++            }
+             _ => {}
+         }
+         Ok(Emit { window_config_mutations: vec![window_config::addressed_for_pane(ctx, payload.pane.as_deref(), config)?], ..Default::default() })
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+index 1605c6a..79cd940 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -600,7 +600,7 @@ fn push_geometry_census(fields: &mut UiFixedList<BuiltNode>, envelope: &CadPlayV
+     Ok(())
+ }
+ 
+-pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active_utility: Option<&str>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
++pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     if let Some(section) = selected_object_section(envelope, labels, windows).or_else(|| selected_component_section(envelope, labels)).or_else(|| selected_reference_section(envelope, labels)).or_else(|| selected_annotation_section(envelope, labels)).or_else(|| selected_plane_section(envelope, labels)).or_else(|| selected_layer_section(envelope, labels)).or_else(|| selected_node_section(envelope, labels)) {
+         return section;
+     }
+@@ -608,7 +608,6 @@ pub fn build_properties_panel(envelope: &CadPlayView, labels: &CadLabels, active
+     let mut rows = UiFixedList::default();
+     push(&mut rows, tree_item("cad-play-inspector.empty", ui_label(labels.select_to_edit.as_str())?))?;
+     push(&mut rows, tree_item("cad-play-inspector.schema", ui_label(format!("{}: {}", labels.schema.as_str(), envelope.document.schema))?))?;
+-    push(&mut rows, tree_item("cad-play-inspector.utility", ui_label(format!("{}: {}", labels.utility.as_str(), active_utility.unwrap_or(labels.none_placeholder.as_str())))?))?;
+     push(&mut rows, tree_item("cad-play-inspector.objects", ui_label(format!("{}: {objects}", labels.objects.as_str()))?))?;
+     push_geometry_census(&mut rows, envelope, labels)?;
+     let mut layer_rows = UiFixedList::default();
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+index 7a9609b..10bd41e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+@@ -38,7 +38,7 @@ fn projected(panel: BuiltNode) -> String {
+ 
+ fn forest_object_panel(view_state: &ViewModel, ids: &[&str]) -> String {
+     let view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), selecting(ids));
+-    projected(build_properties_panel(&view, cad_labels(view_state), None, &TreeWindows::unhosted()).expect("CAD properties panel assembly"))
++    projected(build_properties_panel(&view, cad_labels(view_state), &TreeWindows::unhosted()).expect("CAD properties panel assembly"))
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -47,10 +47,10 @@ async fn summary_counts_every_pane_object_without_a_selection() {
+     let scene = forest_play_scene();
+     let expected: usize = CadPaneId::all().into_iter().map(|pane| forest_view().panes.pane(pane).objects.len()).sum();
+     assert!(expected > 20, "the forest document lists objects in every pane");
+-    let json = projected(build_properties_panel(&view(scene, CadPlayRuntime::default()), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), Some("dislocate"), &TreeWindows::unhosted()).expect("summary"));
++    let json = projected(build_properties_panel(&view(scene, CadPlayRuntime::default()), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("summary"));
+     assert!(json.contains(&format!("Objects: {expected}")), "{json}");
+     assert!(json.contains("Utility: dislocate"));
+-    let empty = projected(build_properties_panel(&view(default_document(), CadPlayRuntime::default()), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), None, &TreeWindows::unhosted()).expect("summary"));
++    let empty = projected(build_properties_panel(&view(default_document(), CadPlayRuntime::default()), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("summary"));
+     assert!(empty.contains("Objects: 0"));
+ }
+ 
+@@ -94,7 +94,7 @@ async fn selected_reference_renders_fields_and_bounded_patch_rows() {
+     let reference = scene.references_by_model_definition_id.get(CAD_MODEL_DEFINITION_ENERGY).and_then(|references| references.first()).expect("energy reference").clone();
+     let runtime = CadPlayRuntime { selected_reference_model_definition_id: Some(CAD_MODEL_DEFINITION_ENERGY.into()), selected_reference_id: Some(reference.id.clone()), ..CadPlayRuntime::default() };
+     assert_eq!(scene.id, CAD_EXAMPLE_FOREST_LEFT);
+-    let json = projected(build_properties_panel(&view(scene, runtime), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), None, &TreeWindows::unhosted()).expect("reference section"));
++    let json = projected(build_properties_panel(&view(scene, runtime), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("reference section"));
+     assert!(json.contains(&reference.source_url), "{json}");
+     assert!(json.contains("cad-play-inspector.reference.width.grow"));
+     assert!(json.contains("cad-play-inspector.reference.origin.x.plus"));
+@@ -108,7 +108,7 @@ async fn selected_node_renders_read_only_rows() {
+     let scene = forest_play_scene();
+     let node = scene.nodes.first().expect("forest node").clone();
+     let runtime = CadPlayRuntime { selected_node_ids: vec![node.id.clone()], ..CadPlayRuntime::default() };
+-    let json = projected(build_properties_panel(&view(scene, runtime), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), None, &TreeWindows::unhosted()).expect("node section"));
++    let json = projected(build_properties_panel(&view(scene, runtime), cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::unhosted()).expect("node section"));
+     assert!(json.contains(&node.label), "{json}");
+     assert!(json.contains("cad-play-inspector.node.id"));
+ }
+@@ -129,7 +129,7 @@ async fn a_wide_selection_windows_its_ids_by_raw_id_without_starving_the_field_g
+         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+     };
+     let view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), selecting(&ids));
+-    let panel = build_properties_panel(&view, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), None, &TreeWindows::for_body(&view_state, CAD_PLAY_BODY_PROPERTIES)).expect("CAD properties panel assembly");
++    let panel = build_properties_panel(&view, cad_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), &TreeWindows::for_body(&view_state, CAD_PLAY_BODY_PROPERTIES)).expect("CAD properties panel assembly");
+ 
+     let section = panel.children.iter().find(|child| child.key.as_str() == IDS_SECTION).expect("the ids section");
+     let semio_plugin::Component::TreeSection(props) = &section.component else { panic!("the ids block is a tree section") };
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index 9db80b2..5a9c678 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -278,7 +278,6 @@ impl CadPlayApp {
+             structure_classic::BODY_KEY => structure_classic::WINDOW_KIND_ID,
+             _ => shape::WINDOW_KIND_ID,
+         };
+-        let active_utility = view_state.active_utility_id.as_deref();
+         let options = view.runtime.dislocate_options(window_kind_id);
+         if let Some(pane) = CadPaneId::all().into_iter().zip(editor_and_interaction_scope::CAD_WORLD_BODY_KEYS).find_map(|(pane, key)| (key == body_key).then_some(pane)) {
+             if view.panes.pane(pane).fault.is_some() {
+@@ -294,15 +293,15 @@ impl CadPlayApp {
+                 CadPaneId::Energy => energy::SURFACE_ID,
+                 CadPaneId::StructureClassic => structure_classic::SURFACE_ID,
+             };
+-            return edit::publish_world_scene_for_pane(&view, pane, surface_id, active_utility, options, view_state.terminology, view_state.locale, &requests)
++            return edit::publish_world_scene_for_pane(&view, pane, surface_id, options, view_state.terminology, view_state.locale, &requests)
+                 .and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale))
+                 .map(semio_plugin::built_to_component_tree);
+         }
+         match body_key {
+-            shape::BODY_KEY => shape::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+-            building::BODY_KEY => building::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+-            energy::BODY_KEY => energy::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+-            structure_classic::BODY_KEY => structure_classic::render(&view, active_utility, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
++            shape::BODY_KEY => shape::render(&view, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
++            building::BODY_KEY => building::render(&view, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
++            energy::BODY_KEY => energy::render(&view, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
++            structure_classic::BODY_KEY => structure_classic::render(&view, options, view_state.terminology, view_state.locale).and_then(|node| with_operation_progress(node, body_key, doc.operations(), view_state.window_id.as_deref(), view_state.locale)).map(semio_plugin::built_to_component_tree),
+             document::CAD_PLAY_BODY_ARTIFACT => document::build_document_tree(&view, labels, &TreeWindows::for_body(view_state, document::CAD_PLAY_BODY_ARTIFACT)).map(semio_plugin::built_to_component_tree),
+             catalogue::CAD_PLAY_BODY_CATALOGUE => {
+                 let mut views: Vec<(CadPaneId, &str)> = view_state.window_instances.iter().filter_map(|window| cad_pane_of_window(view_state, &window.id).ok().map(|pane| (pane, window.id.as_str()))).collect();
+@@ -310,7 +309,7 @@ impl CadPlayApp {
+                 catalogue::build_catalogue_tree(labels, &TreeWindows::for_body(view_state, catalogue::CAD_PLAY_BODY_CATALOGUE), &views).map(semio_plugin::built_to_component_tree)
+             }
+             inspection::CAD_PLAY_BODY_PROPERTIES => {
+-                inspection::build_properties_panel(&view, labels, active_utility, &TreeWindows::for_body(view_state, inspection::CAD_PLAY_BODY_PROPERTIES)).map(semio_plugin::built_to_component_tree)
++                inspection::build_properties_panel(&view, labels, &TreeWindows::for_body(view_state, inspection::CAD_PLAY_BODY_PROPERTIES)).map(semio_plugin::built_to_component_tree)
+             }
+             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+         }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-and-convergence/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-and-convergence/🦀️.rs
+index cfb67b2..88e80f6 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-and-convergence/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-and-convergence/🦀️.rs
+@@ -135,7 +135,7 @@ async fn ingest_operations_is_idempotent_for_cad() {
+ //#region 🪆️ObjectChildLane
+ /// 🥽️ The `instances` lane the shape pane's world-3d surface publishes for the mounted app — the rendered transform.
+ fn shape_instances_lane(app: &CadFixtureApp) -> String {
+-    let node = edit::build_world_scene_for_pane(&live_view(app), CadPaneId::Shape, "cad.play.scene3d/shape", None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("shape world scene");
++    let node = edit::build_world_scene_for_pane(&live_view(app), CadPaneId::Shape, "cad.play.scene3d/shape", CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("shape world scene");
+     scene_lane(&node, "instances")
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
+index e9f32a0..071b312 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
+@@ -114,7 +114,7 @@ async fn world_instances_carry_their_typology_colour_not_a_selection_premix() {
+ async fn a_selecting_tool_draws_no_pick_candidates() {
+     use semio_s_artifact_cad_cad_interaction::{accepts_selection, preview_viewport, start_session};
+     let published = |runtime: CadPlayRuntime| -> semio_plugin::World3dScene {
+-        let tree = edit::build_world_scene_for_pane(&view(forest_play_scene(), runtime), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
++        let tree = edit::build_world_scene_for_pane(&view(forest_play_scene(), runtime), CadPaneId::Building, "cad.play.scene3d/building", Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
+         semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).expect("projected")).expect("world scene")
+     };
+     let idle = published(CadPlayRuntime::default());
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs
+index 58159d4..08fb74c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎚️engagement-commit-and-render-probes/🦀️.rs
+@@ -143,11 +143,11 @@ async fn world_scene_render_cost_probe() {
+     let view = forest_view();
+     let options = CadDislocateOptions::default();
+     let cold = std::time::Instant::now();
+-    let _ = edit::build_world_scene_for_pane(&view, CadPaneId::Building, "cad.play.scene3d/building", None, options, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
++    let _ = edit::build_world_scene_for_pane(&view, CadPaneId::Building, "cad.play.scene3d/building", options, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
+     let cold = cold.elapsed();
+     let warm = std::time::Instant::now();
+     for _ in 0..10 {
+-        let _ = edit::build_world_scene_for_pane(&view, CadPaneId::Building, "cad.play.scene3d/building", None, options, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
++        let _ = edit::build_world_scene_for_pane(&view, CadPaneId::Building, "cad.play.scene3d/building", options, semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
+     }
+     let warm = warm.elapsed() / 10;
+     let composed = view.panes.pane(CadPaneId::Building);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
+index 755f5dc..ad1640c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/👁️view-model/🦀️.rs
+@@ -5,8 +5,8 @@ use super::*;
+ 
+ //#region 🔖️ViewModel
+ #[semio_framework_async_macros::async_test]
+-async fn gumball_config_fields_present_regardless_of_dislocate_activation() {
+-    let selection = edit::world_selection_json(&view(default_document(), CadPlayRuntime::default()), CadPaneId::Shape, &[], Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
++async fn gumball_config_fields_are_present_by_default() {
++    let selection = edit::world_selection_json(&view(default_document(), CadPlayRuntime::default()), CadPaneId::Shape, &[], CadDislocateOptions::default());
+     assert!(selection.contains("\"transformMode\":\"transform\""));
+     assert!(selection.contains("\"moveAxes\":true"));
+     assert!(selection.contains("\"rotate\":true"));
+@@ -16,7 +16,7 @@ async fn gumball_config_fields_present_regardless_of_dislocate_activation() {
+ }
+ 
+ /// 🕹️ The live `"cad"` domain reaches the world scene: selected/hovered ids ride the selection lane
+-/// and every instance carries its own flags, and the Dislocate gumball shows for a live selection.
++/// and every instance carries its own flags, and the gumball shows for a live selection.
+ #[semio_framework_async_macros::async_test]
+ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
+     let scene = forest_working_scene();
+@@ -25,23 +25,23 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
+     let mut interaction = selecting(&[first.as_str()]);
+     interaction.hovered_ids = vec![second.clone()];
+     let view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), interaction);
+-    let selection = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
++    let selection = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, CadDislocateOptions::default());
+     assert!(selection.contains(&format!("\"ids\":[\"{first}\"]")), "selection lane carries the domain's ids: {selection}");
+     assert!(selection.contains(&format!("\"hoveredId\":\"{second}\"")), "selection lane carries the domain's hover: {selection}");
+-    assert!(selection.contains("\"gumballActive\":true"), "dislocate + selection arms the gumball: {selection}");
++    assert!(selection.contains("\"gumballActive\":true"), "a selection arms the gumball: {selection}");
+     let lane: serde_json::Value = serde_json::from_str(&selection).expect("selection json");
+     let target: [f64; 3] = serde_json::from_value(lane["gumballTarget"].clone()).expect("gumball pivot");
+     assert_eq!(target, scene.building_objects[0].origin);
+     let mut mixed = scene.building_objects[..2].to_vec();
+     mixed[0].locked = true;
+     let mixed_view = view_with_interaction(forest_play_scene(), CadPlayRuntime::default(), selecting(&[first.as_str(), second.as_str()]));
+-    let mixed_lane = edit::world_selection_json(&mixed_view, CadPaneId::Building, &mixed, Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
++    let mixed_lane = edit::world_selection_json(&mixed_view, CadPaneId::Building, &mixed, CadDislocateOptions::default());
+     let mixed_lane: serde_json::Value = serde_json::from_str(&mixed_lane).expect("mixed selection json");
+     let mixed_target: [f64; 3] = serde_json::from_value(mixed_lane["gumballTarget"].clone()).expect("mixed selection pivot");
+     assert_eq!(mixed_target, mixed[1].origin);
+     assert_eq!(mixed_lane["ids"], serde_json::json!([first, second]));
+     assert_eq!(mixed_lane["gumballSelectionIds"], serde_json::json!([second]));
+-    let other_pane = edit::world_selection_json(&view, CadPaneId::Energy, &scene.energy_objects, Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
++    let other_pane = edit::world_selection_json(&view, CadPaneId::Energy, &scene.energy_objects, CadDislocateOptions::default());
+     assert!(!other_pane.contains("\"gumballTarget\""));
+     assert!(other_pane.contains("\"ids\":[]"), "a building selection never leaks into the energy pane's lane: {other_pane}");
+     assert!(other_pane.contains("\"hoveredId\":null"), "a building hover never leaks into the energy pane's lane: {other_pane}");
+@@ -49,9 +49,14 @@ async fn live_cad_selection_reaches_the_world_scene_and_arms_the_gumball() {
+     for instance in &instances[..2] {
+         assert_eq!((&instance["selected"], &instance["hovered"]), (&serde_json::Value::Bool(false), &serde_json::Value::Bool(false)), "the host paints both from the selection lane, so selecting and hovering leave the instances lane as it is");
+     }
+-    let idle = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, None, CadDislocateOptions::default());
+-    assert!(!idle.contains("\"gumballTarget\""));
+-    assert!(idle.contains("\"gumballActive\":false"), "no dislocate utility, no gumball even with a selection");
++    let off = CadDislocateOptions { move_enabled: false, rotate_enabled: false };
++    let hidden = edit::world_selection_json(&view, CadPaneId::Building, &scene.building_objects, off);
++    assert!(hidden.contains("\"gumballActive\":false") && !hidden.contains("\"gumballTarget\""), "a gumball switched off stays off: {hidden}");
++    let mut runtime = view.runtime.clone();
++    assert!(start_interaction_session(&mut runtime, CadPaneId::Building, "building.building.placeWall"));
++    let drawing = view_with_interaction(forest_play_scene(), runtime, selecting(&[first.as_str()]));
++    let running = edit::world_selection_json(&drawing, CadPaneId::Building, &scene.building_objects, CadDislocateOptions::default());
++    assert!(running.contains("\"gumballActive\":false"), "no gumball while a tool runs: {running}");
+ }
+ 
+ /// 🧹️ Every object command runs under a view that arms Dislocate in its window (a non-empty ordered window map in the dispatch's view clone), on its success and its refusal path: the ordered-map Drop guard would panic on any unretired root.
+@@ -274,47 +279,30 @@ async fn pane_addressed_by_open_window_instance_id_resolves() {
+ async fn reference_selection_paints_only_its_own_pane() {
+     let runtime = CadPlayRuntime { selected_reference_model_definition_id: Some(CAD_MODEL_DEFINITION_ENERGY.into()), selected_reference_id: Some("ref-concrete-forest".into()), ..CadPlayRuntime::default() };
+     let view = view(forest_play_scene(), runtime);
+-    let energy = edit::world_selection_json(&view, CadPaneId::Energy, &[], None, CadDislocateOptions::default());
++    let energy = edit::world_selection_json(&view, CadPaneId::Energy, &[], CadDislocateOptions::default());
+     assert!(energy.contains("\"referenceSelectedId\":\"ref-concrete-forest\""), "{energy}");
+-    let building = edit::world_selection_json(&view, CadPaneId::Building, &[], None, CadDislocateOptions::default());
++    let building = edit::world_selection_json(&view, CadPaneId::Building, &[], CadDislocateOptions::default());
+     assert!(!building.contains("referenceSelectedId"), "{building}");
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn gumball_inactive_without_selection() {
+-    let selection = edit::world_selection_json(&view(default_document(), CadPlayRuntime::default()), CadPaneId::Shape, &[], Some(CAD_DISLOCATE_UTILITY_ID), CadDislocateOptions::default());
++    let selection = edit::world_selection_json(&view(default_document(), CadPlayRuntime::default()), CadPaneId::Shape, &[], CadDislocateOptions::default());
+     assert!(selection.contains("\"gumballActive\":false"));
+     assert!(!selection.contains("\"gumballTarget\""));
+ }
+ 
++/// 🕹️ LAW: a window shows its gumball without anything to arm first.
+ #[semio_framework_async_macros::async_test]
+-async fn active_utility_flows_from_the_host_view_into_scene() {
+-    let app = CadPlayApp::default();
+-    let scene = default_document();
+-    let history = empty_history();
+-    let doc = ArtifactView::new(&scene, &history);
+-    let config = CadConfig::default();
+-    let view_state = ViewModel { active_utility_id: Some(CAD_DISLOCATE_UTILITY_ID.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+-    let node = render_direct(&app, shape::BODY_KEY, &doc, &config, &view_state).expect("CAD UI assembly");
+-    let selection = scene_lane(&node, "selection");
+-    assert!(selection.contains(r#""transformMode":"transform""#), "render sources Dislocate from ViewModel.active_utility_id: {selection}");
+-}
+-
+-#[semio_framework_async_macros::async_test]
+-async fn dislocate_utility_is_scoped_by_each_window_view_context() {
++async fn a_window_offers_the_gumball_without_an_armed_utility() {
+     let app = CadPlayApp::default();
+     let scene = default_document();
+     let config = CadConfig::default();
+     let history = empty_history();
+     let doc = ArtifactView::new(&scene, &history);
+-    let shape_view = ViewModel { active_utility_id: Some(CAD_DISLOCATE_UTILITY_ID.into()), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+-    let building_view = ViewModel { active_utility_id: None, ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+-    let shape = scene_lane(&render_direct(&app, shape::BODY_KEY, &doc, &config, &shape_view).expect("CAD UI assembly"), "selection");
+-    let building = scene_lane(&render_direct(&app, building::BODY_KEY, &doc, &config, &building_view).expect("CAD UI assembly"), "selection");
+-    assert!(shape.contains(r#""gumballActive":false"#), "the interaction-less render path has no selection to arm: {shape}");
+-    assert!(shape.contains(r#""transformMode":"transform""#));
+-    assert!(building.contains(r#""gumballActive":false"#));
+-    assert!(!building.contains(r#""transformMode":"transform""#));
++    let view_state = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++    let selection = scene_lane(&render_direct(&app, shape::BODY_KEY, &doc, &config, &view_state).expect("CAD UI assembly"), "selection");
++    assert!(selection.contains(r#""transformMode":"transform""#) && selection.contains(r#""moveAxes":true"#), "{selection}");
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️visibility-and-clipboard/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️visibility-and-clipboard/🦀️.rs
+index 43bdad0..05f83b4 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️visibility-and-clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/📋️visibility-and-clipboard/🦀️.rs
+@@ -91,7 +91,7 @@ fn isolation_hides_in_one_window_without_editing_the_document() {
+         let mut runtime = CadPlayRuntime::default();
+         runtime.view.isolation_hidden_ids = hidden;
+         let view = view(scene.clone(), runtime);
+-        let node = edit::build_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
++        let node = edit::build_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
+         (scene_lane(&node, "instances"), view.panes.pane(CadPaneId::Shape).objects.clone())
+     };
+     let (all, objects) = shown(Vec::new());
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs
+index c231303..513c29c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🖼️rendered-scene-and-manifest/🦀️.rs
+@@ -26,7 +26,7 @@ async fn renders_world_scene_for_each_pane() {
+ async fn world_scene_binds_the_cad_interaction_domain_at_object_granularity() {
+     let scene = forest_play_scene();
+     let view = view(scene, CadPlayRuntime::default());
+-    let node = edit::build_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene surface");
++    let node = edit::build_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene surface");
+     assert_eq!(node.key.as_str(), shape::SURFACE_ID);
+     let semio_plugin::plugin_app_close_prelude::Component::Surface(props) = &node.component else { panic!("world-3d surface node") };
+     let world: semio_plugin::World3dScene = semio_ui_scene::decode(props).expect("world-3d spine");
+@@ -53,17 +53,18 @@ async fn forest_example_world_scene_has_non_empty_instances_for_every_pane() {
+     }
+ }
+ 
++/// 🕹️ LAW: the gumball is a view command with a name in English and German, not a utility to arm.
+ #[semio_framework_async_macros::async_test]
+-async fn app_definition_declares_one_window_scoped_dislocate_utility() {
++async fn the_gumball_is_a_view_command_in_both_languages() {
+     let definition = create_cad_app();
+-    let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
+-    assert_eq!(utility_ids, vec![CAD_DISLOCATE_UTILITY_ID]);
+-    let set_active_utility = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|action| action.id == SET_ACTIVE_UTILITY_ACTION_ID).expect("setActiveUtility auto-injected");
+-    assert_eq!(set_active_utility.kind, ActionKind::View);
+-    assert!(definition.utilities.iter().all(|utility| !utility.allows_actions_while_active));
++    assert!(definition.utilities.is_empty() && definition.window_kinds.iter().all(|window| window.utilities.is_empty()));
+     for window in &definition.window_kinds {
+-        let refs: Vec<&str> = window.utilities.iter().map(|utility_ref| utility_ref.as_str()).collect();
+-        assert_eq!(refs, vec![CAD_DISLOCATE_UTILITY_ID], "window {} utilities", window.id);
++        let action = semio_framework::window_kind_actions(&definition, window).into_iter().find(|action| action.id == "setDislocateOption").expect("the gumball command");
++        assert!(action.in_palette, "found by search");
++        assert_eq!(action.kind, ActionKind::View);
++        for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
++            assert_eq!(action.label.resolve(semio_ui_locale::Terminology::Native, locale), "Gumball");
++        }
+     }
+ }
+ 
+@@ -147,14 +148,13 @@ async fn internal_and_plumbing_actions_excluded_from_palette() {
+         "worldPointerUp",
+         "worldPointerMove",
+         "previewResult",
+-        "setDislocateOption",
+     ];
+     for action_id in hidden_actions {
+         let in_palette = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).map(|action| action.in_palette).or_else(|| definition.commands.iter().find(|command| command.id == action_id).map(|command| command.in_palette)).unwrap_or_else(|| panic!("verb {action_id} missing from manifest"));
+         assert!(!in_palette, "internal verb {action_id} must have in_palette: false");
+     }
+ 
+-    let palette_user_actions = ["startTool", "addObject", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection"];
++    let palette_user_actions = ["setDislocateOption", "startTool", "addObject", "deleteObject", "duplicateObject", "translateSelection", "rotateSelection", "scaleSelection"];
+     for action_id in palette_user_actions {
+         let in_palette = definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)).find(|entry| entry.id == action_id).map(|action| action.in_palette).or_else(|| definition.commands.iter().find(|command| command.id == action_id).map(|command| command.in_palette)).unwrap_or_else(|| panic!("user verb {action_id} missing from manifest"));
+         assert!(in_palette, "user verb {action_id} must have in_palette: true");
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs
+index 2345499..320785e 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧠️caches-and-faults/🦀️.rs
+@@ -62,7 +62,7 @@ async fn a_pointer_move_over_a_thousand_objects_recomputes_only_the_overlay() {
+     assert!(start_interaction_session(&mut runtime, CadPaneId::Shape, "primitive.box"));
+     let mut view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape, empty.clone(), empty.clone(), empty.clone()]), runtime, shapes: Default::default(), interaction: CadInteractionSnapshot::default(), axes: None };
+     let render = |view: &CadPlayView| {
+-        let _ = edit::build_world_scene_for_pane(view, CadPaneId::Shape, "cad.play.scene3d/shape", None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
++        let _ = edit::build_world_scene_for_pane(view, CadPaneId::Shape, "cad.play.scene3d/shape", CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En);
+     };
+     let rows_before = edit::cad_mesh_rows_built();
+     render(&view);
+@@ -184,7 +184,7 @@ async fn two_hundred_boxes_and_twenty_spheres_publish_within_one_surface() {
+     let view = CadPlayView { document: default_document(), panes: CadComposedPanes::from_panes([shape_pane, empty.clone(), empty.clone(), empty]), runtime: CadPlayRuntime::default(), shapes: Default::default(), interaction: CadInteractionSnapshot::default(), axes: None };
+     let support = [semio_framework::TreeWindowRequest { body_key: shape::BODY_KEY.into(), node_key: "framework.resource.scene.v1".into(), open: None, offset: 1, rows: 0 }];
+     let requests = semio_plugin::WindowResourceRequests { window_id: "cad-window-shape", body_key: shape::BODY_KEY, requests: &support };
+-    let surface = edit::publish_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, None, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En, &requests).expect("the window shows");
++    let surface = edit::publish_world_scene_for_pane(&view, CadPaneId::Shape, shape::SURFACE_ID, CadDislocateOptions::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En, &requests).expect("the window shows");
+     fn nodes(node: &semio_plugin::BuiltNode) -> usize {
+         1 + node.children.iter().map(nodes).sum::<usize>()
+     }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️component-picks/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️component-picks/🦀️.rs
+index 435fa81..e826f59 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️component-picks/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧩️component-picks/🦀️.rs
+@@ -39,7 +39,7 @@ fn the_components_of_a_box_measure_a_cuboid() {
+ #[test]
+ fn a_selected_component_stays_in_the_selection_lane() {
+     let view = view(vec![cuboid()], &["box-a.edge.3", "elsewhere.edge.0"]);
+-    let lane = semio_framework_pack_json::parse(&edit::world_selection_json(&view, CadPaneId::Shape, &view.panes.pane(CadPaneId::Shape).objects, None, CadDislocateOptions::default()), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("selection lane");
++    let lane = semio_framework_pack_json::parse(&edit::world_selection_json(&view, CadPaneId::Shape, &view.panes.pane(CadPaneId::Shape).objects, CadDislocateOptions::default()), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("selection lane");
+     assert_eq!(lane["ids"], semio_framework_pack_json::parse(r#"["box-a.edge.3"]"#, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("ids"));
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs
+index eafa541..0b241fa 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🎮️dispatch/🦀️.rs
+@@ -287,11 +287,11 @@ pub fn drive_in_armed_window(scene: &CadSnapshot, action: &str, args: Option<Val
+     let mut view_state = ViewModel {
+         window_id: Some(window_id.into()),
+         active_window_kind_id: Some(window_kind_id.into()),
+-        active_utility_id: Some(semio_s_artifact_cad_cad_kit::CAD_DISLOCATE_UTILITY_ID.into()),
++        active_utility_id: Some("armed".into()),
+         window_instances: vec![semio_plugin::ViewWindowInstance { id: window_id.into(), window_kind_id: window_kind_id.into() }],
+         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+     };
+-    view_state.active_utility_by_window_id.insert(window_id.into(), Some(semio_s_artifact_cad_cad_kit::CAD_DISLOCATE_UTILITY_ID.into()));
++    view_state.active_utility_by_window_id.insert(window_id.into(), Some("armed".into()));
+     let mut ctx = CadDispatchCtx::new(CadInteractionSnapshot::default(), Some(view_state), CadWorldWindowTransient::default());
+     command.dispatch(&doc, &cfg, &mut ctx)
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs
+index 60cdcf2..ab0caec 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧷️prelude/🦀️.rs
+@@ -33,7 +33,7 @@ use semio_s_artifact_cad_cad_kit::make_object_for_typology;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+ use semio_s_artifact_cad_cad_kit::CadInteractionSnapshot;
+ use semio_s_artifact_cad_cad_kit::CadPlayView;
+-use semio_s_artifact_cad_cad_kit::{cad_runtime_from, collect_pane_solids, engagement_submit_entries, export_solid_for_pane, start_interaction_session, CAD_DISLOCATE_UTILITY_ID, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN};
++use semio_s_artifact_cad_cad_kit::{cad_runtime_from, collect_pane_solids, engagement_submit_entries, export_solid_for_pane, start_interaction_session, CAD_FALLBACK_MESH_KIND, CAD_INTERACTION_DOMAIN};
+ use semio_s_artifact_cad_cad_editor::testing::*;
+ use semio_s_artifact_cad_cad_editor::*;
+ use semio_s_artifact_cad_cad_commands::{camera::set_camera, camera::set_projection, camera::set_projection_param};
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index 49a9843..f377906 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework::InteractiveJobClassification;
+ use semio_plugin::app::Editor;
+-use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, CommandDefinition, UtilityCategory, UtilityDefinition};
++use semio_plugin::{ActionArgDef, ActionArgOption, ActionDefinition, ActionKind, CommandDefinition, };
+ use semio_s_artifact_cad_cad_inferences::CAD_EXAMPLE_FOREST_LEFT;
+ use semio_s_artifact_cad_cad_model::snapshot::artifact_kind;
+ use semio_s_artifact_cad_cad_modes as edit;
+@@ -11,7 +11,6 @@ use semio_s_artifact_cad_cad_modes::{windows::building, windows::energy, windows
+ use semio_s_artifact_cad_cad_panels::{catalogue, document, inspection};
+ use semio_ui_locale::LocalizedLabel;
+ use semio_s_artifact_cad_cad_commands::view::{CAD_DISPLAY_MODE_WORDS, CAD_PICK_FILTER_WORDS, CAD_SECTION_WORDS, CAD_STANDARD_VIEW_WORDS};
+-use semio_s_artifact_cad_cad_kit::CAD_DISLOCATE_UTILITY_ID;
+ use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
+ use semio_s_artifact_cad_cad_kit::cad_reference_flag_command;
+ use semio_s_artifact_cad_cad_kit::cad_io;
+@@ -43,16 +42,6 @@ fn cad_view_args(name: &str, value: &str) -> semio_framework_value::DslValue {
+     semio_framework_value::DslValue::object([(name.to_string(), semio_framework_value::DslValue::String(value.to_string()))])
+ }
+ 
+-/// 🧰️ The window-scoped CAD Dislocate utility, whose Move and Rotate handles are utility options.
+-pub fn cad_dislocate_utility() -> UtilityDefinition {
+-    UtilityDefinition { category: Some(UtilityCategory::Utilities), ..UtilityDefinition::new(CAD_DISLOCATE_UTILITY_ID, LocalizedLabel::native("Dislocate", "Versetzen"), "move-3d") }
+-}
+-
+-/// 🧰️ The single Dislocate utility ref exposed independently by each world-3d window.
+-pub fn cad_dislocate_utility_refs() -> Vec<semio_plugin::UtilityRef> {
+-    vec![CAD_DISLOCATE_UTILITY_ID.into()]
+-}
+-
+ /// 🕹️ FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM (26/08/14): the `"cad"` mesh interaction domain —
+ /// whole objects (`"object"`, the default granularity) plus component-level vertex/edge/face
+ /// picking, all `u32` ids stringified at the `InteractionTarget` boundary (round-tripped back to
+@@ -205,7 +194,8 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_with(ActionDefinition::new("setSunAzimuth", LocalizedLabel::native("Set Sun Azimuth", "Sonnenazimut festlegen"), ActionKind::View, "sun"))
+             .action_with(ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun"))
+             .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
+-            .action_with(ActionDefinition::bounded_catalog("setDislocateOption", LocalizedLabel::native("Set Dislocate Option", "Versetzen-Option festlegen"), ActionKind::View).in_palette(false))
++            .action_with(ActionDefinition::new("setDislocateOption", LocalizedLabel::native("Gumball", "Gumball"), ActionKind::View, "move-3d"))
++            .action_args("setDislocateOption", vec![cad_view_choice("option", LocalizedLabel::native("Switch", "Schalten"), &[("gumball", "Show or hide the gumball", "Gumball ein- oder ausblenden"), ("move", "Move handles", "Verschiebegriffe"), ("rotate", "Rotate handles", "Drehgriffe")])])
+             .shell_action("saveSelected", LocalizedLabel::native("Export Selection (partial file)", "Auswahl exportieren (Teildatei)"))
+             .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
+             .shell_action("saveCurrent", LocalizedLabel::native("Export Model", "Modell exportieren"))
+@@ -299,11 +289,6 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_audience("referenceHover", semio_plugin::CapabilityAudience::Input)
+             .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
+             .action_audience("setProjectionParam", semio_plugin::CapabilityAudience::Chrome)
+-            .utility(cad_dislocate_utility())
+-            .window_kind_utilities(shape::WINDOW_KIND_ID, cad_dislocate_utility_refs())
+-            .window_kind_utilities(building::WINDOW_KIND_ID, cad_dislocate_utility_refs())
+-            .window_kind_utilities(energy::WINDOW_KIND_ID, cad_dislocate_utility_refs())
+-            .window_kind_utilities(structure_classic::WINDOW_KIND_ID, cad_dislocate_utility_refs())
+             .interaction(cad_interaction_definition())
+             .window_kind_interactions(shape::WINDOW_KIND_ID, vec![semio_plugin::InteractionRef::new(CAD_INTERACTION_DOMAIN)])
+             .window_kind_interactions(building::WINDOW_KIND_ID, vec![semio_plugin::InteractionRef::new(CAD_INTERACTION_DOMAIN)])
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index fc7a7e8..d43bfba 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -42,7 +42,6 @@ use semio_s_artifact_cad_cad_typology::presented_model_definition_ids;
+ //#region 🔖️Constants
+ pub const CAD_PLAY_APP_ID: &str = "cad-play";
+ pub const CAD_PLAY_CONTROLLER_ID: &str = "cad-play";
+-pub const CAD_DISLOCATE_UTILITY_ID: &str = "dislocate";
+ pub const CAD_FALLBACK_MESH_KIND: &str = "box";
+ pub struct CadTypologyEntry {
+     pub typology: &'static str,

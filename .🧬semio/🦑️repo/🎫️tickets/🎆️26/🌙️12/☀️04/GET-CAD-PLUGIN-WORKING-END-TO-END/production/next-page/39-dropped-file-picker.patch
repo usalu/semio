@@ -1,0 +1,158 @@
+diff --git a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json
+index 0f9bbdf..e91da1c 100644
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json
+@@ -1,7 +1,7 @@
+ {
+   "typesArg": "fileDrop",
+   "bytesArg": "fileDropBytes",
+-  "textArg": "fileDropText",
++  "textArg": "fileDropText", "pickArg": "fileDropPick",
+   "accept": [".glb", "model/gltf-binary"],
+   "maximumBytes": 2097152,
+   "files": [
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+index b565514..cb7112b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -17,6 +17,7 @@ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelper
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
++import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ import { ORIGINAL_MEDIA_EMPTY } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
+ import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+@@ -181,7 +182,11 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+     const transfers = core.documentTransferRef.current;
+     let pickedName = "";
+     try {
+-      const status = await pickOriginalMedia(request, exchange, () => requestFileSelectionV1(filter), current, (file) => {
++      const select = () => {
++        const held = takeDroppedPickV1(baseSession.instanceId);
++        return held === undefined ? requestFileSelectionV1(filter) : Promise.resolve([held]);
++      };
++      const status = await pickOriginalMedia(request, exchange, select, current, (file) => {
+         pickedName = file.name;
+         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+       });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+index f84408b..57601a1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -24,7 +24,7 @@ import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️tran
+ import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { requestFileOpen } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
++import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, holdDroppedPickV1, picksDroppedFileV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+ import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
+ import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
+ import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
+@@ -103,15 +103,16 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
+   const clipboard = declaredProgramCommandV1(addressed, { pluginId: targetOwner.pluginId, app: dispatchTarget.targetSession.app }) !== null && isWorkspaceClipboardAction(addressed, targetOwner);
+   if (clipboard && clipboardWindowIsCurrent?.() === false) return refuse("owner-mismatch", "clipboard command outlived its original window");
+   const [dropped] = takePastedMediaV1((addressed.args as Readonly<Record<string, unknown>> | null | undefined)?.[DROPPED_FILE_ARG]) ?? [];
+-  if (dropped !== undefined) {
+-    const port = fileDropPortV1(dispatchTarget.targetSession.app, dropped);
+-    if (port?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${dropped.name}`);
+-    await applyHostEffects([droppedFileImportEffectV1(port, dropped)], dispatchTarget.targetSession, undefined, captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq));
++  const dropPort = dropped === undefined ? undefined : fileDropPortV1(dispatchTarget.targetSession.app, dropped);
++  if (dropped !== undefined && dropPort?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${dropped.name}`);
++  if (picksDroppedFileV1(dispatchTarget.targetSession.app, addressed.action)) holdDroppedPickV1(dispatchTarget.targetSession.instanceId, dropped);
++  if (dropped !== undefined && dropPort !== undefined && dropPort.picked !== true) {
++    await applyHostEffects([droppedFileImportEffectV1(dropPort, dropped)], dispatchTarget.targetSession, undefined, captureEffectOwner(dispatchTarget.targetSession, actionOrigin, entry.provenance.inputSeq));
+     return applied();
+   }
+   const retainedFragment = clipboard ? clipboardFragmentRef.current : undefined;
+   let systemText: string | undefined;
+-  let pasted = addressed;
++  let pasted = dropped === undefined ? addressed : { ...addressed, args: Object.fromEntries(Object.entries((addressed.args ?? {}) as Readonly<Record<string, unknown>>).filter(([key]) => key !== DROPPED_FILE_ARG)) };
+   if (clipboard && addressed.action === "paste") {
+     const carried = (addressed.args !== null && typeof addressed.args === "object" ? addressed.args : {}) as Readonly<Record<string, unknown>>;
+     const ports = mediaClipboardPortsV1(dispatchTarget.targetSession.app);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts
+index 420a351..2c33de0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts
+@@ -7,11 +7,13 @@ import { offerPastedMediaV1, pastedMediaImportEffectV1 } from "../🖼️media-c
+ export const FILE_DROP_TYPES_ARG = "fileDrop";
+ export const FILE_DROP_BYTES_ARG = "fileDropBytes";
+ export const FILE_DROP_TEXT_ARG = "fileDropText";
++/** 🧭️ The argument a command declares when it takes a dropped file over the route of the file chooser: the command is dispatched, and the file answers the chooser it asks for. */
++export const FILE_DROP_PICK_ARG = "fileDropPick";
+ /** 🎟️ The argument naming the file a drop holds for its import command. */
+ export const DROPPED_FILE_ARG = "droppedFile";
+ 
+-/** 🔌️ The import command that takes a dropped file, the extensions and media types it accepts, its byte limit and, when it takes the file text instead of a data URL, how it is read. */
+-export type FileDropPortV1 = Readonly<{ action: string; accept: readonly string[]; maximumBytes: number; readAs?: "text" }>;
++/** 🔌️ The import command that takes a dropped file, the extensions and media types it accepts, its byte limit and, when it takes the file text instead of a data URL, how it is read. A `picked` command asks for the file itself, as a file chooser. */
++export type FileDropPortV1 = Readonly<{ action: string; accept: readonly string[]; maximumBytes: number; readAs?: "text"; picked?: true }>;
+ 
+ type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
+ 
+@@ -29,11 +31,30 @@ export function fileDropPortV1(app: AppDefinition | undefined, file: Pick<File,
+     const types = command.args?.find((arg) => arg.id === FILE_DROP_TYPES_ARG)?.schema as { options?: readonly { value: string }[] } | undefined;
+     const bytes = command.args?.find((arg) => arg.id === FILE_DROP_BYTES_ARG)?.schema as { max?: number } | undefined;
+     const accept = types?.options?.map((option) => option.value) ?? [];
+-    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max, ...(command.args?.some((arg) => arg.id === FILE_DROP_TEXT_ARG) ? { readAs: "text" as const } : {}) };
++    if (typeof bytes?.max === "number" && acceptsDroppedFileV1(accept, file)) return { action: command.id, accept, maximumBytes: bytes.max, ...(command.args?.some((arg) => arg.id === FILE_DROP_TEXT_ARG) ? { readAs: "text" as const } : {}), ...(command.args?.some((arg) => arg.id === FILE_DROP_PICK_ARG) ? { picked: true as const } : {}) };
+   }
+   return undefined;
+ }
+ 
++const heldPicks = new Map<number, File[]>();
++
++/** 🤲️ Holds a dropped file for the chooser an app instance is about to ask for; a command of the person without a dropped file lets go of what is held, so a later chooser never takes an old drop. */
++export function holdDroppedPickV1(instanceId: number, file: File | undefined): void {
++  if (file === undefined) heldPicks.delete(instanceId);
++  else heldPicks.set(instanceId, [...(heldPicks.get(instanceId) ?? []), file]);
++}
++
++/** 🤝️ The oldest dropped file held for an instance, once; undefined lets the chooser open. */
++export function takeDroppedPickV1(instanceId: number): File | undefined {
++  return heldPicks.get(instanceId)?.shift();
++}
++
++/** 🔎️ Whether a command of an app takes a dropped file over the route of the file chooser. */
++export function picksDroppedFileV1(app: AppDefinition | undefined, action: string): boolean {
++  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
++  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].some((command) => command.id === action && command.args?.some((arg) => arg.id === FILE_DROP_PICK_ARG) === true);
++}
++
+ /** 🛬️ Hands files dropped onto a window to its app's import commands, one after the other, and the rest to Open File; undefined when the app takes none of them. */
+ export function importDroppedFilesV1(app: AppDefinition, windowId: string, files: readonly File[], ports: Readonly<{ open: (file: File) => Promise<void>; dispatch: (action: { controllerId: string; action: string; args: Record<string, unknown> }) => Promise<unknown> }>): Promise<void> | undefined {
+   const drops = files.map((file) => ({ file, port: fileDropPortV1(app, file) }));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🧪️tests/🟦️.ts
+index 3d549f1..8fa39e8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🧪️tests/🟦️.ts
+@@ -5,7 +5,7 @@ import type { AppDefinition } from "@semio-tech/framework";
+ import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json";
+ import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
+ import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, importDroppedFilesV1 } from "../🟦️.ts";
++import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, holdDroppedPickV1, importDroppedFilesV1, picksDroppedFileV1, takeDroppedPickV1 } from "../🟦️.ts";
+ 
+ const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
+ const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
+@@ -50,6 +50,19 @@ describe("the file drop port", () => {
+     expect(await readSelectedFilesBoundedV1([file], "text", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} })).toEqual([{ name: "chair.glb", contents: "grid" }]);
+   });
+ 
++  it("marks a command that takes the dropped file over the chooser's route, and holds the file for that chooser once", () => {
++    const picking = { ...app, modes: [{ commands: [{ ...command, args: [...command.args, { id: declaration.pickArg, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
++    expect(fileDropPortV1(picking, { name: "chair.glb", type: "" })).toEqual({ ...port, picked: true });
++    expect([picksDroppedFileV1(picking, "importModel"), picksDroppedFileV1(picking, "paste"), picksDroppedFileV1(app, "importModel")]).toEqual([true, false, false]);
++    const [first, second] = [new File(["1"], "a.glb"), new File(["2"], "b.glb")];
++    holdDroppedPickV1(7, first);
++    holdDroppedPickV1(7, second);
++    expect([takeDroppedPickV1(8), takeDroppedPickV1(7), takeDroppedPickV1(7), takeDroppedPickV1(7)]).toEqual([undefined, first, second, undefined]);
++    holdDroppedPickV1(7, first);
++    holdDroppedPickV1(7, undefined);
++    expect(takeDroppedPickV1(7)).toBeUndefined();
++  });
++
+   it("refuses a file above the limit before reading it, and reads nothing once cancelled", async () => {
+     const file = new File(["12345"], "chair.glb");
+     const slice = vi.spyOn(file, "slice");

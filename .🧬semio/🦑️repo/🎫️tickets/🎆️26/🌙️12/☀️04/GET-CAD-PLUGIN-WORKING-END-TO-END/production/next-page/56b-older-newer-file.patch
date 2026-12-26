@@ -1,0 +1,101 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json
+index 9b9babc..796bb7a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🔣️.json
+@@ -4,5 +4,7 @@
+   "tooMany": { "en": "“{file}” has too many objects to import at once. Split it or export fewer objects.", "de": "„{file}“ hat zu viele Objekte, um sie auf einmal zu importieren. Teile die Datei oder exportiere weniger Objekte." },
+   "tooLarge": { "en": "“{file}” is too large to import.", "de": "„{file}“ ist zu groß für den Import." },
+   "tooLargeBy": { "en": "“{file}” is too large to import: {received}, and at most {maximum} are allowed.", "de": "„{file}“ ist zu groß für den Import: {received}, erlaubt sind höchstens {maximum}." },
++  "olderVersion": { "en": "“{file}” was written by an older version of this editor (format {revision}) and cannot be read by this one. Open it in the older version, or export the document again from the editor where it still is. Nothing was changed.", "de": "„{file}“ wurde von einer älteren Version dieses Editors geschrieben (Format {revision}) und kann von dieser nicht gelesen werden. Öffne die Datei in der älteren Version oder exportiere das Dokument erneut aus dem Editor, in dem es noch liegt. Nichts wurde geändert." },
++  "newerVersion": { "en": "“{file}” was written by a newer version of this editor (format {revision}) and cannot be read by this one. Reload the page to get the newest version. Nothing was changed.", "de": "„{file}“ wurde von einer neueren Version dieses Editors geschrieben (Format {revision}) und kann von dieser nicht gelesen werden. Lade die Seite neu, um die neueste Version zu erhalten. Nichts wurde geändert." },
+   "stopped": { "en": "The import of “{file}” was stopped.", "de": "Der Import von „{file}“ wurde angehalten." }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts
+index 6903dda..897cf4b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🟦️.ts
+@@ -27,16 +27,29 @@ export function importFaultV1(error: unknown): ImportFaultV1 | null {
+ }
+ 
+ const filled = (kind: ImportReasonKindV1, values: Readonly<Record<string, string>>): Words => {
+-  const put = (text: string) => text.replace(/\{(cause|received|maximum)\}/gu, (all, name: string) => values[name] ?? all);
++  const put = (text: string) => text.replace(/\{(cause|received|maximum|revision)\}/gu, (all, name: string) => values[name] ?? all);
+   return { en: put(words[kind].en), de: put(words[kind].de) };
+ };
+ 
++/** 🔖️ The file format each program reads, by the code it refuses another revision with: the program's declared sentence
++ * cannot tell an older file from a newer one, so the page does, until the program declares a code for each. */
++const READ_REVISIONS: Readonly<Record<string, number>> = { "cad.import.unknown-version": 2 };
++
++/** 🔖️ The words for a file of another revision, `undefined` for any other fault. */
++export function versionReasonV1(fault: ImportFaultV1): Words | undefined {
++  const read = Object.hasOwn(READ_REVISIONS, fault.code) ? READ_REVISIONS[fault.code] : undefined;
++  const revision = fault.params?.revision;
++  return read === undefined || revision === undefined ? undefined : filled(Number(revision) < read ? "olderVersion" : "newerVersion", { revision });
++}
++
+ /** 🗣️ The reason for `error`. `published` is a fault the program reported while the file was on its way, which says more
+  * than a bare refusal of the transfer; `declared` is the program's own notice for a fault, `null` where it declares none. */
+ export function importReasonV1(error: unknown, { published, declared }: Readonly<{ published?: unknown; declared?: (fault: ImportFaultV1) => string | null }> = {}): ImportReasonV1 {
+   if (error instanceof DOMException && error.name === "AbortError") return { kind: "stopped", reason: filled("stopped", {}) };
+   const own = importFaultV1(error);
+   const fault = (own === null || TRANSPORT.test(own.code)) && published !== undefined ? importFaultV1(published) ?? own : own;
++  const versioned = fault === null ? undefined : versionReasonV1(fault);
++  if (versioned !== undefined) return { kind: Number(fault!.params!.revision) < READ_REVISIONS[fault!.code]! ? "olderVersion" : "newerVersion", reason: versioned };
+   const said = fault === null ? null : declared?.(fault) ?? null;
+   if (said !== null && !/\{[a-zA-Z]+\}/u.test(said)) return { kind: "declared", reason: filled("declared", { cause: said }) };
+   const text = `${fault?.code ?? ""} ${fault?.message ?? (error instanceof Error ? error.message : "")}`;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts
+index 129fdb6..0195e25 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/📥️import-reason/🧪️tests/import-reason.test.ts
+@@ -1,6 +1,6 @@
+ /** 📥️ Law: every known failure of an import is told by its own reason in English and German; only an unknown one keeps the route's sentence, with the code. */
+ import { describe, expect, it } from "vitest";
+-import { importReasonV1 } from "../🟦️.ts";
++import { importReasonV1, versionReasonV1 } from "../🟦️.ts";
+ import cases from "./🧫️fixtures/🔣️.json";
+ 
+ describe("import reasons", () => {
+@@ -21,4 +21,20 @@ describe("import reasons", () => {
+   it("calls an abort of the caller stopped", () => {
+     expect(importReasonV1(new DOMException("aborted", "AbortError")).kind).toBe("stopped");
+   });
++
++  it("tells an older file and a newer one apart by the two revisions", () => {
++    const told = (revision: string) => {
++      const fault = { code: "cad.import.unknown-version", params: { revision } };
++      return importReasonV1(Object.assign(new Error("refused"), { fault }), { declared: () => "Update the application." });
++    };
++    expect([told("1").kind, told("3").kind, told("next").kind]).toEqual(["olderVersion", "newerVersion", "newerVersion"]);
++    expect(told("1").reason!.en).toContain("(format 1)");
++    expect(told("1").reason!.en).toContain("Open it in the older version");
++    expect(told("1").reason!.en).not.toMatch(/reload|update/iu);
++    expect(told("1").reason!.de).toContain("in der älteren Version");
++    expect(told("3").reason!.en).toContain("Reload the page to get the newest version");
++    expect(told("3").reason!.de).toContain("Lade die Seite neu");
++    expect(versionReasonV1({ code: "cad.import.unknown-version" })).toBeUndefined();
++    expect(versionReasonV1({ code: "cad.import.nothing", params: { revision: "1" } })).toBeUndefined();
++  });
+ });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+index 1262796..2420840 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx
+@@ -1,6 +1,7 @@
+ import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+ import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
+ import { publicationRefusalNoticeV1 } from "../🏷️labels/🚫️publication-refusal/🟦️.ts";
++import { versionReasonV1 } from "../🏷️labels/📥️import-reason/🟦️.ts";
+ import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
+ /** 🛣️ Shell routes, app breadcrumbs, framework layout seeds, window engagement, plugin install bands, panel-tab nodes and history/command refusal notices.
+  *
+@@ -790,6 +791,8 @@ export function historyFaultNoticeV1(fault: { readonly code: string; readonly se
+  * refusing app's published `faultNotices`, in the shell's language and `terminology`, `{name}` filled from `fault.params` only, told
+  * with the fault's own severity. `null` for a code no table declares — the shell then shows its generic refusal, never a raw code. */
+ export function appFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 | null {
++  const versioned = versionReasonV1(fault)?.[currentShellLocaleV1() === "de" ? "de" : "en"].replace("“{file}”", "This file").replace("„{file}“", "Diese Datei");
++  if (versioned !== undefined) return { text: versioned, kind: fault.severity ?? "error", code: fault.code };
+   const notice = faultNotice(fault, app?.faultNotices ?? [], isShellTerminology(terminology) ? terminology : SHELL_TERMINOLOGIES[0], currentShellLocaleV1());
+   if (notice?.code.endsWith(".internal.invariant")) console.error(`internal refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
+   return notice === null ? null : { text: notice.text, kind: fault.severity ?? "error", code: notice.code };

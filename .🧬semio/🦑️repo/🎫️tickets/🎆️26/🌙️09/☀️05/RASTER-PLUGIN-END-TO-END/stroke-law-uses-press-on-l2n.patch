@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+@@ -247,7 +247,7 @@
+     let before = app.snapshot().expect("the booted demo");
+     let layer = semio_s_artifact_raster_raster_model::layer_node_id(&before.layers[0]).to_owned();
+     let rows = app.history_snapshot().await.expect("history").upserts.iter().filter(|entry| entry.edit_id.is_some() && !entry.mutations.is_empty()).count();
+-    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![40.5, 60.5, 80.5, 100.5], ys: vec![40.5, 60.5, 50.5, 70.5], phase: None, reason: None, gesture: gesture.clone() })).await;
++    mounted::dispatch(&mut app, RasterCommand::PaintStroke(PaintStroke { ps: None, layer_id: layer, tool: "brush".into(), xs: vec![40.5, 60.5, 80.5, 100.5], ys: vec![40.5, 60.5, 50.5, 70.5], phase: None, reason: None, press: gesture.clone() })).await;
+     let edited = app.snapshot().expect("the painted demo");
+     assert_ne!(edited, before, "gesture {gesture:?}: the released stroke edits the document");
+     retire(edited);

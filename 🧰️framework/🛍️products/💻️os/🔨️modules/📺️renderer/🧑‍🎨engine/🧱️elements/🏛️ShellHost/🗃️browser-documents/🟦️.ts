@@ -58,6 +58,23 @@ export function watchFirstDocumentEditV1(port: Readonly<{ input: Pick<EventTarge
   };
 }
 
+/** 🧭️ Where in its history a document stands: the alternative and the checkpoint it shows. */
+export function documentPositionV1(history: Readonly<{ activeAlternativeId: string | undefined; currentCheckpointId: string | undefined }>): string {
+  return JSON.stringify([history.activeAlternativeId ?? null, history.currentCheckpointId ?? null]);
+}
+
+/** 🧭️ Calls `moved` whenever the document shows another position. Moving is no edit, so nothing else asks for a save, and a reload
+ * would open the document where it stood at its last edit. */
+export function watchDocumentPositionV1(port: Readonly<{ position: () => string; subscribe: (listener: () => void) => () => void; moved: () => void }>): () => void {
+  let shown = port.position();
+  return port.subscribe(() => {
+    const position = port.position();
+    if (position === shown) return;
+    shown = position;
+    port.moved();
+  });
+}
+
 /** 🤫️ Calls `ended` once no file transfer is running any more. A document is attached only then: attaching under a running
  * import changes the document beneath it, and the program refuses the files that are still to come. */
 export function whenTransfersEndV1(running: Readonly<{ current: Readonly<{ size: number }> }>, listeners: Readonly<{ current: Set<() => void> }>, ended: () => void): () => void {

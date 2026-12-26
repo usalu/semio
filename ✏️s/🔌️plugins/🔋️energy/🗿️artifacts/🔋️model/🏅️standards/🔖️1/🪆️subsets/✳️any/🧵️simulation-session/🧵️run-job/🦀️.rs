@@ -171,6 +171,10 @@ pub struct EnergySimulationRunJob {
     identity: ToolRunIdentity,
     weather_source: Option<super::EnergyWeatherSource>,
     record_due: bool,
+    /// 🎛️ The settings a parametric run writes into its private copy of the model, at most one per axis.
+    variation: [Option<crate::variation::Setting>; crate::variation::MAXIMUM_AXES],
+    variant: Option<crate::run_queue::VariantTag>,
+    held_back: bool,
     linked_weather: Option<super::weather::LinkedWeather>,
     writer: Option<ToolRunTickWriter>,
     writer_close:Option<ControlledRetirement<ToolRunTickWriter>>,
@@ -210,6 +214,9 @@ impl EnergySimulationRunJob {
             identity,
             weather_source:None,
             record_due:false,
+            variation:[None;crate::variation::MAXIMUM_AXES],
+            variant:None,
+            held_back:false,
             linked_weather:None,
             writer: Some(ToolRunTickWriter::new(identity)),
             writer_close:None,
@@ -284,6 +291,23 @@ impl EnergySimulationRunJob {
         self
     }
 
+    /// 🎛️ The tag and settings of a parametric run; the settings go into the job's private copy of the model.
+    pub fn with_variant(mut self, variant: Option<(crate::run_queue::VariantTag, Vec<crate::variation::Setting>)>) -> Self {
+        if let Some((tag, settings)) = variant {
+            self.variant = Some(tag);
+            for (slot, setting) in self.variation.iter_mut().zip(settings) {
+                *slot = Some(setting);
+            }
+        }
+        self
+    }
+
+    /// ⏸️ A normal run started while parametric runs are in progress refuses with that reason.
+    pub fn held_back(mut self, held_back: bool) -> Self {
+        self.held_back = held_back;
+        self
+    }
+
     fn stage(&self) -> EnergySimulationRunStage {
         if self.phase==EnergyRunPhase::Weather { return EnergySimulationRunStage::Prepare; }
         if self.numerical.is_some() {
@@ -297,6 +321,9 @@ impl EnergySimulationRunJob {
         let (Some(source), Some(template), Some(writer)) = (self.weather_source, self.template.as_ref(), self.writer.as_mut()) else { return };
         let settings = super::EnergyRunSettings { zone_timestep_minutes: template.zone_timestep_minutes, system_timestep_minutes: template.system_timestep_minutes, warmup_days: template.warmup_days };
         super::write_run_record(writer, EnergySimulationRunStage::Prepare.index(), source, template.weather.as_ref(), settings);
+        if let Some(tag) = self.variant {
+            let _ = writer.step(ToolRunStepKind::Info, EnergySimulationRunStage::Prepare.index(), EnergySimulationRunReason::Variant.code(), None, &[ToolRunStepArg::Unsigned(tag.queue), ToolRunStepArg::Unsigned(u64::from(tag.round)), ToolRunStepArg::Unsigned(u64::from(tag.entry))]);
+        }
         self.record_due = false;
     }
 
@@ -323,7 +350,7 @@ impl EnergySimulationRunJob {
     }
 
     fn admit(&mut self,cx:&mut StepContext<'_>)->Result<EnergyRunGrant,semio_framework_job::OriginalTurnFailure>{
-        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{self.admission_model=Some(self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish());self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
+        if self.admission_stage==0{let copied=size_of::<ModelCapture>()+size_of::<crate::model::Model>();self.construction.run_flag(cx,construction_demand(copied),||{let mut model=self.capture.take().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original Energy capture is absent at numerical admission"))?.finish();for setting in self.variation.iter().flatten(){crate::variation::apply(&mut model,std::slice::from_ref(setting));}self.admission_model=Some(model);self.admission_stage=1;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
         if self.admission_stage==1{let copied=size_of::<crate::schedule::ScheduleSet>()+2*size_of::<ControlledRetirement<crate::schedule::ScheduleSet>>();self.construction.run_flag(cx,construction_demand(copied),||{let original=std::mem::take(&mut self.template.as_mut().unwrap().schedules);self.schedules_close=Some(ControlledRetirement::new(original).map_err(|(error,original)|{self.template.as_mut().unwrap().schedules=original;error})?);self.admission_stage=2;Ok((true,RetainedCloneProgress{copied_items:1,copied_bytes:copied,..Default::default()}))})?;return Ok(EnergyRunGrant::Continue)}
         if self.admission_stage==2{
             if self.schedules_close.as_ref().ok_or_else(||ValueError::invariant("energy schedule close owner is absent"))?.terminal_is_empty(){let d=RetirementDemand{copy_bytes:size_of::<Option<ControlledRetirement<crate::schedule::ScheduleSet>>>(),depth:1,..Default::default()};crate::sim_retirement::energy_effect_step(cx,d,|effect|{self.schedules_close=None;self.admission_stage=3;crate::effect_move(effect,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})})?;}
@@ -432,6 +459,7 @@ impl EnergySimulationRunJob {
             let before = (cx.fuel_remaining(), cx.retained_progress());
             if self.record_due && self.phase != EnergyRunPhase::Weather { self.write_record(); }
             let grant = match self.phase {
+                _ if self.held_back && self.phase != EnergyRunPhase::Settled => self.refuse(EnergySimulationRunReason::ParametricHold, &[]),
                 EnergyRunPhase::Weather => {
                     let source=self.linked_weather.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvalidValue,"a bound weather artifact requires its actual host resolver"))?;
                     let before=source.units/1024;

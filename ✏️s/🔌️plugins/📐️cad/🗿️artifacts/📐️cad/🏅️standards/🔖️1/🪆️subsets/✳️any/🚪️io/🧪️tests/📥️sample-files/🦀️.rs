@@ -116,12 +116,14 @@ fn a_colour_survives_step_and_glb() {
 fn import_losses_match_the_table_in_both_languages() {
     use crate::import_admission::{cad_import_losses, CadImportFormat};
     let table: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📣️import-notices/🔣️.json")).expect("import notices");
-    let mut object = imported("box.obj", sample("🧱️two-parts.obj")).remove(0);
     for case in table["cases"].as_array().expect("cases") {
         let format = CadImportFormat::ALL.into_iter().find(|format| Some(format.id()) == case["format"].as_str()).expect("format");
-        object.skipped = case["skipped"].as_u64().expect("skipped") as usize;
-        object.assumed_unit = case["assumedUnit"].as_bool().expect("assumedUnit");
-        let (en, de): (Vec<String>, Vec<String>) = cad_import_losses(format, std::slice::from_ref(&object)).into_iter().unzip();
+        let open = case["openMeshes"].as_u64().expect("openMeshes") as usize;
+        let mut objects: Vec<_> = (0..open.max(1)).map(|_| imported("box.obj", sample("🧱️two-parts.obj")).remove(0)).collect();
+        objects[0].skipped = case["skipped"].as_u64().expect("skipped") as usize;
+        objects[0].assumed_unit = case["assumedUnit"].as_bool().expect("assumedUnit");
+        objects.iter_mut().take(open).for_each(|object| object.open_mesh = true);
+        let (en, de): (Vec<String>, Vec<String>) = cad_import_losses(format, &objects).into_iter().unzip();
         assert_eq!(serde_json::json!([en, de]), serde_json::json!([case["en"], case["de"]]), "{}", format.id());
     }
 }
@@ -176,11 +178,11 @@ fn touching_solids_come_back_apart_from_stl_and_ply() {
     }
 }
 
-/// 🧱️ The triangles of a box come back as its six faces, an open mesh is refused with the notice that says what to do, and a glTF
-/// export is known as glTF from its head, so it never takes the model-space route.
+/// 🧱️ The triangles of a box come back as its six faces, an open mesh comes in as a surface and the import says once how many
+/// there are and what they cannot do, and a glTF export is known as glTF from its head, so it never takes the model-space route.
 #[test]
 fn meshes_import_as_faces_and_open_ones_say_so() {
-    use crate::import_admission::{decode_cad_import_objects, CadImportFormat, CadImportRefusal};
+    use crate::import_admission::{cad_import_losses, decode_cad_import_objects, CadImportFormat, CadImportRefusal};
     let written = |format: &str| {
         let mut kernel = Brep::new();
         let solid = kernel.box_prim(2.0, 3.0, 4.0).expect("box");
@@ -194,7 +196,12 @@ fn meshes_import_as_faces_and_open_ones_say_so() {
         assert_eq!(imported(&name, &bytes)[0].geometry.faces.len(), 6, "{format}");
     }
     let open = DslValue::Bytes(b"solid open\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid open\n".to_vec());
-    assert_eq!(decode_cad_import_objects(CadImportFormat::Stl, &open).err().map(|refusal| refusal.code()), Some(CadImportRefusal::OPEN_MESH_CODE));
+    let surfaces = decode_cad_import_objects(CadImportFormat::Stl, &open).expect("an open mesh is imported");
+    assert!(surfaces.len() == 1 && surfaces[0].open_mesh, "one surface");
+    assert_eq!(surfaces[0].geometry.faces.len(), 1);
+    let (en, de): (Vec<String>, Vec<String>) = cad_import_losses(CadImportFormat::Stl, &surfaces).into_iter().unzip();
+    assert_eq!(en.iter().filter(|line| line.starts_with("STL: 1 object(s) have a mesh that is not closed")).count(), 1, "{en:?}");
+    assert_eq!(de.iter().filter(|line| line.starts_with("STL: 1 Objekt(e) haben ein nicht geschlossenes Netz")).count(), 1, "{de:?}");
     let not_step = DslValue::String("this is not STEP".into());
     assert_eq!(decode_cad_import_objects(CadImportFormat::Step, &not_step).err().map(|refusal| refusal.code()), Some(CadImportRefusal::UNREADABLE_CODE));
     let (_, gltf) = written("gltf");

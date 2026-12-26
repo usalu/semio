@@ -1,0 +1,4 @@
+{
+  "$comment": "`<plugin folder> <inference id>` of every declared inference no production service runs.",
+  "declaredButNotRunnable": []
+}

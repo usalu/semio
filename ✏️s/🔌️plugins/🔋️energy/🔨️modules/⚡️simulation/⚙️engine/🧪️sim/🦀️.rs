@@ -28,7 +28,7 @@ use crate::results::{Results, RunMetadata, SizingTables, SummaryRow, SummaryTabl
 use crate::results::ledger::{Approximation, Carrier, Flow, Ledger, LedgerFigures, LedgerPlan, ZoneHour};
 use crate::kernel::coverage::{coverage_findings, CoverageLevel};
 use crate::site::WeatherRecord;
-use crate::sizing::{SizingBuilder, SizingConfig};
+use crate::sizing::{sizing_basis, zone_sizing, SizingBuilder, SizingConfig};
 use crate::units::Unit;
 use semio_framework_job::{InteractiveJobStep, OriginalJobReturnClaim, RetainedCloneStep, allocate_operation_id, default_now_us, CancelToken, Generation, InteractiveJob, InteractiveJobCloseStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, RetainedCloneGrant, RetainedCloneProgress, RevisionId, OriginalTurnFailure, StepBudget, StepContext};
 use semio_framework_job_payload::{JobPayloadStream, RetainedJobPayload};

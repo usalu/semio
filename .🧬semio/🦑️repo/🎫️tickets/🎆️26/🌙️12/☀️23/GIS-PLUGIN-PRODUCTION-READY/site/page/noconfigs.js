@@ -1,0 +1,1 @@
+(async()=>{await new Promise(r=>setTimeout(r,1500));const q=indexedDB.deleteDatabase('semio-window-configs');return 'configs deleted '+await new Promise(r=>{q.onsuccess=()=>r('ok');q.onblocked=()=>r('blocked');q.onerror=()=>r('error');setTimeout(()=>r('late'),2000);});})()

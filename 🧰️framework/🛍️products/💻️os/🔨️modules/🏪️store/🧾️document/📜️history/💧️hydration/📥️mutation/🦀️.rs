@@ -11,6 +11,8 @@ const RECEIVING_BATCH_FLOOR:u64=1<<8;
 const RECEIVING_BATCH_ITEMS:usize=1<<14;
 /// 🧺️ The most bytes one batched receiving step may allocate or release.
 const RECEIVING_BATCH_BYTES:usize=1<<20;
+/// 🪙️ The copy bytes a turn has left at least when it batches; below them a batch and its scope may never fit, and the cursor steps once.
+const RECEIVING_BATCH_COPY_FLOOR:usize=1<<18;
 
 impl<P,M> RetainedPersistedDocumentHydration<P,M>
 where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr::StoreState,M:semio_os_spr::StoreMutationFor<P>+OpBinaryReceiving{
@@ -65,7 +67,7 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
    let demand=cursor.demands(source,body)?;
    let single=cursor.step_work_demand(source,body)?;
    let batch=(cx.fuel_remaining()/2).min(RECEIVING_BATCH_WORK);
-   let batched=batch>=RECEIVING_BATCH_FLOOR&&batch>single;
+   let batched=batch>=RECEIVING_BATCH_FLOOR&&batch>single&&outer_grant.maximum_copy_bytes>=RECEIVING_BATCH_COPY_FLOOR&&outer_grant.maximum_items>1;
    let work=if batched{batch}else{single};
    let copy=if batched{demand.copy_bytes.max(outer_grant.maximum_copy_bytes/2)}else{demand.copy_bytes};
    let items=cursor.step_item_demand(source,body)?;

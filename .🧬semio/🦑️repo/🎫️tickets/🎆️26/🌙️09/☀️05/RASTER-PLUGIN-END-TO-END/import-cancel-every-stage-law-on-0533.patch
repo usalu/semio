@@ -1,0 +1,65 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs
+index 0e856cc..b6d77e3 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs
+@@ -360,3 +360,60 @@ async fn raster_file_picker_cancel_retires_mounted_operation_without_publication
+     assert_eq!((after.layers.len(), after.assets.len()), (layers, assets), "cancelled import must not publish");
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
+ }
++
++/// ⚖️ A PNG import cancelled at any stage ends within a bounded number of turns, publishes nothing, and
++/// the next command completes: here the next import of the same file, twice over at every stage.
++#[semio_framework_async_macros::async_test]
++async fn raster_import_cancelled_at_every_stage_never_blocks_the_next_command() {
++    use semio_plugin::{PluginApp, app::TypedOperationResultLane};
++    const TURNS_TO_END: usize = 2_000;
++    let png = semio_s_artifact_raster_raster_examples::art_raster_demo::emblem_image_asset().data;
++    let payload = format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(png));
++    let chunks = semio_framework::kernel::import_payload_chunks(&payload);
++    let meta = artifact_app_laws::meta("local");
++    let policy = semio_s_artifact_raster_raster_editor::raster_mounted_owner_policy();
++    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_raster_app().id }, command_id: "importPngFile".into() };
++    macro_rules! start_import {
++        ($app:ident) => {{
++            let mut identity = None;
++            for chunk in chunks.clone() {
++                let args = semio_framework::kernel::import_chunk_arguments("example.png", &chunk, None);
++                let response = artifact_app_laws::dispatch_fixture_command(&mut $app.0, &address, Some(args), None, &meta, &mut artifact_app_laws::fixture_identity(), $app.1.cx(), policy.close).await.expect("staged PNG command dispatch");
++                if let (Some(operation), Some(generation)) = (response.output.get("operationId").and_then(|v| v.as_str()), response.output.get("generation").and_then(|v| v.as_str())) {
++                    identity = Some((operation.parse::<u64>().expect("operation id"), generation.parse::<u64>().expect("generation")));
++                }
++            }
++            identity.expect("the final PNG chunk admits an operation")
++        }};
++    }
++    for stage in [0usize, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512] {
++        let mut app = app().await;
++        let before = app.snapshot().unwrap();
++        let layers = before.layers.len();
++        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(before);
++        let (operation, generation) = start_import!(app);
++        let mut finished = false;
++        for _ in 0..stage {
++            let (_, _, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), 1).await.expect("funded import turn");
++            if complete {
++                finished = true;
++                break;
++            }
++        }
++        if finished {
++            break;
++        }
++        let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{operation:016x}"))), ("generation".into(), semio_framework_value::DslValue::String(format!("{generation:016x}")))]);
++        artifact_app_laws::dispatch_fixture_action(&mut app.0, "cancelTypedOperation", Some(args), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("exact import cancellation");
++        let (receipt, turns, complete) = artifact_app_laws::advance_registered_typed_operation_within(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx(), TURNS_TO_END).await.expect("funded cancellation retirement");
++        assert!(complete, "cancelled after {stage} turns, still open after {turns}: {}", app.0.typed_operation_diagnostic());
++        assert!(!receipt.lanes.contains(&TypedOperationResultLane::Fault), "cancelled after {stage} turns: cancellation is not a fault");
++        for round in 0..2 {
++            start_import!(app);
++            artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|error| panic!("cancelled after {stage} turns, import {round} after it: {error:?}"));
++            let after = app.snapshot().unwrap();
++            assert_eq!(after.layers.len(), layers + round + 1, "cancelled after {stage} turns: the next import publishes");
++            semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(after);
++        }
++    }
++}

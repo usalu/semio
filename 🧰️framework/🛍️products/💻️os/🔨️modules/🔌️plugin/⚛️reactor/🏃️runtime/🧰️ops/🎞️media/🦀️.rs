@@ -4,7 +4,7 @@ use semio_plugin_decl_app::{ArtifactApp, MediaArtifactDescriptor, MediaArtifactE
 use semio_plugin_decl_media::{ArtifactMediaExportHandle, ArtifactMediaExportPoll};
 use semio_framework::{Fault, FaultFrom, MediaError};
 use semio_framework_value::{FromValue, ToValue};
-use semio_plugin_document_media::lifted_app::MediaArtifact;
+use semio_plugin_document_media::MediaArtifact;
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_plugin_program::PluginProgram;
 use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;

@@ -1,65 +1,11 @@
 //! ⚠️ Errors and pixels of surface paint: the paint error with its conversions and the checkerboard, image and test-only brightness and blur pixel helpers. See [`super`].
 
 //#region ⚠️ Errors
-/// ⚠️ Raster-paint host errors — JSON decode failures, unsupported document schema, and image decode failures.
-#[derive(Debug)]
-pub enum FrameworkSurfacePaintError {
-    Json(serde_json::Error),
-    Image(String),
-    UnsupportedSchema(String),
-    Composite(String),
-}
-
-impl std::fmt::Display for FrameworkSurfacePaintError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Json(error) => error.fmt(formatter),
-            Self::Image(message) => formatter.write_str(message),
-            Self::UnsupportedSchema(schema) => write!(formatter, "unsupported schema {schema}"),
-            Self::Composite(message) => formatter.write_str(message),
-        }
-    }
-}
-
-impl std::error::Error for FrameworkSurfacePaintError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Json(error) => Some(error),
-            Self::Image(_) | Self::UnsupportedSchema(_) | Self::Composite(_) => None,
-        }
-    }
-}
-
-impl From<serde_json::Error> for FrameworkSurfacePaintError {
-    fn from(error: serde_json::Error) -> Self {
-        Self::Json(error)
-    }
-}
-
-impl From<semio_framework_pixels::RasterError> for FrameworkSurfacePaintError {
-    fn from(error: semio_framework_pixels::RasterError) -> Self {
-        Self::Image(error.to_string())
-    }
-}
+pub use semio_framework_surface_paint_model::FrameworkSurfacePaintError;
 //#endregion ⚠️ Errors
 
 // #region 🔖️Pixels
-pub(super) fn checkerboard_rgba(width: u32, height: u32, light_cell: u8, dark_cell: u8) -> Vec<u8> {
-    let mut rgba = vec![0u8; (width * height * 4) as usize];
-    let cell = 16u32;
-    for y in 0..height {
-        for x in 0..width {
-            let idx = ((y * width + x) * 4) as usize;
-            let on = ((x / cell) + (y / cell)).is_multiple_of(2);
-            let v = if on { light_cell } else { dark_cell };
-            rgba[idx] = v;
-            rgba[idx + 1] = v;
-            rgba[idx + 2] = v;
-            rgba[idx + 3] = 255;
-        }
-    }
-    rgba
-}
+pub(super) use semio_framework_surface_paint_model::checkerboard_rgba;
 
 #[cfg(test)]
 pub(super) fn apply_brightness_contrast(rgba: &mut [u8], brightness: f32, contrast: f32) {

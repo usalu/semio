@@ -1,0 +1,1031 @@
+{
+ "listed": "2026-12-23 20:37",
+ "files": [
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📣️notify/🦀️.rs",
+   "sha256": "c2c00e81ee81b8a6c742923c43aa87cb807872edb00adea947b6b20c21cb485c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/🦀️.rs",
+   "sha256": "82ad69755ac73ab61d0236840711c43ea09666d04c8d870b087273c444e889bd",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🦀️.rs",
+   "sha256": "383ac57d3db3537ae9e546a8b5d604e980fd8069ff0bae161b928b0762898f92",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🧪️tests/🔬️quick/🦀️.rs",
+   "sha256": "f024a45eacafd4ed037cca4734c9d587958dde3093ea32ab1f04511e0be43b75",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🖥️ui/🦀️.rs",
+   "sha256": "967dd15893611652aa25c5b052ab02236c6da0e9f2da827d2197b4971e1204dd",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🦀️.rs",
+   "sha256": "c94901b511ce368368d14daa641fa69eb577de3c22778dfeb91ca5ceb8b85aeb",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/📋️reports/🦀️.rs",
+   "sha256": "0238794d168c7af3af2baec103bc81282c49a6ae8fbe7c308b594b0d7850e120",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🧪️tests/🔬️quick/🦀️.rs",
+   "sha256": "ac25f0a91cecff74a62b37f49f64ee959caab7feaad16cf98dbc66361db139c6",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🖥️ui/🧪️tests/🔬️quick/🦀️.rs",
+   "sha256": "dea35c4826c46e4947b38df567979c5ac5db112a6b133bb304454ef7bdb79f04",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🛡️policy/🙋️approval-coordinator/🦀️.rs",
+   "sha256": "892803cbc05a57dcea185f7d7a6adee685c57c72a5bdd0fb64892b44cdbd85ee",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🦀️.rs",
+   "sha256": "821df1d0e91ce231cb974985e6630533c0dfac732c85bcb452aa4f4eba3d1aab",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🧩️instances/🦀️.rs",
+   "sha256": "ccea23319657fd837ecc5f1a9232e109705b8d03eab906ae2d6775b73af0ba19",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/📐️tool-shapes/🦀️.rs",
+   "sha256": "62b4c631b3037bb04560a190453afb375b3d14e7173a6250ed658adbd1da14e9",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🧪️tests/🧫️fixtures/revision-part.json",
+   "sha256": "f60ec2d07e76bdbcc64871ddac70dc56060fd103438fcb73d6987d49fd571e43",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🦀️.rs",
+   "sha256": "10874af06d46ea6ec3f4048ce2c423b6604b94e0b3ffa8772c6c2d2cee059d72",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🧭️core-and-mutation-tool-schemas/🦀️.rs",
+   "sha256": "ad1cb91a317f9a70cf66c1c218b247c32456188aef86e1fbedc5e21dc5d5f624",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🔬️probe-documents/🦀️.rs",
+   "sha256": "042c4943653cab7b7f397249b6b163e27e82f2e8ffef88629bddfcd41008e0e2",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🐚️channel/🦀️.rs",
+   "sha256": "0c8a8cb601c9d078eb5acf998efc7e59bfbd1bd6d9dc6a7b9c015d67fa5af865",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🐚️channel/🧪️tests/🔬️quick/🦀️.rs",
+   "sha256": "8b942da57c40ad4f2c37144b29441e098c9e76ced8f7bdbf828d2838742824f4",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎥️view/🦀️.rs",
+   "sha256": "b99da3c4e4539ad91608ae59debbe89407c07ae8ba24e1a4e663077404399dd2",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🎥️view-tool-schemas/🦀️.rs",
+   "sha256": "0d735015ad98f0e5d1ba72ad05f801e1f7ea659ca11c546cf0bf63cd75726cb6",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎥️view/🐚️live/🦀️.rs",
+   "sha256": "a659ed053d03ad3867405aee0e38b845cc2293989e0ecb3928d1e0ef528ea746",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎥️view/🧪️tests/🔬️quick/🦀️.rs",
+   "sha256": "a4ef2931c7dec43404920993b9cb6d402adad93f4b81674f3f6c4a13feba7d4c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎥️view/🎯️targets/🦀️.rs",
+   "sha256": "c51a6d5f8b397ffa94cae40ce88b4d1c9df7251246efb8dbb8b8c0245baca09d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎥️view/🧪️tests/🧫️fixtures/targets.json",
+   "sha256": "b0c245b87a66a4e8c586ef33596daa474e25d89d9cfcde59ef3c8f5d7f4b5324",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🧪️tests/🧫️fixtures/records-appendable.json",
+   "sha256": "9ab6463cb111bcbe606765e985d43bbe18ff793c35035c52ce7d24949d9cb442",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🪜️entry-lifecycle-and-retirement/🦀️.rs",
+   "sha256": "5187e402dc0de1c00a8c3cc5cf22fe3ca39b2a35fdd19c1e2f0e5f568d6ec4c1",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧽️reset-action-args.json",
+   "sha256": "11a7b2a9e26df91ba98176db4357bdd80d8dcdc826979756557930b6c089e688",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔬️set-active-utility.json",
+   "sha256": "c4d9c09d71133adc06c63100d2375203fc927f5c834e164c7a25fb0260ba512d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🗝️set-opening-preference.json",
+   "sha256": "31c11b1c17f158a59f40511b446d4a39fe7ecfc7b390249b5ef0a04e68824569",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/➖️error-set-panel-size-negative.json",
+   "sha256": "7923471b39385c3575230c0451b65d2d2cf81266487d8430d8e1a5963b9bdf14",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📖️set-ui-terminology.json",
+   "sha256": "3dcf4079458b2bbe9c1af7d7e0b23f1fe2104fd14076285def6e04947772f23d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🚦️set-document-sync-status.json",
+   "sha256": "20ac62d5342cdc9f4baccbcc8466f7d29d46ab99b0d24a0ccd4963801507702a",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📨️stage-command-arg.json",
+   "sha256": "0a8a80b015920d73c5cd8b722d74bf5e54e695c2275c6f9212537a24a5abef63",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/💧️hydrate-dock-ui.json",
+   "sha256": "2d33733751536a415a1d1e0edf24ef85eb6f1114404686342a0d54bf4e8d54e2",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🛠️set-dock-override.json",
+   "sha256": "a674430a95775a8850b0026154ce6d7992ed1d6ef0e56916a425e59c41829459",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🪆️dialog-stacking-close-top-keeps-rest.json",
+   "sha256": "644b27dde2712dd62561481010614dea5b71b558c0aff55bd2cbf584808cdbfa",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🛤️set-sync-draft-path.json",
+   "sha256": "eeb055287a0b75f249a8752a0fbb33f3eb621303ca64fde16854b7b24c457378",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔎️set-find-open.json",
+   "sha256": "92bfddf107b543f29fafa04d6321bd8423e9c1f4c0197003c3b39d5c9f967752",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/💾️set-storage-scope.json",
+   "sha256": "4d7b12475f481e14b7535011df88310371f451004e6ff3415f6642b4a6550b48",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/↩️reset-keybinding.json",
+   "sha256": "950f5683a90b6baac21dc7aef3e5d1ffba7634290ffdb4a7afe739040aae888f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🗃️set-shell-layout-stack.json",
+   "sha256": "ed8fa6fedb35e56a9936dfa3a01afd884b3783e9a72388d8d88e0fecfe092a27",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🌐️set-sync-backbone-uri.json",
+   "sha256": "8fb29ec6f2f06a165dbf8f106cdf6230db161d563bbee3525b2311234b4372fb",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🌳️set-tree-open-state.json",
+   "sha256": "282eee4cce8f98cf11f21a4ef545a7b6ae36fac962917bd82ad50e48524d931b",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🖊️mode-tool-exclusion-tool-clears-utility.json",
+   "sha256": "a236f7322c99a1ecb75b11a5d33e2ef8f18f3ffca87cc28e6975f7ddc8596450",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/↩️focus-after-closing-focused-window.json",
+   "sha256": "fb790504eccc3922d34e37a009a2400c2af05bc3b2dd7c3e90916674fa1937b5",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🪟️set-extra-windows.json",
+   "sha256": "37f74f5e1ac2dab8e0841109be2f1ae6ca4aff77fb6c8cfe68e03626e03bae2f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🌐️set-ui-locale.json",
+   "sha256": "13773935433513880a5f6e4074079a8ac68dc266451b031e3cbc27b1ef6c293b",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🎭️set-open-with-focus-role.json",
+   "sha256": "92a73e8b87ff0267ea647b3ade3edc351a2960f9eceaa2dc3a3a188ed4bb65bb",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🏁️complete-introduction-interaction.json",
+   "sha256": "f70f3e4979aac20d7ddaff024d77fb031c6214d841c7e79f1fcd6c314ba9cf45",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🪑️set-active-example.json",
+   "sha256": "9496aa8ef1c7c1d87b85eb022192337d99e6de1fe9ff04eb171dc5c30b7d2e42",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔔️show-transient-notice.json",
+   "sha256": "be8771cc4b4da89aee5d9f09fe7aefec9afffbc25ee745646c188abc5944e975",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📱️set-mobile-panel-visible.json",
+   "sha256": "bb59eac4da4466e405290b491de4973488eca2c15d8c48d91d33d56b684e5800",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧱️set-ui-layout.json",
+   "sha256": "9d92533bb94dc3ca97dd7afa2f28e50c1e10ecbb06c50f1288bd91c899e7f74c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/✏️set-active-tool.json",
+   "sha256": "6d5a10e0be11ade28d4d7dc8adde00b3b368517c52849014c1d4df291f0e237a",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⏳️set-operation-reveal-delay.json",
+   "sha256": "f87763cdcf08154fd897544f0c302b029a22b17c8ec5638cdf954b4541d8f676",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧩️set-shell-layout.json",
+   "sha256": "29a8e779356cb7756e70c28a27d3e225a1ea03c9d99ece961c31e0c973a8899d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/✅️resolve-conflict.json",
+   "sha256": "ee7aafc412f00459c91c2ff1faf606faf7653424411beeae1fd19fce6fd195df",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📝️set-ui-driver-draft.json",
+   "sha256": "1fc1ec85d612ae06af856bd40590e48a31ddeb68113050a531c360f82b3bc537",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⏮️reset-command-args.json",
+   "sha256": "14230e2426f96f1c5f4442addca44764c82c9b7277b8e420833e59f103e52a2f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔍️set-search-open.json",
+   "sha256": "a02424362df09b20df9cb08f01a04e48b864b2c94c1c5fb9908d5d88896614b4",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔌️register-loaded-plugin.json",
+   "sha256": "8ca1214e0c578e34b607f05c843844ab9d1c14bb9ab2dca684e6a0cc12dd5894",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🤝️set-merge-policy.json",
+   "sha256": "abe22a30df9a07a309a31f316d9016a6e3e984e357f274cb99b886ebda54549d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⏏️unregister-loaded-plugin.json",
+   "sha256": "651a38d5b83949e4552b81c080b83c2ea369358f6935a9cd4a1ede62faa373ff",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⚖️select-conflict.json",
+   "sha256": "d562f767f6af8c0d4ded58746df3e49d7417d0049c874b0f4a72215436a5997b",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/👁️set-panel-visible.json",
+   "sha256": "fd37b8678dc336f23847b2a7d44fd40c31737c32f8d2a3f90046ac7aed413a0c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🏷️set-app-label-override.json",
+   "sha256": "233392e7f5108fb6080ad72bfe0f86cceffe7519ff020dcbd03561fa98105328",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/💬️open-dialog.json",
+   "sha256": "cae12aa0bbc8c1d2ba8ae6b4210f6c433c799cffb20b87b35c047c753c38f15e",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🪪️error-close-dialog-unknown-id.json",
+   "sha256": "2dfb0d0fde71c6ddd01044682d82a9a64758eb7df29986b3915733881d28bf09",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📏️set-panel-size.json",
+   "sha256": "04b4ce73a90e8267d561e7b5d7858e59a5196fa20fa9c5bff2ff551f4b9daae6",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/👻️error-unregister-unknown-plugin.json",
+   "sha256": "50e83d0b2aec621fd8fdeeff25ba4b2742d4a4904d1ae7a8441926416ca4cbab",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🩺️set-plugin-supervisor-state.json",
+   "sha256": "eea1a5ebff2f732089fa26a1beb8e54d3bd1c87f7c883f9dd1a0862410fb4ed8",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📲️set-mobile-panel-path.json",
+   "sha256": "9e24573694fe68355e6c2d3483a029dea1bda8894314a932c471d07db8c4c1dd",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/👤️set-active-session.json",
+   "sha256": "d83c0ccdd4207a776a1151569a1fc6d1b750b628f64104a2180a0f393c8b1460",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/👋️auto-start-introduction.json",
+   "sha256": "1d5f686132074b57ef1ea9ffadff700c5e47971eb2308bbb2b00e97fda3a6033",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/❔️error-select-unknown-conflict.json",
+   "sha256": "fef00c75c680ec62a76d4dee720af133dff2a86e658e284e45f634a5c7605d7c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🚨️set-session-error.json",
+   "sha256": "fa13371dd92ce4eba71396ae1264822cc17c673ae7b0534285d8fcf9ef9904e9",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🗂️set-sync-card-kind.json",
+   "sha256": "21f7df0a823ae309e23368b0790354c328fa08772e8a4b03e1419c172f225689",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/💡️set-document-inference-port.json",
+   "sha256": "4450793fd0726d6d4c41a09718537d5e5cb01db282da4484ae58e1155d4e3597",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔑️panel-path-memory-keys-independent.json",
+   "sha256": "3510f77d85ca2b24b40e1415957ccdd0a925c163a4c1b2e843b235645ea6fb65",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🎮️set-command-expanded.json",
+   "sha256": "afc607e53ad5b0ddf4550276dc428e12d0cae3324b33087aaa23fc76247e6084",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/👣️set-introduction-step.json",
+   "sha256": "6f6fcaaf83ab1523d42be1e90886e188efe0154d4e331f06b1476338940c1bd5",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/↔️set-action-pane-expanded.json",
+   "sha256": "004cbdfa246d008c4d83556741e6833ed99962d454a776206937a646973f65b5",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧰️mode-tool-exclusion-utility-clears-tool.json",
+   "sha256": "3b1455d54a38d78c00f2969f296703052046dde7a23dbd9a75f042a0a57d9bb6",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🕳️error-close-dialog-empty-stack.json",
+   "sha256": "e80c7d1798bba55ff6d5302ef5c9f87558e4ace6be645c0bc8461bf3382cee81",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🎓️set-active-tutorial.json",
+   "sha256": "dc3487f5dcb325292d1dce63429a531469c0520d176c9051743faaa6213c1494",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧹️clear-document-inference-port.json",
+   "sha256": "6a332c40a20b24880503de9e424ce4c4f297e27caaaece7370ce3343a155b226",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🫙️error-set-ui-theme-id-empty.json",
+   "sha256": "0ef7db63a71688cdceff32b9d181a932c93c3acdc795f684fcd7f7a8b4b49f14",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔋️set-plugin-status.json",
+   "sha256": "31aa32d7b114a2164c4aad29940af12e9d390dea1cb50c56348cd75d5145a959",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧭️set-panel-path.json",
+   "sha256": "4bfc1db2714863fe499ef97539ef292bc80b24490d6d278ef2cebad85e0b1e75",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⚓️reset-dock.json",
+   "sha256": "04301b77b044f97e3798900f1da31d198364130e80072ae84c7e478097ce77b1",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🫙️error-set-keybinding-conflict.json",
+   "sha256": "7ed60e6d3e158a4e3d7c0e5e782b3a2f8acf41de30dc0001dcb6cc27aa0a75c1",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🧠️set-panel-path-memory.json",
+   "sha256": "0bc6d91d28ee3166a6da113ee27e52cbd517ef612edc893ee59a1dd32d31192a",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🥞️dialog-stacking-open-second.json",
+   "sha256": "7c5307c073826b3ef6bbd19a74cdf2966202e0a6b242a5880ed3d453494337fe",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⌨️set-keybinding.json",
+   "sha256": "7a5b2e716b43dc7fc70e7e29296c02a5101185c3be3430cac1361ad7a41e43c4",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/📥️stage-action-arg.json",
+   "sha256": "3fe832dd82b474f1152692aa623115b1a66ea0a49da8aff49de5960840270938",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/❔️error-resolve-unknown-conflict.json",
+   "sha256": "69089b285f925f61c5eaa1462e4a20a3d31811fa3829b6bc9bb46078e6ec8712",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🎨️set-ui-theme-id.json",
+   "sha256": "0bd0184743782d28d8a50c9bd2e0be149be9a34845233994001f6ff36e868309",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔕️dismiss-transient-notice.json",
+   "sha256": "22d9c850da597239124071150707688824e1e83f304cb2096db35956428639b5",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🈳️error-set-window-title-empty-id.json",
+   "sha256": "3fc6f2d03cb234818281ec1ce30a891eb140a336a540e1cdafc42277f3c5d729",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🌗️set-ui-appearance.json",
+   "sha256": "e6a4eee31d77fd58a79438e95d27ce34a644b47fdb5c30e40f9e2be47c18ac2f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🖌️set-ui-theme-draft.json",
+   "sha256": "fe98723784f845e7b1ae7f1701bb4ca54ab60a79e3c33a2de85a1f2b4f382fa9",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🚪️close-dialog-top.json",
+   "sha256": "1eb61f3620f6195087396fec8bf197d48acee2fb1ee362330687857998b1d851",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🎯️focus-window.json",
+   "sha256": "c2d098a5549c375a5a56bc03c5471ae08c8cd86d7a91c3c5f4b67ec11403ee54",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔤️set-window-title.json",
+   "sha256": "f2045d85e7564783b5a075050c1e32e44223e6ef5306cad3542b5b55f3abaf22",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/⚔️set-conflicts.json",
+   "sha256": "53c7386729cf781d5bef95e7b23de393f1ee1eec49d1bbae4342e4757e09721d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🪭️set-action-pane-folded.json",
+   "sha256": "f795125d9d0c4d23553034a0fb559ba5c4650484e32df139b7780a626ca22088",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/🔣️set-window-icon.json",
+   "sha256": "ff8bf3f94137906425579b9f4c431003dc777024332cbe54ba2c692d2baf2c7d",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🔬️unit/🦀️.rs",
+   "sha256": "874ee4ef3ef4f0a784c046ca1115945f7359be4b130feab4babf7c7b545ee605",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧬️schema/🔣️.json",
+   "sha256": "407b1164fc24d7251b25a1774b499c589b2002657765133f42077ff6419fe154",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🧪️tests/🌱️turns.rs",
+   "sha256": "d769fcf8fefa3f2d72ad92239c4bb6a471f877f0c13025641435f6e9d2a56f1c",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🧪️tests/🧫️fixtures/📏️memory-widths.json",
+   "sha256": "418bd2915e2da955618fd4419a8c3df420935f3c0c8f346930626dd06633b898",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📥️document-load-undo/🔣️.json",
+   "sha256": "6e42492911de2544b5ce648dae3456e3bfd3a820e9b4dcec143c7cd0794af557",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6/📥️document-load-undo/🦀️.rs",
+   "sha256": "9fba5469cd2e98100ecdb7c5232f7226dc6a7fe6330da4a11f5ad110627385a1",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts",
+   "sha256": "8b3f16432c4484a9c28894d0d3469ea4da8a79db8a2a9d6e287b415a9661dec0",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/📜️ui-contract/🟦️.ts",
+   "sha256": "07d68833626c8cbbc138a74545c3a05a379d1cd28577cfd0134f71233a927196",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚧️agent-replacement-guard/🧪️tests/🧫️fixtures/🧵️follow-up.json",
+   "sha256": "8728378d61c22d525b3bdaa63b251b341c4d035289a578313d867d1c4938fd3e",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧪️tests/🕰️gateway-history-process/🟦️.ts",
+   "sha256": "a0d392325ebc7181a3f3e430e25d698bc76793712c63ccaad804bf43aeb12b64",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧪️tests/🕰️gateway-history-process/🧫️fixtures/🔣️.json",
+   "sha256": "aac83df42188f4d044b53e35bb2e795ff97e9abb0ab9ba6c52b2bcdf042116f2",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🗿️artifact-authority/🧪️tests/🧫️fixtures/🧷️original-query/🔣️.json",
+   "sha256": "21138d9f7563c251a8e5a6859c7d172c63201469c7079cd1c6ffe60ca54fdbc3",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪞️agent-shell-state/🧪️tests/🧫️fixtures/🔣️.json",
+   "sha256": "cf54ad99119e75ea1e30bca8c4dd0e13e1a43da225db9270fdb83802e184bb45",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔌️gateway-exchange/🦀️.rs",
+   "sha256": "9a5076220f2c312a12c91f9c0c757667a6db4fbb22fa5a0e1247cc9ab63e1218",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔌️gateway-exchange/🌐️browser/🦀️.rs",
+   "sha256": "7341aa24e7f7d60d2e3e3273a5853d4c4e73edd3d24c781f76df31676ce712e4",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️hub-actor/🧬️schema/🔣️.json",
+   "sha256": "a08d4461c708dfd0c57c63174c4aa33ebe5e01ad4fe5c6192c69b29d0d8806ce",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🕰️artifact-history/🦀️.rs",
+   "sha256": "36dc24b6291e76aacfda4a371ba1e4faeeb8c3e7b775334757a90bf046243aac",
+   "kind": "ours",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🕰️history-tool-schemas/🦀️.rs",
+   "sha256": "bab269186770594cd2699165dc7d01518cb485ed9fb92b3391b70f4980e7eb7b",
+   "kind": "ours",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/💰️budgets-and-limits/🦀️.rs",
+   "sha256": "f1c0017f278e551559f8135234dab8402e66db6c96bb1430ec13639a7b8fad8f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧰️capability-declarations/🦀️.rs",
+   "sha256": "8dc79015d190cef723721e8d88a019016edc051f14d11379d964c0b04746544b",
+   "kind": "ours",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/history-verbs.json",
+   "sha256": "3029f6ba31b2186aa6a4a987ee59c59b75462b5bc821ecaf051a7c34174b17f5",
+   "kind": "ours",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/history-approval.json",
+   "sha256": "350255fa201b8e798c860eaf08895e906d034aa5d388471e2b423142d6d3cb91",
+   "kind": "ours",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🔌️client/🟦️.ts",
+   "sha256": "87e8bec05d38cbd35f0fd5ad04ca9c2d5239ac7b31f628feb38c74b856598581",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🧭️ribbon-menus-and-surface-context/🦀️.rs",
+   "sha256": "8bbfa56b9637a9d35acb361e6ede2d69cde5dd951e76214e8592df9341cffb26",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🗒️peers-clipboard-and-history-panel/🦀️.rs",
+   "sha256": "29570698f50e7a25f92ea104358d21f5a0a23564d43365cff684ee6597e2148f",
+   "kind": "ours",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🎚️config/🏭️bridge/Cargo.lock",
+   "sha256": "efb5681c74d4e0496d9bc4e46eeeae336a9f3a1c6271e83d8fe3e2e52f1723b3",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.lock",
+   "sha256": "e356f5e2d7301d68a5e02677726fbc5bc531ba113b0d52c2b745f9773b114144",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/📦️packages/🦀️rust/🦀️.rs",
+   "sha256": "f159b38c42711a206269de83a9b3e2f6a11fad06240345079a30df520f910661",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📦️packages/🦀️rust/Cargo.toml",
+   "sha256": "28c75efd4ccd6dfe2a48827844cef2730d3ed3c7a4ca65540b6835c1a682c123",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs",
+   "sha256": "82232e4382ad3ca81e863cf88b545f224a9651439eea4f08bef231a685eed826",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚰️shell-frame-pumps/📦️packages/🦀️rust/Cargo.toml",
+   "sha256": "2b7e860b98e5490e7089ae1b3fa179156d8bbcea55d1eb957876a8b74a430f68",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts",
+   "sha256": "61d72ffe61b0d18066bfe543e94785b16d37f902da7a9fed152eef58e7f33172",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+   "sha256": "49a63691f6a6027a086babc56fa9226c2ff2e527d35dcd9977c382aa97b9914c",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs",
+   "sha256": "84a4521113e4459d098c94c6888dcf3f03e896e1544b9e8b2c934ee79ca0baa6",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs",
+   "sha256": "589b1681a115c4aeb7af0e0ce4ddeb0d335acf67368710c4c352cadd269a4bd1",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs",
+   "sha256": "6b71dca53e8297974ea6aec9f12d2985dbf247b719078d3070db8671d82eeaf8",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs",
+   "sha256": "03a59d1f0b3e3ce9610be81af20bc480d7bbdb6484101a119d7e3185906f47fb",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs",
+   "sha256": "562d49c99ee85a4e3bad264fdf842eb53495be1620bc9eaa96c92cf8ed6f4956",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs",
+   "sha256": "d4e915a76aa1ac51df86affe38c8c84b9a46e60382594177cb556fbb30677ca4",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🧬️schema/🔣️.json",
+   "sha256": "c1ac05b406898bbb52936ee72ba45ad951db26f066a44d14761a99253ec91c5b",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🟦️.ts",
+   "sha256": "a9ae5f6b0521e0229e7463908db6ab07cf53b5c2d07aa339507a2c170e5a97f0",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/📤️send/🟦️.ts",
+   "sha256": "368302bb6c6897b597c67f6a60e889a053d947cccf609eccf0414d03aee1e88e",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🧪️tests/🟦️.test.ts",
+   "sha256": "c6f3d11e054566a7d70b1c42fe1365775951d8cbe5235f99e159185addb30641",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🧪️tests/🐍️.py",
+   "sha256": "e565ce888692c0ef55974413ef02f3288ac86c094abacf41fc7a9f652378e0cf",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧳️carried-source/🧪️tests/🔣️.json",
+   "sha256": "95cc6189cf920c5432ea998f23fb75b4aad118146fc0cf202889d3896319f3db",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs",
+   "sha256": "40c478b740ade48a20a521915744af292189286e9a2d4b948c9a4126cc2c77fb",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🌱️native-admission/🔐️query-lease-tests.rs",
+   "sha256": "c21e6dd67beb4fe8b7457e91082816494c828608c57b89381fe7306587e473ca",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/🌱️canonical.rs",
+   "sha256": "c2f4e614094b9cc57ea6b84062e8d6a1c2150e0c3ebd2989827bfeb89edef76e",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/📥️input.rs",
+   "sha256": "09042acc6731bffb94fe146ecc1dee5e0e1cbb7079c0b1e418d2af6536afedfb",
+   "kind": "merged",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🕰️artifact-history/⏪️edit-past/🦀️.rs",
+   "sha256": "0b72d9297ba5afa1200da9edd3bda017d7972c184b529622e627636885baf64a",
+   "kind": "already published, checked only",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🕰️artifact-history/⏪️edit-past/🧪️tests/🦀️.rs",
+   "sha256": "d6160dc7fac5c1284e7bf77a2d72a3d5d92844b0e1e24ecf186f62a4885e6017",
+   "kind": "already published, checked only",
+   "group": "editPast"
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🕰️artifact-history/⏪️edit-past/🧪️tests/🧫️fixtures/edit-past.json",
+   "sha256": "5965dda37ba83c5bf79ecf361d6af20f5a484f9274d5de9356b69f431bf0cf03",
+   "kind": "already published, checked only",
+   "group": "editPast"
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🏭️process/🗃️apps/✏️process-editor/🦀️.rs",
+   "sha256": "7117fa342367b754c1910052e3a3a57320ccc452372cc0f595f395c30789d76f",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🏭️process/🗃️apps/✏️process-editor/📦️packages/🦀️rust/Cargo.toml",
+   "sha256": "042717a602b7b2103e7e49d1fa6bb6ee091b83b64e43d3489242c9df8462d217",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖍️draw/🧩️component/🔣️.json",
+   "sha256": "ceb3914a42a1c1e9fcbddb327908558711e8d1cc7a4a04d189601bc3cdb9981e",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🌎️hub/🧩️compositions/🖍️draw/🧩️component/🛂️.descriptor.semio",
+   "sha256": "66c023126280c3852ee3a7e2817b864d6504e562dc2e2015fa078ac60fa42340",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/🏷️job.rs",
+   "sha256": "a4e18524625c4f8910fdbfda6c94e2bb6607d34fc45eac9a579c622d431a6172",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔀️post-turn-relay/🎟️unit/🦀️.rs",
+   "sha256": "b0308d12cf0e23d5a3d6842312a4f59ae366a192790e4bcfb09aa6929acd3795",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🎟️capacity/🧪️tests/flight.json",
+   "sha256": "f5bd75cb52fe90559d2d15805f83704dd5ed2c94bc34891c97fe9ef03167d303",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔔️wake/🧪️tests/🦀️.rs",
+   "sha256": "ca3ca8681b219c26d1d4765adf888af94c719db0c5714f2606fdbde305b1b8e2",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🧪️tests/🧫️fixtures/🔣️.json",
+   "sha256": "ad34913dd7fdac787668b1881a151aab5c05ace3beedcdf8dc7d20eff4d88e08",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🧬️schema/headless-evaluation.json",
+   "sha256": "0111dbcfe2d9b074eba1a48c10ebfb5b6d44151734c68e2fcebad07f5dc6b00f",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  },
+  {
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥬️tests-05-4/📦️packages/🦀️rust/Cargo.toml",
+   "sha256": "c751a0208dbe1d471887d38d33503a4c51aa4e31be9eca627ab700b944d227b1",
+   "kind": "ours, newest entry is the committed text",
+   "group": null
+  }
+ ]
+}

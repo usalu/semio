@@ -6,18 +6,26 @@ use semio_s_artifact_cad_cad_inferences::linked_edit::{CadLinkedEditOutcome, Cad
 use semio_ui_locale::LocalizedLabel;
 use std::sync::LazyLock;
 
-/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 35] = [
+/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
+pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 44] = [
+    ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+    ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+    ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+    ("app.history.nothing-to-redo", "Nothing to redo.", "Es gibt nichts wiederherzustellen."),
     ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),
+    ("cad.edit.nothing-selected", "Nothing is selected. Select what to change first.", "Nichts ist ausgewählt. Wähle zuerst aus, was geändert werden soll."),
+    ("cad.group.not-grouped", "No selected object belongs to a group.", "Kein ausgewähltes Objekt gehört zu einer Gruppe."),
     ("cad.object.locked", "A locked object cannot be changed. Unlock it first.", "Ein gesperrtes Objekt kann nicht geändert werden. Entsperre es zuerst."),
     ("cad.object.not-a-number", "Enter a number.", "Gib eine Zahl ein."),
     ("cad.document.too-many-objects", "This step creates {created} solids and the document would hold {total}; one step creates at most {step} and a document holds at most {document}. Nothing was changed.", "Dieser Schritt erzeugt {created} Körper und das Dokument enthielte {total}; ein Schritt erzeugt höchstens {step} und ein Dokument enthält höchstens {document}. Nichts wurde geändert."),
     ("cad.import.oversize", "This file holds {bytes} bytes; a CAD import accepts at most {maximum} bytes.", "Diese Datei enthält {bytes} Byte; ein CAD-Import akzeptiert höchstens {maximum} Byte."),
     ("cad.import.unknown-format", "This is not a supported CAD file. Use a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene JSON file.", "Das ist keine unterstützte CAD-Datei. Verwende eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder räumliche JSON-Szenendatei."),
     ("cad.import.unreadable", "This file could not be read as {format}.", "Diese Datei konnte nicht als {format} gelesen werden."),
-    ("cad.import.open-mesh", "This file could not be read as {format}: it is damaged, or its mesh is not closed. A mesh has to be closed to become a solid: close its holes in the program that wrote it, or export STEP from there.", "Diese Datei konnte nicht als {format} gelesen werden: Sie ist beschädigt, oder ihr Netz ist nicht geschlossen. Ein Netz muss geschlossen sein, um ein Körper zu werden: Schließe seine Löcher im Programm, das es geschrieben hat, oder exportiere dort STEP."),
     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
+    ("cad.import.stalled", "The import stopped making progress and was ended. Nothing was changed.", "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."),
+    ("cad.import.unknown-version", "This JSON file is version {revision} of the CAD document format, which this editor does not read. Update the application, or export the document again with this one. Nothing was changed.", "Diese JSON-Datei hat die Version {revision} des CAD-Dokumentformats, die dieser Editor nicht liest. Aktualisiere die Anwendung oder exportiere das Dokument erneut mit dieser. Nichts wurde geändert."),
+    ("cad.import.nothing", "This file holds nothing to import. Nothing was changed.", "Diese Datei enthält nichts zum Importieren. Nichts wurde geändert."),
     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
     ("cad.media.input-shape", "The geometry must arrive as text or bytes, not as an external address.", "Die Geometrie muss als Text oder Bytes eintreffen, nicht als externe Adresse."),
     ("cad.media.input-capacity", "The geometry file exceeds the CAD import limit.", "Die Geometriedatei überschreitet die Grenze des CAD-Imports."),
@@ -30,6 +38,7 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 35] = [
     ("cad.link.models-unlinked", "This edit in \"{origin}\" cannot be carried into \"{model}\": the models are no longer linked.", "Diese Änderung in \"{origin}\" kann nicht in \"{model}\" übernommen werden: Die Modelle sind nicht mehr verknüpft."),
     ("cad.link.edit-refused", "This edit cannot be carried out: it names a primitive or a model that the model space does not hold.", "Diese Änderung kann nicht ausgeführt werden: Sie nennt ein Primitiv oder ein Modell, das der Modellraum nicht enthält."),
     ("cad.export.empty-pane", "The current pane has no solid to export.", "Der aktuelle Bereich enthält keinen Volumenkörper zum Exportieren."),
+    ("cad.export.empty-selection", "Nothing is selected in this window. Select objects, or export the whole document.", "In diesem Fenster ist nichts ausgewählt. Wähle Objekte aus oder exportiere das ganze Dokument."),
     ("cad.export.unknown-format", "\"{format}\" is not an export format this editor offers. Choose one of the listed formats.", "\"{format}\" ist kein Exportformat, das dieser Editor anbietet. Wähle eines der aufgelisteten Formate."),
     ("cad.export.pdf-unavailable", "PDF export is not available. Export SVG and print it to PDF from your browser or viewer.", "PDF-Export ist nicht verfügbar. Exportiere SVG und drucke es im Browser oder Betrachter als PDF."),
     ("cad.export.drawing-too-large", "This model is too large for one line drawing. Export fewer objects, or export STEP, IFC or glTF.", "Dieses Modell ist für eine einzelne Strichzeichnung zu groß. Exportiere weniger Objekte oder exportiere STEP, IFC oder glTF."),

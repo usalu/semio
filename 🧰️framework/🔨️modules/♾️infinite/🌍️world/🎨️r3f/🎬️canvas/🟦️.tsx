@@ -417,13 +417,14 @@ function WorldOrbitControlsBridge({
         pinchOwnsReceipt = false;
       }
     };
-    const gestureDocument = pointerTarget.ownerDocument;
+    const gestureWindow = pointerTarget.ownerDocument.defaultView ?? window;
     pointerTarget.addEventListener("pointerdown", onGestureDown, { capture: true });
-    gestureDocument.addEventListener("pointermove", onGestureMove, { capture: true });
-    gestureDocument.addEventListener("pointerup", onGestureUp, { capture: true });
-    gestureDocument.addEventListener("pointercancel", onGestureUp, { capture: true });
-    if (!pointerTarget.hasAttribute("tabindex")) pointerTarget.tabIndex = 0;
-    controls.listenToKeyEvents(pointerTarget);
+    gestureWindow.addEventListener("pointermove", onGestureMove, { capture: true });
+    gestureWindow.addEventListener("pointerup", onGestureUp, { capture: true });
+    gestureWindow.addEventListener("pointercancel", onGestureUp, { capture: true });
+    const keyTarget = pointerTarget.closest<HTMLElement>('[tabindex="0"]') ?? pointerTarget;
+    if (!keyTarget.hasAttribute("tabindex")) keyTarget.tabIndex = 0;
+    controls.listenToKeyEvents(keyTarget);
     const onKeyZoom = (event: KeyboardEvent) => {
       if (!enabledRef.current || event.altKey || event.ctrlKey || event.metaKey) return;
       const factor = WORLD_ORBIT_KEY_ZOOM_FACTORS[event.key];
@@ -442,20 +443,20 @@ function WorldOrbitControlsBridge({
       callbacksRef.current.onChange();
       callbacksRef.current.onEnd(controls);
     };
-    const onFocusPointer = () => pointerTarget.focus({ preventScroll: true });
-    pointerTarget.addEventListener("keydown", onKeyZoom);
+    const onFocusPointer = () => keyTarget.focus({ preventScroll: true });
+    keyTarget.addEventListener("keydown", onKeyZoom);
     pointerTarget.addEventListener("pointerdown", onFocusPointer);
     set({ controls });
     controls.update();
     return () => {
-      pointerTarget.removeEventListener("keydown", onKeyZoom);
+      keyTarget.removeEventListener("keydown", onKeyZoom);
       pointerTarget.removeEventListener("pointerdown", onFocusPointer);
       pointerTarget.removeEventListener("pointerdown", releaseMouseCapture);
       controls.stopListenToKeyEvents();
       pointerTarget.removeEventListener("pointerdown", onGestureDown, { capture: true });
-      gestureDocument.removeEventListener("pointermove", onGestureMove, { capture: true });
-      gestureDocument.removeEventListener("pointerup", onGestureUp, { capture: true });
-      gestureDocument.removeEventListener("pointercancel", onGestureUp, { capture: true });
+      gestureWindow.removeEventListener("pointermove", onGestureMove, { capture: true });
+      gestureWindow.removeEventListener("pointerup", onGestureUp, { capture: true });
+      gestureWindow.removeEventListener("pointercancel", onGestureUp, { capture: true });
       if (gestureRecognizerRef.current === gestures) gestureRecognizerRef.current = null;
       controls.removeEventListener("change", change);
       controls.removeEventListener("start", start);

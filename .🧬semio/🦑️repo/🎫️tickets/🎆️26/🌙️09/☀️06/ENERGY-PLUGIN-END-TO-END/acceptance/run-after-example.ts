@@ -3,7 +3,8 @@
 import {mkdirSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
-import {example, MOD, ready, weather, text} from "./lib.ts";
+import {example, ready, start, weather} from "./lib.ts";
+import {fresh, results} from "./files.ts";
 import {args, chromium, siteContext} from "./site-context.ts";
 
 const [folder, work] = process.argv.slice(2, 4).map(path => resolve(path));
@@ -18,13 +19,17 @@ const say = async (step: string) => {
 await page.goto(context.url);
 await ready(context);
 await page.waitForTimeout(3000);
+console.log("STEP fresh", await fresh(context));
+await say("fresh");
 console.log("STEP example", await example(context, /bestest[ -]?600\b/iu));
+console.log("STEP results tab", await results(context));
+await say("results-tab");
 await page.waitForTimeout(2000);
 await say("loaded");
 console.log("STEP weather", await weather(context));
 await say("weather");
-await page.keyboard.press(MOD + "+Enter");
-await page.waitForTimeout(4000);
+await start(context);
+await page.waitForTimeout(12_000);
 await say("started");
 console.log("ERRORS", JSON.stringify(context.errors.slice(0, 4)));
 await browser.close();

@@ -469,6 +469,9 @@ impl Application {
         if let Some(template) = template {
             (node.width, node.height) = (template.width, template.height);
         }
+        if pattern.offset.as_ref().is_some_and(|offset| original(&offset.from).is_some()) {
+            node.y = free_height(&node, shadow);
+        }
         for (at, (assignment, value)) in program.rule.assignments.iter().zip(&self.binding.values).enumerate().filter(|(_, (assignment, _))| assignment.var == pattern.var) {
             if ignores(&assignment.property, value) {
                 self.ignored.insert(at);
@@ -924,4 +927,26 @@ fn find(program: &Program) -> State {
 
 fn invalid_selection() -> Outcome {
     Outcome::Refused(Diagnostic::error(DiagnosticCode::SelectedMatchInvalid, None))
+}
+
+/// 📏️ The box of a node that states no size, and the gap a node leaves below one it gives way to.
+const UNSIZED: (f64, f64) = (96.0, 48.0);
+const GIVE_WAY_GAP: f64 = 40.0;
+
+/// ⬇️ The y at which `node` covers no node of `graph`: its own where that is free, else the next free one below.
+fn free_height(node: &Node, graph: &PortGraph) -> f64 {
+    let size = |node: &Node| (if node.width > 0.0 { node.width } else { UNSIZED.0 }, if node.height > 0.0 { node.height } else { UNSIZED.1 });
+    let (width, height) = size(node);
+    let mut column: Vec<(f64, f64)> = graph.nodes().filter_map(|other| {
+        let (other_width, other_height) = size(other);
+        ((other.x - node.x).abs() < (width + other_width) / 2.0).then(|| (other.y - other_height / 2.0, other.y + other_height / 2.0))
+    }).collect();
+    column.sort_unstable_by(|left, right| left.0.total_cmp(&right.0));
+    let mut y = node.y;
+    for (top, bottom) in column {
+        if top < y + height / 2.0 && bottom > y - height / 2.0 {
+            y = bottom + GIVE_WAY_GAP + height / 2.0;
+        }
+    }
+    y
 }

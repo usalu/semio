@@ -1,0 +1,44 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+index 7d47971..eec7ca8 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️json-import/🦀️.rs
+@@ -116,6 +116,8 @@ impl Editor {
+         let mut longest = std::time::Duration::ZERO;
+         let started = std::time::Instant::now();
+         let mut accepted = None;
++        let mut refused = None;
++        let mut told = String::new();
+         for turn_index in 0..TURNS {
+             let before = std::time::Instant::now();
+             let event = if offer { Some(complete.clone()) } else { acks.pop_front() };
+@@ -126,6 +128,7 @@ impl Editor {
+             for effect in &turn.effects {
+                 let Effect::SendMessage { target: MessageEndpoint::Shell { instance }, payload } = effect else { continue };
+                 let Some(page) = payload.strip_prefix(RESULT_PAGE) else { continue };
++                told.extend(String::from_utf8_lossy(page).chars().filter(|character| !character.is_control() && *character != '\u{fffd}'));
+                 acks.push_back(Event::Message { source: MessageEndpoint::Shell { instance: instance.clone() }, payload: [RESULT_ACK, &page[..25]].concat() });
+             }
+             if let CommandIngressStatus::OriginalMediaAck(ack) = turn.command_ingress {
+@@ -138,10 +141,13 @@ impl Editor {
+                         }
+                         OriginalMediaWireResult::Retry => offer = true,
+                         OriginalMediaWireResult::Pending => {}
+-                        other => panic!("turn {turn_index}: picker completion refused: {other:?}"),
++                        other => refused = refused.or(Some((turn_index, format!("{other:?}")))),
+                     }
+                 }
+             }
++            if let Some((at, result)) = refused.as_ref().filter(|(at, _)| turn_index > at + SETTLING_TURNS) {
++                panic!("turn {at}: picker completion of {} bytes refused: {result}; the editor told: {told}", input.len())
++            }
+             if accepted.is_some_and(|at| turn_index > at + SETTLING_TURNS) && acks.is_empty() {
+                 return;
+             }
+@@ -280,6 +286,7 @@ async fn one_body_of_many_separate_parts_stays_one_object() {
+ async fn a_full_copy_imports_at_every_size() {
+     for count in [100, 500, 1000] {
+         with_editor(async |editor| {
++            println!("FULL COPY of {count} objects");
+             let file = crowded(count);
+             let parsed: serde_json::Value = serde_json::from_slice(&file).unwrap();
+             assert_eq!(parsed["models"][0]["semioModel"]["elements"].as_array().unwrap().len(), count);

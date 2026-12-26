@@ -145,12 +145,13 @@ function createScriptProcessProgressWriterV1(write:(line:string)=>void,environme
    ? JSON.parse(resource.slice(admissionPolicy.resourcePrefix.length)) as {unit:number;units:number;phase:"cfg"|"read"|"complete"}
    : null;
   const providerCount=sourceProviderCounterV1(progress),cache=cacheScanActivityV1(progress),deleting=cacheScanActivityV1(progress,progressSchema.const.cacheDelete,"exclusive"),tooling=toolingActivityV1(progress);
-  const count=admission?.unit??providerCount??tooling?.completed??(deleting||tooling!==null?0:cache?progress.activity!.elapsedMs:null);
+   const toolingCompleted=tooling!==null&&"completed" in tooling?tooling.completed:undefined;
+   const count=admission?.unit??providerCount??toolingCompleted??(deleting||tooling!==null?0:cache?progress.activity!.elapsedMs:null);
   if(count===null){flushOld();key=undefined;lastAt=undefined;lastClock=undefined;lastCount=undefined;lastElapsed=undefined;emitOld(row);return;}
-  const activityKey=admission?admissionPolicy.resourcePrefix+admission.units:tooling?.completed!==undefined?tooling.key:cache||deleting||tooling!==null?progress.activity!.resource:"provider";
+   const activityKey=admission?admissionPolicy.resourcePrefix+admission.units:tooling!==null&&toolingCompleted!==undefined?tooling.key:cache||deleting||tooling!==null?progress.activity!.resource:"provider";
   const current=now(),oldIdentity=progress.owner+"\0"+progress.command+"\0"+activityKey,oldElapsed=progress.activity!.elapsedMs;
   const startsAdmission=admission?.phase==="cfg"&&admission.unit===1,endsAdmission=admission?.phase==="complete"&&admission.unit===admission.units;
-  const reset=startsAdmission||oldIdentity!==key||!deleting&&(tooling===null||tooling.completed!==undefined)&&(lastCount!==undefined&&count<lastCount||lastElapsed!==undefined&&oldElapsed<lastElapsed)||!Number.isFinite(current)||lastClock!==undefined&&current<lastClock;
+   const reset=startsAdmission||oldIdentity!==key||!deleting&&(tooling===null||toolingCompleted!==undefined)&&(lastCount!==undefined&&count<lastCount||lastElapsed!==undefined&&oldElapsed<lastElapsed)||!Number.isFinite(current)||lastClock!==undefined&&current<lastClock;
   if(reset){flushOld();lastAt=undefined;}
   key=oldIdentity;lastClock=Number.isFinite(current)?current:undefined;lastCount=count;lastElapsed=oldElapsed;
   const cadence=admission?admissionPolicy:tooling!==null?progressSchema.const.tooling:deleting?progressSchema.const.cacheDelete:cache?progressSchema.const.cacheScan:progressSchema.const.sourceProvider;

@@ -53,6 +53,9 @@ macro_rules! space_members {
                 if let Some(extent)=extent{let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_release_bytes<extent{return Ok(::semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()))}let loan=match self{$(Self::$variant(open)=>open.take_source_before_shell_return(cx)?,)+_=>unreachable!()};let original=::std::mem::replace(self,Self::ReturningSource(loan));drop(original);return $crate::os_store::member_open::receive_member_close(cx,Ok(::semio_framework_value::retained_clone::RetainedCloneStep::Progress(::semio_framework_value::retained_clone::RetainedCloneProgress{copied_items:1,released_bytes:extent,..Default::default()})))}
                 match self{$(Self::$variant(open)=>$crate::os_store::MemberOpenOperation::close_step(open.as_mut(),parent,cx).map(|step|::semio_framework_value::retained_clone::RetainedCloneStep::Progress(step.progress())),)+Self::ReturningSource(_)|Self::Closed=>unreachable!()}
             }
+            fn progress_mark(&self) -> [u64; 10] {
+                match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::progress_mark(open.as_ref()),)+ Self::ReturningSource(_) | Self::Closed => [0; 10] }
+            }
             fn close_diagnostic(&self) -> &'static str {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open.as_ref()),)+ Self::ReturningSource(_) => "returning-source", Self::Closed => "closed" }
             }
@@ -336,6 +339,12 @@ macro_rules! space_member_delegation {
             async fn create_alternative(&mut self, name: String, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<String, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::create_alternative(m.as_mut(), name, identity).await),+ }
             }
+            fn is_on_line(&self, line: Option<&str>) -> bool {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::is_on_line(m.as_ref(), line)),+ }
+            }
+            async fn follow_line(&mut self, line: Option<&str>, pin: Option<&str>, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::follow_line(m.as_mut(), line, pin, identity).await),+ }
+            }
             async fn undo(&mut self, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::undo(m.as_mut(), identity).await),+ }
             }
@@ -446,6 +455,9 @@ macro_rules! space_member_groups {
             }
             fn terminal_is_empty(&self) -> bool {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::terminal_is_empty(open)),+ }
+            }
+            fn progress_mark(&self) -> [u64; 10] {
+                match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::progress_mark(open)),+ }
             }
             fn close_diagnostic(&self) -> &'static str {
                 match self { $(Self::$variant(open) => $crate::os_store::MemberOpenOperation::close_diagnostic(open)),+ }

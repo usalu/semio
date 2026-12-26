@@ -1,0 +1,8 @@
+{
+  "note": "A semio graph member edit is superseded and read before a later edit, and the member opens again with the supersession.",
+  "document": "graph-member-supersede",
+  "node": "a",
+  "moved": [1.0, 2.0],
+  "replacement": [7.0, 8.0],
+  "later": "after the move"
+}

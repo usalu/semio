@@ -1,0 +1,19 @@
+# export paging
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🖥️ui/📄️paged-result/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🖥️ui/📄️paged-result/🧪️tests/📤️export/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🖥️ui/📄️paged-result/🧪️tests/📤️export/🧫️fixtures/📤️export.json
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/📄️artifact-tool-schemas/🦀️.rs
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json
+🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🟦️.ts
+
+# limit laws
+✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️limits/🦀️.rs
+✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️codec/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🧨️inflation-bound/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️codec/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🗜️deflate/🏅️standards/🔖️rfc1950/🪆️subsets/✳️any/🚪️io/🧪️tests/🧨️inflation-bound/🦀️.rs
+🌎️hub/🧩️compositions/💠️lowpoly/🦀️.rs
+🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🦀️.rs

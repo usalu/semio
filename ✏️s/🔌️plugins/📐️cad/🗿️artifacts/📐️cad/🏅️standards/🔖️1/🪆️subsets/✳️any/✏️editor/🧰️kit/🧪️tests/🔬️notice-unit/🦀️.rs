@@ -62,11 +62,11 @@ mod tests {
         let all = export_spatial_json(&view, &children, "modelspace", None).unwrap();
         let all_models = all.get("models").and_then(DslValue::as_array).unwrap();
         assert!(all_models.len() > models.len());
-        let current = export_spatial_json(&view, &children, "current", Some(pane)).unwrap();
-        let current_members = current.get("models").and_then(DslValue::as_array).unwrap();
-        assert_eq!(current_members.len(), 1);
-        let model = SemioModelSnapshot::from_value(current_members[0].get("semioModel").unwrap().clone()).unwrap();
-        assert_eq!(model.elements.len(), view.panes.pane(pane).objects.len());
+        assert!(export_spatial_json(&view, &children, "current", Some(pane)).is_err());
+        for part in ["constructionPlanes", "drawings"] {
+            assert!(selected.get(part).and_then(DslValue::as_array).unwrap().is_empty(), "a selection is not a copy of the document: {part}");
+        }
+        assert_eq!(all.get("layers").and_then(DslValue::as_array).unwrap().len(), document.layers.len());
     }
     #[test]
     fn spatial_export_keeps_parametric_extent_without_a_kernel_local_geometry_id() {

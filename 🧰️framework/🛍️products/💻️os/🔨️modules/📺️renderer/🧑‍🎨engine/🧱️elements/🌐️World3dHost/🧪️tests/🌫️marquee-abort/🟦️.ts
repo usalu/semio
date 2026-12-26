@@ -42,6 +42,24 @@ describe("a marquee in flight ends without a trace on a window fact", () => {
     expect(lost.abort).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores the capture an element inside the host loses, as a finger does when the host takes it over", () => {
+    const { host, inside, abort } = mount();
+    inside.dispatchEvent(new Event("lostpointercapture", { bubbles: true }));
+    expect(abort).not.toHaveBeenCalled();
+    host.dispatchEvent(new Event("lostpointercapture", { bubbles: true }));
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the swallowed release visible to window listeners, which count the fingers", () => {
+    const seen: string[] = [];
+    const count = (event: Event) => void seen.push(event.type);
+    window.addEventListener("pointerup", count, true);
+    disposers.push(() => window.removeEventListener("pointerup", count, true));
+    swallowWorldMarqueeRelease();
+    document.body.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    expect(seen).toEqual(["pointerup"]);
+  });
+
   it("aborts on the window blur and on Escape, once", () => {
     const blur = mount();
     window.dispatchEvent(new Event("blur"));

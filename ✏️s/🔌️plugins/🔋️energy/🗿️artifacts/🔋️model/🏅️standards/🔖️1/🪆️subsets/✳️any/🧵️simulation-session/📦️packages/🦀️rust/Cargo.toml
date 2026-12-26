@@ -42,6 +42,7 @@ semio-framework-tool-run-tick-wire = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
+semio-s-plugin-energy-engine-air-exchange = { workspace = true }
 semio-s-plugin-energy-engine-kernel = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
 semio-s-plugin-energy-engine-results = { workspace = true }

@@ -43,6 +43,8 @@ pub struct EnergyModelConfig {
     /// `conductionLoss` | `conductionGain` | `solarTransmitted` | `solarAbsorbed`
     /// ([`ResultField`]). An unrecognized string reads as the default.
     pub result_field: String,
+    /// 📏️ The unit system shown and typed values use, `si` or `ip`.
+    pub unit_system: String,
 }
 
 /// 🎨️ The `resultField` every fresh config starts on.
@@ -50,7 +52,7 @@ pub const DEFAULT_RESULT_FIELD: &str = "conductionLoss";
 
 impl Default for EnergyModelConfig {
     fn default() -> Self {
-        Self { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 7, result_field: DEFAULT_RESULT_FIELD.to_string() }
+        Self { zone_timestep_minutes: 60, system_timestep_minutes: 60, warmup_days: 7, result_field: DEFAULT_RESULT_FIELD.to_string(), unit_system: "si".to_string() }
     }
 }
 
@@ -58,7 +60,7 @@ impl EnergyModelConfig {
     /// 🎛️ Accepts settings only inside the engine's own admissible ranges, and a `result_field` this
     /// build actually knows how to colour by.
     pub fn is_valid(&self) -> bool {
-        (1..=60).contains(&self.zone_timestep_minutes) && (1..=60).contains(&self.system_timestep_minutes) && self.warmup_days <= 365 && crate::ResultField::from_id(&self.result_field).is_some()
+        (1..=60).contains(&self.zone_timestep_minutes) && (1..=60).contains(&self.system_timestep_minutes) && self.warmup_days <= 365 && crate::ResultField::from_id(&self.result_field).is_some() && display_units::UnitSystem::from_id(&self.unit_system).is_some()
     }
 
     /// ⚙️ The engine configuration template a run folds the captured model's run period and schedules into.
@@ -138,6 +140,8 @@ pub struct EnergyModelConfigDiff {
     pub warmup_days: Option<u32>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub result_field: Option<String>,
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub unit_system: Option<String>,
 }
 
 impl protocol::MutationDiff<EnergyModelConfig> for EnergyModelConfigDiff {
@@ -160,6 +164,9 @@ impl protocol::ColdMutationDiff<EnergyModelConfig> for EnergyModelConfigDiff {
         if other.result_field.is_some() {
             self.result_field = other.result_field;
         }
+        if other.unit_system.is_some() {
+            self.unit_system = other.unit_system;
+        }
     }
 
     fn apply(&self, next: &mut EnergyModelConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -175,6 +182,9 @@ impl protocol::ColdMutationDiff<EnergyModelConfig> for EnergyModelConfigDiff {
         if let Some(value) = &self.result_field {
             next.result_field = value.clone();
         }
+        if let Some(value) = &self.unit_system {
+            next.unit_system = value.clone();
+        }
         Ok(())
     }
 }
@@ -183,7 +193,7 @@ impl protocol::DiffAlgebra<EnergyModelConfig> for EnergyModelConfigDiff {
 
 
     fn is_empty(&self) -> bool {
-        self.zone_timestep_minutes.is_none() && self.system_timestep_minutes.is_none() && self.warmup_days.is_none() && self.result_field.is_none()
+        self.zone_timestep_minutes.is_none() && self.system_timestep_minutes.is_none() && self.warmup_days.is_none() && self.result_field.is_none() && self.unit_system.is_none()
     }
 }
 
@@ -194,6 +204,7 @@ impl protocol::ColdDiffAlgebra<EnergyModelConfig> for EnergyModelConfigDiff {
             system_timestep_minutes: self.system_timestep_minutes.map(|_| base.system_timestep_minutes),
             warmup_days: self.warmup_days.map(|_| base.warmup_days),
             result_field: self.result_field.as_ref().map(|_| base.result_field.clone()),
+            unit_system: self.unit_system.as_ref().map(|_| base.unit_system.clone()),
         }
     }
 }
@@ -246,6 +257,11 @@ pub fn result_field(cfg: &EnergyModelConfig) -> ResultField {
 }
 //#endregion 🔖️Field
 
+/// 📏️ The unit system the editor config currently selects; an unrecognized stored string reads as SI.
+pub fn unit_system(cfg: &EnergyModelConfig) -> display_units::UnitSystem {
+    display_units::UnitSystem::from_id(&cfg.unit_system).unwrap_or_default()
+}
+
 #[path = "🧬️schema/🧬️mutations/🦀️.rs"]
 pub mod mutations;
 pub use mutations::*;
@@ -255,6 +271,9 @@ pub use mutations::*;
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
 //#endregion 🧪️Tests
+
+#[path = "📏️display-units/🦀️.rs"]
+pub mod display_units;
 
 #[path = "🧬️schema/🦀️.rs"]
 pub mod schema;

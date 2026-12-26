@@ -65,6 +65,8 @@ export type World3dScene = {
   readonly attractionsJson?: string;
   readonly targetVolumesJson?: string;
   readonly referencesJson?: string;
+  readonly drawingPlanesJson?: string;
+  readonly selectionOutlineJson?: string;
   readonly brushPreviewJson?: string;
   readonly interactionJson?: string;
   readonly engagementPreviewJson?: string;

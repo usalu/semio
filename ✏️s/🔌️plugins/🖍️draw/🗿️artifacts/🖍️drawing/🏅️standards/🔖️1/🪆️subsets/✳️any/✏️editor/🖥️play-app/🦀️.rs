@@ -151,7 +151,8 @@ impl ArtifactEditor for DrawingPlayApp {
 }
 
     /// ✅️ Select all reaches the visible, unlocked top-level layers, and while path points are selected every point of their paths.
-    fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        let snapshot = doc.snapshot;
         match domain_id {
             DRAWING_INTERACTION_DOMAIN => Some(semio_s_artifact_draw_drawing_editor_commands::edit_selection::reach::select_all(snapshot)),
             DRAWING_POINT_DOMAIN => Some(semio_s_artifact_draw_drawing_editor_interaction::drawing_point_select_all(snapshot, selected)),

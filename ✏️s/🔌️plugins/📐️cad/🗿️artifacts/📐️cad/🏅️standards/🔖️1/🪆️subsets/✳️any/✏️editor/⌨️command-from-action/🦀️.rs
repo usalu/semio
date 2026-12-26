@@ -1,6 +1,7 @@
 //! ⌨️ Action decoding of the CAD play app: the flag value reader and the command from action mapping. See [`super`].
 
 use super::*;
+use semio_framework_tool_machine::{ScrubPhase, SCRUB_ABORT_ARG, SCRUB_COMMIT_ARG, SCRUB_GESTURE_ARG};
 
 //#region 🔖️Commands
 /// 🙈️ A reference set-verb (`setReferenceHidden{hidden}`, `setReferenceLocked{locked}`) sets exactly the boolean its
@@ -10,13 +11,16 @@ fn cad_flag_value_required(action: &str, flag: &str) -> Fault {
 }
 
 /// 🌉️ Converts the host shell's declared action id and JSON arguments into cad's closed typed
-/// command vocabulary before the app dispatches through the binary command path.
+/// command vocabulary before the app dispatches through the binary command path. A streamed gumball press (`gesture`)
+/// moves nothing until its release: ticks and a cancel decode as the rest motion, the `commit` carries the whole offset.
 pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value::DslValue>) -> Result<CadCommand, Fault> {
     let str_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
     let f64_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64);
     let bool_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_bool);
     let str_vec_field = |key: &str| -> Vec<String> { args.and_then(|value| value.get(key)).and_then(|value| semio_framework_value::FromValue::from_value(value.clone()).ok()).unwrap_or_default() };
     let gumball_ids = || -> Vec<String> { let named = str_vec_field("objectIds"); if named.is_empty() { str_vec_field("ids") } else { named } };
+    let held = matches!(ScrubPhase::parse(str_field(SCRUB_GESTURE_ARG).as_deref(), bool_field(SCRUB_COMMIT_ARG), str_field(SCRUB_ABORT_ARG).as_deref()), Some(ScrubPhase::Tick { .. } | ScrubPhase::Abort { .. }));
+    let motion = |key: &str, rest: f64| if held { rest } else { f64_field(key).unwrap_or(rest) };
     let value_string = || -> Option<String> {
         args.and_then(|value| value.get("value")).and_then(|value| match value {
             semio_framework_value::DslValue::String(text) => Some(text.clone()),
@@ -55,21 +59,23 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
             param: str_field("param"),
         }),
         "translateSelection" => {
-            CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: gumball_ids(), dx: f64_field("dx").unwrap_or(0.0), dy: f64_field("dy").unwrap_or(0.0), dz: f64_field("dz").unwrap_or(0.0) })
+            CadCommand::TranslateSelection(translate_selection::TranslateSelection { object_ids: gumball_ids(), dx: motion("dx", 0.0), dy: motion("dy", 0.0), dz: motion("dz", 0.0) })
         }
         "rotateSelection" => CadCommand::RotateSelection(rotate_selection::RotateSelection {
             object_ids: gumball_ids(),
-            ax: f64_field("ax").unwrap_or(0.0),
-            ay: f64_field("ay").unwrap_or(0.0),
-            az: f64_field("az").unwrap_or(0.0),
-            angle: f64_field("angle").unwrap_or(0.0),
+            ax: motion("ax", 0.0),
+            ay: motion("ay", 0.0),
+            az: motion("az", 0.0),
+            angle: motion("angle", 0.0),
         }),
-        "scaleSelection" => CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: gumball_ids(), sx: f64_field("sx").unwrap_or(1.0), sy: f64_field("sy").unwrap_or(1.0), sz: f64_field("sz").unwrap_or(1.0) }),
+        "scaleSelection" => CadCommand::ScaleSelection(scale_selection::ScaleSelection { object_ids: gumball_ids(), sx: motion("sx", 1.0), sy: motion("sy", 1.0), sz: motion("sz", 1.0) }),
         "addObject" => CadCommand::AddObject(add_object::AddObject { typology: str_field("typology") }),
         "patchObject" => CadCommand::PatchObject(patch_object::PatchObject { object_id: str_field("objectId").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
         "patchSelection" => CadCommand::PatchSelection(patch_selection::PatchSelection { object_ids: str_vec_field("objectIds"), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),
         "deleteObject" => CadCommand::DeleteObject(delete_object::DeleteObject { object_id: str_field("objectId").unwrap_or_default() }),
         "duplicateObject" => CadCommand::DuplicateObject(duplicate_object::DuplicateObject { object_id: str_field("objectId").unwrap_or_default() }),
+        "groupSelection" => CadCommand::GroupSelection(group_selection::GroupSelection { object_ids: str_vec_field("objectIds") }),
+        "ungroupSelection" => CadCommand::UngroupSelection(ungroup_selection::UngroupSelection { object_ids: str_vec_field("objectIds") }),
         "addNode" => CadCommand::AddNode(add_node::AddNode { kind: str_field("kind").unwrap_or_else(|| "solid".into()) }),
         "renameNode" => CadCommand::RenameNode(rename_node::RenameNode { node_id: str_field("nodeId").unwrap_or_default(), value: str_field("value").unwrap_or_default() }),
         "addLayer" => CadCommand::AddLayer(add_layer::AddLayer { name: str_field("name") }),
@@ -114,7 +120,7 @@ pub fn cad_command_from_action(action: &str, args: Option<&semio_framework_value
             locked: bool_field("locked").ok_or_else(|| cad_flag_value_required(action, "locked"))?,
         }),
         "engagementInput" => CadCommand::EngagementInput(engagement_input::EngagementInput { value: str_field("value").unwrap_or_default(), pane: str_field("pane") }),
-        "engagementSubmit" => CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: str_field("pane") }),
+        "engagementSubmit" => CadCommand::EngagementSubmit(engagement_submit::EngagementSubmit { pane: str_field("pane"), value: str_field("value") }),
         "engagementPossibleSelect" => CadCommand::EngagementPossibleSelect(engagement_possible_select::EngagementPossibleSelect { pane: str_field("pane"), possible_id: str_field("possibleId").unwrap_or_default() }),
         "dragAnnotation" => CadCommand::DragAnnotation(drag_annotation::DragAnnotation { pane: str_field("pane"), handle: str_field("handle").unwrap_or_default(), s: f64_field("s").unwrap_or(0.0), origin: f64_field("origin").unwrap_or(0.0), phase: str_field("phase").unwrap_or_default() }),
         "patchAnnotation" => CadCommand::PatchAnnotation(patch_annotation::PatchAnnotation { annotation_id: str_field("annotationId").unwrap_or_default(), field: str_field("field").unwrap_or_default(), value: value_string(), delta: f64_field("delta") }),

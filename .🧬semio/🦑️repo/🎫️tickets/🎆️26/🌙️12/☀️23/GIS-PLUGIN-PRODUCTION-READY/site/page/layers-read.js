@@ -1,0 +1,1 @@
+(async()=>'LAYERS now: '+[...document.querySelectorAll('button,[role=button],[role=checkbox],[role=switch]')].filter(e=>e.offsetParent).map(e=>(e.getAttribute('aria-label')||e.title||e.textContent).trim()+(e.getAttribute('aria-pressed')??e.getAttribute('aria-checked')??'')).filter(n=>/Positions|Routes|Areas/.test(n)).join(' | '))()

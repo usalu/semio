@@ -1,0 +1,79 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️view-graphics/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️view-graphics/🦀️.rs
+@@ -203,8 +203,13 @@
+     }
+ }
+ 
++/// 🎯️ The wire form of an assigned optional field: null clears it.
++fn assigned(value: DslValue) -> DslValue {
++    DslValue::object([("value".to_string(), value)])
++}
++
+ fn set_view_template(view: &str, template: Option<&str>) -> Result<ModelMutation, Fault> {
+-    payload::<semio_s_artifact_bim_model_mut_any_28::standards::v1::subsets::any::schema::mutations::set_view::SetView>(vec![("id", view.to_value()), ("template", template.map_or(DslValue::Null, |id| id.to_value()))], view).map(ModelMutation::SetView)
++    payload::<semio_s_artifact_bim_model_mut_any_28::standards::v1::subsets::any::schema::mutations::set_view::SetView>(vec![("id", view.to_value()), ("template", assigned(template.map_or(DslValue::Null, |id| id.to_value())))], view).map(ModelMutation::SetView)
+ }
+ 
+ impl GraphicAction for ViewTemplateEdit {
+@@ -247,7 +252,7 @@
+                     };
+                     parsed.ok_or_else(|| invalid(text))?
+                 };
+-                let set = payload::<leaves::set_view_template::SetViewTemplate>(vec![("id", id.to_value()), (self.field.as_str(), value)], text)?;
++                let set = payload::<leaves::set_view_template::SetViewTemplate>(vec![("id", id.to_value()), (self.field.as_str(), if self.field == "name" { value } else { assigned(value) })], text)?;
+                 Ok(Emit::mutations(vec![ModelMutation::SetViewTemplate(set)]))
+             }
+             "delete" => Ok(Emit::mutations(vec![ModelMutation::DeleteViewTemplate(leaves::delete_view_template::DeleteViewTemplate { id: template()?.to_string() })])),
+@@ -328,7 +333,7 @@
+                     _ => None,
+                 }
+                 .ok_or_else(|| invalid(text))?;
+-                ModelMutation::SetLineStyle(payload::<leaves::set_line_style::SetLineStyle>(vec![("id", self.id.to_value()), (self.field.as_str(), value)], text)?)
++                ModelMutation::SetLineStyle(payload::<leaves::set_line_style::SetLineStyle>(vec![("id", self.id.to_value()), (self.field.as_str(), if self.field == "colour" { assigned(value) } else { value })], text)?)
+             }
+             ("line", "delete") => ModelMutation::DeleteLineStyle(leaves::delete_line_style::DeleteLineStyle { id: self.id.clone() }),
+             ("object", "set") => {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs
+@@ -183,6 +183,41 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn view_template_fields_and_assignment_are_written_and_cleared() {
++    let mut snapshot = styled();
++    let template = offered(&snapshot, "templates:")[0].clone();
++    let edit = |snapshot: &ModelSnapshot, op: &str, template: &str, field: &str, value: &str| {
++        let payload = view_graphics::ViewTemplateEdit { op: op.into(), view: "v-plan-st-ground".into(), template: template.into(), field: field.into(), value: value.into() };
++        applied(snapshot, &graphics(snapshot, payload).unwrap_or_else(|fault| panic!("{op} {field} = {value}: {}", fault.code.0)))
++    };
++    let assigned = |snapshot: &ModelSnapshot| snapshot.views.get("v-plan-st-ground").expect("a view").template.clone();
++    snapshot = edit(&snapshot, "apply", "", "", "");
++    assert_eq!(assigned(&snapshot), None);
++    snapshot = edit(&snapshot, "apply", &template, "", "");
++    assert_eq!(assigned(&snapshot), Some(template.clone()));
++
++    let stated = |snapshot: &ModelSnapshot| {
++        let row = snapshot.view_templates.get(&template).expect("a template");
++        [format!("{:?}", row.scale), format!("{:?}", row.detail), format!("{:?}", row.phase), format!("{:?}", row.top), format!("{:?}", row.cut_height), format!("{:?}", row.bottom)]
++    };
++    for (field, value) in [("scale", "200"), ("detail", "Fine"), ("phase", "Demolished"), ("top", "3.0"), ("cut_height", "1.1"), ("bottom", "-0.5")] {
++        snapshot = edit(&snapshot, "set", &template, field, value);
++    }
++    assert_eq!(stated(&snapshot), ["Some(200)", "Some(Fine)", "Some(Demolished)", "Some(3.0)", "Some(1.1)", "Some(-0.5)"]);
++    for field in ["scale", "detail", "phase", "top", "cut_height", "bottom"] {
++        snapshot = edit(&snapshot, "set", &template, field, "");
++    }
++    assert_eq!(stated(&snapshot), ["None"; 6]);
++
++    let line = offered(&snapshot, "style-id:line")[0].clone();
++    for (value, coloured) in [("#336699", true), ("", false)] {
++        let payload = view_graphics::DrawingStyle { kind: "line".into(), op: "set".into(), id: line.clone(), field: "colour".into(), value: value.into() };
++        snapshot = applied(&snapshot, &graphics(&snapshot, payload).unwrap_or_else(|fault| panic!("colour = {value}: {}", fault.code.0)));
++        assert_eq!(snapshot.line_styles.get(&line).expect("a line style").colour.is_some(), coloured);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn view_templates_filters_and_drawing_styles_take_every_offered_word() {
+     let snapshot = styled();
+     let template = offered(&snapshot, "templates:")[0].clone();

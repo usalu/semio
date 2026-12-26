@@ -211,7 +211,10 @@ pub fn receive_stepped<T:NativeReceive<DslValue>+RetireOwned>(value:DslValue)->R
  }
  let grant=wallet.remaining();
  let drained:Result<(),ValueError>=native.with_retirement(grant,|native|{while native.has_retirement_owner(){let(turn,_)=wallet.run_settled(wallet.remaining(),BRIDGE_STEP_WORK,|effect|native.close_retirement_recipient(BRIDGE_BODY,effect))?.ok_or_else(bridge_exhausted)?;wallet.post(turn.result.map_err(bridge_failure)?.progress())?;}Ok::<(),ValueError>(())});
- let output=received?;closed?;drained?;Ok(output)
+ match closed.and(drained){
+  Ok(())=>received,
+  Err(error)=>{if let Ok(output)=received{retire_stepped(output)?;}Err(error)}
+ }
 }
 
 #[cfg(test)]

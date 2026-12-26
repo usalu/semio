@@ -51,7 +51,8 @@ async fn every_offered_value_is_reached_by_label_key_and_mark() {
             for name in [text(value, "en"), text(value, "de")] {
                 assert_eq!(typed_value(&session, &format!("{name} 1,5")), Some(TypedValue::Set(event.to_string(), 1.5)), "{interaction} {state}: {name}");
             }
-            if let Some(key) = value.get("key").and_then(DslValue::as_str).filter(|key| keyed_transitions(&session).iter().any(|transition| transition.key == *key && transition.event_kind == event)) {
+            if let Some(key) = value.get("key").and_then(DslValue::as_str) {
+                assert!(keyed_transitions(&session).iter().any(|transition| transition.key == key && transition.event_kind == event), "{interaction} {state}: authored key {key} discovers {event}");
                 assert_eq!(typed_value(&session, &format!("{key} 2")), Some(TypedValue::Set(event.to_string(), 2.0)), "{interaction} {state}: key {key}");
             }
             assert!(mark_value(&mut session, event), "{interaction} {state}: {event} is markable");
@@ -64,4 +65,20 @@ async fn every_offered_value_is_reached_by_label_key_and_mark() {
             assert_eq!(marked, Some(offered.len() - 1), "{interaction} {state}: the mark goes around");
         }
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn sphere_diameter_key_arms_entry_without_bypassing_its_guard() {
+    let mut session = start_session("solid.sphere", CadPaneId::Shape).expect("sphere interaction");
+    session.state = "radius".into();
+    let diameter_key = keyed_transitions(&session).into_iter().find(|transition| transition.event_kind == "set.diameter").expect("diameter key is discoverable");
+    assert_eq!(diameter_key.key, "d");
+    assert!(mark_value(&mut session, "set.diameter"));
+    assert_eq!(parse_repl_line_for("2.75", Some(&session)), Some(("set.diameter".into(), Some(DslValue::float(2.75)))));
+    assert!(apply_event(&mut session, "set.diameter", Some(&DslValue::float(0.02))));
+    assert_eq!(session.state, "radius");
+    assert!(session.context.0.get("radius").is_none());
+    assert!(apply_event(&mut session, "set.diameter", Some(&DslValue::float(2.75))));
+    assert_eq!(session.state, "committed");
+    assert_eq!(session.context.0.get("radius").and_then(DslValue::as_f64), Some(1.375));
 }

@@ -256,7 +256,9 @@
     "countAfterAccept": 105,
     "editsAddedByMoveAndAccept": 2,
     "runningTarget": 100000,
-    "restatedUnits": 200
+    "restatedUnits": 200,
+    "measuredFrames": 10,
+    "measuredRounds": 3
   },
   "rebind": {
     "note": "A base change during a run hands every later tick the new identity: a plain job is rebuilt under it from its checkpoint, a retargetable job is rebound in place; either way the run keeps appending after the rebase.",

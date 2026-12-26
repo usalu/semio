@@ -22,6 +22,11 @@ export function omittedEnginesV1(declared: readonly string[] | undefined): reado
   return (Object.keys(OPTIONAL_ENGINES_V1) as OptionalEngineV1[]).filter((engine) => !declared.includes(engine));
 }
 
+/** 🎯️ Resolves an engine product only when its declaration selects it. */
+export function selectedEngineDeliveryV1<T>(omitted: readonly OptionalEngineV1[], engine: OptionalEngineV1, resolve: () => T): T | undefined {
+  return omitted.includes(engine) ? undefined : resolve();
+}
+
 /** 🧾️ The engines a build is told to ship through `SEMIO_SITE_ENGINES` (comma separated); unset declares nothing, so every engine ships. */
 export const declaredEnginesV1 = (environment: Readonly<Record<string, string | undefined>>): readonly string[] | undefined =>
   environment.SEMIO_SITE_ENGINES?.split(",").filter(Boolean);

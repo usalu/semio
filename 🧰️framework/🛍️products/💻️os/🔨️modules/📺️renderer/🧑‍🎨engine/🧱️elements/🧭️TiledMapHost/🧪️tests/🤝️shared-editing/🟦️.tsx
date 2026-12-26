@@ -37,7 +37,7 @@ afterEach(() => {
 function stubSession() {
   const idle = () => vi.fn();
   return {
-    attachCanvas: vi.fn(async () => {}), attachCanvas2d: idle(), setSize: idle(), reclampCamera: idle(), renderFrame: idle(), setCamera: idle(),
+    attachCanvas: vi.fn(async () => {}), attachCanvas2d: idle(), setSize: idle(), reclampCamera: idle(), renderFrame: idle(), setCamera: idle(), frameCamera: idle(),
     cameraJson: () => '{"x":0,"y":0,"zoom":2}', cameraLimitsJson: () => '{"min":0.05,"max":64}', fitWorldCamera: idle(),
     pointerDownScreen: idle(), pointerMoveScreen: idle(), pointerUpScreen: idle(), syncMapJson: idle(),
     visibleVectorTilesJson: () => "[]", visibleVectorTilesRevision: () => 1, prefetchVectorTilesJson: () => "[]",

@@ -46,7 +46,7 @@ where
 #[test]
 fn neutral_envelopes_share_json_text_binary_and_inverse_contracts() {
     let fixture = fixture();
-    assert_eq!(MapWindowConfigMutation::DESCRIPTORS.len(), 7);
+    assert_eq!(MapWindowConfigMutation::DESCRIPTORS.len(), 8);
     for row in fixture["valid"].as_array().unwrap() {
         let operation: MapWindowConfigMutation = semio_framework_pack_json::from_json_str(&(row["payload"].clone()).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&operation)).unwrap(), row["payload"]);
@@ -61,7 +61,7 @@ fn neutral_envelopes_share_json_text_binary_and_inverse_contracts() {
     assert!(MapWindowConfigMutation::parse_op("camera {}").is_err());
     assert!(MapWindowConfigMutation::parse_op("unknown").is_err());
     assert!(MapWindowConfigMutation::decode_op(&[0, 0]).is_err());
-    assert!(MapWindowConfigMutation::decode_op(&[1, 7]).is_err());
+    assert!(MapWindowConfigMutation::decode_op(&[1, 8]).is_err());
 }
 
 /// ⚖️ Every valid neutral envelope's concrete inverse sums to exactly the negative of its sparse diff, and `between` is the state delta.

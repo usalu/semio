@@ -1,0 +1,11 @@
+{
+  "mutation": "createMeshSize",
+  "meshSize": {
+    "id": "tip",
+    "target": {
+      "kind": "node",
+      "id": "n2"
+    },
+    "size": 0.25
+  }
+}

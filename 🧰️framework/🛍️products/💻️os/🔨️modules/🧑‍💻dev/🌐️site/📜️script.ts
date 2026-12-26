@@ -5,12 +5,12 @@ import { findWorkspaceRoot, receiveOrOpenScriptProcessInvocationV1, Script, Scri
 import { isMainModuleV1 } from "../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 import { loadDevContribution, resolveDevContributionFile } from "../🧩️contribution/📥️loading/🟦️.ts";
 import { packStaticSite } from "../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
-import { parseSitePublishArgsV1, publishSiteV1 } from "./📤️publication/🟦️.ts";
+import { parseSitePublishArgsV1, parseSitePromoteArgsV1, publishSiteV1, promoteSiteV1 } from "./📤️publication/🟦️.ts";
 
 /** 🌐️ Publishes a finished static playground build as a site into the destination folder; it never commits or pushes. */
 class PublishScript extends Script {
   async run(args: string[]): Promise<void> {
-    const { build, contribution: declaration, variants, destination, dryRun } = parseSitePublishArgsV1(args);
+    const { build, contribution: declaration, variants, destination, dryRun, deployedRelease } = parseSitePublishArgsV1(args);
     const workspace = findWorkspaceRoot(), contribution = loadDevContribution(workspace, { devContribution: declaration })!;
     if (!contribution.site) throw new Error(`${declaration} declares no "site": a site needs a title, names, purposes and pictures in English and German`);
     const siteFile = resolveDevContributionFile(workspace, contribution.site, contribution.ownerRoot);
@@ -25,11 +25,25 @@ class PublishScript extends Script {
       if (step !== reported) console.log((reported = step));
     } });
     try {
-      const report = await publishSiteV1({ buildOutput: resolve(workspace, build), siteRoot: dirname(siteFile), site, destination: resolve(workspace, destination), assetRoot: workspace, dryRun, pack, signal: controller.signal, progress: (path, completed, total) => console.log(`${completed}/${total} ${path}`) });
+      const report = await publishSiteV1({ buildOutput: resolve(workspace, build), siteRoot: dirname(siteFile), site, destination: resolve(workspace, destination), assetRoot: workspace, dryRun, deployedRelease, pack, signal: controller.signal, progress: (path, completed, total) => console.log(`${completed}/${total} ${path}`) });
       if (dryRun) for (const [verb, paths] of [["write", report.written], ["remove", report.removed], ["keep", report.unchanged]] as const) for (const path of paths) console.log(`${verb} ${path}`);
-      console.log(`${dryRun ? "Would publish" : "Published"} ${report.files.length} files, ${report.totalBytes} bytes, to ${resolve(workspace, destination)}: ${report.written.length} written, ${report.removed.length} removed, ${report.unchanged.length} unchanged`);
+      console.log(`${dryRun ? "Would publish" : "Published"} ${report.files.length} files${report.release ? ` for release ${report.release}` : ""}, ${report.totalBytes} bytes, to ${resolve(workspace, destination)}: ${report.written.length} written, ${report.removed.length} removed, ${report.unchanged.length} unchanged`);
     } finally { process.removeListener("SIGINT", stop); process.removeListener("SIGTERM", stop); }
   }
 }
 
-if (isMainModuleV1(import.meta.url)) await receiveOrOpenScriptProcessInvocationV1(process.env, "framework-os-dev-site", (original) => new ScriptRouter(import.meta.dirname).register("publish", PublishScript).run(process.argv.slice(2), original));
+/** 📦️ Promotes an accepted receipt and its exact current release into the site checkout. */
+class PromoteScript extends Script {
+  async run(args: string[]): Promise<void> {
+    const { candidate, receiptSha256, destination, dryRun, deployedRelease } = parseSitePromoteArgsV1(args);
+    const workspace = findWorkspaceRoot(), controller = new AbortController(), stop = (): void => controller.abort();
+    process.once("SIGINT", stop); process.once("SIGTERM", stop);
+    try {
+      const report = await promoteSiteV1({ candidate: resolve(workspace, candidate), receiptSha256, destination: resolve(workspace, destination), dryRun, deployedRelease, signal: controller.signal, progress: (path, completed, total) => console.log(`${completed}/${total} ${path}`) });
+      if (dryRun) for (const [verb, paths] of [["write", report.written], ["remove", report.removed], ["keep", report.unchanged]] as const) for (const path of paths) console.log(`${verb} ${path}`);
+      console.log(`${dryRun ? "Would promote" : "Promoted"} ${report.files.length} files for release ${report.release}, ${report.totalBytes} bytes, to ${resolve(workspace, destination)}: ${report.written.length} written, ${report.removed.length} removed, ${report.unchanged.length} unchanged`);
+    } finally { process.removeListener("SIGINT", stop); process.removeListener("SIGTERM", stop); }
+  }
+}
+
+if (isMainModuleV1(import.meta.url)) await receiveOrOpenScriptProcessInvocationV1(process.env, "framework-os-dev-site", (original) => new ScriptRouter(import.meta.dirname).register("publish", PublishScript).register("promote", PromoteScript).run(process.argv.slice(2), original));

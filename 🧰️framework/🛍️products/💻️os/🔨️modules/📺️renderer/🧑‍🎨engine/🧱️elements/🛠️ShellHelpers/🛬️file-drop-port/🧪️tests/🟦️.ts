@@ -5,7 +5,7 @@ import type { AppDefinition } from "@semio-tech/framework";
 import declaration from "../../../../../../../../../🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🛬️file-drop-port.json";
 import { preselectedFilesV1, takePastedMediaV1 } from "../../🖼️media-clipboard/🟦️.ts";
 import { readSelectedFilesBoundedV1 } from "../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, importDroppedFilesV1 } from "../🟦️.ts";
+import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, holdDroppedPickV1, importDroppedFilesV1, picksDroppedFileV1, takeDroppedPickV1 } from "../🟦️.ts";
 
 const { lookup } = createRequire(import.meta.url)("mime-types") as { lookup: (name: string) => string | false };
 const command = { id: "importModel", args: [{ id: declaration.typesArg, schema: { kind: "string", options: declaration.accept.map((value) => ({ value })) } }, { id: declaration.bytesArg, schema: { kind: "number", max: declaration.maximumBytes } }] };
@@ -48,6 +48,19 @@ describe("the file drop port", () => {
     expect(textPort).toEqual({ ...port, readAs: "text" });
     expect(droppedFileImportEffectV1(textPort, file)).toMatchObject({ requestFileOpen: { readAs: "text" } });
     expect(await readSelectedFilesBoundedV1([file], "text", port.maximumBytes, { signal: new AbortController().signal, progress: () => {} })).toEqual([{ name: "chair.glb", contents: "grid" }]);
+  });
+
+  it("marks a command that takes the dropped file over the chooser's route, and holds the file for that chooser once", () => {
+    const picking = { ...app, modes: [{ commands: [{ ...command, args: [...command.args, { id: declaration.pickArg, schema: { kind: "boolean" } }] }] }] } as unknown as AppDefinition;
+    expect(fileDropPortV1(picking, { name: "chair.glb", type: "" })).toEqual({ ...port, picked: true });
+    expect([picksDroppedFileV1(picking, "importModel"), picksDroppedFileV1(picking, "paste"), picksDroppedFileV1(app, "importModel")]).toEqual([true, false, false]);
+    const [first, second] = [new File(["1"], "a.glb"), new File(["2"], "b.glb")];
+    holdDroppedPickV1(7, first);
+    holdDroppedPickV1(7, second);
+    expect([takeDroppedPickV1(8), takeDroppedPickV1(7), takeDroppedPickV1(7), takeDroppedPickV1(7)]).toEqual([undefined, first, second, undefined]);
+    holdDroppedPickV1(7, first);
+    holdDroppedPickV1(7, undefined);
+    expect(takeDroppedPickV1(7)).toBeUndefined();
   });
 
   it("refuses a file above the limit before reading it, and reads nothing once cancelled", async () => {

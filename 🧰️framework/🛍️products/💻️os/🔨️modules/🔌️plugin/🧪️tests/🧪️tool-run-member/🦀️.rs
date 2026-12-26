@@ -102,7 +102,10 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{ArtifactR
     let declaration = ArtifactCommand::Apply { mutations: vec![TestMutation::SetSlotChildren(SetSlotChildren { children: vec![declared] })], transaction: None };
     semio_plugin_testing_laws::with_authoring_identity!(|identity| semio_framework_async::poll::resolve_ready(app.stores.store.dispatch(declaration, &mut identity))).expect("the parent declares its member");
     app.render_ctx().refresh_cache().await.expect("the parent view follows its declaration");
-    app.register_child(slot, child_id, member_dialect(), member_store().await, &mut caller.identity).await.expect("the owned member registers");
+    let mut member = member_store().await;
+    let parent = ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: <ToyRunApp as ArtifactApp>::DIALECT.into() };
+    semio_os_kernel::ReferenceSpaceMember::set_owner(&mut member, Some(store::OwnerRef { parent, slot: slot.clone(), child_id: child_id.clone() })).await;
+    app.register_child(slot, child_id, member_dialect(), member, &mut caller.identity).await.expect("the owned member registers");
     app
 }
 
@@ -135,7 +138,12 @@ fn fresh_fold(base: &TestSnapshot, ops: &[Vec<u8>]) -> TestSnapshot {
 
 async fn member_action(app: &mut MemberApp, action: &str, arguments: Vec<(String, DslValue)>, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
     let mut input=Some(DslValue::Object(arguments));
-    app.handle_action(action, &mut input, &mut Some(toy_meta()), &mut caller.identity,caller.context).await.unwrap_or_else(|fault| panic!("{action} dispatch: {fault:?}")).expect("actual member action admitted under its original caller").output
+    let mut meta = Some(toy_meta());
+    for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns() {
+        if let Some(result) = app.handle_action(action, &mut input, &mut meta, &mut caller.identity,caller.context).await.unwrap_or_else(|fault| panic!("{action} dispatch: {fault:?}")) { return result.output }
+        advance_toy(app, caller).await.expect("a driver turn");
+    }
+    panic!("{action} did not settle under the original fixture caller")
 }
 
 async fn member_run_action(app: &mut MemberApp, action: &str, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> DslValue {
@@ -321,7 +329,7 @@ async fn member_run_finalize_is_one_member_edit_carrying_the_run_transaction_and
     assert!(!row.mutations.is_empty() && row.mutations.iter().all(|mutation| mutation.editable), "the member mutations are editable in history");
     let label = &member["toolLabel"];
     assert_eq!((row.label.resolve(Terminology::Native, Locale::En).to_string(), row.label.resolve(Terminology::Native, Locale::De).to_string()), (text(&label["en"]).to_string(), text(&label["de"]).to_string()));
-    member_child_mut(&mut app).dispatch(ArtifactCommand::Undo, &mut caller.identity).await.expect("undo the finalized member edit");
+    semio_plugin_testing_laws::with_authoring_identity!(|identity| member_child_mut(&mut app).dispatch(ArtifactCommand::Undo, &mut identity).await).expect("undo the finalized member edit");
     let undone = member_child(&app).snapshot_ref().clone();
     assert_eq!((undone.count as u64, undone.label.as_str()), (number(&member["countAfterUndo"]), text(&member["labelAfterUndo"])), "one member undo removes the whole run");
     member_close(&mut app, &mut caller);

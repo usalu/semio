@@ -1,0 +1,35 @@
+{
+  "nodes": null,
+  "elements": null,
+  "regions": null,
+  "materials": null,
+  "sections": null,
+  "supports": null,
+  "loadCases": null,
+  "combinations": null,
+  "analysis": null,
+  "mesh": {
+    "order": "linear",
+    "minSize": 0.001,
+    "maxSize": 10.0,
+    "growthRate": 1.3,
+    "minAngle": 25.0,
+    "maxElements": 50000,
+    "smoothingIterations": 3,
+    "singularities": {
+      "mode": "refine",
+      "cornerAngle": 200.0,
+      "sizeRatio": 0.2,
+      "pointLoads": true,
+      "pointSupports": true
+    },
+    "adaptive": {
+      "enabled": false,
+      "targetError": 5.0,
+      "maxIterations": 3,
+      "singularReach": 2.0,
+      "passGrowth": 4.0
+    },
+    "sizes": []
+  }
+}

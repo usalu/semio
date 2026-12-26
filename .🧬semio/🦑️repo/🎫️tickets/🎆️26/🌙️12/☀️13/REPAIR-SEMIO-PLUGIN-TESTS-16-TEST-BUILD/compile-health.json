@@ -4,15 +4,15 @@
  "family": "tests",
  "workspace": "Cargo.toml",
  "status": "broken",
- "revision": "stage-agent-mesh-20261224T044746-973aaa",
+ "revision": "tree-20261225T1200",
  "origin": "g1-server",
- "atMs": 1798110108474,
- "digest": "3bf8aea2419f007f",
+ "atMs": 1798217694564,
+ "digest": "63d735bddf8df00d",
  "firstError": {
-  "code": "E0603",
+  "code": "E0609",
   "target": "test:mounted-owned-child",
-  "message": "enum `TypedOperationResultLane` is private",
+  "message": "no field `witness_pages` on type `TypedOperationFixtureReceipt`",
   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract/🪟️mounted-owned-child/🦀️.rs",
-  "line": 202
+  "line": 231
  }
 }

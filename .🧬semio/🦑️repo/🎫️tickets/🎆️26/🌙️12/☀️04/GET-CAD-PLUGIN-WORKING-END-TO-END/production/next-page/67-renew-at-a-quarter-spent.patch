@@ -1,0 +1,365 @@
+diff -ruN a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json	2026-12-26 07:06:01
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json	2026-12-26 07:06:25
+@@ -5,5 +5,5 @@
+   "maximumDeferral": 1024,
+   "reserveDivisor": 32,
+   "starvationTurns": 8,
+-  "commandsPerSuccessor": 256
++  "renewalDivisor": 4
+ }
+diff -ruN a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts	2026-12-26 07:06:01
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts	2026-12-26 07:06:42
+@@ -90,12 +90,15 @@
+   try {
+     for (const row of fixture.thresholds) {
+       const oracle = db.query("SELECT ?1 < (?2 + ?3 - 1) / ?3 AS low, ?1 < (?2 + ?4 - 1) / ?4 AS gone").get(row.remaining, row.granted, policy.lowWaterDivisor, policy.floorDivisor) as { low: number; gone: number };
++      const due = db.query("SELECT ?1 < ?2 - (?2 + ?3 - 1) / ?3 AS due").get(row.remaining, row.granted, policy.renewalDivisor) as { due: number };
++      expect(Boolean(due.due)).toBe(row.due);
+       expect([Boolean(oracle.low), Boolean(oracle.gone)]).toEqual([row.lowWater, row.exhausted]);
+       const grant = { ...operation.grant, maximumItems: row.granted };
+       const source = new OriginalOperationSource({ operation: 1n, generation: 1n, grant, fuel: operation.fuel, maximumElapsedUs: 10n }, () => 0n);
+       const turn = source.issue();
+       source.receive({ input: turn.input, spent: { ...none, copiedItems: row.granted - row.remaining }, workUnitsSpent: 0 });
+       expect(source.lowWater).toBe(row.lowWater);
++      expect(source.due).toBe(row.due);
+       if (row.exhausted) expect(() => source.requireStock()).toThrow(OriginalStockExhausted); else expect(() => source.requireStock()).not.toThrow();
+     }
+   } finally { db.close(); }
+@@ -131,7 +134,7 @@
+     expect(spans.length).toBe(fixture.run.stocks);
+     for (const span of spans) expect([span.items! <= operation.grant.maximumItems, span.copied! <= operation.grant.maximumCopyBytes, span.capacity! <= operation.grant.maximumCapacityBytes, span.released! <= operation.grant.maximumReleaseBytes, span.work! <= operation.fuel]).toEqual([true, true, true, true, true]);
+     const total = db.query("SELECT sum(copied) AS copied FROM receipt").get() as { copied: number };
+-    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) / 2);
++    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) / policy.renewalDivisor);
+     expect(host.source.physicalSpent.copiedBytes).toBe(total.copied);
+   } finally { db.close(); }
+   expect(host.stock.retainedRemaining.maximumItems).toBe(0);
+@@ -165,7 +168,7 @@
+ test("a quiescent host attempts nothing the guest must refuse, and a guest refusal defers without drawing twice", async () => {
+   for (const row of fixture.quiescence) {
+     const host = actor(2);
+-    while (!host.source.lowWater) await host.edit(0);
++    while (!host.source.due) await host.edit(0);
+     const before = host.guest.epoch;
+     if (row.jobSlot) host.guest.held.set(9n, 1);
+     if (row.heldOutput) host.held.set(9n, { parts: [], length: 0n });
+@@ -176,7 +179,7 @@
+     if (row.heldOutput || row.outstanding) expect(host.guest.epoch).toBe(before);
+   }
+   const host = actor(2);
+-  while (!host.source.lowWater) await host.edit(0);
++  while (!host.source.due) await host.edit(0);
+   host.guest.held.set(9n, 1);
+   for (let attempt = 0; attempt < 64; attempt += 1) await host.succession.advance();
+   expect(host.guest.refusals.length).toBeLessThan(8);
+@@ -220,12 +223,12 @@
+ 
+ test("a cancelled source is never renewed and a guest that traps the succession holds its cause", async () => {
+   const cancelled = actor(2);
+-  while (!cancelled.source.lowWater) await cancelled.edit(0);
++  while (!cancelled.source.due) await cancelled.edit(0);
+   cancelled.source.cancel();
+   await cancelled.succession.advance();
+   expect(cancelled.draws).toBe(0);
+   const trapped = actor(2), cause = new Error("trap");
+-  while (!trapped.source.lowWater) await trapped.edit(0);
++  while (!trapped.source.due) await trapped.edit(0);
+   trapped.reactor.admitActorContext = async () => { throw cause; };
+   await expect(trapped.succession.advance()).rejects.toBe(cause);
+   expect([trapped.source.nativeRefusal, trapped.refusals]).toEqual([cause, [cause]]);
+@@ -233,11 +236,11 @@
+ 
+ test("a guest that answers ready without the one paid succession receipt is held, never renewed", async () => {
+   const host = actor(2);
+-  while (!host.source.lowWater) await host.edit(0);
++  while (!host.source.due) await host.edit(0);
+   const before = host.source.tenure;
+   host.reactor.admitActorContext = async (budget: OriginalContextBudgetWit) => ({ input: budget.input, spent: { copiedItems: 9n, copiedBytes: 6064n, retainedCapacityBytes: 0n, releasedBytes: 0n }, workUnitsSpent: 3n, ready: true, refusal: undefined }) as never;
+   await expect(host.succession.advance()).rejects.toThrow("succession-unproven");
+-  expect([host.source.tenure, host.source.lowWater, (host.source.nativeRefusal as Error).message.includes("rebuild the plugin"), host.refusals.length]).toEqual([before, true, true, 1]);
++  expect([host.source.tenure, host.source.due, (host.source.nativeRefusal as Error).message.includes("rebuild the plugin"), host.refusals.length]).toEqual([before, true, true, 1]);
+ });
+ 
+ test("job crossings stop typed at the floor while a cleanup crossing still runs", async () => {
+@@ -320,13 +323,11 @@
+   expect(host.source.tenure).toBe(2n);
+ });
+ 
+-test("after its share of commands a Source is renewed although its own account is far from low water", async () => {
++test("a Source renews once a quarter of one axis is spent, long before its own low water", async () => {
+   const host = actor(2);
+   await host.edit(1);
+-  for (let command = 1; command < policy.commandsPerSuccessor; command += 1) host.succession.commandTaken();
++  while (!host.source.due) await host.edit(0);
++  expect(host.source.lowWater).toBe(false);
+   await host.succession.advance();
+-  expect([host.draws, host.source.lowWater, host.succession.due]).toEqual([0, false, false]);
+-  host.succession.commandTaken();
+-  await host.succession.advance();
+-  expect([host.draws, host.guest.successions, host.guest.refusals, host.succession.due]).toEqual([1, 1, [], false]);
++  expect([host.draws, host.guest.successions, host.guest.refusals, host.source.due]).toEqual([1, 1, [], false]);
+ });
+diff -ruN a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json	2026-12-26 07:06:01
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json	2026-12-26 07:06:25
+@@ -20,74 +20,62 @@
+       "granted": 0,
+       "remaining": 0,
+       "lowWater": false,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": false },
+     {
+       "granted": 1,
+       "remaining": 1,
+       "lowWater": false,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": false },
+     {
+       "granted": 1,
+       "remaining": 0,
+       "lowWater": true,
+-      "exhausted": true
+-    },
++      "exhausted": true, "due": false },
+     {
+       "granted": 20,
+       "remaining": 6,
+       "lowWater": false,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 20,
+       "remaining": 5,
+       "lowWater": false,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 20,
+       "remaining": 4,
+       "lowWater": true,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 20,
+       "remaining": 1,
+       "lowWater": true,
+-      "exhausted": true
+-    },
++      "exhausted": true, "due": true },
+     {
+       "granted": 20,
+       "remaining": 2,
+       "lowWater": true,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 2147483648,
+       "remaining": 536870912,
+       "lowWater": false,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 2147483648,
+       "remaining": 536870911,
+       "lowWater": true,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 2147483648,
+       "remaining": 134217728,
+       "lowWater": true,
+-      "exhausted": false
+-    },
++      "exhausted": false, "due": true },
+     {
+       "granted": 2147483648,
+       "remaining": 134217727,
+       "lowWater": true,
+-      "exhausted": true
+-    }
++      "exhausted": true, "due": true }
+   ],
+   "admissions": [
+     {
+diff -ruN a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json	2026-12-26 07:06:01
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json	2026-12-26 07:06:25
+@@ -84,7 +84,7 @@
+         "maximumDeferral",
+         "reserveDivisor",
+         "starvationTurns",
+-        "commandsPerSuccessor"
++        "renewalDivisor"
+       ],
+       "properties": {
+         "version": {
+@@ -110,7 +110,7 @@
+           "minimum": 1,
+           "maximum": 9007199254740991
+         },
+-        "commandsPerSuccessor": {
++        "renewalDivisor": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 9007199254740991
+@@ -129,9 +129,8 @@
+         "granted",
+         "remaining",
+         "lowWater",
+-        "exhausted"
+-      ],
+-      "properties": {
++        "exhausted", "due"],
++      "properties": { "due": { "type": "boolean" },
+         "granted": {
+           "type": "integer",
+           "minimum": 0,
+diff -ruN a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts	2026-12-26 07:06:01
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts	2026-12-26 07:06:25
+@@ -66,6 +66,8 @@
+  #below(divisor:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]/divisor);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel/divisor);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
+  /** 🪫️ Below its low-water mark a Source asks the kernel for a successor as soon as its actor is quiescent. */
+  get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER)!==undefined}
++ /** ⏰️ Whether enough of the tenure is spent to renew early, on any axis or on fuel. */
++ get due():boolean{const spent=(remaining:number,granted:number):boolean=>remaining<granted-Math.ceil(granted/ORIGINAL_STOCK_RENEWAL);return currencies.some(([axis])=>spent(this.#remaining[axis],this.#tenure.grant[axis]))||spent(this.#fuel,this.#tenure.fuel)}
+  /** 🚱️ New work needs stock above the floor; cleanup and succession spend the floor. */
+  /** 🛟️ Fuel one gated turn never receives, so a single poll cannot drain the stock and exhaustion settles typed at the next gate. */
+  get reserveFuel():number{return Math.ceil(this.#tenure.fuel/ORIGINAL_STOCK_RESERVE)}
+@@ -108,8 +110,8 @@
+ const ORIGINAL_STOCK_RESERVE:number=stockPolicy.reserveDivisor;
+ /** 🥀️ Consecutive fruitless more-work turns after which a Source asks for a successor even above its low-water mark, from `🔁️succession/📋️policy.json`. */
+ const ORIGINAL_STOCK_STARVATION:number=stockPolicy.starvationTurns;
+-/** 🧮️ Commands after which a Source asks for a successor whatever its own account says: the guest also spends stock no receipt reports, from `🔁️succession/📋️policy.json`. */
+-const ORIGINAL_STOCK_COMMANDS:number=stockPolicy.commandsPerSuccessor;
++/** 🚰️ A Source renews once more than this share of any axis of its tenure is spent: the guest's own ledger may hold as little as half of the grant, from `🔁️succession/📋️policy.json`. */
++const ORIGINAL_STOCK_RENEWAL:number=stockPolicy.renewalDivisor;
+ const ORIGINAL_SELF_ISSUED_ELAPSED_US=1n<<52n;
+ /** 🎁️ jco lifts `option<t>` as a tagged `{tag:"none"|"some"}` variant and lowers it from `t|undefined`; the host reads the bare value. */
+ export function optionValue(value:any):any{if(value===null||value===undefined)return undefined;if(typeof value==="object"&&(value.tag==="none"||value.tag==="some"))return value.tag==="none"?undefined:value.val;return value}
+@@ -215,7 +217,7 @@
+ export interface OriginalKernelReturn {readonly receipt:(receipt:OriginalOperationReceipt)=>void;readonly hold:(refusal:unknown)=>void;readonly succeed:()=>Promise<OriginalOperationAdmission>}
+ /** 🔁️ Asks the kernel for a successor below low water and admits it through the guest's paid context admission, only while no job, held output or turn is outstanding; a refusal defers the next attempt and never loses the successor. */
+ export class OriginalStockSuccession {
+- readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Set<bigint>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;#commands=0;
++ readonly #source:OriginalOperationSource;readonly #reactor:OriginalGuestReactor;readonly #kernel:OriginalKernelReturn;readonly #held:OriginalJobOutputHold;readonly #jobs=new Set<bigint>();#successor:OriginalOperationAdmission|undefined;#refusal:unknown;#wait=0;#deferral=1;#fruitless=0;
+  constructor(source:OriginalOperationSource,reactor:OriginalGuestReactor,kernel:OriginalKernelReturn,held:OriginalJobOutputHold){if(typeof kernel.succeed!=="function")throw Error("original-turn.succession-unoffered: the served shard worker is older than this component bridge; run `repo run @semio-tech/framework-plugin-web:support`");this.#source=source;this.#reactor=reactor;this.#kernel=kernel;this.#held=held}
+  /** 🧾️ Why the last attempt did not renew the stock. */
+  get refusal():unknown{return this.#refusal}
+@@ -225,15 +227,11 @@
+  observeTurn(fruitless:boolean):void{this.#fruitless=fruitless?this.#fruitless+1:0}
+  /** 🥀️ Whether the guest has asked for more turns without progress for a whole starvation window. */
+  get starved():boolean{return this.#fruitless>=ORIGINAL_STOCK_STARVATION}
+- /** 🎬️ Counts one command handed to the guest. */
+- commandTaken():void{this.#commands+=1}
+- /** ⏰️ Whether enough commands passed to renew early, before the guest runs dry. */
+- get due():boolean{return this.#commands>=ORIGINAL_STOCK_COMMANDS}
+  #defer(refusal:unknown):void{this.#refusal=refusal;this.#wait=this.#deferral;this.#deferral=Math.min(this.#deferral*2,ORIGINAL_STOCK_DEFERRAL)}
+  async #cross(call:(budget:OriginalContextBudgetWit)=>Promise<any>,successor?:OriginalOperationAdmission):Promise<any>{const source=this.#source,turn=(source.spendReserve(),source.issue());let reply:any;try{reply=await call(originalContextBudgetWit(turn))}catch(failure){source.holdNativeRefusal(failure);this.#kernel.hold(failure);throw failure}let receipt:OriginalOperationReceipt|undefined;const admitted=successor!==undefined&&reply.ready&&optionValue(reply.refusal)===undefined,proven=admitted&&reply.spent.copiedItems===1n&&reply.spent.retainedCapacityBytes===0n&&reply.spent.releasedBytes===0n&&reply.workUnitsSpent===1n;try{receipt=originalReceiptFromWit(reply,reply.workUnitsSpent);if(proven){receipt={...receipt,successor:successor!.operation};source.succeed(receipt,successor!)}else source.receive(receipt)}catch(failure){if(receipt)this.#kernel.receipt(receipt);source.holdNativeRefusal(reply);this.#kernel.hold(reply);throw failure}this.#kernel.receipt(receipt);if(admitted&&!proven){const unproven=Error("original-turn.succession-unproven: the guest answered ready without the one paid succession receipt; rebuild the plugin");source.holdNativeRefusal(unproven);this.#kernel.hold(unproven);throw unproven}return reply}
+  async advance():Promise<void>{
+   const source=this.#source;
+-  if(!(source.lowWater||this.starved||this.due)||source.cancelled||source.outstanding||this.#held.size>0||this.#jobs.size>0)return;
++  if(!(source.due||this.starved)||source.cancelled||source.outstanding||this.#held.size>0||this.#jobs.size>0)return;
+   if(this.#wait>0){this.#wait-=1;return}
+   try{this.#successor??=await this.#kernel.succeed()}catch(refusal){this.#defer(refusal);return}
+   const successor=this.#successor,wire=actorInputWire.encode({operation:"succeed",succession:source.quoteSuccession(successor)});
+@@ -241,12 +239,12 @@
+   if(optionValue(admitted.refusal)!==undefined||!admitted.ready||admitted.disposition==="returned"){this.#defer(optionValue(admitted.refusal)??"input-held");return}
+   const context=await this.#cross((budget)=>this.#reactor.admitActorContext(budget),successor);
+   if(optionValue(context.refusal)!==undefined||!context.ready){this.#defer(optionValue(context.refusal)??"stock-short");return}
+-  this.#successor=undefined;this.#refusal=undefined;this.#deferral=1;this.#fruitless=0;this.#commands=0;
++  this.#successor=undefined;this.#refusal=undefined;this.#deferral=1;this.#fruitless=0;
+  }
+ }
+ 
+ /** 🌐️ Embeds the same defining original source into the actual component worker without a second implementation. */
+-export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER=${ORIGINAL_STOCK_LOW_WATER};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_STOCK_COMMANDS=${ORIGINAL_STOCK_COMMANDS};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
++export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER=${ORIGINAL_STOCK_LOW_WATER};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_STOCK_RENEWAL=${ORIGINAL_STOCK_RENEWAL};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
+ ${originalContextBudgetWit.toString()}\n${originalJobWallUs.toString()}\n${originalReceiptFromWit.toString()}\n${OriginalJobFunds.toString()}\n${originalSourceJob.toString()}\n${OriginalStockSuccession.toString()}\n${OriginalSelfIssuedTurns.toString()}`;}
+ 
+ /** 🧾️ Preserves the native exact receipt before any semantic browser projection. */
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts	2026-12-26 07:06:01
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts	2026-12-26 07:06:25
+@@ -306,7 +306,6 @@
+       await admitWire({ operation: "poll", events: wireEvents.map(actorInputWire.event), shape: { maxEffects: budget.maxEffects, maxPatchBytes: budget.maxPatchBytes, maxFrames: budget.maxFrames } });
+       const turn = originalSource.issue();
+       hostShim.__checkoutOriginal(turn);
+-      if (commandPage) succession.commandTaken();
+       let result;
+       try {
+         if (commandPage) for (const staged of [commandPage, ...(commandPage.following ?? [])]) await reactor.stageCommandPage(staged.cursor, staged.bytes);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts	2026-12-26 07:06:01
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🔁️succession/🟦️.ts	2026-12-26 07:06:25
+@@ -12,7 +12,7 @@
+ const operation = { grant: fixture.stock.grant, fuel: fixture.stock.fuel, maximumElapsedUs: 3_600_000_000n };
+ const packs = new URL("../../../../../../../../🔨️modules/🎁️packs/🟦️.ts", import.meta.url).href;
+ 
+-async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit", pendingUntilRenewed = false) {
++async function host(operations: number, command: typeof fixture.run.command, contextClose?: typeof fixture.retirement.context, pollFailure?: "semantic" | "work-limit", pendingUntilRenewed = false, halfStock = false) {
+   const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
+   const { pluginComponentBridgeSource } = await import("../../🌉️component-bridge-source/🟦️.ts");
+   const { hostShimSource } = await import("../../🪢️host-shim-source/🟦️.ts");
+@@ -33,6 +33,9 @@
+     const contextClose = ${JSON.stringify(contextClose)};
+     let pollFailure = ${JSON.stringify(pollFailure)};
+     const pendingUntilRenewed = ${JSON.stringify(pendingUntilRenewed)};
++    const halfStock = ${JSON.stringify(halfStock)};
++    let half;
++    const halve = (grant) => Object.fromEntries(axes.map(([axis]) => [axis, Math.floor(Number(grant[axis]) / 2)]));
+     let closeStep = 0;
+     const number = (value) => packUIntSafeOrNull(value);
+     let staged, left, fuel, epoch = 0n, source, tenure, input, document = 0, successions = 0;
+@@ -40,14 +43,14 @@
+     let registered = false;
+     const begin = (budget) => {
+       const turn = budget.input;
+-      if (left === undefined) { source = [turn.operation, turn.generation, turn.work.absoluteDeadlineUs, turn.work.clockBinding]; tenure = turn.operation; left = Object.fromEntries(axes.map(([axis]) => [axis, Number(turn.grant[axis])])); fuel = Number(turn.work.fuel); }
++      if (left === undefined) { source = [turn.operation, turn.generation, turn.work.absoluteDeadlineUs, turn.work.clockBinding]; tenure = turn.operation; left = Object.fromEntries(axes.map(([axis]) => [axis, Number(turn.grant[axis])])); fuel = Number(turn.work.fuel); half = halve(turn.grant); }
+       if ([turn.operation, turn.generation, turn.work.absoluteDeadlineUs, turn.work.clockBinding].some((value, index) => value !== source[index]) || turn.epoch <= epoch) throw new Error("guest.identity");
+       for (const [axis] of axes) if (Number(turn.grant[axis]) > left[axis]) throw new Error("guest.renewed-authority");
+       if (Number(turn.work.fuel) > fuel) throw new Error("guest.renewed-work");
+       epoch = turn.epoch;
+     };
+     const spend = (budget, spent, work) => {
+-      for (const [axis, key] of axes) { left[axis] -= spent[key]; if (left[axis] < 0) throw new Error("guest.overspent"); }
++      for (const [axis, key] of axes) { left[axis] -= spent[key]; if (left[axis] < 0) throw new Error("guest.overspent"); if (halfStock) { half[axis] -= spent[key]; if (half[axis] < 0) throw new Error("guest.half-stock-dry"); } }
+       fuel -= work;
+       return { input: budget.input, spent: Object.fromEntries(Object.keys(none).map((key) => [key, BigInt(spent[key])])), workUnitsSpent: BigInt(work), refusal: { tag: "none" } };
+     };
+@@ -66,6 +69,7 @@
+         const reply = { ...spend(budget, { ...none, copiedItems: 1, copiedBytes: 96 }, 1), ready: true };
+         tenure = BigInt(number(succession.successor)); successions += 1; fuel = number(succession.fuel);
+         left = Object.fromEntries(axes.map(([axis]) => [axis, number(succession.grant[axis])]));
++        half = Object.fromEntries(axes.map(([axis]) => [axis, Math.floor(number(succession.grant[axis]) / 2)]));
+         return reply;
+       },
+       poll: async () => {
+@@ -200,6 +204,16 @@
+     expect(last.probe.successions).toBe(1);
+     expect(turns).toBeGreaterThan(256);
+     expect(turns).toBeLessThan(280);
++  } finally { await actor.close(); }
++}, 60_000);
++
++test("a guest whose own stock is half of the host's is renewed before it runs dry, command after command", async () => {
++  const actor = await host(40, heavy, undefined, undefined, false, true);
++  try {
++    let last: any;
++    for (let turns = 0; turns < 300; turns += 1) last = await actor.turn();
++    expect(last.probe.document).toBe(300);
++    expect(last.probe.successions).toBeGreaterThan(8);
+   } finally { await actor.close(); }
+ }, 60_000);
+ 

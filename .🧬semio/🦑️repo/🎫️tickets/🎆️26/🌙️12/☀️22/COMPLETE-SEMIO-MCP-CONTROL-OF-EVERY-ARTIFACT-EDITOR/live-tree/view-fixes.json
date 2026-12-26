@@ -1,0 +1,98 @@
+[
+ {
+  "path": "🧰️framework/🔨️modules/🧵️job/⏱️context/🪟️facade/🦀️.rs",
+  "old": "pub use semio_framework_job_context_step::{NativeRetirementDecodeControl,OriginalNativeFrameOutcome",
+  "new": "pub use semio_framework_job_context_step::{OriginalNativeFrameOutcome",
+  "why": "live imports the same type from semio_framework_value_native_decoding_loan (E0252)"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+  "old": "use crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response};\nuse crate::{editor::forms::commands::export_table, editor::forms::commands::import_table_file, editor::forms::commands::import_table_request};\nuse crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response, editor::forms::commands::show_responses};",
+  "new": "use crate::{editor::forms::commands::export_table, editor::forms::commands::import_table_file, editor::forms::commands::import_table_request};\nuse crate::{editor::forms::commands::export_responses, editor::forms::commands::discard_response, editor::forms::commands::show_responses};",
+  "why": "the author imports both names again two lines below"
+ },
+ {
+  "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs",
+  "old": "subsets::base::io::{decode_zip, encode_zip};",
+  "new": "subsets::base::io::{decode_zip_bounded, encode_zip, ZipError};",
+  "why": "an archive of foreign origin must not unpack without bound; g1-m11's text of 23 December had the bound, a publication without a base took it out"
+ },
+ {
+  "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs",
+  "old": "pub const IMPORT_EXTENSIONS: [&str; 10] = [\".glb\", \".gltf\", \".obj\", \".ply\", \".stl\", \".dwg\", \".dxf\", \".json\", \".txt\", \".zip\"];\n\n/// 🕳️ One thing an export",
+  "new": "pub const IMPORT_EXTENSIONS: [&str; 10] = [\".glb\", \".gltf\", \".obj\", \".ply\", \".stl\", \".dwg\", \".dxf\", \".json\", \".txt\", \".zip\"];\n\n/// 🧮️ What a ZIP may unpack to; a few megabytes of deflate can otherwise expand without bound.\npub const MAXIMUM_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;\n\n/// 🕳️ One thing an export",
+  "why": "an archive of foreign origin must not unpack without bound; g1-m11's text of 23 December had the bound, a publication without a base took it out"
+ },
+ {
+  "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs",
+  "old": "    let archive = decode_zip(bytes).map_err(|error| SceneError::unreadable(format!(\"ZIP: {error}\")))?;\n",
+  "new": "    let archive = decode_zip_bounded(bytes, MAXIMUM_ARCHIVE_BYTES).map_err(|error| match error {\n        ZipError::TooLarge { .. } => SceneError::new(LowpolyFaultKind::MediaTooLarge, error.to_string()),\n        error => SceneError::unreadable(format!(\"ZIP: {error}\")),\n    })?;\n",
+  "why": "an archive of foreign origin must not unpack without bound; g1-m11's text of 23 December had the bound, a publication without a base took it out"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️exchange/🦀️.rs",
+  "old": "        if key == \"options\" || key == \"fields\" {\n            let prefix = if key == \"options\" { \"value=\" } else { \"key=\" };\n",
+  "new": "        if key == \"options\" || key == \"fields\" || key == \"rows\" {\n            let prefix = if key == \"fields\" { \"key=\" } else { \"value=\" };\n",
+  "why": "export writes the rows of a matrix, import has to read them back"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"deleteObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .action_interactive_job(\"deleteObject\"",
+  "new": "            .action_args(\"deleteObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .command_args(\"deleteObject\", vec![ActionArgDef::text(\"objectId\", LocalizedLabel::native(\"Object\", \"Objekt\")).describe(LocalizedLabel::native(\"Id of the CAD object; omitted takes the selected objects.\", \"Id des CAD-Objekts; ohne Angabe gelten die ausgewählten Objekte.\")).hidden()])\n            .action_interactive_job(\"deleteObject\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"duplicateObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .action_interactive_job(\"duplicateObject\"",
+  "new": "            .action_args(\"duplicateObject\", vec![semio_plugin::ActionArgDef::shared(\"objectId.text\")])\n            .command_args(\"duplicateObject\", vec![ActionArgDef::text(\"objectId\", LocalizedLabel::native(\"Object\", \"Objekt\")).describe(LocalizedLabel::native(\"Id of the CAD object; omitted takes the selected objects.\", \"Id des CAD-Objekts; ohne Angabe gelten die ausgewählten Objekte.\")).hidden()])\n            .action_interactive_job(\"duplicateObject\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"addNode\", vec![semio_plugin::ActionArgDef::shared(\"kind.text\")])\n            .action_interactive_job(\"addNode\"",
+  "new": "            .action_args(\"addNode\", vec![semio_plugin::ActionArgDef::shared(\"kind.text\")])\n            .command_args(\"addNode\", vec![ActionArgDef::text(\"kind\", LocalizedLabel::native(\"Node Kind\", \"Knotenart\")).describe(LocalizedLabel::native(\"Kind of the node; solid by default.\", \"Art des Knotens; Vorgabe solid.\")).hidden()])\n            .action_interactive_job(\"addNode\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"renameNode\", vec![semio_plugin::ActionArgDef::shared(\"nodeId.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .action_interactive_job(\"renameNode\"",
+  "new": "            .action_args(\"renameNode\", vec![semio_plugin::ActionArgDef::shared(\"nodeId.text\"), semio_plugin::ActionArgDef::shared(\"value.text\")])\n            .command_args(\"renameNode\", vec![ActionArgDef::text(\"nodeId\", LocalizedLabel::native(\"Node\", \"Knoten\")).required().hidden(), ActionArgDef::text(\"value\", LocalizedLabel::native(\"New Name\", \"Neuer Name\")).required().hidden()])\n            .action_interactive_job(\"renameNode\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"translateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"dx.number\"), semio_plugin::ActionArgDef::shared(\"dy.number\"), semio_plugin::ActionArgDef::shared(\"dz.number\")])\n            .action_interactive_job(\"translateSelection\"",
+  "new": "            .action_args(\"translateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"dx.number\"), semio_plugin::ActionArgDef::shared(\"dy.number\"), semio_plugin::ActionArgDef::shared(\"dz.number\")])\n            .command_args(\"translateSelection\", vec![ActionArgDef::number(\"dx\", LocalizedLabel::native(\"Offset X\", \"Versatz X\")).hidden(), ActionArgDef::number(\"dy\", LocalizedLabel::native(\"Offset Y\", \"Versatz Y\")).hidden(), ActionArgDef::number(\"dz\", LocalizedLabel::native(\"Offset Z\", \"Versatz Z\")).hidden(), ActionArgDef::text_list(\"objectIds\", LocalizedLabel::native(\"Objects\", \"Objekte\")).describe(LocalizedLabel::native(\"Ids of the objects; empty means the current selection.\", \"Ids der Objekte; leer bedeutet die aktuelle Auswahl.\")).hidden()])\n            .action_interactive_job(\"translateSelection\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"rotateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"ax.number\"), semio_plugin::ActionArgDef::shared(\"ay.number\"), semio_plugin::ActionArgDef::shared(\"az.number\"), semio_plugin::ActionArgDef::shared(\"angle.number\")])\n            .action_interactive_job(\"rotateSelection\"",
+  "new": "            .action_args(\"rotateSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"ax.number\"), semio_plugin::ActionArgDef::shared(\"ay.number\"), semio_plugin::ActionArgDef::shared(\"az.number\"), semio_plugin::ActionArgDef::shared(\"angle.number\")])\n            .command_args(\"rotateSelection\", vec![ActionArgDef::number(\"ax\", LocalizedLabel::native(\"Axis X\", \"Achse X\")).hidden(), ActionArgDef::number(\"ay\", LocalizedLabel::native(\"Axis Y\", \"Achse Y\")).hidden(), ActionArgDef::number(\"az\", LocalizedLabel::native(\"Axis Z\", \"Achse Z\")).hidden(), ActionArgDef::number(\"angle\", LocalizedLabel::native(\"Angle\", \"Winkel\")).required().hidden(), ActionArgDef::text_list(\"objectIds\", LocalizedLabel::native(\"Objects\", \"Objekte\")).describe(LocalizedLabel::native(\"Ids of the objects; empty means the current selection.\", \"Ids der Objekte; leer bedeutet die aktuelle Auswahl.\")).hidden()])\n            .action_interactive_job(\"rotateSelection\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"scaleSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"sx.number\"), semio_plugin::ActionArgDef::shared(\"sy.number\"), semio_plugin::ActionArgDef::shared(\"sz.number\")])\n            .action_interactive_job(\"scaleSelection\"",
+  "new": "            .action_args(\"scaleSelection\", vec![semio_plugin::ActionArgDef::shared(\"objectIds.textList\"), semio_plugin::ActionArgDef::shared(\"sx.number\"), semio_plugin::ActionArgDef::shared(\"sy.number\"), semio_plugin::ActionArgDef::shared(\"sz.number\")])\n            .command_args(\"scaleSelection\", vec![ActionArgDef::number(\"sx\", LocalizedLabel::native(\"Factor X\", \"Faktor X\")).hidden(), ActionArgDef::number(\"sy\", LocalizedLabel::native(\"Factor Y\", \"Faktor Y\")).hidden(), ActionArgDef::number(\"sz\", LocalizedLabel::native(\"Factor Z\", \"Faktor Z\")).hidden(), ActionArgDef::text_list(\"objectIds\", LocalizedLabel::native(\"Objects\", \"Objekte\")).describe(LocalizedLabel::native(\"Ids of the objects; empty means the current selection.\", \"Ids der Objekte; leer bedeutet die aktuelle Auswahl.\")).hidden()])\n            .action_interactive_job(\"scaleSelection\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"applyTransformation\", vec![semio_plugin::ActionArgDef::shared(\"qid.text\")])\n            .action_interactive_job(\"applyTransformation\"",
+  "new": "            .action_args(\"applyTransformation\", vec![semio_plugin::ActionArgDef::shared(\"qid.text\")])\n            .command_args(\"applyTransformation\", vec![ActionArgDef::text(\"qid\", LocalizedLabel::native(\"Transformation\", \"Transformation\")).describe(LocalizedLabel::native(\"Id of the staged transformation.\", \"Id der vorbereiteten Transformation.\")).required().hidden()])\n            .action_interactive_job(\"applyTransformation\"",
+  "why": "g1-m16's labels and descriptions of 21 December, lost through a publication on an older base"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app/🦀️.rs",
+  "old": "}\n//#endregion 🔖️FormsPlayApp",
+  "new": "}\n\n#[cfg(test)]\n#[path = \"🧪️tests/🚧️declared-action-law/🦀️.rs\"]\nmod declared_action_law;\n//#endregion 🔖️FormsPlayApp",
+  "why": "the declared-action law of the editor lay there without being mounted"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🦀️.rs",
+  "old": "        if pos + clen > bytes.len() {",
+  "new": "        if clen > bytes.len() - pos {",
+  "why": "the sum overflows on wasm32 for a chunk length near 4 GiB; g1-m11 had it safe, a publication on an older base put the sum back"
+ }
+]

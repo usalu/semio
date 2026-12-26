@@ -1,4 +1,11 @@
 {
+  "selections": [
+    { "id": "no site", "site": null, "environment": {}, "selected": null },
+    { "id": "no engines", "site": {}, "environment": {}, "selected": null },
+    { "id": "empty", "site": { "engines": [] }, "environment": {}, "selected": "" },
+    { "id": "flow", "site": { "engines": ["flow", "surface", "editor", "graph"] }, "environment": {}, "selected": "flow,surface,editor,graph" },
+    { "id": "explicit", "site": { "engines": ["flow"] }, "environment": { "SEMIO_SITE_ENGINES": "editor" }, "selected": "editor" }
+  ],
   "builds": [
     {
       "id": "undeclared",

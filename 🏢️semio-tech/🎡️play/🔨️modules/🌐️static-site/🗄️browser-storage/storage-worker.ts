@@ -79,11 +79,13 @@ async function savedRequest(request: Request, url: URL): Promise<Response> {
 /** 🧊️ The files of the deployments, kept in the browser for ever: a path below a hashed folder has one content, so the host is not asked again. Large files are kept by their
  * content digest, so an unchanged component or engine is not fetched again after a new deployment. */
 declare const SEMIO_RELEASE: { readonly trees: readonly string[]; readonly large: Readonly<Record<string, string>> } | undefined;
+declare const SEMIO_RELEASE_PAGE: string | undefined;
 const released = typeof SEMIO_RELEASE === "undefined" ? { trees: [], large: {} } : SEMIO_RELEASE;
+const releasePage = typeof SEMIO_RELEASE_PAGE === "undefined" ? undefined : SEMIO_RELEASE_PAGE;
 const releaseCache = "semio-site-release", byContent = "/semio-release/";
 const releaseKey = (path: string) => (released.large[path] ? `${byContent}${released.large[path]}` : released.trees.some(tree => path.startsWith(tree)) ? path : null);
 const pathOf = (url: string) => decodeURIComponent(new URL(url).pathname);
-const storing = new Map<string, Promise<void>>();
+const storing = new Map<string, { done: Promise<void>; stop: AbortController; client: string; downloadId: string | null }>();
 /** 🔬️ A large file is kept only if its bytes are the ones of the deployment; a full or refused cache only costs the next visit its speed. */
 async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
   const bytes = await reply.arrayBuffer();
@@ -96,16 +98,37 @@ async function keep(cache: Cache, key: string, reply: Response): Promise<void> {
 async function releaseRequest(event: any, key: string): Promise<Response> {
   const cache = await caches.open(releaseCache).catch(() => null);
   if (!cache) return fetch(event.request);
-  await storing.get(key);
-  const hit = await cache.match(key), head = event.request.method === "HEAD";
-  if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
-  const reply = await fetch(event.request);
-  if (reply.status === 200 && !head) {
-    const done = keep(cache, key, reply.clone()).catch(() => {}).finally(() => storing.delete(key));
-    storing.set(key, done);
+  const request: Request = event.request, head = request.method === "HEAD";
+  for (;;) {
+    await storing.get(key)?.done;
+    request.signal.throwIfAborted();
+    const hit = await cache.match(key);
+    if (hit) return head ? new Response(null, { headers: hit.headers }) : hit;
+    if (head) return fetch(event.request);
+    if (storing.has(key)) continue;
+    const stop = new AbortController(), headers = new Headers(request.headers), downloadId = headers.get("x-semio-startup");
+    headers.delete("x-semio-startup");
+    const reply = fetch(request, { headers, signal: AbortSignal.any([request.signal, stop.signal]) });
+    const done = reply.then(response => response.status === 200 ? keep(cache, key, response.clone()) : undefined).catch(() => {}).finally(() => storing.delete(key));
+    storing.set(key, { done, stop, client: event.clientId, downloadId });
     event.waitUntil(done);
+    return reply;
   }
-  return reply;
+}
+/** 📴 Opens the current deployment from its installed worker when the host cannot serve the entry page. */
+async function entryRequest(request: Request, page: string): Promise<Response> {
+  const online = await fetch(request).catch(() => undefined);
+  if (online && online.status < 500) return online;
+  return new Response(page, {headers: {...noStore, "content-type": "text/html; charset=utf-8"}});
+}
+/** 🌡️ Checks whether boot assets can be read directly by the editor without warming the release cache. */
+async function startupCached(paths: readonly unknown[]): Promise<boolean> {
+  const cache = await caches.open(releaseCache);
+  const stored = new Set((await cache.keys()).map(request => pathOf(request.url)));
+  return paths.every(path => {
+    const key = typeof path === "string" && releaseKey(path);
+    return typeof key === "string" && stored.has(key);
+  });
 }
 /** 🧹️ Drops what neither this deployment nor the one before it names. */
 async function evict(): Promise<void> {
@@ -115,12 +138,24 @@ async function evict(): Promise<void> {
 
 worker.addEventListener("install", event => event.waitUntil(worker.skipWaiting()));
 worker.addEventListener("activate", event => event.waitUntil(Promise.all([worker.clients.claim(), evict().catch(() => {})])));
-worker.addEventListener("message", event => { if (event.data === "semio.release") event.ports[0]?.postMessage(released.trees); });
+worker.addEventListener("message", event => {
+  if (event.data?.type === "semio.startup-cancel" && typeof event.data.downloadId === "string" && typeof event.source?.id === "string") {
+    for (const active of storing.values()) if (active.client === event.source.id && active.downloadId === event.data.downloadId) active.stop.abort();
+    return;
+  }
+  const port = event.ports[0];
+  if (!port) return;
+  if (event.data === "semio.release") port.postMessage([...released.trees, "semio.startup-cancel"]);
+  else if (event.data?.type === "semio.startup-cached" && Array.isArray(event.data.paths)) {
+    event.waitUntil(startupCached(event.data.paths).catch(() => false).then(available => port.postMessage(available)));
+  }
+});
 worker.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== worker.location.origin) return;
   if (url.pathname === savedPath || url.pathname === rawPath) event.respondWith(savedRequest(event.request, url).catch(failed));
   else if (url.pathname.startsWith("/semio-backbone")) event.respondWith(documentRequest(event.request, url, event.clientId).catch(failed));
   else if (url.pathname.startsWith("/semio-blob")) event.respondWith(pictureRequest(event.request, url).catch(failed));
+  else if (releasePage && event.request.method === "GET" && event.request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) event.respondWith(entryRequest(event.request, releasePage));
   else if (event.request.method === "GET" || event.request.method === "HEAD") { const key = releaseKey(pathOf(event.request.url)); if (key !== null) event.respondWith(releaseRequest(event, key)); }
 });

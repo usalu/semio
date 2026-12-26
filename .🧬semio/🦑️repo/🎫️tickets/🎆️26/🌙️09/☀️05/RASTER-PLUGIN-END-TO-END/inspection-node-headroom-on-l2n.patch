@@ -1,0 +1,24 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-24 23:54:07
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-24 23:54:07
+@@ -288,7 +288,7 @@
+     let colored = selected.is_empty() || !painting_mask;
+     let mut color_rows = if colored { colors::rows(runtime, labels)? } else { Vec::new() };
+     let used: usize = 1 + [&rows, &transform_rows, &mask_rows, &action_rows, &color_rows, &parameter_rows, &filter_rows, &operation_rows].into_iter().filter(|section| !section.is_empty()).map(|section| 1 + section.iter().map(node_count).sum::<usize>()).sum::<usize>();
+-    let mut room = ui::UI_DOCUMENT_NODES.saturating_sub(used);
++    let mut room = ui::TREE_WINDOW_BODY_NODE_BUDGET.saturating_sub(used);
+     if let Some(first) = move_source {
+         for group in groups.into_iter().take(MOVE_INTO_ROWS.min(room)) {
+             let args = ui_value_map([("layerId", ui_value_text(layer_node_id(first))?), ("targetRowId", ui_value_text(layer_node_id(group))?), ("dropPosition", ui_value_text("inside")?)])?;
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs	2026-12-24 23:54:07
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs	2026-12-24 23:54:07
+@@ -399,7 +399,7 @@
+                     assert!(node.children.len() <= semio_ui_contract::UI_FIXED_LIST_ITEMS, "{}", node.key.as_str());
+                     pending.extend(node.children.iter());
+                 }
+-                assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{target} {}: {nodes}", row["filter"]);
++                assert!(nodes <= semio_ui_contract::TREE_WINDOW_BODY_NODE_BUDGET, "the panel leaves the host its own records: {target} {}: {nodes}", row["filter"]);
+                 let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+                 assert!(text.contains("raster-inspector.maskEnabled.input"));
+                 assert_eq!(text.contains("raster-inspector.maskX.input"), target == "mask");

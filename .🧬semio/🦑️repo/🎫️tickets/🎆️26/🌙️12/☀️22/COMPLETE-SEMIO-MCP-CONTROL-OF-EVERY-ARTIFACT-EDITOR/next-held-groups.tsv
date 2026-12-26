@@ -1,0 +1,21 @@
+🧰️framework/🛍️products/🦑️repo/	not part of any build here; one mounted file (store-reach) is not published
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🪟️surfaces/	g1-m15 published the callers of ViewModel::copy_extent, not the function
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏯️tool-run/	g1-m01 published uses of ToolRunJobSlot with three parameters, not the struct
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/📥️staging/🧺️bundle/	same change of g1-m01
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🧺️bundle/	same change of g1-m01
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📥️staging/🏗️ctx-builders/	same change of g1-m01
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🔧️tests-11-2/	same change of g1-m01
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🫑️tests-07-3/	same change of g1-m01
+✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️media/	the merge agent put these back: the exchange half of g1-m21 is not published
+✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs	the merge agent put these back: the exchange half of g1-m21 is not published
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥬️tests-05-4/	every published version lists a dependency twice; ours is right
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/📥️staging/🧺️bundle/🦀️.rs	same tool-run change of g1-m01 (provisional_revisions)
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧩️extensions/🦀️.rs	same tool-run change of g1-m01 (provisional_revisions)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️precompute/🦀️.rs	same tool-run change of g1-m01 (retargetable job with three parameters)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️precompute/🪣️fill/🦀️.rs	same tool-run change of g1-m01 (retargetable job with three parameters)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/Cargo.toml	same tool-run change of g1-m01 (retargetable job with three parameters)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️fill/🦀️.rs	same tool-run change of g1-m01 (retargetable job with three parameters)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️play-app/🦀️.rs	same tool-run change of g1-m01 (retargetable job with three parameters)
+✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/✍️artifact-editor/🦀️.rs	same tool-run change of g1-m01 (retargetable job with three parameters)
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️tool-run/🦀️.rs	test side of g1-m01's incomplete tool-run change
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️gesture/🦀️.rs	test side of g1-m01's incomplete tool-run change

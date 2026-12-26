@@ -1,0 +1,46 @@
+{
+  "inlineBytes": 131072,
+  "pageBytes": 131070,
+  "cases": [
+    {
+      "name": "empty",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "pages": 1,
+      "inline": true,
+      "tail": ""
+    },
+    {
+      "name": "small",
+      "bytes": 10,
+      "sha256": "7d071c217f1805291d8c35997b0e7b7038989315064369ad2fd8756f2c804124",
+      "pages": 1,
+      "inline": true,
+      "tail": "ByZFZIOiweAEIw=="
+    },
+    {
+      "name": "at-the-limit",
+      "bytes": 131072,
+      "sha256": "7fe0c2541f6e32775146f2225823ea0219cb16fbf74878def0205d7565577262",
+      "pages": 1,
+      "inline": true,
+      "tail": "1PMXNlV0k7LR8BQ="
+    },
+    {
+      "name": "above-the-limit",
+      "bytes": 131073,
+      "sha256": "ea7d306b54e1efab90c8cf3ceaf7777e5f7862c294350494cfe57ed4ffcd926f",
+      "pages": 2,
+      "inline": false,
+      "tail": "1PMXNlV0k7LR8BQz"
+    },
+    {
+      "name": "three-pages-and-a-rest",
+      "bytes": 393215,
+      "sha256": "768c665fa4c88231299a0378716073634a1a1455a8a817d97d817dd1cdbdea4b",
+      "pages": 4,
+      "inline": false,
+      "tail": "EjFQb46tzOsPLk0="
+    }
+  ]
+}

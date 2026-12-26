@@ -187,7 +187,7 @@ export function leftoverFriendlyEffects(instanceId: number, turns: readonly Wire
   const leftover: WireVariant[] = [];
   for (const turn of turns) {
     for (const effect of turn.effects) {
-      if (admitSpawnedJob(instanceId, effect)) continue;
+      if (offerWgpuLinkedRead(instanceId, effect) || admitSpawnedJob(instanceId, effect)) continue;
       if (!shellFrameBytes(effect, instanceId)) leftover.push(effect);
     }
   }
@@ -215,7 +215,7 @@ export function stashLeftoverHostEffects(instanceId: number, effects: readonly W
   for (const effect of effects) {
     if (effect.tag === "set-timer") continue;
     if (offerWgpuClipboardEffect(instanceId, effect)) continue;
-    if (admitSpawnedJob(instanceId, effect)) continue;
+    if (offerWgpuLinkedRead(instanceId, effect) || admitSpawnedJob(instanceId, effect)) continue;
     const frame = shellFrameBytes(effect, instanceId);
     if (!frame || !shellFrameAnswersACaller(frame)) leftover.push(effect);
   }
@@ -339,3 +339,4 @@ function effectTags(effects: readonly Effect[]): string[] {
  * `SendMessage{Shell}` reply frame. Filled by `exchange` on every turn, drained by `performInvocation`
  * right after its own `client.command()` call resolves. */
 export const pendingTurnEffects = new Map<number, WireVariant[]>();
+import { offerWgpuLinkedRead } from "../🔗️linked-read/🟦️.ts";

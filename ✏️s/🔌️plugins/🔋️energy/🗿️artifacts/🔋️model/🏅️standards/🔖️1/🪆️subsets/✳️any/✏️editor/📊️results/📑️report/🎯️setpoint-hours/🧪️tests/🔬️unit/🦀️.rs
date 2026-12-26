@@ -1,6 +1,11 @@
-use super::super::{report_html, summary_csv, Assumptions};
+use super::super::{report_html, summary_csv, Assumptions, Measure};
 use super::*;
+use crate::editor_config::display_units::UnitSystem;
 use crate::results::ledger::{Ledger, LedgerPlan, ZoneSpec};
+
+fn si(locale: Locale) -> Measure {
+    Measure { system: UnitSystem::Si, locale }
+}
 
 fn law() -> serde_json::Value {
     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("comfort fixture")
@@ -43,10 +48,10 @@ fn the_comfort_table_matches_the_fixture_and_names_both_kinds_of_hours() {
     let figures = figures(&law, &source);
     for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
         let expected = &law["expected"][key];
-        let table = comfort_table(&figures, locale);
+        let table = comfort_table(&figures, si(locale));
         assert_eq!(table.columns, texts(&expected["columns"]));
         assert_eq!(table.rows, expected["rows"].as_array().expect("rows").iter().map(texts).collect::<Vec<_>>());
-        let notes = comfort_notes(locale).join(" ");
+        let notes = comfort_notes(si(locale)).join(" ");
         assert!(table.columns[4..8].iter().all(|column| notes.contains(column.as_str())), "{notes}");
     }
 }
@@ -57,11 +62,25 @@ fn both_exports_carry_the_hours_and_their_explanation() {
     let ledger = ledger(&law);
     let source = ledger.bytes();
     let figures = figures(&law, &source);
-    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], Locale::En);
+    let csv = summary_csv(&figures, &source, &Assumptions::default(), &[], si(Locale::En));
     let records: Vec<Vec<String>> = csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(csv.as_bytes()).records().map(|record| record.expect("record").iter().map(str::to_string).collect()).collect();
-    let report = report_html(&figures, &source, &Assumptions::default(), &[], Locale::En);
-    for row in comfort_table(&figures, Locale::En).rows.iter().chain(&comfort_notes_table(Locale::En).rows) {
+    let report = report_html(&figures, &source, &Assumptions::default(), &[], si(Locale::En));
+    for row in comfort_table(&figures, si(Locale::En)).rows.iter().chain(&comfort_notes_table(si(Locale::En)).rows) {
         assert!(records.contains(row), "CSV lacks {row:?}");
         assert!(row.iter().all(|cell| report.contains(&format!("<td>{cell}</td>"))), "report lacks {row:?}");
     }
+}
+
+#[test]
+fn inch_pound_restates_temperatures_and_tolerances_and_keeps_hours() {
+    let law = law();
+    let ledger = ledger(&law);
+    let source = ledger.bytes();
+    let figures = figures(&law, &source);
+    let measure = Measure { system: UnitSystem::Ip, locale: Locale::En };
+    let (si_table, table) = (comfort_table(&figures, si(Locale::En)), comfort_table(&figures, measure));
+    assert!(table.columns[8].contains("89.6 °F") && table.columns[10].ends_with("[°F]"), "{:?}", table.columns);
+    assert_eq!(table.rows[0][..10], si_table.rows[0][..10]);
+    let notes = comfort_notes(measure).join(" ");
+    assert!(notes.contains("0.36 °F") && notes.contains("3.41 Btu/h"), "{notes}");
 }

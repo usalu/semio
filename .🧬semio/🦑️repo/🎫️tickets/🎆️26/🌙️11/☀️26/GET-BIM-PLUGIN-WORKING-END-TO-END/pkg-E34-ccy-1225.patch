@@ -1,0 +1,1056 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -12664,6 +12664,20 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-bim-model-ifc-merge"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
++ "semio-s-artifact-bim-model-examples",
++ "semio-s-artifact-bim-model-ifc",
++ "semio-s-artifact-bim-model-ifc-2",
++ "semio-s-artifact-bim-model-schema",
++ "semio-s-artifact-bim-model-snapshot",
++ "semio-s-artifact-stdio-contract",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-s-artifact-bim-model-ifc-quantity-check"
+ version = "0.1.0"
+ dependencies = [
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.toml
+@@ -53,6 +53,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📐️quantities/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📏️units/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖇️underlay/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/⚖️compare/🦀️.rs
+@@ -0,0 +1,187 @@
++//! ⚖️ The three-way classification of a merge, pure over digests: the base (what the last export recorded), ours (the open model projected through IFC) and theirs (the file). A field is written only where
++//! theirs left the base; a change on both sides is a conflict; nothing the base never knew is deleted, nothing the reader could not read is deleted. Without a base every difference is a conflict.
++//! The cases are the shared table `🧫️fixtures/🔣️.json`, which `🧪️tests/🐍️.py` evaluates independently.
++//! 📎 https://en.wikipedia.org/wiki/Merge_(version_control)#Three-way_merge
++
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 🧱️ One element of one side: its local id, its kind and one digest per field. `outside` marks an element whose IFC content no field explains.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Element {
++    pub id: String,
++    pub kind: String,
++    pub fields: BTreeMap<String, String>,
++    pub outside: bool,
++}
++
++/// 🗂️ One side of a merge by key (the IFC `GlobalId` where there is one), plus the keys the file holds that the reader could not read (`unread`, listed) and every key the file states at all
++/// (`present`): a stated key without a row is never taken for a deletion.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Side {
++    pub elements: BTreeMap<String, Element>,
++    pub unread: BTreeSet<String>,
++    pub present: BTreeSet<String>,
++}
++
++/// ⚠️ Why the two sides cannot be merged without a choice.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Reason {
++    BothChanged,
++    EditedHereDeletedThere,
++    DeletedHereChangedThere,
++    Unrecorded,
++    Reused,
++    OutsideFields,
++}
++
++/// 🚦️ What the merge proposes for one element.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Outcome {
++    Keep,
++    Add,
++    Update,
++    Delete,
++    Conflict(Reason),
++    NotRead,
++}
++
++/// 📋️ The proposal for one element: the fields to write as they are and the fields that need a choice.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Change {
++    pub key: String,
++    pub id: String,
++    pub kind: String,
++    pub outcome: Outcome,
++    pub write: Vec<String>,
++    pub conflicts: Vec<String>,
++}
++
++impl Outcome {
++    /// 🔤️ The name the shared table uses.
++    pub fn name(self) -> &'static str {
++        match self {
++            Self::Keep => "keep",
++            Self::Add => "add",
++            Self::Update => "update",
++            Self::Delete => "delete",
++            Self::NotRead => "notRead",
++            Self::Conflict(Reason::BothChanged) => "bothChanged",
++            Self::Conflict(Reason::EditedHereDeletedThere) => "editedHereDeletedThere",
++            Self::Conflict(Reason::DeletedHereChangedThere) => "deletedHereChangedThere",
++            Self::Conflict(Reason::Unrecorded) => "unrecorded",
++            Self::Conflict(Reason::Reused) => "reused",
++            Self::Conflict(Reason::OutsideFields) => "outsideFields",
++        }
++    }
++}
++
++/// 🔑️ The stored form of a field value: 64-bit FNV-1a in hexadecimal.
++pub fn digest(value: &str) -> String {
++    let hash = value.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3));
++    format!("{hash:016x}")
++}
++
++/// 🧷️ The digest of a whole recorded base, which an export states in its header so a later merge can pick the matching record.
++pub fn base_digest(base: &BTreeMap<String, Element>) -> String {
++    let lines: String = base.iter().flat_map(|(key, element)| element.fields.iter().map(move |(field, value)| format!("{key}\u{1f}{field}\u{1f}{value}\n"))).collect();
++    digest(&lines)
++}
++
++fn differing<'a>(a: &'a Element, b: &'a Element) -> Vec<String> {
++    a.fields.keys().chain(b.fields.keys()).collect::<BTreeSet<_>>().into_iter().filter(|field| a.fields.get(*field) != b.fields.get(*field)).cloned().collect()
++}
++
++fn change(key: &str, element: &Element, outcome: Outcome, write: Vec<String>, conflicts: Vec<String>) -> Change {
++    Change { key: key.to_string(), id: element.id.clone(), kind: element.kind.clone(), outcome, write, conflicts }
++}
++
++fn recorded(key: &str, base: &Element, ours: &Element, theirs: &Element) -> Change {
++    if ours.kind != base.kind || theirs.kind != base.kind {
++        return change(key, ours, Outcome::Conflict(Reason::Reused), Vec::new(), differing(ours, theirs));
++    }
++    let (mut write, mut conflicts) = (Vec::new(), Vec::new());
++    for field in differing(base, theirs) {
++        if ours.fields.get(&field) == theirs.fields.get(&field) {
++            continue;
++        }
++        if ours.fields.get(&field) == base.fields.get(&field) {
++            write.push(field);
++        } else {
++            conflicts.push(field);
++        }
++    }
++    let outcome = if theirs.outside {
++        Outcome::Conflict(Reason::OutsideFields)
++    } else if !conflicts.is_empty() {
++        Outcome::Conflict(Reason::BothChanged)
++    } else if !write.is_empty() {
++        Outcome::Update
++    } else {
++        Outcome::Keep
++    };
++    change(key, ours, outcome, write, conflicts)
++}
++
++/// ⚖️ One change per element that any side or the base knows, in key order. `base` is `None` when no export was recorded.
++pub fn classify(base: Option<&BTreeMap<String, Element>>, ours: &Side, theirs: &Side) -> Vec<Change> {
++    let empty = BTreeMap::new();
++    let base = base.unwrap_or(&empty);
++    let keys: BTreeSet<&String> = base.keys().chain(ours.elements.keys()).chain(theirs.elements.keys()).chain(theirs.unread.iter()).collect();
++    keys.into_iter()
++        .filter_map(|key| {
++            let unread = theirs.unread.contains(key) || theirs.present.contains(key);
++            Some(match (base.get(key), ours.elements.get(key), theirs.elements.get(key)) {
++                (Some(base), Some(ours), Some(theirs)) => recorded(key, base, ours, theirs),
++                (Some(base), Some(ours), None) if unread => change(key, ours, Outcome::NotRead, Vec::new(), differing(base, ours)),
++                (Some(base), Some(ours), None) => {
++                    let edited = differing(base, ours);
++                    let outcome = if edited.is_empty() && ours.kind == base.kind { Outcome::Delete } else { Outcome::Conflict(Reason::EditedHereDeletedThere) };
++                    change(key, ours, outcome, Vec::new(), edited)
++                }
++                (Some(base), None, Some(theirs)) => {
++                    let changed = differing(base, theirs);
++                    let outcome = if changed.is_empty() && !theirs.outside { Outcome::Keep } else { Outcome::Conflict(Reason::DeletedHereChangedThere) };
++                    change(key, theirs, outcome, Vec::new(), changed)
++                }
++                (None, Some(ours), Some(theirs)) => {
++                    let different = differing(ours, theirs);
++                    let outcome = if theirs.outside {
++                        Outcome::Conflict(Reason::OutsideFields)
++                    } else if different.is_empty() {
++                        Outcome::Keep
++                    } else {
++                        Outcome::Conflict(Reason::Unrecorded)
++                    };
++                    change(key, ours, outcome, Vec::new(), different)
++                }
++                (None, Some(ours), None) => change(key, ours, if unread { Outcome::NotRead } else { Outcome::Keep }, Vec::new(), Vec::new()),
++                (None, None, Some(theirs)) => change(key, theirs, Outcome::Add, theirs.fields.keys().cloned().collect(), Vec::new()),
++                (_, None, None) if unread => change(key, &Element::default(), Outcome::NotRead, Vec::new(), Vec::new()),
++                (_, None, None) => return None,
++            })
++        })
++        .collect()
++}
++
++/// 🧲️ Rows re-keyed by the recorded keys: one whose local id the base recorded (same kind first) takes that key, so a foreign `GlobalId` finds it again. No row replaces another.
++pub fn align<T>(base: &BTreeMap<String, Element>, rows: BTreeMap<String, T>, of: impl Fn(&T) -> (&String, &String)) -> BTreeMap<String, T> {
++    let exact: BTreeMap<(&str, &str), &String> = base.iter().map(|(key, element)| ((element.kind.as_str(), element.id.as_str()), key)).collect();
++    let by_id: BTreeMap<&str, &String> = base.iter().map(|(key, element)| (element.id.as_str(), key)).collect();
++    let (mut found, mut moved) = (BTreeMap::new(), Vec::new());
++    for (key, row) in rows {
++        let (kind, id) = of(&row);
++        let same = exact.get(&(kind.as_str(), id.as_str()));
++        match same.or_else(|| by_id.get(id.as_str())).filter(|target| ***target != key).map(|target| (*target).clone()) {
++            Some(target) => moved.push((same.is_none(), target, key, row)),
++            None => {
++                found.insert(key, row);
++            }
++        }
++    }
++    moved.sort_by_key(|entry| entry.0);
++    for (_, target, key, row) in moved {
++        let key = if found.contains_key(&target) { key } else { target };
++        found.insert(key, row);
++    }
++    found
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/👣️fingerprint/🦀️.rs
+@@ -0,0 +1,112 @@
++//! 👣️ What an IFC product actually states, independent of record numbering, sharing and ownership: its class, name, world placement, representation, its property sets other than our authoring sets, its type
++//! and its material. Two writers of the same content give the same text. It is how a geometry another tool changed shows although our authoring record stayed as it was.
++//! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/link/ifcproduct.htm
++
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc};
++use semio_s_artifact_stdio_contract::part21::{Part21Instance, Part21Value};
++use std::collections::BTreeMap;
++
++/// 🏷️ The prefix of the property sets that carry authoring records.
++pub const AUTHORING: &str = "Semio_";
++
++const SPATIAL: [&str; 4] = ["IFCSITE", "IFCBUILDING", "IFCBUILDINGSTOREY", "IFCSPACE"];
++
++fn number(value: f64) -> String {
++    format!("{}", (value * 1e6).round() / 1e6 + 0.0)
++}
++
++fn placement_matrix(doc: &Doc<'_>, instance: &Part21Value, local: bool) -> String {
++    let rigid = if local { doc.world(instance) } else { doc.axis_placement(instance) };
++    [rigid.origin, rigid.x, rigid.y, rigid.z].iter().flatten().map(|part| number(*part)).collect::<Vec<_>>().join(",")
++}
++
++/// 🧮️ The canonical text of values and instances of one document, memoised by instance.
++pub struct Canon<'d, 'a> {
++    doc: &'d Doc<'a>,
++    memo: BTreeMap<u64, String>,
++}
++
++impl<'d, 'a> Canon<'d, 'a> {
++    /// 🌱️ Over one document.
++    pub fn new(doc: &'d Doc<'a>) -> Self {
++        Self { doc, memo: BTreeMap::new() }
++    }
++
++    fn value(&mut self, value: &Part21Value) -> String {
++        match value {
++            Part21Value::Ref(id) => self.instance(*id),
++            Part21Value::List(items) => format!("({})", items.iter().map(|item| self.value(item)).collect::<Vec<_>>().join(",")),
++            Part21Value::Typed { name, items } => format!("{name}({})", items.iter().map(|item| self.value(item)).collect::<Vec<_>>().join(",")),
++            Part21Value::Real(_) | Part21Value::Int(_) => number(value.as_real().unwrap_or_default()),
++            Part21Value::Str(found) | Part21Value::Enum(found) | Part21Value::Binary(found) => format!("'{found}'"),
++            Part21Value::Unset => "$".to_string(),
++            Part21Value::Derived => "*".to_string(),
++        }
++    }
++
++    fn instance(&mut self, id: u64) -> String {
++        if let Some(known) = self.memo.get(&id) {
++            return known.clone();
++        }
++        self.memo.insert(id, "@".to_string());
++        let reference = Part21Value::Ref(id);
++        let found = match self.doc.get(id).and_then(Part21Instance::primary) {
++            None => "?".to_string(),
++            Some((name, args)) => match name.to_ascii_uppercase().as_str() {
++                "IFCOWNERHISTORY" | "IFCGEOMETRICREPRESENTATIONCONTEXT" | "IFCGEOMETRICREPRESENTATIONSUBCONTEXT" => String::new(),
++                "IFCPROPERTYSET" if text(args, 2).starts_with(AUTHORING) => String::new(),
++                "IFCLOCALPLACEMENT" => placement_matrix(self.doc, &reference, true),
++                "IFCAXIS2PLACEMENT3D" | "IFCAXIS2PLACEMENT2D" => placement_matrix(self.doc, &reference, false),
++                class => format!("{class}({})", args.iter().map(|arg| self.value(arg)).collect::<Vec<_>>().join(",")),
++            },
++        };
++        self.memo.insert(id, found.clone());
++        found
++    }
++
++    fn sets(&mut self, ifc: u64) -> Vec<String> {
++        let mut found = Vec::new();
++        let doc = self.doc;
++        for definition in doc.index.definitions.get(&ifc).into_iter().flatten() {
++            let Some(args) = doc.args(*definition, "IFCPROPERTYSET") else { continue };
++            let name = text(args, 2);
++            if name.starts_with(AUTHORING) {
++                continue;
++            }
++            let mut rows: Vec<String> = args.get(4).and_then(Part21Value::as_list).unwrap_or_default().iter().map(|row| self.value(row)).collect();
++            rows.sort();
++            found.push(format!("{name}={}", rows.join(";")));
++        }
++        found.sort();
++        found
++    }
++
++    fn named(&mut self, ifc: Option<u64>) -> String {
++        ifc.and_then(|ifc| self.doc.get(ifc)).and_then(Part21Instance::primary).map_or_else(String::new, |(_, args)| text(args, 2))
++    }
++
++    /// 👣️ The canonical text of the product `ifc`: every argument after `GlobalId` and owner (the ones that only repeat its identity tag left out), then its sets, type and material.
++    pub fn product(&mut self, ifc: u64) -> String {
++        let Some((name, args)) = self.doc.get(ifc).and_then(Part21Instance::primary) else { return String::new() };
++        let class = name.to_ascii_uppercase().replace("STANDARDCASE", "");
++        let tag = args.get(if SPATIAL.contains(&class.as_str()) { 4 } else { 7 }).and_then(Part21Value::as_str);
++        let own = args.iter().skip(2).map(|arg| if tag.is_some() && arg.as_str() == tag { String::new() } else { self.value(arg) }).collect::<Vec<_>>().join("|");
++        let typed = self.doc.index.types.get(&ifc).copied();
++        let material = self.doc.index.materials.get(&ifc).copied().map_or_else(String::new, |material| self.instance(material));
++        format!("{class}|{own}|{}|{}|{material}", self.sets(ifc).join("|"), self.named(typed))
++    }
++}
++
++/// 🧱️ The placed products of a document: every instance with a `GlobalId` and a local placement, in file order.
++pub fn products<'a>(doc: &Doc<'a>) -> Vec<(u64, String)> {
++    doc.document
++        .instances
++        .iter()
++        .filter_map(|instance| {
++            let (_, args) = instance.primary()?;
++            let global_id = args.first().and_then(Part21Value::as_str).filter(|global_id| global_id.len() == 22)?;
++            doc.follow_args(args.get(5)?, "IFCLOCALPLACEMENT")?;
++            Some((instance.id, global_id.to_string()))
++        })
++        .collect()
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,34 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-s-artifact-bim-model-ifc-merge"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Projection and three-way classification of merging an IFC file into a BIM model"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-examples = { path = "../../../../../../📚️examples/🏡️house/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ifc = { path = "../../../../../📤️export/🏗️ifc/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-ifc-2 = { path = "../../../📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-schema = { path = "../../../../../../🧬️schema/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-contract = { workspace = true }
++
++[dev-dependencies]
++semio-s-artifact-bim-model-ifc = { path = "../../../../../📤️export/🏗️ifc/📦️packages/🦀️rust", features = ["testkit"] }
++semio-s-artifact-bim-model-ifc-2 = { path = "../../../📦️packages/🦀️rust", features = ["testkit"] }
++serde_json.workspace = true
++
++[[test]]
++name = "ifc_merge"
++path = "../../🧪️tests/🔬️unit/🦀️.rs"
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🦀️.rs
+@@ -0,0 +1,9 @@
++//! 🔀️ Merging an IFC file into the open model, the pure part: the projection of both sides into what IFC carries and the three-way classification of the difference. No command, store or UI.
++//! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/
++
++#[path = "⚖️compare/🦀️.rs"]
++pub mod compare;
++#[path = "👣️fingerprint/🦀️.rs"]
++pub mod fingerprint;
++#[path = "🧾️projection/🦀️.rs"]
++pub mod projection;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🧪️tests/🐍️.py
+@@ -0,0 +1,93 @@
++"""🔮️ An evaluation of the merge table and a STEP reading of the moved column that share no code with the merge crate.
++
++📎 https://www.iso.org/standard/63141.html
++"""
++import json
++import os
++import re
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++FIXTURES = os.path.join(HERE, "..", "🧫️fixtures")
++IFC = os.path.join(HERE, *[".."] * 5, "🧪️tests", "🧫️fixtures", "🏗️ifc")
++
++
++def load(*parts):
++    """📖️ One fixture table."""
++    with open(os.path.join(FIXTURES, *parts), encoding="utf-8") as file:
++        return json.load(file)
++
++
++def differing(a, b):
++    """🧮️ The fields two records do not agree on."""
++    return sorted(field for field in set(a) | set(b) if a.get(field) != b.get(field))
++
++
++def verdict(base, ours, theirs, unread, outside):
++    """⚖️ The row of the merge table for one element: outcome, fields written, fields in conflict."""
++    if ours and theirs and base:
++        if ours[1] != base[1] or theirs[1] != base[1]:
++            return "reused", [], differing(ours[2], theirs[2])
++        moved = [f for f in differing(base[2], theirs[2]) if ours[2].get(f) != theirs[2].get(f)]
++        write = [f for f in moved if ours[2].get(f) == base[2].get(f)]
++        clash = [f for f in moved if f not in write]
++        return "outsideFields" if outside else "bothChanged" if clash else "update" if write else "keep", write, clash
++    if ours and theirs:
++        clash = differing(ours[2], theirs[2])
++        return "outsideFields" if outside else "unrecorded" if clash else "keep", [], clash
++    if ours:
++        if unread:
++            return "notRead", [], differing(base[2], ours[2]) if base else []
++        if not base:
++            return "keep", [], []
++        edited = differing(base[2], ours[2])
++        return "delete" if not edited and ours[1] == base[1] else "editedHereDeletedThere", [], edited
++    if theirs:
++        if not base:
++            return "add", sorted(theirs[2]), []
++        changed = differing(base[2], theirs[2])
++        return "deletedHereChangedThere" if changed or outside else "keep", [], changed
++    return ("notRead", [], []) if unread else None
++
++
++def merge_table():
++    """📋️ Every case of the shared table."""
++    for case in load("⚖️compare", "🔣️.json")["cases"]:
++        base = case["base"] or {}
++        ours = case["ours"]
++        if case.get("align"):
++            recorded = {element[0]: key for key, element in base.items()}
++            ours = {recorded.get(element[0], key): element for key, element in ours.items()}
++        theirs, unread, present = case["theirs"], case.get("unread", []), case.get("present", [])
++        found = []
++        for key in sorted(set(base) | set(ours) | set(theirs) | set(unread)):
++            row = verdict(base.get(key), ours.get(key), theirs.get(key), key in unread or key in present, key in case.get("outside", []))
++            if row:
++                found.append([key, row[0], row[1], row[2]])
++        assert found == case["expect"], (case["name"], found)
++
++
++def moved_column():
++    """👣️ The file really differs from its own record: the placement point of the column moved, the record did not."""
++    case = load("👣️outside", "🔣️.json")
++    with open(os.path.join(IFC, *case["file"].split("/")), encoding="utf-8") as file:
++        text = file.read()
++    assert text.count(case["find"]) == 1
++    records = dict(re.findall(r"^#(\d+)= (.*);$", text.replace(case["find"], case["replace"]), re.M))
++    column = next(body for body in records.values() if body.startswith("IFCCOLUMN('" + case["globalId"]))
++    placement = records[re.findall(r"#(\d+)", column)[1]]
++    axes = records[re.findall(r"#(\d+)", placement)[-1]]
++    point = records[re.findall(r"#(\d+)", axes)[0]]
++    assert [float(v) for v in re.findall(r"-?\d+\.\d*", point)][:2] == case["moved"]
++    number = next(at for at, body in records.items() if body.startswith("IFCCOLUMN('" + case["globalId"]))
++    sets = [re.findall(r"#(\d+)", body)[-1] for body in records.values() if body.startswith("IFCRELDEFINESBYPROPERTIES(") and f"(#{number})" in body]
++    rows = [records[row] for found in sets for row in re.findall(r"#(\d+)", records[found])[1:]]
++    record = next(row for row in rows if row.startswith("IFCPROPERTYSINGLEVALUE('Column'"))
++    position = json.loads(re.search(r"IFCLABEL\('(.*)'\)", record)[1])["position"]
++    assert [position["x"], position["y"]] == case["recorded"]
++
++
++if __name__ == "__main__":
++    merge_table()
++    moved_column()
++    print("ok", file=sys.stdout)
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,83 @@
++//! 🔬️ The shared merge table, the projection laws `P(P(x)) = P(x)` and "an unmodified export changes nothing", and the column another tool moved while keeping our record.
++
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::export_ifc2x3;
++use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::testkit::house;
++use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::import_ifc2x3;
++use semio_s_artifact_bim_model_ifc_merge::compare::{align, classify, Element, Side};
++use semio_s_artifact_bim_model_ifc_merge::projection::{ours, theirs, Projection};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_document;
++use serde_json::Value;
++use std::collections::{BTreeMap, BTreeSet};
++
++fn elements(table: &Value) -> BTreeMap<String, Element> {
++    table
++        .as_object()
++        .into_iter()
++        .flatten()
++        .map(|(key, row)| {
++            let fields = row[2].as_object().expect("fields").iter().map(|(field, value)| (field.clone(), value.as_str().expect("a digest").to_string())).collect();
++            (key.clone(), Element { id: row[0].as_str().expect("an id").to_string(), kind: row[1].as_str().expect("a kind").to_string(), fields, outside: false })
++        })
++        .collect()
++}
++
++fn strings(value: &Value) -> Vec<String> {
++    value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
++}
++
++#[test]
++fn the_shared_table_is_the_classification() {
++    let table: Value = serde_json::from_str(include_str!("../../🧫️fixtures/⚖️compare/🔣️.json")).expect("the table");
++    for case in table["cases"].as_array().expect("cases") {
++        let base = (!case["base"].is_null()).then(|| elements(&case["base"]));
++        let mut mine = Side { elements: elements(&case["ours"]), ..Side::default() };
++        if case["align"].as_bool() == Some(true) {
++            mine.elements = align(base.as_ref().expect("a base"), mine.elements, |element| (&element.kind, &element.id));
++        }
++        let mut other = Side { elements: elements(&case["theirs"]), unread: strings(&case["unread"]).into_iter().collect(), present: strings(&case["present"]).into_iter().collect() };
++        for key in strings(&case["outside"]) {
++            other.elements.get_mut(&key).expect("an element").outside = true;
++        }
++        let found: Vec<(String, String, Vec<String>, Vec<String>)> = classify(base.as_ref(), &mine, &other).into_iter().map(|change| (change.key, change.outcome.name().to_string(), change.write, change.conflicts)).collect();
++        let expected: Vec<(String, String, Vec<String>, Vec<String>)> =
++            case["expect"].as_array().expect("expect").iter().map(|row| (row[0].as_str().expect("key").to_string(), row[1].as_str().expect("outcome").to_string(), strings(&row[2]), strings(&row[3]))).collect();
++        assert_eq!(found, expected, "{}", case["name"]);
++    }
++}
++
++fn changed(mine: &Projection, other: &Projection) -> Vec<(String, &'static str, Vec<String>)> {
++    let base = mine.side(&BTreeMap::new());
++    let rename = other.renames(mine, &base.elements);
++    classify(Some(&base.elements), &base, &other.side(&rename)).into_iter().filter(|change| change.outcome.name() != "keep").map(|change| (change.id, change.outcome.name(), change.write.into_iter().chain(change.conflicts).collect())).collect()
++}
++
++const FRAME: &str = include_str!("../../../../../../🧪️tests/🧫️fixtures/🏗️ifc/🏗️frame/🏗️frame.ifc");
++
++fn model_of(file: &str) -> semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot {
++    import_ifc2x3(file.as_bytes()).expect("the file imports").0
++}
++
++#[test]
++fn projecting_twice_is_projecting_once_and_an_unmodified_export_changes_nothing() {
++    for model in [house(), model_of(FRAME)] {
++        let once = ours(Schema::Ifc2x3, &model).expect("projects");
++        let exported = export_ifc2x3(&model).expect("exports").0;
++        let back = import_ifc2x3(&exported).expect("imports").0;
++        assert_eq!(ours(Schema::Ifc2x3, &back).expect("projects again").side(&BTreeMap::new()), once.side(&BTreeMap::new()));
++        let file = theirs(Schema::Ifc2x3, &decode_document(&exported).expect("decodes")).expect("reads");
++        assert_eq!(changed(&once, &file), Vec::new());
++    }
++}
++
++#[test]
++fn a_geometry_another_tool_moved_wins_over_our_stale_record() {
++    let case: Value = serde_json::from_str(include_str!("../../🧫️fixtures/👣️outside/🔣️.json")).expect("the case");
++    let edited = FRAME.replace(case["find"].as_str().expect("find"), case["replace"].as_str().expect("replace"));
++    assert_ne!(edited, FRAME);
++    let mine = ours(Schema::Ifc2x3, &model_of(FRAME)).expect("projects");
++    let file = theirs(Schema::Ifc2x3, &decode_document(edited.as_bytes()).expect("decodes")).expect("reads");
++    let expected = (case["element"].as_str().expect("element").to_string(), case["expect"][0].as_str().expect("outcome"), strings(&case["expect"][1]));
++    let found = changed(&mine, &file);
++    assert_eq!(found.iter().map(|row| (row.0.clone(), row.1, row.2.clone())).collect::<Vec<_>>(), [expected]);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🧫️fixtures/⚖️compare/🔣️.json
+@@ -0,0 +1,21 @@
++{
++  "cases": [
++    { "name": "only theirs changed", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "1" }] }, "theirs": { "g": ["w", "walls", { "h": "2" }] }, "expect": [["g", "update", ["h"], []]] },
++    { "name": "only ours changed", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "2" }] }, "theirs": { "g": ["w", "walls", { "h": "1" }] }, "expect": [["g", "keep", [], []]] },
++    { "name": "both equal", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "2" }] }, "theirs": { "g": ["w", "walls", { "h": "2" }] }, "expect": [["g", "keep", [], []]] },
++    { "name": "both changed", "base": { "g": ["w", "walls", { "h": "1", "n": "a" }] }, "ours": { "g": ["w", "walls", { "h": "2", "n": "a" }] }, "theirs": { "g": ["w", "walls", { "h": "3", "n": "b" }] }, "expect": [["g", "bothChanged", ["n"], ["h"]]] },
++    { "name": "added by them", "base": {}, "ours": {}, "theirs": { "g": ["ifc-g", "walls", { "h": "1" }] }, "expect": [["g", "add", ["h"], []]] },
++    { "name": "deleted by them", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "1" }] }, "theirs": {}, "expect": [["g", "delete", [], []]] },
++    { "name": "deleted by them, edited here", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "2" }] }, "theirs": {}, "expect": [["g", "editedHereDeletedThere", [], ["h"]]] },
++    { "name": "deleted here, changed by them", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": {}, "theirs": { "g": ["w", "walls", { "h": "2" }] }, "expect": [["g", "deletedHereChangedThere", [], ["h"]]] },
++    { "name": "deleted here, unchanged by them", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": {}, "theirs": { "g": ["w", "walls", { "h": "1" }] }, "expect": [["g", "keep", [], []]] },
++    { "name": "deleted on both sides", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": {}, "theirs": {}, "expect": [] },
++    { "name": "local and never exported", "base": {}, "ours": { "l": ["w", "walls", { "h": "1" }] }, "theirs": {}, "expect": [["l", "keep", [], []]] },
++    { "name": "present but not read", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "1" }] }, "theirs": {}, "unread": ["g", "x"], "expect": [["g", "notRead", [], []], ["x", "notRead", [], []]] },
++    { "name": "stated by the file but read as nothing", "base": { "g": ["w", "types", { "h": "1" }] }, "ours": { "g": ["w", "types", { "h": "1" }] }, "theirs": {}, "present": ["g", "x"], "expect": [["g", "notRead", [], []]] },
++    { "name": "no record: a difference is a conflict, nothing is deleted", "base": null, "ours": { "g": ["w", "walls", { "h": "1" }], "k": ["v", "walls", { "h": "1" }], "l": ["u", "walls", { "h": "1" }] }, "theirs": { "g": ["w", "walls", { "h": "2" }], "k": ["v", "walls", { "h": "1" }], "n": ["ifc-n", "walls", { "h": "1" }] }, "expect": [["g", "unrecorded", [], ["h"]], ["k", "keep", [], []], ["l", "keep", [], []], ["n", "add", ["h"], []]] },
++    { "name": "a reused local id", "base": { "g": ["w-1", "walls", { "h": "1" }] }, "ours": { "g": ["w-1", "columns", { "p": "1" }] }, "theirs": { "g": ["w-1", "walls", { "h": "2" }] }, "expect": [["g", "reused", [], ["h", "p"]]] },
++    { "name": "changed outside what a field says", "base": { "g": ["w", "walls", { "h": "1" }] }, "ours": { "g": ["w", "walls", { "h": "1" }] }, "theirs": { "g": ["w", "walls", { "h": "1" }] }, "outside": ["g"], "expect": [["g", "outsideFields", [], []]] },
++    { "name": "a foreign GlobalId is found through the record", "align": true, "base": { "foreign": ["ifc-foreign", "walls", { "h": "1" }] }, "ours": { "hash": ["ifc-foreign", "walls", { "h": "1" }] }, "theirs": { "foreign": ["x", "walls", { "h": "2" }] }, "expect": [["foreign", "update", ["h"], []]] }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🧫️fixtures/👣️outside/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "file": "🏗️frame/🏗️frame.ifc",
++  "doc": "Another tool moved a leaning column by one metre in x and kept our authoring record.",
++  "find": "#1677= IFCCARTESIANPOINT((30.,30.,0.));",
++  "replace": "#1677= IFCCARTESIANPOINT((31.,30.,0.));",
++  "element": "c-lean",
++  "globalId": "19evbpqqaaVXmpbZ7oNL11",
++  "kind": "columns",
++  "recorded": [30.0, 30.0],
++  "moved": [31.0, 30.0],
++  "expect": ["update", ["position"], []]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/🧾️projection/🦀️.rs
+@@ -0,0 +1,329 @@
++//! 🧾️ The projected space of a merge: what a model looks like after a trip through IFC (`P(x) = import(export(x))`), so a lossy export never looks like an edit. Theirs is what the file says, checked
++//! against our authoring record: where our own export of the record would not state what the file states, the element is read again without the record and every field the geometry changed is taken
++//! from that reading; what still does not add up is marked `outside` and can only be a conflict.
++//! 📎 https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/link/ifcrelationship.htm
++
++use crate::compare::{align, digest, Element, Side};
++use crate::fingerprint::{products, Canon, AUTHORING};
++use semio_framework_value::{DslValue, FromValue, ToValue};
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
++use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::import::ifc::reader::{text, Doc, Geometry};
++use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::{export_ifc2x3, export_ifc4, export_ifc4x3};
++use semio_s_artifact_bim_model_ifc_2::standards::v1::subsets::any::io::import::ifc::{import_document, units, Imported};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::{decode_document, decode_ifc4};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_stdio_contract::part21::{Part21Document, Part21Instance, Part21Value};
++use std::borrow::Cow;
++use std::collections::{BTreeMap, BTreeSet};
++use std::future::Future;
++use std::task::{Context, Poll, Waker};
++
++/// 📎️ Collections keyed by the id of the element they describe: their rows are fields of that element.
++const ATTACHED: [&str; 6] = ["properties", "classifications", "element_options", "element_worksets", "space_conditions", "keynote_assignments"];
++/// 🔤️ Fields whose text is what a person wrote and never an id.
++const FREE_TEXT: [&str; 6] = ["name", "label", "number", "usage", "text", "description"];
++
++/// 🧱️ One row of a projected model before digesting.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Row {
++    pub id: String,
++    pub kind: String,
++    pub fields: BTreeMap<String, DslValue>,
++    pub outside: bool,
++}
++
++/// 🗺️ A projected model: rows by key (`GlobalId`, `material:{name}`, else `~{collection}:{id}`), the `GlobalId`s of products the reader skipped and every key a file states.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct Projection {
++    pub rows: BTreeMap<String, Row>,
++    pub unread: BTreeSet<String>,
++    pub present: BTreeSet<String>,
++}
++
++fn entries(value: &DslValue) -> &[(String, DslValue)] {
++    value.as_object().unwrap_or_default()
++}
++
++fn canonical(value: &DslValue, rename: &BTreeMap<String, String>, free: bool) -> String {
++    match value {
++        DslValue::Null => "null".to_string(),
++        DslValue::Bool(found) => found.to_string(),
++        DslValue::Number(found) => format!("{}", (found.as_f64() * 1e6).round() / 1e6 + 0.0),
++        DslValue::String(found) => format!("{:?}", rename.get(found).filter(|_| !free).unwrap_or(found)),
++        DslValue::Bytes(found) => format!("{found:?}"),
++        DslValue::Array(items) => format!("[{}]", items.iter().map(|item| canonical(item, rename, free)).collect::<Vec<_>>().join(",")),
++        DslValue::Object(members) => {
++            let mut found: Vec<String> = members.iter().map(|(key, value)| format!("{:?}:{}", rename.get(key).unwrap_or(key), canonical(value, rename, free || FREE_TEXT.contains(&key.as_str())))).collect();
++            found.sort();
++            format!("{{{}}}", found.join(","))
++        }
++    }
++}
++
++/// 🧾️ The rows of the value of a model whose element ids stand for the `GlobalId`s `global_ids`.
++pub fn rows(model: &DslValue, global_ids: &BTreeMap<String, String>) -> BTreeMap<String, Row> {
++    let mut found: BTreeMap<String, Row> = BTreeMap::new();
++    let mut attached: BTreeMap<&str, Vec<(&str, &DslValue)>> = BTreeMap::new();
++    for (collection, value) in entries(model) {
++        if collection == "project" {
++            let fields = entries(value).iter().cloned().collect();
++            found.insert("~project".to_string(), Row { id: "project".to_string(), kind: collection.clone(), fields, outside: false });
++            continue;
++        }
++        for (id, row) in entries(value) {
++            if ATTACHED.contains(&collection.as_str()) {
++                attached.entry(id).or_default().push((collection, row));
++                continue;
++            }
++            let stated = match collection.as_str() {
++                "materials" => row.get("name").and_then(DslValue::as_str).map(|name| format!("material:{name}")),
++                "grids" => None,
++                _ => global_ids.get(id).cloned(),
++            };
++            let mut key = stated.unwrap_or_else(|| format!("~{collection}:{id}"));
++            if found.contains_key(&key) {
++                key = format!("{key}~{id}");
++            }
++            let fields = match row.as_object() {
++                Some(members) => members.iter().cloned().collect(),
++                None => BTreeMap::from([("value".to_string(), row.clone())]),
++            };
++            found.insert(key, Row { id: id.clone(), kind: collection.clone(), fields, outside: false });
++        }
++    }
++    for row in found.values_mut() {
++        for (collection, value) in attached.get(row.id.as_str()).into_iter().flatten() {
++            row.fields.insert(collection.to_string(), (*value).clone());
++        }
++    }
++    found
++}
++
++impl Projection {
++    /// 🧲️ Gives every element whose local id the base recorded the recorded key, so a foreign `GlobalId` finds it again.
++    pub fn align(&mut self, base: &BTreeMap<String, Element>) {
++        self.rows = align(base, std::mem::take(&mut self.rows), |row| (&row.kind, &row.id));
++    }
++
++    /// 🪪️ Which of the file's ids stand for which of ours: matched keys take our id, or the recorded one of an element deleted here (so references to it do not look changed), and a `GlobalId`
++    /// neither knows becomes `ifc-{GlobalId}`.
++    pub fn renames(&self, ours: &Projection, base: &BTreeMap<String, Element>) -> BTreeMap<String, String> {
++        let taken: BTreeSet<&str> = ours.rows.values().map(|row| row.id.as_str()).chain(base.values().map(|element| element.id.as_str())).collect();
++        self.rows
++            .iter()
++            .filter_map(|(key, row)| {
++                let id = match ours.rows.get(key).map(|known| &known.id).or_else(|| base.get(key).map(|element| &element.id)) {
++                    Some(known) => known.clone(),
++                    None if key.len() == 22 && !key.contains([':', '~']) => {
++                        let stem = format!("ifc-{key}");
++                        std::iter::once(stem.clone()).chain((2..).map(|n| format!("{stem}-{n}"))).find(|candidate| !taken.contains(candidate.as_str()))?
++                    }
++                    None => return None,
++                };
++                (id != row.id).then(|| (row.id.clone(), id))
++            })
++            .collect()
++    }
++
++    /// ⚖️ The digests of this side with `rename` applied to ids and references.
++    pub fn side(&self, rename: &BTreeMap<String, String>) -> Side {
++        let elements = self
++            .rows
++            .iter()
++            .map(|(key, row)| {
++                let id = rename.get(&row.id).unwrap_or(&row.id).clone();
++                let key = if key.starts_with('~') && row.id != "project" { format!("~{}:{id}", row.kind) } else { key.clone() };
++                let fields = row.fields.iter().map(|(field, value)| (field.clone(), digest(&canonical(value, rename, FREE_TEXT.contains(&field.as_str()))))).collect();
++                (key, Element { id, kind: row.kind.clone(), fields, outside: row.outside })
++            })
++            .collect();
++        Side { elements, unread: self.unread.clone(), present: self.present.clone() }
++    }
++}
++
++fn encoded(schema: Schema, model: &ModelSnapshot) -> Result<Part21Document, String> {
++    match schema {
++        Schema::Ifc2x3 => decode_document(&export_ifc2x3(model)?.0),
++        Schema::Ifc4 => decode_ifc4(&export_ifc4(model)?.0),
++        Schema::Ifc4x3 => decode_ifc4(&export_ifc4x3(model)?.0),
++    }
++}
++
++/// 📏️ The document with every value in SI units, as the importer reads it.
++fn in_metres(schema: Schema, document: &Part21Document) -> Part21Document {
++    let mut converted = Cow::Borrowed(document);
++    let mut geometry = Geometry::default();
++    {
++        let mut conversion = std::pin::pin!(units::to_si(schema, &mut converted, &mut geometry));
++        let mut context = Context::from_waker(Waker::noop());
++        while matches!(conversion.as_mut().poll(&mut context), Poll::Pending) {}
++    }
++    converted.into_owned()
++}
++
++fn authoring_set(doc: &Doc<'_>, definition: u64) -> bool {
++    doc.args(definition, "IFCPROPERTYSET").is_some_and(|args| text(args, 2).starts_with(AUTHORING))
++}
++
++fn authored_type(doc: &Doc<'_>, ifc: u64) -> bool {
++    doc.get(ifc).and_then(Part21Instance::primary).is_some_and(|(name, args)| {
++        let class = name.to_ascii_uppercase();
++        (class.ends_with("TYPE") || class.ends_with("STYLE")) && args.get(5).and_then(Part21Value::as_list).is_some_and(|sets| sets.iter().filter_map(Part21Value::as_ref_id).any(|set| authoring_set(doc, set)))
++    })
++}
++
++/// 🖨️ What the file states per element of `ids`: its placed products and authored type objects, with the structure that contains each and the element it is cut into.
++fn prints(document: &Part21Document, read: &Imported, ids: &BTreeSet<String>) -> BTreeMap<String, Vec<String>> {
++    let doc = Doc::new(document);
++    let mut canon = Canon::new(&doc);
++    let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
++    let hosts: BTreeMap<u64, u64> = doc.index.voids.iter().flat_map(|(host, openings)| openings.iter().map(move |opening| (*opening, *host))).collect();
++    let named = |ifc: Option<&u64>| ifc.and_then(|ifc| read.instances.get(ifc)).map_or("", String::as_str);
++    let types = read.instances.keys().copied().filter(|ifc| authored_type(&doc, *ifc));
++    for ifc in products(&doc).into_iter().map(|(ifc, _)| ifc).chain(types) {
++        if let Some(id) = read.instances.get(&ifc).filter(|id| ids.contains(*id)) {
++            found.entry(id.clone()).or_default().push(format!("{}|in:{}|on:{}", canon.product(ifc), named(doc.index.contained.get(&ifc)), named(hosts.get(&ifc))));
++        }
++    }
++    found.values_mut().for_each(|texts| texts.sort());
++    found
++}
++
++/// ✂️ The document with the instances of `ids` cut off from our authoring sets, so the importer reads them from what IFC states.
++fn without_records(document: &Part21Document, read: &Imported, ids: &BTreeSet<String>) -> Part21Document {
++    let cut: BTreeSet<u64> = read.instances.iter().filter(|(_, id)| ids.contains(*id)).map(|(ifc, _)| *ifc).collect();
++    let doc = Doc::new(document);
++    let mut stripped = document.clone();
++    for instance in &mut stripped.instances {
++        for (name, args) in &mut instance.entities {
++            if !name.eq_ignore_ascii_case("IFCRELDEFINESBYPROPERTIES") || !args.get(5).and_then(Part21Value::as_ref_id).is_some_and(|definition| authoring_set(&doc, definition)) {
++                continue;
++            }
++            if let Some(Part21Value::List(objects)) = args.get_mut(4) {
++                objects.retain(|object| !object.as_ref_id().is_some_and(|object| cut.contains(&object)));
++            }
++        }
++    }
++    stripped
++}
++
++fn row_of<'a>(model: &'a DslValue, collection: &str, id: &str) -> Option<&'a DslValue> {
++    model.get(collection).and_then(|rows| rows.get(id))
++}
++
++fn set_member(object: &mut DslValue, key: &str, value: DslValue) {
++    if let DslValue::Object(members) = object {
++        match members.iter_mut().find(|member| member.0 == key) {
++            Some(member) => member.1 = value,
++            None => members.push((key.to_string(), value)),
++        }
++    }
++}
++
++fn member_mut<'a>(object: &'a mut DslValue, key: &str) -> Option<&'a mut DslValue> {
++    match object {
++        DslValue::Object(members) => members.iter_mut().find(|member| member.0 == key).map(|member| &mut member.1),
++        _ => None,
++    }
++}
++
++fn strings<'a>(value: &'a DslValue, found: &mut Vec<&'a str>) {
++    match value {
++        DslValue::String(text) => found.push(text),
++        DslValue::Array(items) => items.iter().for_each(|item| strings(item, found)),
++        DslValue::Object(members) => members.iter().for_each(|(_, item)| strings(item, found)),
++        _ => {}
++    }
++}
++
++/// 🧬️ The record reading `record` with every field of the elements `ids` that reads differently from the file's geometry (`file`) than from our own export's geometry (`own`), and the rows those fields name.
++fn overlay(record: &DslValue, file: &DslValue, own: &DslValue, ids: &BTreeSet<String>) -> DslValue {
++    let none = BTreeMap::new();
++    let mut merged = record.clone();
++    let mut named: Vec<(String, DslValue)> = Vec::new();
++    for (collection, rows) in entries(file) {
++        for (id, row) in entries(rows).iter().filter(|(id, _)| ids.contains(id)) {
++            let Some(before) = row_of(own, collection, id) else { continue };
++            for (field, value) in entries(row) {
++                if before.get(field).map(|old| canonical(old, &none, false)) == Some(canonical(value, &none, false)) {
++                    continue;
++                }
++                if let Some(target) = member_mut(&mut merged, collection).and_then(|rows| member_mut(rows, id)) {
++                    set_member(target, field, value.clone());
++                    named.push((field.clone(), value.clone()));
++                }
++            }
++        }
++    }
++    for (_, value) in &named {
++        let mut referenced = Vec::new();
++        strings(value, &mut referenced);
++        for name in referenced {
++            for (collection, rows) in entries(file) {
++                let Some(row) = rows.get(name) else { continue };
++                if row_of(&merged, collection, name).is_none() {
++                    if let Some(target) = member_mut(&mut merged, collection) {
++                        set_member(target, name, row.clone());
++                    }
++                }
++            }
++        }
++    }
++    merged
++}
++
++/// 🪞️ `P(model)`: the model as it reads back from its own export.
++pub fn ours(schema: Schema, model: &ModelSnapshot) -> Result<Projection, String> {
++    let read = import_document(schema, &encoded(schema, model)?)?;
++    Ok(Projection { rows: rows(&read.model.to_value(), &read.global_ids), unread: BTreeSet::new(), present: BTreeSet::new() })
++}
++
++/// 📥️ The projected file: what it states, never what its record alone says.
++pub fn theirs(schema: Schema, document: &Part21Document) -> Result<Projection, String> {
++    let read = import_document(schema, document)?;
++    let metres = in_metres(schema, document);
++    let doc = Doc::new(&metres);
++    let placed = products(&doc);
++    let unread = placed.iter().filter(|(ifc, _)| !read.instances.contains_key(ifc)).map(|(_, global_id)| global_id.clone()).collect();
++    let present = metres
++        .instances
++        .iter()
++        .filter_map(|instance| {
++            let (name, args) = instance.primary()?;
++            let first = args.first().and_then(Part21Value::as_str)?;
++            if name.eq_ignore_ascii_case("IFCMATERIAL") {
++                Some(format!("material:{first}"))
++            } else {
++                (first.len() == 22).then(|| first.to_string())
++            }
++        })
++        .collect();
++    let recorded = |ifc: u64| authored_type(&doc, ifc) || doc.index.definitions.get(&ifc).is_some_and(|definitions| definitions.iter().any(|definition| authoring_set(&doc, *definition)));
++    let authored: BTreeSet<String> = read.instances.iter().filter(|(ifc, id)| !id.ends_with(":part") && recorded(**ifc)).map(|(_, id)| id.clone()).collect();
++    let mut model = read.model.to_value();
++    let mut outside = BTreeSet::new();
++    if !authored.is_empty() {
++        let echo = encoded(schema, &read.model)?;
++        let again = import_document(schema, &echo)?;
++        let stated = prints(&metres, &read, &authored);
++        let echoed = prints(&echo, &again, &authored);
++        let stale: BTreeSet<String> = stated.iter().filter(|(id, texts)| echoed.get(*id) != Some(*texts)).map(|(id, _)| id.clone()).collect();
++        if !stale.is_empty() {
++            let file = import_document(schema, &without_records(document, &read, &stale))?;
++            let own = import_document(schema, &without_records(&echo, &again, &stale))?;
++            let merged = overlay(&model, &file.model.to_value(), &own.model.to_value(), &stale);
++            match ModelSnapshot::from_value(merged.clone()) {
++                Ok(rebuilt) => {
++                    let verify = encoded(schema, &rebuilt)?;
++                    let verified = prints(&verify, &import_document(schema, &verify)?, &stale);
++                    outside = stale.into_iter().filter(|id| verified.get(id) != stated.get(id)).collect();
++                    model = merged;
++                }
++                Err(_) => outside = stale,
++            }
++        }
++    }
++    let mut found = rows(&model, &read.global_ids);
++    found.values_mut().filter(|row| outside.contains(&row.id)).for_each(|row| row.outside = true);
++    Ok(Projection { rows: found, unread, present })
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🦀️.rs
+@@ -89,12 +89,13 @@
+     pub renamed_others: usize,
+ }
+ 
+-/// 📦️ What one import yields: the model, the notes about what was left out or renamed, and the IFC `GlobalId` behind each imported id.
++/// 📦️ What one import yields: the model, the notes about what was left out or renamed, the IFC `GlobalId` behind each imported id and the imported id of each STEP instance (parts of an element end in `:part`).
+ #[derive(Debug, PartialEq)]
+ pub struct Imported {
+     pub model: ModelSnapshot,
+     pub notes: Vec<semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::notes::Note>,
+     pub global_ids: BTreeMap<String, String>,
++    pub instances: BTreeMap<u64, String>,
+ }
+ 
+ impl Imported {
+@@ -239,7 +240,8 @@
+     spatial::report_unsupported(&mut import).await;
+     identity::conclude(&mut import);
+     pause().await;
+-    Ok(Imported { model: import.model, notes: import.notes, global_ids: import.global_ids })
++    let instances = import.ids.into_iter().chain(import.type_ids).collect();
++    Ok(Imported { model: import.model, notes: import.notes, global_ids: import.global_ids, instances })
+ }
+ 
+ /// ⚖️ Notes every base quantity of the file that differs from the one computed for the imported element.
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -18799,6 +18799,12 @@
+       "name": "semio-s-artifact-bim-model-ifc-quantity-check",
+       "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📐️quantities/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/📐️quantities/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-bim-model-ifc-merge",
++      "root": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🏗️ifc/🔀️merge/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🥧️bin-2/🦀️.rs
+@@ -29,3 +29,5 @@
+ mod tool_transaction_tests;
+ #[path = "../../../🧪️tests/🧪️replay-retirement/🦀️.rs"]
+ mod replay_retirement_tests;
++#[path = "../../../🧪️tests/🧪️large-gesture/🦀️.rs"]
++mod large_gesture_tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️large-gesture/🔣️.json
+@@ -0,0 +1,4 @@
++{
++  "rows": "one edit holds this many operations; the store must apply, undo, redo, persist, reload, converge a replica and keep editing",
++  "sizes": [1000, 8000, 8192, 8193, 20000]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️large-gesture/🦀️.rs
+@@ -0,0 +1,56 @@
++//! 🐘️ Store law of one very large gesture (plan `plan-ifc-merge-1225`, step 0): an accepted IFC merge is one edit of thousands of operations. Every size in the table applies as one
++//! edit, undoes, redoes, survives both persisted forms, converges a replica event by event and leaves the document editable. A size that fails fixes the ceiling the merge preview must enforce.
++use super::*;
++
++async fn persisted(store: &ArtifactStore<DemoSnapshot, DemoMutation>) -> Option<i32> {
++    let files = print_document_pack(store.envelope()).await.expect("pack prints");
++    let pack = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("pack parses");
++    let text_files = print_document_text(store.envelope()).await.expect("text prints");
++    let text = parse_document_text::<DemoSnapshot, DemoMutation>(&text_files.dsl, &text_files.ops, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.expect("text parses");
++    let (from_pack, from_text) = (pack.snapshot.n, text.snapshot.n);
++    test_support::retire_parsed_document(pack);
++    test_support::retire_parsed_document(text);
++    assert_eq!(from_pack, from_text, "both persisted forms reload to one document");
++    from_pack
++}
++
++async fn replica(actor: &str) -> ArtifactStore<DemoSnapshot, DemoMutation> {
++    ArtifactStore::new_with_actor(
++        create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer),
++        ActorId(actor.into()),
++        &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new(),
++    )
++    .await
++}
++
++async fn converge(author: &ArtifactStore<DemoSnapshot, DemoMutation>, peer: &mut ArtifactStore<DemoSnapshot, DemoMutation>) {
++    let known: std::collections::HashSet<MutationId> = peer.event_log().expect("log").into_iter().map(|event| event.mutation_id).collect();
++    for event in author.event_log().expect("log").into_iter().filter(|event| !known.contains(&event.mutation_id)) {
++        peer.ingest_remote(event).await.expect("the peer takes the operation");
++    }
++    assert_eq!(peer.snapshot().expect("peer"), author.snapshot().expect("author"), "both replicas converge");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn one_edit_of_thousands_of_operations_stays_a_working_document() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("the law table");
++    for size in law["sizes"].as_array().expect("sizes").iter().map(|size| size.as_u64().expect("size") as usize) {
++        let (mut author, mut peer) = (replica("author").await, replica("peer").await);
++        let total = Some(i32::try_from(size).expect("size fits"));
++        let gesture = (0..size).map(|_| DemoMutation::AddN(AddN { delta: 1 })).collect();
++        test_support::dispatch_test_command(&mut author, ArtifactCommand::Apply { mutations: gesture, transaction: None }).await.unwrap_or_else(|error| panic!("{size}: apply {error}"));
++        assert_eq!((author.snapshot_ref().n, author.envelope().vcs.edits.len()), (total, 1), "{size}: one edit");
++        assert_eq!(persisted(&author).await, total, "{size}: reload");
++        converge(&author, &mut peer).await;
++        test_support::dispatch_test_command(&mut author, ArtifactCommand::Undo).await.unwrap_or_else(|error| panic!("{size}: undo {error}"));
++        assert_eq!(author.snapshot_ref().n, Some(0), "{size}: undo");
++        assert_eq!(persisted(&author).await, Some(0), "{size}: reload after undo");
++        test_support::dispatch_test_command(&mut author, ArtifactCommand::Redo).await.unwrap_or_else(|error| panic!("{size}: redo {error}"));
++        assert_eq!(author.snapshot_ref().n, total, "{size}: redo");
++        test_support::dispatch_test_command(&mut author, ArtifactCommand::Apply { mutations: vec![DemoMutation::AddN(AddN { delta: 1 })], transaction: None }).await.unwrap_or_else(|error| panic!("{size}: keep editing {error}"));
++        assert_eq!(persisted(&author).await, total.map(|n| n + 1), "{size}: reload after editing on");
++        converge(&author, &mut peer).await;
++        test_support::assert_live_equals_replay(&author).await;
++        test_support::assert_live_equals_replay(&peer).await;
++    }
++}

@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "text": ""
+    },
+    {
+      "id": "utf8",
+      "text": "Größe 🏙️\n東京"
+    },
+    {
+      "id": "repeated",
+      "text": "owner facts owner facts owner facts owner facts owner facts owner facts"
+    }
+  ]
+}

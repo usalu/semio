@@ -1,0 +1,420 @@
+Round 9, copy of live-next 24 December 16:01, g1-m02
+Complete logs: .cache/f/remote-operations/day/crates-r9/cargo.log
+
+🔱️trinity ♻️rewriting: 1
+🏙️bim 🏢️model: 4
+📋️forms 📋️forms: 1
+🏛️architect 🏛️program: 19
+🔋️energy 🔋️model: 1
+
+
+######## 🔱️trinity ♻️rewriting (1)
+
+error[E0432]: unresolved import `semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::graph_manifest::rewrite_lhs`
+ --> ✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️typed/🗂️layout/📦️packages/🦀️rust/./././././../../../../../../../../../🤖️generated/📇️registry/🦀️.rs:3:9
+  |
+3 | pub use semio_s_artifact_trinity_rewriting_model::standards::v1::subsets::any::schema::graph_manifest::rewrite_lhs;
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-----------
+  |                                                                                                        |
+  |                                                                                                        no `rewrite_lhs` in `standards::v1::subsets::any::schema::graph_manifest`
+
+######## 🏙️bim 🏢️model (4)
+
+error: couldn't find file `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust/🪞️mirror/./././../../../../../🧵️gestures/🪃️fillet/🦀️.rs`
+  --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust/🪞️mirror/🦀️.rs:28:13
+   |
+28 |             pub mod fillet;
+   |             ^^^^^^^^^^^^^^^
+
+error[E0432]: unresolved import `semio_s_artifact_bim_model_hubs`
+  --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/./././././../../🦀️.rs:18:9
+   |
+18 | pub use semio_s_artifact_bim_model_hubs as hubs;
+   |         -------------------------------^^^^^^^^
+   |         |
+   |         no external crate `semio_s_artifact_bim_model_hubs`
+
+error[E0433]: cannot find module or crate `semio_framework_pack` in this scope
+ --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📦️packages/🦀️rust/../../🦀️.rs:9:5
+  |
+9 | use semio_framework_pack::snapshot::ArtifactPack;
+  |     ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `semio_framework_pack`
+  |
+help: there is a crate or module with a similar name
+  |
+9 - use semio_framework_pack::snapshot::ArtifactPack;
+9 + use semio_framework_value::snapshot::ArtifactPack;
+  |
+
+error[E0603]: struct `SolidId` is private
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📦️packages/🦀️rust/../../📥️import/🦀️.rs:179:133
+    |
+179 | ...d: semio_framework_3d_brep_representation::topology::SolidId) -> String {
+    |                                                         ^^^^^^^ private struct
+    |
+note: the struct `SolidId` is defined here
+   --> 🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust/../../🕸️topology/🦀️.rs:17:92
+    |
+ 17 | use crate::arena::{ArenaId, CoedgeId, Curve2Id, Curve3Id, EdgeId, FaceId, LoopId, ShellId, SolidId, Store, SurfaceId, VertexId};
+    |                                                                                            ^^^^^^^
+help: import `SolidId` directly
+    |
+179 - fn label_of(body: &semio_framework_3d_brep_representation::topology::Body, solid: semio_framework_3d_brep_representation::topology::SolidId) -> String {
+179 + fn label_of(body: &semio_framework_3d_brep_representation::topology::Body, solid: semio_framework_3d_brep_arena::SolidId) -> String {
+    |
+
+######## 📋️forms 📋️forms (1)
+
+error[E0252]: the name `txt` is defined multiple times
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs:213:41
+    |
+167 | ... use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+    |         ----------------------------------------------------------------------------------------------------------------- previous import of the module `txt` here
+...
+213 | ... use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::export::serializers::artifacts::txt;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `txt` reimported here
+    |
+    = note: `txt` must be defined only once in the type namespace of this module
+
+######## 🏛️architect 🏛️program (19)
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:221:36
+    |
+221 |                 serializer_entry::<ProgramSnapshot, ProgramIntoTable>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:222:38
+    |
+222 |                 deserializer_entry::<ProgramSnapshot, TableIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:223:36
+    |
+223 |                 serializer_entry::<ProgramSnapshot, ProgramIntoDocument>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:224:36
+    |
+224 |                 serializer_entry::<ProgramSnapshot, ProgramIntoGraph>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:225:38
+    |
+225 |                 deserializer_entry::<ProgramSnapshot, GraphIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:226:36
+    |
+226 |                 serializer_entry::<ProgramSnapshot, ProgramIntoModel>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:227:38
+    |
+227 |                 deserializer_entry::<ProgramSnapshot, ModelIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:228:36
+    |
+228 |                 serializer_entry::<ProgramSnapshot, ProgramIntoJson>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:229:38
+    |
+229 |                 deserializer_entry::<ProgramSnapshot, JsonIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:230:36
+    |
+230 |                 serializer_entry::<ProgramSnapshot, ProgramIntoTxt>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:231:38
+    |
+231 |                 deserializer_entry::<ProgramSnapshot, TxtIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:232:36
+    |
+232 |                 serializer_entry::<ProgramSnapshot, ProgramIntoCsv>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:233:38
+    |
+233 |                 deserializer_entry::<ProgramSnapshot, CsvIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:234:36
+    |
+234 |                 serializer_entry::<ProgramSnapshot, ProgramIntoTsv>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:235:38
+    |
+235 |                 deserializer_entry::<ProgramSnapshot, TsvIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:236:36
+    |
+236 |                 serializer_entry::<ProgramSnapshot, ProgramIntoZip>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:237:38
+    |
+237 |                 deserializer_entry::<ProgramSnapshot, ZipIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:238:36
+    |
+238 |                 serializer_entry::<ProgramSnapshot, ProgramIntoXlsx>(PROGRAM_DIALECT),
+    |                                    ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `serializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:885:59
+    |
+885 | ...pshot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Serializer<S>>(own: Dialect) -> IoEntry {
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `serializer_entry`
+
+error[E0277]: the trait bound `ProgramSnapshot: ArtifactNativeSnapshot` is not satisfied
+   --> ✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/📦️packages/🦀️rust/../.././././././🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🕸️hubs/🦀️.rs:239:38
+    |
+239 |                 deserializer_entry::<ProgramSnapshot, XlsxIntoProgram>(PROGRAM_DIALECT),
+    |                                      ^^^^^^^^^^^^^^^ the trait `ArtifactNativeSnapshot` is not implemented for `ProgramSnapshot`
+    |
+help: the trait `ArtifactNativeSnapshot` is implemented for `DslValue`
+   --> 🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust/../../../🚪️io/📸️snapshot/🫴️native/🦀️.rs:21:1
+    |
+ 21 | impl ArtifactNativeSnapshot for semio_framework_value::DslValue{
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `deserializer_entry`
+   --> 🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/📦️packages/🦀️rust/../../🧭️io-mechanism/🦀️.rs:925:61
+    |
+925 | ...shot::ArtifactPack + pack::snapshot::ArtifactNativeSnapshot, T: Deserializer<S>>(own: Dialect) -> IoEntry {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `deserializer_entry`
+
+######## 🔋️energy 🔋️model (1)
+
+error[E0425]: cannot find function `declare_natural_open_extensions` in crate `semio_plugin`
+   --> ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/../../📚️examples-and-manifest/🦀️.rs:155:19
+    |
+155 |     semio_plugin::declare_natural_open_extensions(&mut definition, super::editor_impl::natural_file::CODEC, super::editor_impl::nat...
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `semio_plugin`
+    |
+help: consider importing this function
+    |
+  3 + use semio_plugin::plugin_app_close_prelude::declare_natural_open_extensions;
+    |
+help: if you import `declare_natural_open_extensions`, refer to it directly
+    |
+155 -     semio_plugin::declare_natural_open_extensions(&mut definition, super::editor_impl::natural_file::CODEC, super::editor_impl::natural_file::OPEN_EXTENSIONS);
+155 +     declare_natural_open_extensions(&mut definition, super::editor_impl::natural_file::CODEC, super::editor_impl::natural_file::OPEN_EXTENSIONS);
+    |

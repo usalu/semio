@@ -1,0 +1,1323 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -270,7 +270,7 @@
+     measures.extend(show_all("plan", &config.hidden_elements, &config.isolated_elements, labels));
+     measures.push(WindowMeasure::measure_group("bim.measure.plan.sun", labels.sun_study.as_str(), sun_measures(snapshot, "plan", plan::study_of(config), labels)));
+     if !view.is_empty() {
+-        measures.push(WindowMeasure::measure_group("bim.measure.plan.export", labels.measure_export.as_str(), picture_toggles("plan", Some(&view), labels)));
++        measures.push(WindowMeasure::measure_group("bim.measure.plan.export", labels.measure_export.as_str(), picture_toggles("plan", &view, labels)));
+     }
+     measures
+ }
+@@ -285,13 +285,12 @@
+     (!(hidden.is_empty() && isolated.is_empty())).then(|| WindowMeasure::Toggle { id: format!("bim.measure.{window}.show-all"), icon_id: "eye".into(), label: Some(labels.clash_show_all.as_str().to_string()), pressed: true, text: None, on_change: bim_window_action("showAllElements", None) })
+ }
+ 
+-/// 🖼️ The download toggles of a picture of `view` (none: the first drawn view) as PNG and JPEG.
+-fn picture_toggles(window: &str, view: Option<&str>, labels: &BimLabels) -> Vec<WindowMeasure> {
++/// 🖼️ The download toggles of a picture of the shown `view` as PNG and JPEG. The 3D window has none: nothing captures its picture.
++fn picture_toggles(window: &str, view: &str, labels: &BimLabels) -> Vec<WindowMeasure> {
+     [("png", labels.export_png.as_str()), ("jpg", labels.export_jpg.as_str())]
+         .into_iter()
+         .map(|(format, label)| {
+-            let mut arguments = vec![("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))];
+-            arguments.extend(view.map(|view| ("view".to_string(), DslValue::String(view.to_string()))));
++            let arguments = [("format".to_string(), DslValue::String(format.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string())), ("view".to_string(), DslValue::String(view.to_string()))];
+             WindowMeasure::Toggle { id: format!("bim.measure.{window}.export.{format}"), icon_id: "download".into(), label: Some(label.to_string()), pressed: false, text: None, on_change: bim_window_action("exportModel", Some(DslValue::object(arguments))) }
+         })
+         .collect()
+@@ -364,7 +363,7 @@
+         WindowMeasure::Toggle { id: "bim.measure.world.show-all".into(), icon_id: "eye".into(), label: Some(labels.clash_show_all.as_str().to_string()), pressed: !(config.hidden_elements.is_empty() && config.isolated_elements.is_empty() && config.section_box.is_empty()), text: None, on_change: bim_window_action("showAllElements", None) },
+         WindowMeasure::Toggle { id: "bim.measure.world.analyse".into(), icon_id: "refresh".into(), label: Some(labels.measure_analyse.as_str().to_string()), pressed: false, text: None, on_change: bim_window_action("analyseModel", None) },
+         WindowMeasure::measure_group("bim.measure.world.sun", labels.sun_study.as_str(), sun_measures(snapshot, "world", world::study_of(config), labels)),
+-        WindowMeasure::measure_group("bim.measure.world.export", labels.measure_export.as_str(), export_toggles(labels).into_iter().chain(picture_toggles("world", None, labels)).collect()),
++        WindowMeasure::measure_group("bim.measure.world.export", labels.measure_export.as_str(), export_toggles(labels)),
+     ]
+ }
+ 
+@@ -387,7 +386,7 @@
+     let mut measures = vec![select("bim.measure.section.view", labels.measure_view.as_str(), &view, view_items(snapshot, section::vertical_views(snapshot), language(labels)), "view")];
+     measures.extend(show_all("section", &config.hidden_elements, &config.isolated_elements, labels));
+     if !view.is_empty() {
+-        measures.push(WindowMeasure::measure_group("bim.measure.section.export", labels.measure_export.as_str(), picture_toggles("section", Some(&view), labels)));
++        measures.push(WindowMeasure::measure_group("bim.measure.section.export", labels.measure_export.as_str(), picture_toggles("section", &view, labels)));
+     }
+     measures
+ }
+@@ -415,7 +414,7 @@
+     };
+     let mut measures = vec![select("bim.measure.sheet.shown", labels.kind_sheet.as_str(), &shown, items, "sheet")];
+     if !shown.is_empty() {
+-        measures.push(WindowMeasure::measure_group("bim.measure.sheet.export", labels.measure_export_sheets.as_str(), vec![export("svg", Some(shown.as_str()), labels.export_sheet_svg.as_str(), "svg"), export("dxf", Some(shown.as_str()), labels.export_sheet_dxf.as_str(), "dxf"), export("pdf", None, labels.export_sheets_pdf.as_str(), "pdf")]));
++        measures.push(WindowMeasure::measure_group("bim.measure.sheet.export", labels.measure_export_sheets.as_str(), vec![export("svg", Some(shown.as_str()), labels.export_sheet_svg.as_str(), "svg"), export("dxf", Some(shown.as_str()), labels.export_sheet_dxf.as_str(), "dxf"), export("png", Some(shown.as_str()), labels.export_sheet_png.as_str(), "png"), export("jpg", Some(shown.as_str()), labels.export_sheet_jpg.as_str(), "jpg"), export("pdf", None, labels.export_sheets_pdf.as_str(), "pdf")]));
+     }
+     measures
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🧪️tests/🔬️unit/🦀️.rs
+@@ -68,6 +68,21 @@
+     assert_eq!(ids(&measures_of(world::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.world.projection", "bim.measure.world.isolate", "bim.measure.world.view", "bim.measure.world.phase", "bim.measure.world.storeys", "bim.measure.world.section", "bim.measure.world.section-axis", "bim.measure.world.section-offset", "bim.measure.world.energy", "bim.measure.world.energy-mode", "bim.measure.world.show-all", "bim.measure.world.analyse", "bim.measure.world.export", "bim.measure.snap"]);
+     assert_eq!(ids(&measures_of(section::WINDOW_KIND_ID, Locale::En)), vec!["bim.measure.section.view", "bim.measure.section.export", "bim.measure.underlay", "bim.measure.snap"]);
+     assert_eq!(ids(&measures_of("bim-edit-schedule", Locale::En)), vec!["bim.measure.schedule.shown"]);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn only_windows_that_show_a_drawing_offer_a_picture_of_it() {
++    for locale in [Locale::En, Locale::De] {
++        let world = format!("{:?}", measures_of(world::WINDOW_KIND_ID, locale));
++        assert!(world.contains("bim.measure.world.export.glb"));
++        for (window, kind) in [("plan", plan::WINDOW_KIND_ID), ("section", section::WINDOW_KIND_ID)] {
++            let shown = format!("{:?}", measures_of(kind, locale));
++            for format in ["png", "jpg"] {
++                assert!(shown.contains(&format!("bim.measure.{window}.export.{format}")), "{window} {format}");
++                assert!(!world.contains(&format!("bim.measure.world.export.{format}")), "{format}");
++            }
++        }
++    }
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🦀️.rs
+@@ -1,11 +1,12 @@
+-//! 📄️ `exportSheets`: writes one sheet as a paper-size SVG 1.1 or DXF R12 file, or the sheet set as one PDF 1.7 file with a page per sheet, and hands the shell one download. The drawings come from the instance's inference session (the `view-linework` of the views
+-//! and the `sheet-layout` of the sheets), so the file shows exactly what the sheet window shows. The expensive half is a job: [`SheetsJob`] brings the session up to the document in bounded steps, then writes one sheet per step (the PDF page by page, underlays in slices),
++//! 📄️ `exportSheets`: writes one sheet as a paper-size SVG 1.1 or DXF R12 file or as a PNG or JPEG picture of the paper at `dpi` (150, lowered for large paper), or the sheet set as one PDF 1.7 file with a page per sheet, and hands the shell one download. The drawings come from the instance's inference session (the `view-linework` of the views
++//! and the `sheet-layout` of the sheets), so the file shows exactly what the sheet window shows. The expensive half is a job: [`SheetsJob`] brings the session up to the document in bounded steps, then writes one sheet per step (the PDF page by page, underlays in slices; a picture paints and encodes a bounded slice per step),
+ //! with a progress stage per step; when the user cancels, the nodes finished so far stay cached and the pages written so far are dropped. [`SheetsExportWork`] is its retained-command shell, which honours `StepContext::is_cancelled`.
+ //! The headings of the title block are printed in the language the command names (`locale`, the language of the window that asked), English when it names none.
+ //!
+ //! @see ../../../🚪️io/📤️export/📄️sheets — the writers this command speaks.
+ 
+-use crate::editor::bim::commands::export_model::{close_export_writer, outdated, stem, Output, INFER_PREVIEW, NODES_PER_STEP};
++use crate::editor::bim::commands::export_model::{close_export_writer, outdated, stem, Output, INFER_PREVIEW, NODES_PER_STEP, PRIMITIVES_PER_STEP};
++use semio_s_artifact_bim_model_raster::standards::v1::subsets::any::io::export::raster::{Format, RasterError, RasterJob};
+ use semio_s_artifact_bim_model_kit::editor::bim::kit::fault;
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::title_labels;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+@@ -28,22 +29,25 @@
+ use semio_framework_value::{RetirementDemand, ValueError};
+ use semio_framework_value::retirement::controlled::ControlledRetirement;
+ 
+-/// 🧾️ The formats of a sheet export: one sheet as SVG or DXF, the set as PDF.
+-pub const FORMATS: &[&str] = &["svg", "pdf", "dxf"];
++/// 🧾️ The formats of a sheet export: one sheet as SVG, DXF, PNG or JPEG, the set as PDF.
++pub const FORMATS: &[&str] = &["svg", "pdf", "dxf", "png", "jpg"];
+ /// 🗣️ The progress text of the writing stage, English and German.
+ pub const PAGE_PREVIEW: &[u8] = r#"{"en":"Writing the sheets","de":"Blätter werden geschrieben"}"#.as_bytes();
+ 
+ #[derive(semio_framework_value::RetireOwned, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord)]
+ #[dsl(keyword = "export-sheets")]
+ pub struct ExportSheets {
+-    /// 📰️ The file format: `svg` or `dxf` (one sheet) or `pdf` (the set, or one sheet when `sheet` names it).
++    /// 📰️ The file format: `svg`, `dxf`, `png` or `jpg` (one sheet) or `pdf` (the set, or one sheet when `sheet` names it).
+     pub format: String,
+-    /// 📃️ The sheet to export; the first sheet for an SVG or DXF, the whole set for a PDF when absent.
++    /// 📃️ The sheet to export; the first sheet for a one-sheet format, the whole set for a PDF when absent.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub sheet: Option<String>,
+     /// 🌐️ The language of the headings: `en` or `de`; English when absent.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub locale: Option<String>,
++    /// 🔍️ The resolution of a PNG or JPEG in dots per inch; 150, lowered until the paper fits a picture, when none. The other formats ignore it.
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub dpi: Option<u32>,
+     /// 🔘️ The state a toggle that triggers the export reports; the export ignores it.
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub pressed: Option<bool>,
+@@ -55,6 +59,15 @@
+ 
+ fn failed(format: &str, message: impl std::fmt::Display) -> Fault {
+     fault("bim.export.failed", format!("the {format} file could not be written: {message}"))
++}
++
++fn picture_failed(format: Format, error: RasterError) -> Fault {
++    match error {
++        RasterError::SheetMissing(_) => fault("bim.export.sheet-missing", error.to_string()),
++        RasterError::Resolution(_) => fault("bim.export.resolution", error.to_string()),
++        RasterError::TooLarge { .. } => fault("bim.export.picture-too-large", error.to_string()),
++        other => failed(format.extension(), other),
++    }
+ }
+ 
+ fn binary(bytes: &[u8]) -> (String, Option<&'static str>) {
+@@ -83,12 +96,14 @@
+     analysis: Analysis,
+     pages: SheetPages,
+     picture: Option<Decoding>,
++    raster: Option<RasterJob>,
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+ struct SheetPages {
+     format: String,
+     only: Option<String>,
++    dpi: Option<u32>,
+     labels: Option<TitleLabels>,
+     targets: Option<Vec<String>>,
+     locale:Option<String>,
+@@ -100,7 +115,7 @@
+ impl SheetsJob {
+     /// 🏗️ A job writing `format` of the sheet `only` (else the first for an SVG, all for a PDF) of the document that instance `instance` shows, headed in `locale`.
+     pub fn new(original:ExportSheets,instance:semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::Instance<'_>)->Self{
+-        Self { analysis: Analysis::new(instance), pages: SheetPages { format: original.format, only: original.sheet, locale: original.locale, labels: None, targets: None, writer: None, written: 0, pictures: Pictures::default() }, picture: None }
++        Self { analysis: Analysis::new(instance), pages: SheetPages { format: original.format, only: original.sheet, dpi: original.dpi, locale: original.locale, labels: None, targets: None, writer: None, written: 0, pictures: Pictures::default() }, picture: None, raster: None }
+     }
+ 
+     /// 📈️ How far the job is, as a fraction: the analysis counts for the first half, the sheets written for the second.
+@@ -108,7 +123,8 @@
+         let total = self.pages.targets.as_ref().map_or_else(|| {
+             if self.pages.only.is_some() || self.pages.format != "pdf" { 1 } else { snapshot.sheets.len() }
+         }, Vec::len).max(1) as f32;
+-        if self.analysis.is_done() { 0.5 + 0.5 * self.pages.written as f32 / total } else { 0.5 * self.analysis.fraction() }
++        let written = self.raster.as_ref().map_or(self.pages.written as f32 / total, RasterJob::fraction);
++        if self.analysis.is_done() { 0.5 + 0.5 * written } else { 0.5 * self.analysis.fraction() }
+     }
+ 
+     /// 🛑️ Cancels the job: the analysis is closed as cancelled, the pages written so far are dropped.
+@@ -116,6 +132,7 @@
+         self.pages.writer = None;
+         self.pages.pictures = Pictures::default();
+         self.picture = None;
++        self.raster = None;
+         self.analysis.cancel(snapshot);
+     }
+ 
+@@ -126,7 +143,7 @@
+             self.analysis.advance_cold(snapshot, nodes).map_err(|error| fault("bim.export.inference", format!("the model could not be analysed: {error}")))?;
+             return Ok(Advance::Progress("bim-export-infer"));
+         }
+-        self.analysis.read_cold(snapshot, |inferred| self.pages.write(snapshot, inferred, &mut self.picture))
++        self.analysis.read_cold(snapshot, |inferred| self.pages.write(snapshot, inferred, &mut self.picture, &mut self.raster))
+             .map_err(|error| fault("bim.export.inference", format!("the model could not be analysed: {error}")))?
+     }
+ 
+@@ -136,6 +153,7 @@
+         self.pages.written = 0;
+         self.pages.pictures = Pictures::default();
+         self.picture = None;
++        self.raster = None;
+         self.analysis.cancel_cold(snapshot);
+     }
+ 
+@@ -146,7 +164,7 @@
+         let all = semio_s_artifact_bim_model_sheets::standards::v1::subsets::any::io::export::sheets::ordered(snapshot);
+         match (&self.only, self.format.as_str()) {
+             (Some(only), _) => all.into_iter().filter(|id| id == only).collect(),
+-            (None, "svg" | "dxf") => all.into_iter().take(1).collect(),
++            (None, "svg" | "dxf" | "png" | "jpg") => all.into_iter().take(1).collect(),
+             (None, _) => all,
+         }
+     }
+@@ -169,7 +187,7 @@
+         Ok(())
+     }
+ 
+-    fn write(&mut self, snapshot: &ModelSnapshot, inferred: &ModelInference, picture: &mut Option<Decoding>) -> Result<Advance, Fault> {
++    fn write(&mut self, snapshot: &ModelSnapshot, inferred: &ModelInference, picture: &mut Option<Decoding>, raster: &mut Option<RasterJob>) -> Result<Advance, Fault> {
+         self.prepare_targets(snapshot)?;
+         let read = semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::named(snapshot, semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::Language::of_output(snapshot, self.locale.as_deref().unwrap_or_default()));
+         let snapshot: &ModelSnapshot = &read;
+@@ -189,6 +207,23 @@
+             let number = snapshot.sheets.get(id).map_or("sheet", |row| row.number.as_str());
+             return Ok(Advance::Done(Output { filename: format!("{name}-{}.svg", sheets::file_stem(number)), mime_type: "image/svg+xml", data: document, encoding: None, notes: Vec::new() }));
+         }
++        if let Some(format) = Format::of(&self.format) {
++            let id = &targets[0];
++            let failure = |error| picture_failed(format, error);
++            let job = match raster {
++                Some(job) => job,
++                empty => empty.insert(RasterJob::sheet(snapshot, inferred, id, self.dpi, self.labels.as_ref().unwrap()).map_err(failure)?),
++            };
++            if !job.step(snapshot, inferred, PRIMITIVES_PER_STEP).map_err(failure)? {
++                return Ok(Advance::Progress("bim-sheets-page"));
++            }
++            let Some(bytes) = job.encode_step(format).map_err(failure)? else { return Ok(Advance::Progress("bim-sheets-page")) };
++            *raster = None;
++            self.written += 1;
++            let number = snapshot.sheets.get(id).map_or("sheet", |row| row.number.as_str());
++            let (data, encoding) = binary(&bytes);
++            return Ok(Advance::Done(Output { filename: format!("{name}-{}.{}", sheets::file_stem(number), format.extension()), mime_type: format.mime_type(), data, encoding, notes: Vec::new() }));
++        }
+         if self.writer.is_none() {
+             let title = if snapshot.project.name.is_empty() { "BIM model" } else { snapshot.project.name.as_str() };
+             self.writer = self.pictures.begin(snapshot, inferred, targets, picture, title).map_err(|message| failed("pdf", message))?;
+@@ -226,6 +261,7 @@
+     access: MountedAnalysisAccess,
+     writer: Option<ControlledRetirement<SheetPages>>,
+     picture: Option<Decoding>,
++    raster: Option<RasterJob>,
+     complete: bool,
+     host: std::marker::PhantomData<fn() -> A>,
+ }
+@@ -233,7 +269,7 @@
+ impl<A: ExportHost> SheetsExportWork<A> {
+     /// 🏗️ The work of tool `tool_id`.
+     pub fn new(tool_id: &'static str, owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, owner, access: Default::default(), writer: None, picture: None, complete: false, host: Default::default() }
++        Self { tool_id, owner, access: Default::default(), writer: None, picture: None, raster: None, complete: false, host: Default::default() }
+     }
+     fn close_demand(&self, bytes: usize) -> Result<RetirementDemand, ValueError> {
+         self.writer.as_ref().map_or_else(|| Ok(RetirementDemand::default()), |writer| writer.selected_demand(bytes))
+@@ -258,7 +294,7 @@
+     }
+ 
+     fn terminal_is_empty(&self) -> bool {
+-        self.writer.is_none() && self.picture.is_none() && self.access.terminal_is_empty()
++        self.writer.is_none() && self.picture.is_none() && self.raster.is_none() && self.access.terminal_is_empty()
+     }
+ 
+     fn extent(&self, command: &A::Command, _snapshot: &ModelSnapshot, _interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<A>>>) -> Option<usize> {
+@@ -274,12 +310,12 @@
+         let page = Analysis::read_rendered(&self.owner, &mut self.access, input.operation.canonical_base_revision, cx, |inferred, cx| {
+             if !cx.charge_work_unit() { return Ok(Advance::Progress("bim-sheets-page")); }
+             cx.set_stage("bim-sheets-page");
+-            let picture = &mut self.picture;
++            let (picture, raster) = (&mut self.picture, &mut self.raster);
+             let writer = self.writer.get_or_insert_with(|| ControlledRetirement::retain(SheetPages {
+-                format: payload.format.clone(), only: payload.sheet.clone(), locale: payload.locale.clone(),
++                format: payload.format.clone(), only: payload.sheet.clone(), dpi: payload.dpi, locale: payload.locale.clone(),
+                 labels: None, targets: None, writer: None, written: 0, pictures: Pictures::default(),
+             }));
+-            let advance = writer.original_mut().expect("active sheet exporter retains its pages").write(input.snapshot, inferred, picture);
++            let advance = writer.original_mut().expect("active sheet exporter retains its pages").write(input.snapshot, inferred, picture, raster);
+             if let Ok(Advance::Progress(stage)) = &advance {
+                 cx.set_stage(stage);
+             }
+@@ -297,6 +333,7 @@
+ 
+     fn begin_close(&mut self) {
+         self.picture = None;
++        self.raster = None;
+     }
+ 
+     close_export_writer!();
+@@ -307,7 +344,7 @@
+ pub fn handle(payload: &ExportSheets, doc: &ArtifactView<'_, ModelSnapshot>, _cfg: &ConfigView<'_, BimConfig>, ctx: &mut BimDispatchCtx) -> Result<Emit<ModelMutation, BimConfigMutation>, Fault> {
+     let instance = ctx.gestures.as_ref();
+     let locale = payload.locale.clone().or_else(|| ctx.labels().map(|labels| labels.locale().as_str().to_string()));
+-    let mut job=SheetsJob::new(ExportSheets{format:payload.format.clone(),sheet:payload.sheet.clone(),locale,pressed:payload.pressed},instance);
++    let mut job=SheetsJob::new(ExportSheets{format:payload.format.clone(),sheet:payload.sheet.clone(),dpi:payload.dpi,locale,pressed:payload.pressed},instance);
+     loop {
+         if let Advance::Done(output) = job.advance_cold(doc.snapshot, NODES_PER_STEP)? {
+             return Ok(download(output));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📄️export-sheets/🧪️tests/🔬️unit/🦀️.rs
+@@ -37,7 +37,7 @@
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::empty_instance;
+ 
+ fn sheets_job(format: &str, sheet: Option<&str>, locale: Option<&str>, instance: &semio_plugin::ArtifactInstanceOperationOwnerHandle) -> SheetsJob {
+-    let command = ExportSheets { format: format.into(), sheet: sheet.map(str::to_owned), locale: locale.map(str::to_owned), pressed: None };
++    let command = ExportSheets { format: format.into(), sheet: sheet.map(str::to_owned), locale: locale.map(str::to_owned), dpi: None, pressed: None };
+     SheetsJob::new(command, Some(instance))
+ }
+ 
+@@ -172,7 +172,7 @@
+     model.underlay_files.cold_insert("file".into(), UnderlayFile { content: UnderlayContent::Picture { media_type: "image/png".into(), width: 1, height: 200, chunks: vec!["chunk".into()] } });
+     let on = AnnotationHost::View { view: "v-section-a".into() };
+     model.underlays.cold_insert("u-scan".into(), Underlay { name: "Scan".into(), file: "file".into(), source: "PNG".into(), on, position: Point2 { x: 1.0, y: 0.0 }, rotation: 0.0, scale: 0.01, opacity: 0.5, visible: true, locked: false, order: 0, hidden_layers: Vec::new() });
+-    let command = BimCommand::ExportSheets(ExportSheets { format: "pdf".into(), sheet: Some("sh-sections".into()), locale: None, pressed: None });
++    let command = BimCommand::ExportSheets(ExportSheets { format: "pdf".into(), sheet: Some("sh-sections".into()), locale: None, dpi: None, pressed: None });
+     let stages = crate::editor::bim::commands::export_model::tests::cancelled_at(&model, command, |owner| SheetsExportWork::new("exportSheets", owner), |stages| stages.contains(&"bim-sheets-picture")).await;
+     assert_eq!(stages, ["bim-sheets-picture"]);
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs
+@@ -54,6 +54,8 @@
+         "pdf" => |labels| labels.export_sheets_pdf,
+         "svg" => |labels| labels.export_sheet_svg,
+         "dxf" => |labels| labels.export_sheet_dxf,
++        "png" => |labels| labels.export_sheet_png,
++        "jpg" => |labels| labels.export_sheet_jpg,
+         other => unreachable!("'{other}' is no export format of the sheets"),
+     }
+ }
+@@ -154,7 +156,7 @@
+             text("names", |labels| labels.arg_load_names),
+         ],
+         "exportModel" => vec![formats(crate::editor::bim::commands::export_model::FORMATS, model_format_label), one("view", |labels| labels.arg_view, "view"), ActionArgDef::number("dpi", label(|labels| labels.arg_resolution)), ActionArgDef::toggle("title", label(|labels| labels.arg_view_title)).default_value(&true)],
+-        "exportSheets" => vec![formats(&["pdf", "svg", "dxf"], sheet_format_label), one("sheet", |labels| labels.arg_sheet, "sheet")],
++        "exportSheets" => vec![formats(&["pdf", "svg", "dxf", "png", "jpg"], sheet_format_label), one("sheet", |labels| labels.arg_sheet, "sheet"), ActionArgDef::number("dpi", label(|labels| labels.arg_resolution))],
+         "exportScheduleCsv" => vec![one("id", |labels| labels.arg_entity, "schedule")],
+         "engagementInput" | "engagementSubmit" => vec![text("value", |labels| labels.arg_typed_line)],
+         _ => semio_s_artifact_bim_model_underlay_commands::editor::bim::commands::underlays::arguments::of(id),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️args-bridge/🦀️.rs
+@@ -145,7 +145,7 @@
+         "exportScheduleCsv" => BimCommand::ExportScheduleCsv(decode(action, only(fold(args, &[], &[("id", text(""))]), &["id", "pressed"]))?),
+         "analyseModel" => BimCommand::AnalyseModel(decode(action, only(fold(args, &[], &[]), &["pressed"]))?),
+         "exportModel" => BimCommand::ExportModel(decode(action, only(fold(args, &[], &[("format", text("ifc2x3"))]), &["format", "view", "dpi", "title", "locale", "pressed"]))?),
+-        "exportSheets" => BimCommand::ExportSheets(decode(action, only(fold(args, &[], &[("format", text("pdf"))]), &["format", "sheet", "locale", "pressed"]))?),
++        "exportSheets" => BimCommand::ExportSheets(decode(action, only(fold(args, &[], &[("format", text("pdf"))]), &["format", "sheet", "dpi", "locale", "pressed"]))?),
+         "setCamera" => BimCommand::SetCamera(decode(action, camera_pose(args))?),
+         "canvasPointerDown" => BimCommand::CanvasPointerDown(decode(action, fold(args, &[], &[]))?),
+         "canvasPointerMove" => BimCommand::CanvasPointerMove(decode(action, fold(args, &[], &[]))?),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -91,6 +91,23 @@
+     ids.iter().any(|id| snapshot.revision_clouds.get(id).is_none_or(|cloud| cloud.on.view().is_some() && cloud.on.view() == shown.as_deref()))
+ }
+ 
++/// 🖼️ The context rows that download what a window of `kind` shows, the view or sheet `shown`, as a PNG or JPEG picture; none for the 3D window, which has no picture export.
++pub fn picture_rows(kind: &str, shown: &str, labels: &BimLabels) -> Vec<ContextMenuItemSpec> {
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet};
++    let (action, argument, png, jpg) = match kind {
++        plan::WINDOW_KIND_ID | section::WINDOW_KIND_ID => ("exportModel", "view", labels.export_png, labels.export_jpg),
++        sheet::WINDOW_KIND_ID => ("exportSheets", "sheet", labels.export_sheet_png, labels.export_sheet_jpg),
++        _ => return Vec::new(),
++    };
++    [("png", png), ("jpg", jpg)]
++        .into_iter()
++        .map(|(format, label)| {
++            let args = DslValue::object([("format".to_string(), DslValue::String(format.to_string())), (argument.to_string(), DslValue::String(shown.to_string())), ("locale".to_string(), DslValue::String(labels.locale().as_str().to_string()))]);
++            ContextMenuItemSpec { id: format!("bim.export.{format}"), label: Some(label.as_str().to_string()), icon: Some("download".to_string()), action: Some(action.to_string()), args: Some(args), ..Default::default() }
++        })
++        .collect()
++}
++
+ /// 📜️ The context menu of the window `request` names: what acts on the selection, and in a sheet window what its pointer picks. Panels offer nothing of their own.
+ pub fn window_menu(request: &ContextMenuRequest, view_state: &ViewModel, registry: &AppActionRegistry, selected: bool, movable: bool) -> Vec<ContextMenuItemSpec> {
+     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet, world};
+@@ -508,12 +525,12 @@
+     fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+         type Owner = EditorApp<BimModelApp>;
+         BIM_TOOL_IDS.iter().map(|&id| {
+-            let model_export = is_model_export_tool(id);
++            let file_export = is_file_export_tool(id);
+             let proof = semio_plugin::ArtifactBoundedFirstStepProof::new::<Owner>(
+                 "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+-                BIM_EDITOR_APP_ID, "BimCommandJobFactory", id, "s.bim.model@1", bim_bounded_contract(model_export),
++                BIM_EDITOR_APP_ID, "BimCommandJobFactory", id, "s.bim.model@1", bim_bounded_contract(file_export),
+             );
+-            if model_export {
++            if file_export {
+                 proof.with_factory_type::<Owner, BimCommandJobFactory<true>>()
+             } else {
+                 proof.with_factory_type::<Owner, BimCommandJobFactory<false>>()
+@@ -751,7 +768,18 @@
+         registry: &AppActionRegistry,
+     ) -> Vec<ContextMenuItemSpec> {
+         let ids = selection_ids(interaction, interaction::BIM_ELEMENT_DOMAIN);
+-        window_menu(request, view_state, registry, !ids.is_empty(), movable(doc.snapshot, cfg, &ids))
++        use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{plan, section, sheet};
++        let mut rows = window_menu(request, view_state, registry, !ids.is_empty(), movable(doc.snapshot, cfg, &ids));
++        let window = request.window_instance_id.as_ref().or(view_state.window_id.as_ref());
++        let kind = window.and_then(|id| view_state.window_instances.iter().find(|held| &held.id == id)).map(|held| held.window_kind_id.as_str()).unwrap_or_default();
++        let shown = match kind {
++            plan::WINDOW_KIND_ID => plan::active_view(doc.snapshot, &plan::config::current(cfg)),
++            section::WINDOW_KIND_ID => section::active_view(doc.snapshot, &section::config::current(cfg)),
++            sheet::WINDOW_KIND_ID => sheet::active_sheet(doc.snapshot, &sheet::config::current(cfg)),
++            _ => None,
++        };
++        rows.extend(shown.map_or_else(Vec::new, |shown| picture_rows(kind, &shown, bim_labels(view_state))));
++        rows
+     }
+ 
+     fn window_engagements(doc: &ArtifactView<'_, ModelSnapshot>, cfg: &ConfigView<'_, BimConfig>, view_state: &ViewModel) -> HashMap<String, WindowEngagement> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗃️io-and-retained-commands/🦀️.rs
+@@ -37,12 +37,12 @@
+ //#endregion 🔖️Io
+ 
+ //#region 🔖️RetainedCommands
+-pub(crate) const fn is_model_export_tool(tool_id: &str) -> bool {
+-    matches!(tool_id.as_bytes(), b"exportModel")
++pub(crate) const fn is_file_export_tool(tool_id: &str) -> bool {
++    matches!(tool_id.as_bytes(), b"exportModel" | b"exportSheets")
+ }
+ 
+-pub(crate) fn bim_bounded_contract(model_export: bool) -> ToolExecutionContract {
+-    let (work, output) = if model_export { (export_model::MOUNTED_WORK_UNITS, semio_plugin::app::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES) } else { (1, 262_144) };
++pub(crate) fn bim_bounded_contract(file_export: bool) -> ToolExecutionContract {
++    let (work, output) = if file_export { (export_model::MOUNTED_WORK_UNITS, semio_plugin::app::ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES) } else { (1, 262_144) };
+     ToolExecutionContract::bounded_first_step(BIM_BOUNDED_RAW_BYTES, BIM_BOUNDED_WORK_ITEMS, work, output, 7_500)
+ }
+ 
+@@ -117,17 +117,18 @@
+     }
+ }
+ 
+-const MODEL_EXPORT_PUBLICATION: [ArtifactToolPublicationContract; 1] = [ArtifactToolPublicationContract {
+-    tool_id: "exportModel", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly],
+-}];
++const FILE_EXPORT_PUBLICATION: [ArtifactToolPublicationContract; 2] = [
++    ArtifactToolPublicationContract { tool_id: "exportModel", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
++    ArtifactToolPublicationContract { tool_id: "exportSheets", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
++];
+ 
+-const COMMAND_PUBLICATION: [ArtifactToolPublicationContract; BIM_TOOL_IDS.len() - 1] = {
+-    let mut output = [BIM_PUBLICATION_CONTRACTS[0]; BIM_TOOL_IDS.len() - 1];
++const COMMAND_PUBLICATION: [ArtifactToolPublicationContract; BIM_TOOL_IDS.len() - FILE_EXPORT_PUBLICATION.len()] = {
++    let mut output = [BIM_PUBLICATION_CONTRACTS[0]; BIM_TOOL_IDS.len() - FILE_EXPORT_PUBLICATION.len()];
+     let mut source = 0;
+     let mut target = 0;
+     while source < BIM_PUBLICATION_CONTRACTS.len() {
+         let contract = BIM_PUBLICATION_CONTRACTS[source];
+-        if !is_model_export_tool(contract.tool_id) {
++        if !is_file_export_tool(contract.tool_id) {
+             output[target] = contract;
+             target += 1;
+         }
+@@ -147,18 +148,18 @@
+     output
+ };
+ 
+-pub(crate) struct BimCommandJobFactory<const MODEL_EXPORT: bool> {
++pub(crate) struct BimCommandJobFactory<const FILE_EXPORT: bool> {
+     pub(crate) keys: Vec<ToolFactoryKey>,
+ }
+ 
+-impl<const MODEL_EXPORT: bool> BimCommandJobFactory<MODEL_EXPORT> {
++impl<const FILE_EXPORT: bool> BimCommandJobFactory<FILE_EXPORT> {
+     pub(crate) fn new(controller_id: &str) -> Self {
+         let tool_ids = <Self as semio_plugin::ArtifactOwnedToolJobFactory>::TOOL_IDS;
+         Self { keys: tool_ids.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
+     }
+ }
+ 
+-impl<const MODEL_EXPORT: bool> semio_framework::ToolJobFactory for BimCommandJobFactory<MODEL_EXPORT> {
++impl<const FILE_EXPORT: bool> semio_framework::ToolJobFactory for BimCommandJobFactory<FILE_EXPORT> {
+     type Payload = ArtifactRetainedCommandPayload<EditorApp<BimModelApp>>;
+     type Job = ArtifactRetainedCommandJob<EditorApp<BimModelApp>>;
+ 
+@@ -175,18 +176,18 @@
+     }
+ 
+     fn execution_contract(&self) -> ToolExecutionContract {
+-        bim_bounded_contract(MODEL_EXPORT)
++        bim_bounded_contract(FILE_EXPORT)
+     }
+ 
+     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: BIM_BOUNDED_RAW_BYTES, checkpoint_resume: false);
+ 
+ }
+ 
+-impl<const MODEL_EXPORT: bool> semio_plugin::ArtifactOwnedToolJobFactory for BimCommandJobFactory<MODEL_EXPORT> {
++impl<const FILE_EXPORT: bool> semio_plugin::ArtifactOwnedToolJobFactory for BimCommandJobFactory<FILE_EXPORT> {
+     type Owner = EditorApp<BimModelApp>;
+-    const TOOL_IDS: &'static [&'static str] = if MODEL_EXPORT { &["exportModel"] } else { &COMMAND_IDS };
++    const TOOL_IDS: &'static [&'static str] = if FILE_EXPORT { &["exportModel", "exportSheets"] } else { &COMMAND_IDS };
+     const DOCUMENT_SCHEMA: &'static str = BIM_MODEL_DOCUMENT_SCHEMA;
+-    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = if MODEL_EXPORT { &MODEL_EXPORT_PUBLICATION } else { &COMMAND_PUBLICATION };
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = if FILE_EXPORT { &FILE_EXPORT_PUBLICATION } else { &COMMAND_PUBLICATION };
+ }
+ //#endregion 🔖️RetainedCommands
+ 
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🔍️review-and-schedule-labels/🦀️.rs
+@@ -235,11 +235,13 @@
+     cmd_arm_viewport: "Place View Tool", "Ansicht-platzieren-Werkzeug";
+     cmd_arm_viewport_describe: "Arms the place view tool: a click on the sheet puts the selected view there as a viewport.", "Aktiviert das Werkzeug Ansicht platzieren: ein Klick auf das Blatt setzt die gewählte Ansicht dort als Ansichtsfenster.";
+     cmd_export_sheets: "Export Sheets", "Blätter exportieren";
+-    cmd_export_sheets_describe: "Writes one sheet as an SVG or DXF file, or the sheet set as one PDF file with a page per sheet, as a cancellable job and hands the shell one download.", "Schreibt ein Blatt als SVG- oder DXF-Datei oder den Blattsatz als eine PDF-Datei mit einer Seite je Blatt, als abbrechbare Aufgabe, und übergibt der Oberfläche einen Download.";
++    cmd_export_sheets_describe: "Writes one sheet as an SVG, DXF, PNG or JPEG file, or the sheet set as one PDF file with a page per sheet, as a cancellable job and hands the shell one download.", "Schreibt ein Blatt als SVG-, DXF-, PNG- oder JPEG-Datei oder den Blattsatz als eine PDF-Datei mit einer Seite je Blatt, als abbrechbare Aufgabe, und übergibt der Oberfläche einen Download.";
+     measure_export_sheets: "Export sheets", "Blätter exportieren";
+     export_sheet_svg: "Sheet as SVG", "Blatt als SVG";
+     export_sheet_dxf: "Sheet as DXF", "Blatt als DXF";
+     export_sheets_pdf: "Sheets as PDF", "Blätter als PDF";
++    export_sheet_png: "Sheet as PNG", "Blatt als PNG";
++    export_sheet_jpg: "Sheet as JPEG", "Blatt als JPEG";
+     fault_create_sheet_missing: "Create a sheet first.", "Legen Sie zuerst ein Blatt an.";
+     fault_create_view_missing: "There is no plan, section or elevation to put on the sheet.", "Es gibt keinen Grundriss, Schnitt und keine Fassade, die auf das Blatt kämen.";
+     fault_export_sheet_missing: "That sheet does not exist.", "Dieses Blatt gibt es nicht.";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⌨️completeness/🦀️.rs
+@@ -17,7 +17,7 @@
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::{bim_app_with_demo, dispatch, history_verb, render_text, view, BimApp};
+ use semio_s_artifact_bim_model_bim::editor::bim::fixture::support::{applied, ctx, demo, run};
+ use semio_ui_locale::{LabelText, Locale};
+-use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app, window_menu, ACTION_CATEGORIES, ARTIFACT_COMMAND_CATEGORIES};
++use semio_s_artifact_bim_model_bim::editor::bim::{BIM_TOOL_IDS, BimCommand, BimModelApp, all_keybindings, bim_fault_notices, create_bim_app, window_menu, ACTION_CATEGORIES, ARTIFACT_COMMAND_CATEGORIES, picture_rows};
+ 
+ fn code(result: Result<Emit<ModelMutation, BimConfigMutation>, Fault>) -> Option<String> {
+     result.err().map(|fault| fault.code.0)
+@@ -733,7 +733,7 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn the_mounted_editor_creates_a_sheet_and_exports_svg_and_pdf() {
++async fn the_mounted_editor_creates_a_sheet_and_exports_it_in_every_format() {
+     use semio_plugin::Effect;
+     use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
+     use semio_s_artifact_bim_model_bim::editor::bim::fixture::context::dispatch_in;
+@@ -744,7 +744,7 @@
+     assert!(dispatch(&mut app, command).await.edited_document());
+     let addressed = view(Locale::En, &[("model", sheet::WINDOW_KIND_ID)], Some("model"));
+     assert!(!render_text(&mut app, sheet::BODY_KEY, &addressed).await.is_empty());
+-    for format in ["svg", "pdf", "dxf"] {
++    for format in ["svg", "pdf", "dxf", "png", "jpg"] {
+         let arguments = semio_plugin::DslValue::object([("format".to_owned(), semio_plugin::DslValue::String(format.into()))]);
+         let command = BimModelApp::command_from_action("exportSheets", &mut Some(arguments), &mut None).expect("sheet export action");
+         let result = dispatch_in(&mut app, command, &addressed).await;
+@@ -753,14 +753,26 @@
+         };
+         assert!(filename.ends_with(&format!(".{format}")));
+         let bytes = semio_plugin::kernel::media_export_bytes(data, encoding.as_deref()).expect("shell download");
+-        if format == "pdf" {
+-            assert_eq!(mime_type, "application/pdf");
+-            assert!(bytes.starts_with(b"%PDF-"));
+-            assert!(bytes.windows(5).any(|window| window == b"%%EOF"));
+-        } else {
+-            assert_eq!(mime_type, "image/svg+xml");
+-            let svg = std::str::from_utf8(&bytes).expect("SVG text");
+-            assert!(svg.contains("<svg") && svg.contains("Details"));
++        match format {
++            "pdf" => {
++                assert_eq!(mime_type, "application/pdf");
++                assert!(bytes.starts_with(b"%PDF-"));
++                assert!(bytes.windows(5).any(|window| window == b"%%EOF"));
++            }
++            "svg" => {
++                assert_eq!(mime_type, "image/svg+xml");
++                let svg = std::str::from_utf8(&bytes).expect("SVG text");
++                assert!(svg.contains("<svg") && svg.contains("Details"));
++            }
++            "dxf" => assert_eq!(mime_type, "image/vnd.dxf"),
++            "png" => {
++                assert_eq!(mime_type, "image/png");
++                assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
++            }
++            _ => {
++                assert_eq!(mime_type, "image/jpeg");
++                assert!(bytes.starts_with(&[0xFF, 0xD8]) && bytes.ends_with(&[0xFF, 0xD9]));
++            }
+         }
+         assert!(!result.edited_document());
+     }
+@@ -1218,6 +1230,20 @@
+     let rows = window_menu(&request("one"), &view(Locale::En, &[("one", sheet::WINDOW_KIND_ID)], Some("one")), &registry, true, true);
+     assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["bim.sheet.pick-only", "deleteSelection"]);
+ }
++
++#[test]
++fn a_plan_section_and_sheet_window_offer_their_picture_downloads_in_both_languages() {
++    use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::{section, sheet};
++    for (kind, action, argument) in [(plan::WINDOW_KIND_ID, "exportModel", "view"), (section::WINDOW_KIND_ID, "exportModel", "view"), (sheet::WINDOW_KIND_ID, "exportSheets", "sheet")] {
++        for (locale, words) in [(Locale::En, ["PNG", "JPEG"]), (Locale::De, ["PNG", "JPEG"])] {
++            let rows = picture_rows(kind, "shown", bim_labels(&view(locale, &[("one", kind)], Some("one"))));
++            assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["bim.export.png", "bim.export.jpg"], "{kind}");
++            assert!(rows.iter().zip(words).all(|(row, word)| row.action.as_deref() == Some(action) && row.label.as_deref().is_some_and(|label| label.contains(word))));
++            assert!(rows.iter().all(|row| row.args.as_ref().is_some_and(|args| format!("{args:?}").contains(argument) && format!("{args:?}").contains("shown"))));
++        }
++    }
++    assert!(picture_rows(world::WINDOW_KIND_ID, "shown", bim_labels(&view(Locale::En, &[("one", world::WINDOW_KIND_ID)], Some("one")))).is_empty());
++}
+ //#endregion 🖱️ContextMenu
+ 
+ //#region 🚫️Refusals
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -248,13 +248,16 @@
+ }
+ 
+ #[test]
+-fn model_export_declares_the_segmented_output_allowance() {
++fn file_exports_declare_the_segmented_output_allowance() {
+     use semio_plugin::{ArtifactEditor, app::ArtifactOutputChunks};
+     let proofs = BimModelApp::bounded_first_step_tool_proofs();
+-    let export = proofs.iter().find(|proof| proof.tool_id() == "exportModel").expect("model export proof");
+-    assert_eq!(export.contract.max_output_bytes, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES);
+-    assert_eq!(export.contract.max_work_units_per_step, export_model::MOUNTED_WORK_UNITS);
+-    assert!(proofs.iter().filter(|proof| proof.tool_id() != "exportModel").all(|proof| {
++    let exports = ["exportModel", "exportSheets"];
++    for tool in exports {
++        let export = proofs.iter().find(|proof| proof.tool_id() == tool).expect("file export proof");
++        assert_eq!(export.contract.max_output_bytes, ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES);
++        assert_eq!(export.contract.max_work_units_per_step, export_model::MOUNTED_WORK_UNITS);
++    }
++    assert!(proofs.iter().filter(|proof| !exports.contains(&proof.tool_id())).all(|proof| {
+         proof.contract.max_output_bytes == 262_144 && proof.contract.max_work_units_per_step == 1
+     }));
+ }
+@@ -482,7 +485,7 @@
+         BimCommand::EditFamily(edit_family::EditFamily { id: "fam-1".into(), part: "parameter".into(), op: "set".into(), key: "width".into(), value: "0.9".into() }),
+         BimCommand::EditSchedule(edit_schedule::EditSchedule { id: "sch-wall".into(), part: "column".into(), op: "add".into(), key: "length".into(), value: String::new() }),
+         BimCommand::ExportScheduleCsv(export_schedule_csv::ExportScheduleCsv { id: "sch-wall".into(), pressed: None }),
+-        BimCommand::ExportSheets(export_sheets::ExportSheets { format: "pdf".into(), sheet: None, locale: Some("de".into()), pressed: None }),
++        BimCommand::ExportSheets(export_sheets::ExportSheets { format: "pdf".into(), sheet: None, locale: Some("de".into()), dpi: None, pressed: None }),
+         BimCommand::PlaceComponent(browse_families::PlaceComponent { family: "fam-1".into() }),
+         BimCommand::OpenFamily(browse_families::OpenFamily { family: "fam-1".into() }),
+         BimCommand::SearchFamilies(browse_families::SearchFamilies { query: "door".into(), category: "door".into() }),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🦀️.rs
+@@ -1,15 +1,17 @@
+-//! 🖼️ `s.bim.model@1/*` → one view as a picture: the underlays of the view and its linework (the pens, fills, dashes and texts of the SVG and PDF writers) painted at the scale of the view and a resolution in dots per inch, written as
++//! 🖼️ `s.bim.model@1/*` → one view or one sheet as a picture: the underlays and linework (the pens, fills, dashes and texts of the SVG and PDF writers) painted at their scale and a resolution in dots per inch, written as
+ //! PNG 1.2 (`s.stdio.png@1.2/*`) or baseline JPEG (`s.stdio.jpg@jfif-1.01/*`) that record the resolution, so a print is true to scale. Texts are the single-stroke font of the underlay texts.
+-//! Above the drawing stands the title of the view as on the drawing sheet of the SVG export, unless it is switched off.
++//! Above the drawing of a view stands its title as on the drawing sheet of the SVG export, unless it is switched off. A sheet is the paper itself: every viewport clipped to its window and the ink of [`ink`](semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink)
++//! that the SVG and PDF writers draw (frame, schedules, captions, north arrows, title block, revisions).
+ //! [`RasterJob`] paints a bounded number of primitives and encodes a bounded slice per step, so an export shows progress and can be cancelled. The encoders are the codecs of this repository.
+-//! 🔖 `IoFidelity::Lossy`: a picture shows one view, never the model.
++//! 🔖 `IoFidelity::Lossy`: a picture shows one view or sheet, never the model.
+ //! 📎 https://www.w3.org/TR/png-3/#11pHYs, https://www.w3.org/Graphics/JPEG/jfif3.pdf
+ 
++use semio_framework::io_schema::{IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
++use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+ use semio_framework_pixels::jpeg_encoding::JpegRowEncoder;
+ use semio_framework_pixels::png_encoding::PngRowEncoder;
+-use semio_framework::io_schema::{IoError, IoFidelity, IoOutcome, IoPayload, IoResult};
+-use semio_framework_artifact_reference::{Dialect, StandardId, SubsetId};
+ use semio_os_kernel::io::io_mechanism::{ArchiveChildren, Serializer};
++use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::sheets::ink::{sheet_marks, Anchor, Mark, TitleLabels};
+ use semio_s_artifact_bim_model_incremental_tests::standards::v1::subsets::any::io::export::svg::drawing::{lines_of, tint};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::{instance, kinds};
+ use semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::ModelInference;
+@@ -17,7 +19,7 @@
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::io::export::svg::sheet::{bounds_of, layout, TITLE_BAND};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::io::export::svg::style::{annotated, paint_rank, style_class, LABEL_SIZE, STROKE_WIDTHS, TAG_SIZE, TITLE_SIZE};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{pen_of, ElementPen, PlanKind, PlanLinework, PlanStyle, PlanText, PlanVertex};
+-use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::PaperRect;
++use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PaperRect, SheetLayout};
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::UnderlayContent;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::underlays;
+@@ -54,11 +56,14 @@
+ const JPEG_CALLS: usize = 256;
+ const PNG_CALLS: usize = 64;
+ const TITLE_WEIGHT: f64 = 0.13;
+-
+-/// ⚠️ Why a view could not be painted.
++const MARK_STRETCH: f64 = 0.8;
++const HEADING_GRAY: f64 = 0.27;
++
++/// ⚠️ Why a view or a sheet could not be painted.
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum RasterError {
+     ViewMissing(String),
++    SheetMissing(String),
+     Resolution(u32),
+     TooLarge { width: u64, height: u64 },
+     Underlay(String),
+@@ -69,6 +74,7 @@
+     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+         match self {
+             Self::ViewMissing(view) => write!(formatter, "the view '{view}' has no drawing"),
++            Self::SheetMissing(sheet) => write!(formatter, "the sheet '{sheet}' has no layout"),
+             Self::Resolution(dpi) => write!(formatter, "the resolution of {dpi} dpi is not between {} and {}", DPI_RANGE.0, DPI_RANGE.1),
+             Self::TooLarge { width, height } => write!(formatter, "a picture of {width} x {height} pixels is larger than {MAX_PIXELS} pixels or {} pixels a side; choose a lower resolution", JpegRowEncoder::MAXIMUM_SIDE),
+             Self::Underlay(message) | Self::Encode(message) => formatter.write_str(message),
+@@ -117,11 +123,55 @@
+ 
+ #[derive(Clone, Copy, Debug)]
+ enum Item {
+-    Underlay(usize),
+-    Region(usize),
+-    Line(usize),
+-    Words(usize),
++    Underlay { frame: usize, index: usize },
++    Region { frame: usize, index: usize },
++    Line { frame: usize, index: usize },
++    Words { frame: usize, index: usize },
++    Mark(usize),
+     Title,
++}
++
++/// 🖼️ One drawing on the paper of a picture: the view it draws, the map from its metres to paper millimetres and the window of the paper it fills.
++struct Frame {
++    view: String,
++    viewport: Option<String>,
++    scale: u32,
++    mm: f64,
++    origin: [f64; 2],
++    min_x: f64,
++    max_y: f64,
++    window: PaperRect,
++}
++
++impl Frame {
++    /// 📍️ The paper millimetres of the view point `(x, y)`.
++    fn on_paper(&self, x: f64, y: f64) -> (f64, f64) {
++        (self.origin[0] + (x - self.min_x) * self.mm, self.origin[1] + (self.max_y - y) * self.mm)
++    }
++
++    /// 🖨️ The linework the drawing of the frame prints: that of its viewport on a sheet, else that of its scale.
++    fn lines<'a>(&self, inferred: &'a ModelInference) -> Option<&'a PlanLinework> {
++        inferred.view_linework.get(&self.view).map(|drawing| match &self.viewport {
++            Some(viewport) => drawing.printed(viewport, self.scale),
++            None => drawing.at(self.scale),
++        })
++    }
++
++    /// 🧺️ What the drawing paints, in the order of the writers: underlays, regions, strokes (notation last) and texts.
++    fn items(&self, frame: usize, model: &ModelSnapshot, lines: &PlanLinework) -> Vec<Item> {
++        let mut regions: Vec<usize> = (0..lines.regions.len()).collect();
++        regions.sort_by_key(|index| paint_rank(lines.regions[*index].style));
++        let mut plain: Vec<usize> = (0..lines.polylines.len()).filter(|index| !annotated(lines.polylines[*index].kind)).collect();
++        plain.sort_by_key(|index| paint_rank(lines.polylines[*index].style));
++        plain.extend((0..lines.polylines.len()).filter(|index| annotated(lines.polylines[*index].kind)));
++        let mut words: Vec<usize> = (0..lines.texts.len()).collect();
++        words.sort_by_key(|index| annotated(lines.texts[*index].kind));
++        let mut items: Vec<Item> = (0..underlays::shown_in(model, &self.view).len()).map(|index| Item::Underlay { frame, index }).collect();
++        items.extend(regions.into_iter().map(|index| Item::Region { frame, index }));
++        items.extend(plain.into_iter().map(|index| Item::Line { frame, index }));
++        items.extend(words.into_iter().map(|index| Item::Words { frame, index }));
++        items
++    }
+ }
+ 
+ enum Encoding {
+@@ -144,18 +194,16 @@
+     }
+ }
+ 
+-/// 🧵️ A view being painted.
++/// 🧵️ A view or a sheet being painted.
+ pub struct RasterJob {
+-    view: String,
+-    scale: u32,
++    subject: String,
+     dpi: u32,
+-    min_x: f64,
+-    max_y: f64,
+     top: f64,
+     title: Option<String>,
+-    mm: f64,
+     px: f64,
+-    paper: PaperRect,
++    frames: Vec<Frame>,
++    clipped: bool,
++    marks: Vec<Mark>,
+     canvas: Canvas,
+     items: Vec<Item>,
+     next: usize,
+@@ -168,6 +216,27 @@
+ /// 📏️ Pixels per paper millimetre at `dpi`.
+ pub fn pixels_per_mm(dpi: u32) -> f64 {
+     f64::from(dpi) / 25.4
++}
++
++/// 📐️ The pixels of a paper of `width` by `height` millimetres at `dpi`, refused beyond [`MAX_PIXELS`] or the longest side of a JPEG.
++fn pixel_size(width: f64, height: f64, dpi: u32) -> Result<(usize, usize), RasterError> {
++    let size = |length: f64| (length * pixels_per_mm(dpi)).ceil().max(1.0) as u64;
++    let (width, height) = (size(width), size(height));
++    let side = u64::from(JpegRowEncoder::MAXIMUM_SIDE);
++    if width.saturating_mul(height) > MAX_PIXELS || width > side || height > side {
++        return Err(RasterError::TooLarge { width, height });
++    }
++    Ok((width as usize, height as usize))
++}
++
++/// 📏️ The resolution of a sheet export that names none: [`DEFAULT_DPI`], lowered until the paper of `width` by `height` millimetres fits a picture.
++pub fn fitted_dpi(width: f64, height: f64) -> u32 {
++    (DPI_RANGE.0..=DEFAULT_DPI).rev().find(|dpi| pixel_size(width, height, *dpi).is_ok()).unwrap_or(DPI_RANGE.0)
++}
++
++/// 🚦️ `dpi`, refused outside [`DPI_RANGE`].
++fn checked(dpi: u32) -> Result<u32, RasterError> {
++    (DPI_RANGE.0..=DPI_RANGE.1).contains(&dpi).then_some(dpi).ok_or(RasterError::Resolution(dpi))
+ }
+ 
+ fn ink(gray: f64) -> [u8; 3] {
+@@ -241,9 +310,7 @@
+ impl RasterJob {
+     /// 🏗️ A job painting the view `view` at `dpi`, with everything it draws ordered as the writers paint it; `titled` puts the title of the view above the drawing.
+     pub fn new(model: &ModelSnapshot, inferred: &ModelInference, view: &str, dpi: u32, titled: bool) -> Result<Self, RasterError> {
+-        if !(DPI_RANGE.0..=DPI_RANGE.1).contains(&dpi) {
+-            return Err(RasterError::Resolution(dpi));
+-        }
++        checked(dpi)?;
+         let missing = || RasterError::ViewMissing(view.to_string());
+         let (scale, name) = model.views.get(view).map(|row| (row.scale, row.name.as_str())).ok_or_else(missing)?;
+         let title = titled.then(|| if name.is_empty() { view } else { name }.to_string());
+@@ -254,31 +321,79 @@
+         let (mm, px) = (mm_per_metre(scale), pixels_per_mm(dpi));
+         let (left, bottom, right, upper) = model.views.get(view).and_then(|view| view.crop.as_ref()).map_or((min_x, min_y, max_x, max_y), |crop| (crop.min.x, crop.min.y, crop.max.x, crop.max.y));
+         let paper = PaperRect { x: MARGIN + (left - min_x) * mm, y: top + (max_y - upper) * mm, width: (right - left) * mm, height: (upper - bottom) * mm };
+-        let size = |length: f64| (length * px).ceil().max(1.0) as u64;
+-        let (width, height) = (size(((max_x - min_x) * mm).max(title_width) + 2.0 * MARGIN), size((max_y - min_y) * mm + top + MARGIN));
+-        let side = u64::from(JpegRowEncoder::MAXIMUM_SIDE);
+-        if width.saturating_mul(height) > MAX_PIXELS || width > side || height > side {
+-            return Err(RasterError::TooLarge { width, height });
+-        }
+-        let lines = drawing.at(scale);
+-        let mut regions: Vec<usize> = (0..lines.regions.len()).collect();
+-        regions.sort_by_key(|index| paint_rank(lines.regions[*index].style));
+-        let mut plain: Vec<usize> = (0..lines.polylines.len()).filter(|index| !annotated(lines.polylines[*index].kind)).collect();
+-        plain.sort_by_key(|index| paint_rank(lines.polylines[*index].style));
+-        plain.extend((0..lines.polylines.len()).filter(|index| annotated(lines.polylines[*index].kind)));
+-        let mut words: Vec<usize> = (0..lines.texts.len()).collect();
+-        words.sort_by_key(|index| annotated(lines.texts[*index].kind));
+-        let mut items: Vec<Item> = (0..underlays::shown_in(model, view).len()).map(Item::Underlay).collect();
+-        items.extend(regions.into_iter().map(Item::Region));
+-        items.extend(plain.into_iter().map(Item::Line));
+-        items.extend(words.into_iter().map(Item::Words));
++        let (width, height) = pixel_size(((max_x - min_x) * mm).max(title_width) + 2.0 * MARGIN, (max_y - min_y) * mm + top + MARGIN, dpi)?;
++        let frame = Frame { view: view.to_string(), viewport: None, scale, mm, origin: [MARGIN, top], min_x, max_y, window: paper };
++        let mut items = frame.items(0, model, drawing.at(scale));
+         items.extend(title.is_some().then_some(Item::Title));
+-        Ok(Self { view: view.to_string(), scale, dpi, min_x, max_y, top, title, mm, px, paper, canvas: Canvas::new(width as usize, height as usize), items, next: 0, chunk: 0, blocks: underlays::Blocks::new(), decoding: None, encoding: None })
+-    }
+-
+-    /// 👁️ The view painted.
++        Ok(Self {
++            subject: view.to_string(),
++            dpi,
++            top,
++            title,
++            px,
++            frames: vec![frame],
++            clipped: false,
++            marks: Vec::new(),
++            canvas: Canvas::new(width, height),
++            items,
++            next: 0,
++            chunk: 0,
++            blocks: underlays::Blocks::new(),
++            decoding: None,
++            encoding: None,
++        })
++    }
++
++    /// 📄️ A job painting the sheet `sheet` as its paper at `dpi`, else at [`fitted_dpi`], headed by `labels`.
++    pub fn sheet(model: &ModelSnapshot, inferred: &ModelInference, sheet: &str, dpi: Option<u32>, labels: &TitleLabels) -> Result<Self, RasterError> {
++        let layout: &SheetLayout = inferred.sheet_layouts.get(sheet).ok_or_else(|| RasterError::SheetMissing(sheet.to_string()))?;
++        let dpi = checked(dpi.unwrap_or_else(|| fitted_dpi(layout.width, layout.height)))?;
++        let (width, height) = pixel_size(layout.width, layout.height, dpi)?;
++        let marks = sheet_marks(layout, labels);
++        let mut all = marks.frame;
++        let mut items: Vec<Item> = (0..all.len()).map(Item::Mark).collect();
++        let mut frames = Vec::new();
++        for (placed, view) in layout.viewports.iter().filter_map(|placed| placed.drawn_view().map(|view| (placed, view))) {
++            let frame =
++                Frame { view: view.to_string(), viewport: Some(placed.viewport.clone()), scale: placed.scale, mm: placed.map.mm, origin: [placed.window.x, placed.window.y], min_x: placed.map.min_x, max_y: placed.map.max_y, window: placed.window };
++            let Some(lines) = frame.lines(inferred) else { continue };
++            items.extend(frame.items(frames.len(), model, lines));
++            frames.push(frame);
++        }
++        let first = all.len();
++        all.extend(marks.schedules.into_iter().flat_map(|(_, marks)| marks));
++        all.extend(marks.captions);
++        all.extend(marks.north_arrows.into_iter().flat_map(|arrow| arrow.marks));
++        all.extend(marks.title_block);
++        all.extend(marks.revisions);
++        items.extend((first..all.len()).map(Item::Mark));
++        Ok(Self {
++            subject: sheet.to_string(),
++            dpi,
++            top: 0.0,
++            title: None,
++            px: pixels_per_mm(dpi),
++            frames,
++            clipped: true,
++            marks: all,
++            canvas: Canvas::new(width, height),
++            items,
++            next: 0,
++            chunk: 0,
++            blocks: underlays::Blocks::new(),
++            decoding: None,
++            encoding: None,
++        })
++    }
++
++    /// 👁️ The id of the view or sheet painted.
+     pub fn view(&self) -> &str {
+-        &self.view
++        &self.subject
++    }
++
++    /// 📏️ The resolution of the picture in dots per inch.
++    pub fn dpi(&self) -> u32 {
++        self.dpi
+     }
+ 
+     /// 🖌️ The canvas as far as it is painted.
+@@ -293,21 +408,38 @@
+         0.8 * painted + 0.2 * encoded
+     }
+ 
+-    /// 📍️ The paper millimetres of the view point `(x, y)`.
+-    fn on_paper(&self, x: f64, y: f64) -> (f64, f64) {
+-        (MARGIN + (x - self.min_x) * self.mm, self.top + (self.max_y - y) * self.mm)
+-    }
+-
+-    fn pixel_of(&self, x: f64, y: f64) -> [f64; 2] {
+-        let (x, y) = self.on_paper(x, y);
+-        [x * self.px, y * self.px]
+-    }
+-
+-    fn path(&self, vertices: &[PlanVertex], closed: bool) -> Vec<[f64; 2]> {
+-        flattened(vertices, closed, self.mm * self.px).into_iter().map(|[x, y]| self.pixel_of(x, y)).collect()
+-    }
+-
+-    fn region(&mut self, model: &ModelSnapshot, lines: &PlanLinework, index: usize) {
++    fn path(&self, frame: &Frame, vertices: &[PlanVertex], closed: bool) -> Vec<[f64; 2]> {
++        flattened(vertices, closed, frame.mm * self.px)
++            .into_iter()
++            .map(|[x, y]| {
++                let (x, y) = frame.on_paper(x, y);
++                [x * self.px, y * self.px]
++            })
++            .collect()
++    }
++
++    /// ✂️ Restricts painting to the window of `frame`.
++    fn clip_to(&mut self, frame: &Frame) {
++        let (window, px) = (&frame.window, self.px);
++        self.canvas.clip(Some([window.x * px, window.y * px, window.right() * px, window.bottom() * px]));
++    }
++
++    /// 🖍️ Paints with the linework of the drawing `frame`, clipped to its window on a sheet.
++    fn drawn(&mut self, model: &ModelSnapshot, inferred: &ModelInference, frame: usize, paint: impl FnOnce(&mut Self, &ModelSnapshot, &PlanLinework, &Frame)) -> Result<(), RasterError> {
++        let frames = std::mem::take(&mut self.frames);
++        let painted = frames.get(frame).and_then(|frame| frame.lines(inferred).map(|lines| (frame, lines))).map(|(frame, lines)| {
++            if self.clipped {
++                self.clip_to(frame);
++            }
++            paint(self, model, lines, frame);
++            self.canvas.clip(None);
++        });
++        let missing = frames.get(frame).map_or_else(|| self.subject.clone(), |frame| frame.view.clone());
++        self.frames = frames;
++        painted.ok_or(RasterError::ViewMissing(missing))
++    }
++
++    fn region(&mut self, model: &ModelSnapshot, lines: &PlanLinework, frame: &Frame, index: usize) {
+         let Some(region) = lines.regions.get(index) else { return };
+         let fill = match region.style {
+             PlanStyle::Cut => Some(0.1),
+@@ -316,7 +448,7 @@
+         };
+         let own = pen_of(&lines.pens, &region.element);
+         let toned = own_tone(region.style, own);
+-        let rings: Vec<Vec<[f64; 2]>> = std::iter::once(&region.outer).chain(&region.holes).map(|ring| self.path(ring, true)).collect();
++        let rings: Vec<Vec<[f64; 2]>> = std::iter::once(&region.outer).chain(&region.holes).map(|ring| self.path(frame, ring, true)).collect();
+         let poche = fill.map(|gray| toned.filter(|_| region.style == PlanStyle::Cut).unwrap_or_else(|| ink(gray)));
+         if let Some(colour) = region.fill.map(|colour| tone([colour.r, colour.g, colour.b])).or_else(|| service_tone(model, &region.element, region.kind, "fill")).or(poche) {
+             self.canvas.fill(&rings, colour);
+@@ -325,26 +457,26 @@
+         self.canvas.stroke(&rings, width_of(region.style, own) * self.px, colour, &dashes_of(region.style, own, self.px), 0.0);
+     }
+ 
+-    fn line(&mut self, model: &ModelSnapshot, lines: &PlanLinework, index: usize) {
++    fn line(&mut self, model: &ModelSnapshot, lines: &PlanLinework, frame: &Frame, index: usize) {
+         let Some(line) = lines.polylines.get(index) else { return };
+         let own = pen_of(&lines.pens, &line.element);
+-        let path = self.path(&line.vertices, line.closed);
++        let path = self.path(frame, &line.vertices, line.closed);
+         let service = service_tone(model, &line.element, line.kind, "stroke").filter(|_| !annotated(line.kind));
+         let colour = service.or_else(|| own_tone(line.style, own)).unwrap_or([0; 3]);
+         self.canvas.stroke(&[path], width_of(line.style, own) * self.px, colour, &dashes_of(line.style, own, self.px), 0.0);
+     }
+ 
+-    fn words(&mut self, lines: &PlanLinework, index: usize) {
++    fn words(&mut self, lines: &PlanLinework, frame: &Frame, index: usize) {
+         let Some(item) = lines.texts.get(index) else { return };
+-        self.text(item);
+-    }
+-
+-    fn text(&mut self, item: &PlanText) {
+-        let (x, y) = self.on_paper(item.x, item.y);
++        self.text(item, frame);
++    }
++
++    fn text(&mut self, item: &PlanText, frame: &Frame) {
++        let (x, y) = frame.on_paper(item.x, item.y);
+         let notation = annotated(item.kind);
+         let centred = notation || matches!(item.kind, PlanKind::SpaceTag | PlanKind::GridLabel);
+         let size = if notation && item.height > 0.0 {
+-            item.height * self.mm
++            item.height * frame.mm
+         } else if item.kind == PlanKind::GridLabel {
+             LABEL_SIZE
+         } else {
+@@ -366,6 +498,34 @@
+         self.canvas.stroke(&paths, (size * TEXT_WEIGHT * self.px).max(1.0), [0; 3], &[], 0.0);
+     }
+ 
++    /// ✒️ Paints one mark of the ink of a sheet with the pens and letters of the other sheet writers.
++    fn mark(&mut self, index: usize) {
++        let px = self.px;
++        let at = |(x, y): (f64, f64)| [x * px, y * px];
++        match self.marks.get(index) {
++            None => {}
++            Some(Mark::Rect { rect, width, .. }) => {
++                let corners = [(rect.x, rect.y), (rect.right(), rect.y), (rect.right(), rect.bottom()), (rect.x, rect.bottom()), (rect.x, rect.y)];
++                self.canvas.stroke(&[corners.map(at).to_vec()], width * px, [0; 3], &[], 0.0);
++            }
++            Some(Mark::Line { from, to, width, .. }) => self.canvas.stroke(&[vec![at(*from), at(*to)]], width * px, [0; 3], &[], 0.0),
++            Some(Mark::Text { class, x, y, size, bold, anchor, text }) => {
++                let cap = size * CAP_HEIGHT * px;
++                let anchor = match anchor {
++                    Anchor::Start => 0,
++                    Anchor::Middle => 1,
++                    Anchor::End => 2,
++                };
++                let placed = Text { matrix: [cap * MARK_STRETCH, 0.0, 0.0, -cap, x * px, y * px], anchor, fit: 0.0, text: text.clone() };
++                let gray = if matches!(*class, "cell-label" | "revision-heading") { HEADING_GRAY } else { 0.0 };
++                let weight = if *bold { TITLE_WEIGHT } else { TEXT_WEIGHT };
++                let mut paths = Vec::new();
++                strokes(&placed, |points| paths.push(points.to_vec()));
++                self.canvas.stroke(&paths, (size * weight * px).max(1.0), ink(gray), &[], 0.0);
++            }
++        }
++    }
++
+     fn heading(&mut self) {
+         let Some(title) = self.title.clone() else { return };
+         let cap = TITLE_SIZE * CAP_HEIGHT * self.px;
+@@ -376,16 +536,22 @@
+         self.canvas.stroke(&paths, (TITLE_SIZE * TITLE_WEIGHT * self.px).max(1.0), [0; 3], &[], 0.0);
+     }
+ 
+-    /// 🖇️ Paints one slice of the underlay `index`; `true` once it is whole.
+-    fn underlay(&mut self, model: &ModelSnapshot, index: usize) -> Result<bool, RasterError> {
+-        let shown = underlays::shown_in(model, &self.view);
++    /// 🖇️ Paints one slice of the underlay `index` of the drawing `frame`; `true` once it is whole.
++    fn underlay(&mut self, model: &ModelSnapshot, frame: usize, index: usize) -> Result<bool, RasterError> {
++        let frames = std::mem::take(&mut self.frames);
++        let whole = frames.get(frame).map_or(Ok(true), |frame| self.underlay_of(model, frame, index));
++        self.frames = frames;
++        whole
++    }
++
++    fn underlay_of(&mut self, model: &ModelSnapshot, frame: &Frame, index: usize) -> Result<bool, RasterError> {
++        let shown = underlays::shown_in(model, &frame.view);
+         let Some(under) = shown.get(index) else { return Ok(true) };
+-        let (min_x, max_y, top, mm) = (self.min_x, self.max_y, self.top, self.mm);
+-        let map = move |x: f64, y: f64| (MARGIN + (x - min_x) * mm, top + (max_y - y) * mm);
++        let map = |x: f64, y: f64| frame.on_paper(x, y);
+         let px = self.px;
+-        self.canvas.clip(Some([self.paper.x * px, self.paper.y * px, self.paper.right() * px, self.paper.bottom() * px]));
++        self.clip_to(frame);
+         let whole = match under.content {
+-            UnderlayContent::Picture { width, height, .. } => match underlays::corners(under, *width, *height, &self.paper, &map) {
++            UnderlayContent::Picture { width, height, .. } => match underlays::corners(under, *width, *height, &frame.window, &map) {
+                 None => true,
+                 Some(at) => {
+                     let decoding = match &mut self.decoding {
+@@ -400,7 +566,15 @@
+                         Some(raster) => {
+                             let samples = underlays::faded(&raster.samples, under.underlay.opacity);
+                             let corner = |point: (f64, f64)| [point.0 * px, point.1 * px];
+-                            self.canvas.picture(&Picture { top_left: corner(at.top_left), top_right: corner(at.top_right), bottom_left: corner(at.bottom_left), width: raster.width as usize, height: raster.height as usize, gray: raster.gray, samples: &samples });
++                            self.canvas.picture(&Picture {
++                                top_left: corner(at.top_left),
++                                top_right: corner(at.top_right),
++                                bottom_left: corner(at.bottom_left),
++                                width: raster.width as usize,
++                                height: raster.height as usize,
++                                gray: raster.gray,
++                                samples: &samples,
++                            });
+                             true
+                         }
+                     }
+@@ -409,7 +583,7 @@
+             UnderlayContent::Drawing { step, styles, chunks, .. } => {
+                 if let Some(key) = chunks.get(self.chunk) {
+                     let (of_layers, hidden) = (underlays::layer_styles(under), underlays::hidden_layers(under));
+-                    let reach = underlays::Reach::new(&under.placement, &self.paper, &map);
++                    let reach = underlays::Reach::new(&under.placement, &frame.window, &map);
+                     let scale = underlays::per_unit(under, &map);
+                     let mut batches: BTreeMap<(u32, u32, bool), Vec<Vec<[f64; 2]>>> = BTreeMap::new();
+                     let bytes = underlays::chunk(model, key).map_err(RasterError::Underlay)?;
+@@ -445,21 +619,21 @@
+ 
+     /// ⏩️ Paints up to `budget` primitives (a slice of an underlay counts as the whole budget); `true` once the picture is whole. Every call names the same inference.
+     pub fn step(&mut self, model: &ModelSnapshot, inferred: &ModelInference, budget: usize) -> Result<bool, RasterError> {
+-        let lines = inferred.view_linework.get(&self.view).ok_or_else(|| RasterError::ViewMissing(self.view.clone()))?.at(self.scale);
+         let mut left = budget.max(1);
+         while left > 0 {
+             let Some(item) = self.items.get(self.next).copied() else { break };
+             left -= 1;
+             match item {
+-                Item::Underlay(index) => {
++                Item::Underlay { frame, index } => {
+                     left = 0;
+-                    if !self.underlay(model, index)? {
++                    if !self.underlay(model, frame, index)? {
+                         break;
+                     }
+                 }
+-                Item::Region(index) => self.region(model, lines, index),
+-                Item::Line(index) => self.line(model, lines, index),
+-                Item::Words(index) => self.words(lines, index),
++                Item::Region { frame, index } => self.drawn(model, inferred, frame, |job, model, lines, frame| job.region(model, lines, frame, index))?,
++                Item::Line { frame, index } => self.drawn(model, inferred, frame, |job, model, lines, frame| job.line(model, lines, frame, index))?,
++                Item::Words { frame, index } => self.drawn(model, inferred, frame, |job, _, lines, frame| job.words(lines, frame, index))?,
++                Item::Mark(index) => self.mark(index),
+                 Item::Title => self.heading(),
+             }
+             self.next += 1;
+@@ -565,10 +739,10 @@
+         .map_err(|message| IoError::from_value_error(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{leaf}: {message}"))))
+ }
+ 
++#[path = "../../📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/✳️any/🦀️.rs"]
++pub mod jpg_serializer;
+ #[path = "../../📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs"]
+ pub mod png_serializer;
+-#[path = "../../📤️export/🧵️serializers/🗿️artifacts/📸️jpg/🔖️jfif-1.01/✳️any/🦀️.rs"]
+-pub mod jpg_serializer;
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 🧪️ The pictures of the views of the house: their size from the scale and the resolution, the files read back by the third-party `image` decoders, the recorded resolution and the stepped job.
+ 
+ use super::*;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{IsoSize, Orientation, Paper, Point2};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{Sheet, Viewport};
+ use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::svg::testkit::house;
+ 
+ fn inferred(model: &ModelSnapshot) -> ModelInference {
+@@ -141,3 +143,80 @@
+     let mut abandoned = painted(&model, &inference, "v-plan-st-ground", 150);
+     assert_eq!(abandoned.encode_step(Format::Png).expect("encoding works"), None);
+ }
++
++const PICTURE: &str = include_str!("../🧫️fixtures/🔣️.json");
++
++fn case() -> serde_json::Value {
++    serde_json::from_str(PICTURE).expect("the committed case decodes")
++}
++
++fn text<'a>(value: &'a serde_json::Value, key: &str) -> &'a str {
++    value[key].as_str().expect("a text")
++}
++
++fn number(value: &serde_json::Value) -> f64 {
++    value.as_f64().expect("a number")
++}
++
++fn house_with_a_sheet(sheet: &serde_json::Value) -> ModelSnapshot {
++    let mut model = house();
++    let paper = Paper::iso(IsoSize::A4);
++    model.sheets.cold_insert(text(sheet, "id").into(), Sheet { paper, orientation: Orientation::Landscape, ..Sheet::standard(text(sheet, "number"), text(sheet, "name")) });
++    let position = Point2 { x: number(&sheet["x"]), y: number(&sheet["y"]) };
++    let scale = number(&sheet["scale"]) as u32;
++    model.viewports.cold_insert(text(sheet, "viewport").into(), Viewport { scale, ..Viewport::standard(text(sheet, "id"), text(sheet, "view"), position) });
++    model
++}
++
++fn painted_sheet(model: &ModelSnapshot, inference: &ModelInference, sheet: &str, dpi: u32) -> RasterJob {
++    let mut job = RasterJob::sheet(model, inference, sheet, Some(dpi), &TitleLabels::english()).expect("the sheet can be painted");
++    while !job.step(model, inference, 32).expect("painting works") {}
++    job
++}
++
++#[test]
++fn a_sheet_is_its_paper_read_back_by_a_third_party_decoder_as_png_and_jpeg() {
++    let case = case();
++    let model = house_with_a_sheet(&case["sheet"]);
++    let inference = inferred(&model);
++    for resolution in case["resolutions"].as_array().expect("resolutions") {
++        let dpi = number(&resolution["dpi"]) as u32;
++        for (format, kind) in [(Format::Png, image::ImageFormat::Png), (Format::Jpeg, image::ImageFormat::Jpeg)] {
++            let mut job = painted_sheet(&model, &inference, text(&case["sheet"], "id"), dpi);
++            let bytes = file(&mut job, format);
++            let decoded = image::load_from_memory_with_format(&bytes, kind).expect("a well formed picture").to_luma8();
++            assert_eq!((decoded.width(), decoded.height()), (number(&resolution["width"]) as u32, number(&resolution["height"]) as u32));
++            for sample in case["samples"].as_array().expect("samples") {
++                let at = |axis: usize| (number(&sample["at"][axis]) * f64::from(dpi) / 25.4) as u32;
++                let dark = sample["dark"].as_bool().expect("a flag");
++                assert_eq!(decoded.get_pixel(at(0), at(1)).0[0] < 96, dark, "{sample} at {dpi} dpi as {}", format.extension());
++            }
++        }
++    }
++}
++
++#[test]
++fn a_sheet_draws_the_view_inside_its_window() {
++    let case = case();
++    let model = house_with_a_sheet(&case["sheet"]);
++    let inference = inferred(&model);
++    let job = painted_sheet(&model, &inference, text(&case["sheet"], "id"), 100);
++    let window = inference.sheet_layouts.get(text(&case["sheet"], "id")).expect("a layout").viewports[0].window;
++    let pixel = |length: f64| (length * 100.0 / 25.4) as usize;
++    let dark = (pixel(window.y)..pixel(window.bottom())).flat_map(|y| (pixel(window.x)..pixel(window.right())).map(move |x| (x, y))).filter(|(x, y)| job.canvas().pixel(*x, *y)[0] < 64).count();
++    assert!(dark > 100, "the walls are drawn dark: {dark}");
++}
++
++#[test]
++fn a_sheet_without_a_resolution_fits_the_picture_and_a_missing_sheet_or_a_silly_resolution_is_refused() {
++    let case = case();
++    for fitted in case["fitted"].as_array().expect("fitted") {
++        assert_eq!(f64::from(fitted_dpi(number(&fitted["paper"][0]), number(&fitted["paper"][1]))), number(&fitted["dpi"]), "{fitted}");
++    }
++    let model = house_with_a_sheet(&case["sheet"]);
++    let inference = inferred(&model);
++    let refused = |sheet: &str, dpi: Option<u32>| RasterJob::sheet(&model, &inference, sheet, dpi, &TitleLabels::english()).err();
++    assert_eq!(refused("sh-none", None), Some(RasterError::SheetMissing("sh-none".into())));
++    assert_eq!(refused("sh-picture", Some(2000)), Some(RasterError::Resolution(2000)));
++    assert_eq!(RasterJob::sheet(&model, &inference, "sh-picture", None, &TitleLabels::english()).expect("fits").dpi(), 150);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🧪️tests/🧫️fixtures/🐍️.py
+@@ -0,0 +1,43 @@
++"""🐍️ Third-party check of the sheet picture fixture: Pillow draws the ISO frame of the paper at every resolution and the samples and sizes of the fixture must hold for it."""
++
++import json
++import math
++from pathlib import Path
++
++from PIL import Image, ImageDraw
++
++CASE = json.loads((Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++
++
++def size(millimetres, dpi):
++    return math.ceil(millimetres * dpi / 25.4)
++
++
++def drawn(dpi):
++    paper, frame = CASE["paper"], CASE["frame"]
++    scale = dpi / 25.4
++    picture = Image.new("L", (size(paper["width"], dpi), size(paper["height"], dpi)), 255)
++    pen = ImageDraw.Draw(picture)
++    half = frame["stroke"] / 2
++    left, top = frame["x"], frame["y"]
++    right, bottom = left + frame["width"], top + frame["height"]
++    for x0, y0, x1, y1 in [(left, top, right, top), (right, top, right, bottom), (left, bottom, right, bottom), (left, top, left, bottom)]:
++        pen.rectangle([(x0 - half) * scale, (y0 - half) * scale, (x1 + half) * scale, (y1 + half) * scale], fill=0)
++    return picture
++
++
++def main():
++    for case in CASE["resolutions"]:
++        picture = drawn(case["dpi"])
++        assert picture.size == (case["width"], case["height"]), (case, picture.size)
++        for sample in CASE["samples"]:
++            pixel = picture.getpixel(tuple(int(value * case["dpi"] / 25.4) for value in sample["at"]))
++            assert (pixel < 64) == sample["dark"], (case["dpi"], sample, pixel)
++    for case in CASE["fitted"]:
++        width, height = case["paper"]
++        fitted = next(dpi for dpi in range(CASE["limits"]["default"], 0, -1) if size(width, dpi) * size(height, dpi) <= CASE["limits"]["pixels"])
++        assert fitted == case["dpi"], (case, fitted)
++    print("ok")
++
++
++main()
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🖼️raster/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,26 @@
++{
++  "sheet": { "id": "sh-picture", "number": "A-901", "name": "Picture", "view": "v-plan-st-ground", "viewport": "vp-picture", "x": 30.0, "y": 30.0, "scale": 100 },
++  "paper": { "width": 297.0, "height": 210.0 },
++  "frame": { "x": 20.0, "y": 10.0, "width": 267.0, "height": 190.0, "stroke": 0.7 },
++  "resolutions": [
++    { "dpi": 72, "width": 842, "height": 596 },
++    { "dpi": 100, "width": 1170, "height": 827 },
++    { "dpi": 150, "width": 1754, "height": 1241 }
++  ],
++  "samples": [
++    { "at": [20.0, 105.0], "dark": true },
++    { "at": [287.0, 105.0], "dark": true },
++    { "at": [150.0, 10.0], "dark": true },
++    { "at": [40.0, 200.0], "dark": true },
++    { "at": [2.0, 2.0], "dark": false },
++    { "at": [10.0, 105.0], "dark": false },
++    { "at": [292.0, 105.0], "dark": false },
++    { "at": [25.0, 195.0], "dark": false }
++  ],
++  "fitted": [
++    { "paper": [297.0, 210.0], "dpi": 150 },
++    { "paper": [841.0, 594.0], "dpi": 143 },
++    { "paper": [1189.0, 841.0], "dpi": 101 }
++  ],
++  "limits": { "pixels": 16000000, "default": 150 }
++}

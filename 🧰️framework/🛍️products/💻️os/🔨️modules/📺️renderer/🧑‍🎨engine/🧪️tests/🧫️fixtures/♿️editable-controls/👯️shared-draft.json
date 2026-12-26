@@ -25,5 +25,21 @@
         }
       ]
     }
+  },
+  "returning": {
+    "published": "",
+    "typed": "surface = gravel",
+    "targets": [
+      "r1:1",
+      "r1:2",
+      "r1:1"
+    ],
+    "expected": {
+      "shown": [
+        "",
+        "",
+        ""
+      ]
+    }
   }
 }

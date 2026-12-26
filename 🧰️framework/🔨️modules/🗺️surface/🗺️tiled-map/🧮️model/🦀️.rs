@@ -91,7 +91,7 @@ impl Default for MapPalette {
 #[path = "📐️camera/🦀️.rs"]
 mod map_camera;
 pub use map_camera::{
-    clamp_camera_to_world_bounds, clamp_map_zoom, clamp_map_zoom_for_viewport, fnv1a_bytes, fnv1a_mix, ideal_tile_z_for_viewport, map_camera_limits_json, map_camera_limits_json_for_viewport, map_view_facts, map_viewport, map_wheel_screen,
+    clamp_camera_to_world_bounds, framing_camera, clamp_map_zoom, clamp_map_zoom_for_viewport, fnv1a_bytes, fnv1a_mix, ideal_tile_z_for_viewport, map_camera_limits_json, map_camera_limits_json_for_viewport, map_view_facts, map_viewport, map_wheel_screen,
     tile_range_revision, vector_tiles_available_at_camera_zoom, viewport_lon_span_degrees, MAP_CAMERA_ZOOM_MAX, MAP_CAMERA_ZOOM_MIN, MAX_VISIBLE_TILE_REQUESTS, REVISION_FNV_OFFSET,
 };
 #[path = "../🎛️map-policy/🦀️.rs"]

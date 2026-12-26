@@ -63,7 +63,7 @@ impl OriginalWorkPerformedReceipt{
 impl Drop for OriginalWorkPerformedReceipt{fn drop(&mut self){assert!(std::thread::panicking()||self.claimed,"original performed-work receipt requires its same action")}}
 mod sealed_work_sink{pub trait Sealed{}}
 /// ⏱️ A sealed receipt records actual work only against its original action.
-pub trait OriginalWorkSink:sealed_work_sink::Sealed+Send{fn performed(&mut self,delta:u64)->Result<bool,ValueError>;fn observed_work(&self)->u128;fn remaining_work_units(&self)->Result<u64,ValueError>;fn identity(&self)->OriginalWorkPerformedIdentity;fn source_turn(&self)->Option<crate::OriginalSourceTurnIdentity>;}
+pub trait OriginalWorkSink:sealed_work_sink::Sealed+Send{fn extent(&self)->Result<(u128,u64),ValueError>{Ok((self.observed_work(),self.remaining_work_units()?))}fn performed(&mut self,delta:u64)->Result<bool,ValueError>;fn observed_work(&self)->u128;fn remaining_work_units(&self)->Result<u64,ValueError>;fn identity(&self)->OriginalWorkPerformedIdentity;fn source_turn(&self)->Option<crate::OriginalSourceTurnIdentity>;}
 impl sealed_work_sink::Sealed for OriginalWorkPerformedReceipt{}
 impl OriginalWorkSink for OriginalWorkPerformedReceipt{
  fn performed(&mut self,delta:u64)->Result<bool,ValueError>{if self.claimed||self.unaccounted.is_some(){return Err(invalid())}let Some(next)=self.delta.checked_add(u128::from(delta))else{self.unaccounted=Some(delta);return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original performed-work receipt overflow"))};let Some(total)=self.base.checked_add(next)else{self.unaccounted=Some(delta);return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original performed-work total overflow"))};self.delta=next;self.performed|=delta!=0;Ok(total<=u128::from(self.ceiling))}

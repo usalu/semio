@@ -398,7 +398,7 @@ use semio_s_artifact_cad_cad_model::snapshot::{CadExportFidelity, CAD_TESSELLATI
 #[cfg(test)]
 use semio_s_artifact_cad_cad_model::snapshot::cad_format_of_id;
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, AUTOMATIC_WELD};
+use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, GeometryKind, AUTOMATIC_WELD};
 use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
 #[cfg(test)]
 use export::serializers::artifacts::step::v_ap214::any::{semio_brep_snapshot_from_step_text, step_text_from_semio_brep_snapshot};
@@ -568,7 +568,17 @@ pub(crate) fn mesh_object(mesh: SemioMeshSnapshot, kind: &str) -> Option<CadImpo
     let text = String::from_utf8(semio_s_artifact_stdio_semio_mesh_export::encode_mesh(&mesh, SemioMeshFormat::Obj).ok()?).ok()?;
     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
     let handle = kernel.import_obj(&text, AUTOMATIC_WELD).ok()?;
-    Some(model_element_from_mesh_handle(&mut kernel, kind, handle))
+    let open_mesh = BODY_MESH_KINDS.contains(&kind) && !encloses_volume(&kernel, &handle);
+    Some(CadImportedObject { open_mesh, ..model_element_from_mesh_handle(&mut kernel, kind, handle) })
+}
+
+/// 🧊️ The object kinds of the body mesh formats: an open mesh of one of them is imported as a surface and the import says so.
+/// A drawing's faces (DXF, DWG) and the tessellations of IFC are surfaces by nature.
+pub(crate) const BODY_MESH_KINDS: [&str; 5] = ["object-obj", "object-stl", "object-ply", "object-glb", "object-gltf"];
+
+/// 🕳️ Whether the triangles read into `handle` closed up into a solid rather than an open shell.
+pub(crate) fn encloses_volume(kernel: &Brep, handle: &GeometryHandle) -> bool {
+    matches!(kernel.kind(handle), Ok(GeometryKind::Solid))
 }
 
 /// 📏️ How far a facet corner may leave the plane of its neighbours and still belong to the same face.
@@ -591,7 +601,7 @@ pub(crate) fn model_element_from_solid_handle(kernel: &Brep, kind: &str, handle:
     use semio_s_artifact_stdio_semio_model::schema::snapshot::{ElementClass, GeometryRef, SemioModelElement};
     let geometry = semio_s_artifact_stdio_semio_brep::schema::snapshot::body::snapshot_from_body(kernel.representation());
     let element = SemioModelElement { id: kind.into(), class: ElementClass::Other { name: "spatial.shape.imported".into() }, placement: SemioTransform::identity(), geometry: GeometryRef::Brep { brep_id: handle.0 }, spatial_id: None, psets: Vec::new() };
-    CadImportedObject { element, geometry, layer: None, skipped: 0, assumed_unit: false }
+    CadImportedObject { element, geometry, layer: None, skipped: 0, assumed_unit: false, open_mesh: false }
 }
 
 /// 🧊️ Actual imported topology remains owned until its composed child publishes or cancels.
@@ -604,6 +614,8 @@ pub struct CadImportedObject {
     pub skipped: usize,
     /// 📏️ Whether the file should state its length unit and does not, recorded on the file's first object.
     pub assumed_unit: bool,
+    /// 🕳️ Whether the object's mesh is not closed, so it arrives as a surface instead of a solid.
+    pub open_mesh: bool,
 }
 
 /// 🗂️ One layer as a foreign file names it, with its `#rrggbb` colour when the file says one.

@@ -81,6 +81,7 @@ describe("🔲️ State lines belong to the border compositor", () => {
     );
     const handle = container.querySelector('[data-slot="resizable-handle"]')!;
     expect(handle.getAttribute("data-shared-border-edges")).toBe("");
+    expect(handle.getAttribute("aria-label")).toBeTruthy();
     expect(handle.className).not.toContain("focus-visible:ring");
   });
 

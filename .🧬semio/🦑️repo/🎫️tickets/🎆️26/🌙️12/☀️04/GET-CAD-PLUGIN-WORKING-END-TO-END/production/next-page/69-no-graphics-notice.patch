@@ -1,0 +1,76 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts
+@@ -11,8 +11,8 @@
+ 
+ const TITLE: FrozenText = { en: "No graphics device available", de: "Kein Grafikgerät verfügbar" };
+ const ADVICE: FrozenText = {
+-  en: "This view needs WebGPU. Use a browser with WebGPU support or switch on hardware acceleration in its settings.",
+-  de: "Diese Ansicht benötigt WebGPU. Verwende einen Browser mit WebGPU-Unterstützung oder schalte die Hardwarebeschleunigung in dessen Einstellungen ein.",
++  en: "This view needs the graphics card (WebGPU or WebGL). Switch on hardware acceleration in the browser's settings, or use another browser. Your document is not affected: the document tree and the export still work.",
++  de: "Diese Ansicht benötigt die Grafikkarte (WebGPU oder WebGL). Schalte die Hardwarebeschleunigung in den Browsereinstellungen ein oder verwende einen anderen Browser. Dein Dokument ist nicht betroffen: Dokumentbaum und Export funktionieren weiterhin.",
+ };
+ 
+ /** 🌐️ Title and advice in `locale`; while no language is selected both languages are shown, none is assumed. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧯️fault-boundary/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧯️fault-boundary/🟦️.tsx
+@@ -4,8 +4,21 @@
+ import { Button, type UiLabel } from "@semio-tech/ui-react";
+ import { SemioFaultError, type Fault } from "@semio-tech/framework";
+ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
++import { GPU_UNAVAILABLE_FAULT_CODE, gpuFailureOfV1, gpuUnavailableTextV1 } from "../../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
+ 
+ //#region ErrorBoundary
++/** 🎮️ What stands where a view cannot be drawn: that there is no graphics device, what to do about it, and the raw failure for a report. */
++export function GpuUnavailableNotice({ fault, boundaryId }: { readonly fault: Fault; readonly boundaryId?: string }): React.ReactElement {
++  const { title, advice } = gpuUnavailableTextV1(typeof document === "undefined" ? "" : document.documentElement.lang.split("-")[0]!);
++  return (
++    <div className="p-double" role="alert" data-fault-code={GPU_UNAVAILABLE_FAULT_CODE} data-shell-fault-boundary={boundaryId}>
++      <p className="text-sm font-medium text-destructive">{title}</p>
++      <p className="mt-single text-sm text-foreground">{advice}</p>
++      <p className="mt-single break-words text-xs text-muted-foreground">{fault.message}</p>
++    </div>
++  );
++}
++
+ type ShellFaultBoundaryProps = {
+   readonly boundaryId: string;
+   readonly fallbackLabel: UiLabel;
+@@ -24,7 +37,7 @@
+   }
+ 
+   static getDerivedStateFromError(error: Error): ShellFaultBoundaryState {
+-    const fault = error instanceof SemioFaultError ? error.fault : null;
++    const fault = gpuFailureOfV1(error) ?? (error instanceof SemioFaultError ? error.fault : null);
+     return { hasFault: true, message: fault?.message ?? error.message, fault };
+   }
+ 
+@@ -39,6 +52,7 @@
+ 
+   render() {
+     if (this.state.hasFault) {
++      if (this.state.fault?.code === GPU_UNAVAILABLE_FAULT_CODE) return <GpuUnavailableNotice fault={this.state.fault} boundaryId={this.props.boundaryId} />;
+       return (
+         <div className="p-double" role="alert" data-shell-fault-boundary={this.props.boundaryId}>
+           <p className="text-sm text-destructive">
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖥️Board2dHost/🟦️.tsx
+@@ -1,4 +1,6 @@
+ import { useMapContextMenuSpecs } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
++import { GpuUnavailableNotice } from "../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
++import { gpuFailureOfV1 } from "../🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
+ import { WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ // #region 🧲️Header
+ // 🎨️ framework/products/os/modules/renderer/engine/elements/🖥️Board2dHost/component.tsx
+@@ -35,7 +37,11 @@
+   Object.assign(core, useBoardContextMenuAndDrop(core));
+   const { boardStatusRef, boardVitals, canvasRef, closeSuggestionMenu, containerRef, contextMenu, contextMenuTitleLabel, emptySceneLabel, interactionDomainId, localPresenceActor, localSelectionJson, node, onContextMenu, onDragLeave, onDragOver, onDrop, onToolRunTraceCursor, presenceWindowId, readContainerSize, scene, sessionError, setContextMenu, suggestionFocus, suggestionMenu, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, toolRunTraceCamera, toolRunTracePathForShape, windowInstanceId , presenceRuntimeKey } = core;
+ 
+-  if (sessionError) throw sessionError;
++  if (sessionError) {
++    const gpu = gpuFailureOfV1(sessionError);
++    if (!gpu) throw sessionError;
++    return <GpuUnavailableNotice fault={gpu} />;
++  }
+   if (!scene) return <div className="semio-board-2d-empty text-muted-foreground p-2 text-xs">{emptySceneLabel}</div>;
+ 
+   return (

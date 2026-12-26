@@ -1,21 +1,116 @@
 {
   "declarations": [
-    { "id": "nothing declared", "engines": null, "omitted": [] },
-    { "id": "surface and graph", "engines": ["surface", "graph"], "omitted": ["editor", "puzzle", "flow"] },
-    { "id": "graph only", "engines": ["graph"], "omitted": ["surface", "editor", "puzzle", "flow"] },
-    { "id": "unknown engine", "engines": ["surfaces"], "omitted": null }
+    {
+      "id": "nothing declared",
+      "engines": null,
+      "omitted": []
+    },
+    {
+      "id": "surface and graph",
+      "engines": [
+        "surface",
+        "graph"
+      ],
+      "omitted": [
+        "editor",
+        "puzzle",
+        "flow"
+      ]
+    },
+    {
+      "id": "graph only",
+      "engines": [
+        "graph"
+      ],
+      "omitted": [
+        "surface",
+        "editor",
+        "puzzle",
+        "flow"
+      ]
+    },
+    {
+      "id": "unknown engine",
+      "engines": [
+        "surfaces"
+      ],
+      "omitted": null
+    }
   ],
   "imports": [
-    { "id": "@semio-tech/flow-core", "engine": "flow" },
-    { "id": "@semio-tech/flow-core/🌐️flow-browser.js", "engine": "flow" },
-    { "id": "@semio-tech/framework-editor-rs", "engine": "editor" },
-    { "id": "@semio-tech/framework-editor-rs-extra", "engine": null },
-    { "id": "@semio-tech/framework-surface-rs", "engine": null },
-    { "id": "@semio-tech/framework-os-node-graph-rs/index", "engine": null }
+    {
+      "id": "@semio-tech/flow-core",
+      "engine": "flow"
+    },
+    {
+      "id": "@semio-tech/flow-core/🌐️flow-browser.js",
+      "engine": "flow"
+    },
+    {
+      "id": "@semio-tech/framework-editor-rs",
+      "engine": "editor"
+    },
+    {
+      "id": "@semio-tech/framework-editor-rs-extra",
+      "engine": null
+    },
+    {
+      "id": "@semio-tech/framework-surface-rs",
+      "engine": null
+    },
+    {
+      "id": "@semio-tech/framework-os-node-graph-rs/index",
+      "engine": null
+    }
   ],
   "environments": [
-    { "id": "unset", "environment": {}, "declared": null },
-    { "id": "forms", "environment": { "SEMIO_SITE_ENGINES": "editor,graph" }, "declared": ["editor", "graph"] },
-    { "id": "none", "environment": { "SEMIO_SITE_ENGINES": "" }, "declared": [] }
+    {
+      "id": "unset",
+      "environment": {},
+      "declared": null
+    },
+    {
+      "id": "forms",
+      "environment": {
+        "SEMIO_SITE_ENGINES": "editor,graph"
+      },
+      "declared": [
+        "editor",
+        "graph"
+      ]
+    },
+    {
+      "id": "none",
+      "environment": {
+        "SEMIO_SITE_ENGINES": ""
+      },
+      "declared": []
+    }
+  ],
+  "deliveryCases": [
+    {
+      "id": "lowpoly surface only",
+      "engines": [
+        "surface"
+      ],
+      "resolve": false
+    },
+    {
+      "id": "flow selected",
+      "engines": [
+        "flow"
+      ],
+      "resolve": true
+    },
+    {
+      "id": "no declaration",
+      "engines": null,
+      "resolve": true
+    },
+    {
+      "id": "empty declaration",
+      "engines": [],
+      "resolve": false
+    }
   ]
 }

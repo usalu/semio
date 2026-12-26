@@ -1,0 +1,169 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs	2026-12-25 22:09:48
++++ b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs	2026-12-25 22:09:48
+@@ -523,6 +523,11 @@
+         Ok(Self { sink, running_chain_hash: chain, pending_chain_hasher, pending_records_len: 0, pending_record_count: 0, next_commit_seq, last_commit_offset: Some(commit_offset) })
+     }
+ 
++    /// 👀️ The sink with what has been written to it.
++    pub fn sink(&self) -> &S {
++        &self.sink
++    }
++
+     /// 📍️ Current absolute write position — the offset the next record/commit will start at.
+     pub async fn position(&self) -> u64 {
+         self.sink.position().await
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs	2026-12-25 22:09:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs	2026-12-25 22:09:48
+@@ -1109,11 +1109,94 @@
+         Ok(self.writer.commit().await?)
+     }
+ 
++    /// 👀️ What has been written so far.
++    pub fn sink(&self) -> &S {
++        self.writer.sink()
++    }
++
+     pub async fn into_sink(self) -> S {
+         self.writer.into_sink().await
+     }
+ }
+ //#endregion 🔖️Append
++
++//#region ✍️TailWriter
++/// ✍️ One store's place in the history it last saved: [`Self::append`] encodes only the edits and transitions that are new
++/// since, so saving costs the change and not the history. The saved bytes are the concatenation of what [`Self::begin`] and
++/// every [`Self::append`] returned; they read as [`encode_history`] of the same log does, though they are other bytes.
++pub struct HistoryTailWriter {
++    appender: HistoryAppender<Vec<u8>>,
++    saved: HistoryLog,
++    given: usize,
++}
++
++impl HistoryTailWriter {
++    /// 🌱️ The whole history of `log`, and the place behind it.
++    pub async fn begin(log: &HistoryLog) -> Result<(Self, Vec<u8>), ProtocolError> {
++        let write_options = WriteOptions { required_flags: protocol::REQUIRED_HASH_CHAIN, optional_flags: 0 };
++        let appender = HistoryAppender::begin(Vec::new(), &log.doc_id, &log.schema, &write_options).await?;
++        let mut writer = Self { appender, saved: HistoryLog { doc_id: log.doc_id.clone(), schema: log.schema.clone(), ..HistoryLog::default() }, given: 0 };
++        writer.write(log, 0, 0).await?;
++        if let Some(composition) = &log.composition {
++            writer.appender.append_composition(composition).await?;
++        }
++        if !log.conflicts.is_empty() {
++            writer.appender.append_conflicts(&log.conflicts).await?;
++        }
++        if log.viewer_line.is_some() || log.viewer_checkpoint.is_some() {
++            writer.appender.append_viewer(log.viewer_line.as_deref(), log.viewer_checkpoint.as_deref()).await?;
++        }
++        writer.saved.composition = log.composition.clone();
++        writer.saved.conflicts = log.conflicts.clone();
++        writer.saved.viewer_line = log.viewer_line.clone();
++        writer.saved.viewer_checkpoint = log.viewer_checkpoint.clone();
++        let bytes = writer.commit().await?;
++        Ok((writer, bytes))
++    }
++
++    /// ➕️ The bytes the saved history lacks of `log`; empty when nothing changed. `None` when `log` is not an append of it
++    /// — a saved edit or transition differs or is gone, or composition, conflicts or viewer differ: begin anew then.
++    pub async fn append(&mut self, log: &HistoryLog) -> Result<Option<Vec<u8>>, ProtocolError> {
++        let (edits, transitions) = (self.saved.edits.len(), self.saved.transitions.len());
++        let appends = self.saved.doc_id == log.doc_id
++            && self.saved.schema == log.schema
++            && self.saved.composition == log.composition
++            && self.saved.conflicts == log.conflicts
++            && self.saved.viewer_line == log.viewer_line
++            && self.saved.viewer_checkpoint == log.viewer_checkpoint
++            && edits <= log.edits.len()
++            && self.saved.edits.iter().zip(log.edits.iter()).all(|(saved, edit)| saved == edit)
++            && log.transitions.starts_with(&self.saved.transitions);
++        if !appends {
++            return Ok(None);
++        }
++        if edits == log.edits.len() && transitions == log.transitions.len() {
++            return Ok(Some(Vec::new()));
++        }
++        self.write(log, edits, transitions).await?;
++        self.commit().await.map(Some)
++    }
++
++    async fn write(&mut self, log: &HistoryLog, edits: usize, transitions: usize) -> Result<(), ProtocolError> {
++        for edit in log.edits.iter().skip(edits) {
++            self.appender.append_edit(edit).await?;
++            self.saved.edits.push(edit.clone());
++        }
++        for transition in &log.transitions[transitions..] {
++            self.appender.append_transition(transition).await?;
++            self.saved.transitions.push(transition.clone());
++        }
++        Ok(())
++    }
++
++    async fn commit(&mut self) -> Result<Vec<u8>, ProtocolError> {
++        self.appender.commit().await?;
++        let bytes = self.appender.sink()[self.given..].to_vec();
++        self.given += bytes.len();
++        Ok(bytes)
++    }
++}
++//#endregion ✍️TailWriter
+ 
+ //#region 🔖️Scan
+ // Read-side over a byte buffer, via protocol_format cursors. `open` establishes a trusted byte
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs	2026-12-25 22:09:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/➕️history-tail/🦀️.rs	2026-12-25 22:09:48
+@@ -89,3 +89,40 @@
+     assert_eq!(history_head_due(&file).await.unwrap(), Some(counts(&log)));
+     assert_eq!(history_head_record(&file, b"state", edits + 100, transitions).await.unwrap(), None, "a head never covers more than the log holds");
+ }
++
++/// ✍️ LAW: what a tail writer saved reads as the log written whole, through 500 edits with transitions between them; a log
++/// that is not an append of the saved one is refused and nothing is added.
++#[semio_framework_async_macros::async_test]
++async fn a_tail_writer_saves_the_content_of_the_whole_history() {
++    let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
++    let full = DecodeOptions { verification: VerificationLevel::Full, ..Default::default() };
++    let template = sample_log().await;
++    let mut log = template.clone();
++    let (mut writer, mut file) = HistoryTailWriter::begin(&log).await.unwrap();
++    let whole = |log: &HistoryLog| encode_history(log, &options);
++    assert_eq!(decode_history(&file, &full).await.unwrap(), decode_history(&whole(&log).await.unwrap(), &full).await.unwrap());
++    for serial in 0..500 {
++        let mut edit = template.edits.iter().next().unwrap().clone();
++        edit.id = format!("written-edit-{serial}");
++        log.edits.push(edit);
++        if serial % 10 == 9 {
++            let mut transition = template.transitions[0].clone();
++            transition.id = format!("written-transition-{serial}");
++            log.transitions.push(transition);
++        }
++        let tail = writer.append(&log).await.unwrap().expect("an append");
++        assert!(!tail.is_empty() && tail.len() < 4096, "the tail holds the new records only: {}", tail.len());
++        file.extend_from_slice(&tail);
++        if serial % 100 == 99 {
++            assert_eq!(decode_history(&file, &full).await.unwrap(), decode_history(&whole(&log).await.unwrap(), &full).await.unwrap(), "after {serial}");
++        }
++    }
++    assert_eq!(writer.append(&log).await.unwrap(), Some(Vec::new()));
++    let mut shorter = log.clone();
++    shorter.transitions.pop();
++    assert_eq!(writer.append(&shorter).await.unwrap(), None);
++    let mut viewed = log.clone();
++    viewed.viewer_line = Some("another-line".to_string());
++    assert_eq!(writer.append(&viewed).await.unwrap(), None);
++    assert_eq!(writer.append(&log).await.unwrap(), Some(Vec::new()), "a refusal keeps the place");
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-25 22:09:48
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	2026-12-25 22:09:48
+@@ -60,7 +60,7 @@
+ pub use crate::format::{FrameCursor, RecordFrame, RecoveryMode, RecoveryReport, ReverseFrameCursor, SprIdentityRecord, SprWriter, VerificationLevel, WriteOptions};
+ pub use crate::format::retained::RetainedSprLimits;
+ pub use crate::history::{
+-    decode_history, decode_history_observed, encode_history, encode_history_sealed, frontier_delta, compacted_history, history_head, history_head_due, history_head_record, history_head_tail, history_tail, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryHead, HistorySeal, HistoryLog, HistoryMessage, HistoryOpMeta,
++    decode_history, decode_history_observed, encode_history, encode_history_sealed, frontier_delta, compacted_history, history_head, history_head_due, history_head_record, history_head_tail, history_tail, parse_ops_text, print_ops_text, AlternativeHead, DecodeOptions, EncodeOptions, FrontierComparison, FrontierSummary, HistoryAppender, HistoryComposition, HistoryConflict, HistoryEdit, HistoryHead, HistorySeal, HistoryLog, HistoryTailWriter, HistoryMessage, HistoryOpMeta,
+     HistoryEdits, HistoryReader, HistoryTransitionRecord, OpPayload, RetainedHistoryDecode, RetainedHistoryOpMetaFault, RetainedHistorySourceStep, RetainedHistoryTurn, RetainedHistoryUninterrupted, HISTORY_HEAD_MAXIMUM_LATER_EDITS, REC_COMPOSITION, REC_HEAD, REC_TRANSITION,
+ };
+ #[cfg(not(target_arch = "wasm32"))]

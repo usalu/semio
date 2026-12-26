@@ -7,8 +7,25 @@ message SetCamera {
   semio.app.energy.model.model3d_window.config.EnergyModelCameraPose camera = 1;
 }
 
+message SetHiddenZones {
+  repeated uint32 hidden_zones = 1;
+}
+
+message ShowView {
+  bool plan = 1;
+  semio.app.energy.model.model3d_window.config.EnergyModelCameraPose preset = 2;
+}
+
+message RestoreView {
+  semio.app.energy.model.model3d_window.config.EnergyModelCameraPose camera = 1;
+  semio.app.energy.model.model3d_window.config.EnergyModelViewState view = 2;
+}
+
 message EnergyModelWindowConfigMutation {
   oneof mutation {
     SetCamera set_camera = 1;
+    SetHiddenZones set_hidden_zones = 2;
+    ShowView show_view = 3;
+    RestoreView restore_view = 4;
   }
 }

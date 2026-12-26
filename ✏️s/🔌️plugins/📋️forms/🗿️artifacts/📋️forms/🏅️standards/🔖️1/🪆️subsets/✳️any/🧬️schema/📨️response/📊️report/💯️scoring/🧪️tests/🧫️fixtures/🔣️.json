@@ -129,7 +129,7 @@
           "2",
           "4"
         ],
-        "sum": 2.0,
+        "sum": 2,
         "sure": false
       },
       "expected": {
@@ -223,6 +223,268 @@
           "correct": false
         }
       ]
+    }
+  ],
+  "exactNumbers": [
+    {
+      "left": {
+        "kind": "uint",
+        "value": "9007199254740993"
+      },
+      "right": {
+        "kind": "uint",
+        "value": "9007199254740992"
+      },
+      "correct": false
+    },
+    {
+      "left": {
+        "kind": "int",
+        "value": "-9007199254740993"
+      },
+      "right": {
+        "kind": "int",
+        "value": "-9007199254740992"
+      },
+      "correct": false
+    },
+    {
+      "left": {
+        "kind": "uint",
+        "value": "9007199254740993"
+      },
+      "right": {
+        "kind": "float",
+        "value": "9007199254740992"
+      },
+      "correct": false
+    },
+    {
+      "left": {
+        "kind": "uint",
+        "value": "18446744073709551615"
+      },
+      "right": {
+        "kind": "float",
+        "value": "18446744073709551616"
+      },
+      "correct": false
+    },
+    {
+      "left": {
+        "kind": "int",
+        "value": "-9223372036854775808"
+      },
+      "right": {
+        "kind": "float",
+        "value": "-9223372036854775808"
+      },
+      "correct": true
+    },
+    {
+      "left": {
+        "kind": "int",
+        "value": "2"
+      },
+      "right": {
+        "kind": "float",
+        "value": "2.0"
+      },
+      "correct": true
+    },
+    {
+      "left": {
+        "kind": "int",
+        "value": "-1"
+      },
+      "right": {
+        "kind": "float",
+        "value": "-1.5"
+      },
+      "correct": false
+    },
+    {
+      "left": {
+        "kind": "int",
+        "value": "1"
+      },
+      "right": {
+        "kind": "uint",
+        "value": "1"
+      },
+      "correct": true
+    }
+  ],
+  "unkeyed": {
+    "definition": {
+      "steps": [
+        {
+          "id": "s",
+          "title": "Quiz",
+          "blocks": [
+            {
+              "id": "pending",
+              "label": "Not keyed",
+              "kind": "text",
+              "score": {
+                "points": 5,
+                "correct": null
+              }
+            },
+            {
+              "id": "keyed",
+              "label": "Keyed",
+              "kind": "text",
+              "score": {
+                "points": 2,
+                "correct": "yes"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "only question without answer key",
+        "answers": {
+          "pending": "anything"
+        },
+        "expected": null,
+        "results": []
+      },
+      {
+        "name": "pending key does not penalize keyed score",
+        "answers": {
+          "pending": "anything",
+          "keyed": "yes"
+        },
+        "expected": {
+          "points": 2,
+          "maximum": 2
+        },
+        "results": [
+          {
+            "questionId": "keyed",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "name": "pending key does not add to a wrong score",
+        "answers": {
+          "pending": "anything",
+          "keyed": "no"
+        },
+        "expected": {
+          "points": 0,
+          "maximum": 2
+        },
+        "results": [
+          {
+            "questionId": "keyed",
+            "correct": false
+          }
+        ]
+      }
+    ]
+  },
+  "duplicateAnswers": [
+    {
+      "name": "wrong first",
+      "answers": [
+        {
+          "questionId": "pending",
+          "value": "anything"
+        },
+        {
+          "questionId": "keyed",
+          "value": "no"
+        },
+        {
+          "questionId": "keyed",
+          "value": "yes"
+        }
+      ],
+      "expected": {
+        "points": 0,
+        "maximum": 2
+      },
+      "results": [
+        {
+          "questionId": "keyed",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "name": "correct first",
+      "answers": [
+        {
+          "questionId": "keyed",
+          "value": "yes"
+        },
+        {
+          "questionId": "keyed",
+          "value": "no"
+        },
+        {
+          "questionId": "pending",
+          "value": "anything"
+        }
+      ],
+      "expected": {
+        "points": 2,
+        "maximum": 2
+      },
+      "results": [
+        {
+          "questionId": "keyed",
+          "correct": true
+        }
+      ]
+    },
+    {
+      "name": "empty first",
+      "answers": [
+        {
+          "questionId": "keyed",
+          "value": null
+        },
+        {
+          "questionId": "keyed",
+          "value": "yes"
+        }
+      ],
+      "expected": {
+        "points": 0,
+        "maximum": 2
+      },
+      "results": [
+        {
+          "questionId": "keyed",
+          "correct": false
+        }
+      ]
+    },
+    {
+      "name": "unkeyed and unmatched",
+      "answers": [
+        {
+          "questionId": "pending",
+          "value": "anything"
+        },
+        {
+          "questionId": "pending",
+          "value": "yes"
+        },
+        {
+          "questionId": "unknown",
+          "value": "yes"
+        }
+      ],
+      "expected": null,
+      "results": []
     }
   ]
 }

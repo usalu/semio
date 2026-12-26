@@ -85,6 +85,13 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
         "max" => next.max = number()?,
         "step" => next.step = number()?,
         "default" => {
+            let value = if matches!(next.kind.as_str(), "number" | "slider" | "rating" | "scale") && value.as_str().is_some() {
+                let change = semio_s_artifact_forms_forms_diff::answering::Change { value: Some(value.clone()), ..Default::default() };
+                match semio_s_artifact_forms_forms_diff::answering::apply_answer(&next, Value::Null, change) {
+                    semio_s_artifact_forms_forms_diff::answering::Edit::Value(value) => value,
+                    semio_s_artifact_forms_forms_diff::answering::Edit::Bound { .. } => return Err("invalid-value".into()),
+                }
+            } else { value.clone() };
             if !value.is_null() {
                 let valid = match next.kind.as_str() {
                     "number" | "slider" | "rating" | "scale" => value.as_f64().is_some_and(f64::is_finite),
@@ -95,7 +102,7 @@ pub fn patch_question(question: &FormQuestion, field: &str, value: &Value) -> Re
                 };
                 if !valid { return Err("invalid-value".into()); }
             }
-            next.default = (!value.is_null()).then(|| value_to_dsl(value));
+            next.default = (!value.is_null()).then(|| value_to_dsl(&value));
         }
         "condition" => next.condition = if value.is_null() { None } else { Some(semio_framework_value::FromValue::from_value(value_to_dsl(value)).map_err(|_| "invalid-condition")?) },
         "params" => {

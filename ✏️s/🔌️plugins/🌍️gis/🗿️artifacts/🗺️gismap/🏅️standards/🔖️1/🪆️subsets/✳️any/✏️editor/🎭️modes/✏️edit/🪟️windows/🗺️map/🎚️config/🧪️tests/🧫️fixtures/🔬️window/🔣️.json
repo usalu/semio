@@ -12,7 +12,8 @@
     "vectorStyle": "colored",
     "lodMode": "automatic",
     "layerStrokeScale": {},
-    "layerOrder": []
+    "layerOrder": [],
+    "freePlacement": false
   },
   "mutations": [
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerVisibility", "layerId": "water", "visible": false } },
@@ -21,9 +22,11 @@
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setVectorStyle", "value": "figureGround" } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLodMode", "value": "city" } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerStrokeScale", "layerId": "roads", "value": 2.5 } },
-    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerOrder", "order": ["routes", "regions", "positions"] } }
+    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerOrder", "order": ["routes", "regions", "positions"] } },
+    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setFreePlacement", "value": true } }
   ],
   "undoMutations": [
+    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setFreePlacement", "value": false } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerOrder", "order": [] } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerStrokeScale", "layerId": "roads", "value": null } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLodMode", "value": "automatic" } },
@@ -39,7 +42,8 @@
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setVectorStyle", "value": "figureGround" } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLodMode", "value": "city" } },
     { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerStrokeScale", "layerId": "roads", "value": 2.5 } },
-    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerOrder", "order": ["routes", "regions", "positions"] } }
+    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setLayerOrder", "order": ["routes", "regions", "positions"] } },
+    { "windowId": "gis-map-left", "windowKindId": "gis2d-main", "mutation": { "operation": "setFreePlacement", "value": true } }
   ],
   "expected": {
     "gis-map-left": {
@@ -49,7 +53,8 @@
       "vectorStyle": "figureGround",
       "lodMode": "city",
       "layerStrokeScale": { "roads": 2.5 },
-      "layerOrder": ["routes", "regions", "positions"]
+      "layerOrder": ["routes", "regions", "positions"],
+      "freePlacement": true
     },
     "gis-map-right": {
       "layerVisibility": {},
@@ -58,7 +63,8 @@
       "vectorStyle": "colored",
       "lodMode": "automatic",
       "layerStrokeScale": {},
-      "layerOrder": []
+      "layerOrder": [],
+      "freePlacement": false
     }
   },
   "rejections": [

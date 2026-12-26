@@ -40,7 +40,7 @@ import {
   applyUiRefreshResponseToCache,
   buildActiveUtilityByWindowId,
   buildUiRefreshRequest,
-  createUiRefreshCoalescerV1,
+  createUiRefreshCoalescerV1, uiRefreshScreenTurnV1,
   withUiRefreshEffectsV1,
   type UiRefreshCoalescerV1,
   uiRefreshAlreadyAnsweredV1,
@@ -480,11 +480,12 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
           { instanceId: next.session.instanceId, scope: next.scope, replaceBodies: next.replaceBodies, hostInputs: next.hostInputs },
           guestIngressGenerationV1(next.session.instanceId),
         ),
+      uiRefreshScreenTurnV1,
     );
   }
   const refreshUi = useCallback(
-    async (nextSession: ActiveSession, scopeArg: UiDirtyScope = { kind: "full" }, extraInstancesOverride?: readonly ExtraWindowInstance[], replaceBodies = false, hostInputs = true) =>
-      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }),
+    async (nextSession: ActiveSession, scopeArg: UiDirtyScope = { kind: "full" }, extraInstancesOverride?: readonly ExtraWindowInstance[], replaceBodies = false, hostInputs = true, first = false) =>
+      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }, first),
     [],
   );
   refreshUiRef.current = refreshUi;

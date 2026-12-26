@@ -2,7 +2,7 @@ import { drawIconSvg, sunPositionFromAzimuthElevation, ICON_SOURCE_LAYER, ICON_S
 import { sourceLayer } from "./🏷️source-layer/🟦️.ts";
 import { decodePayload, type Payload } from "../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
 import {applyIconRenderTransform} from "./🧊️transform/🟦️.ts";
-import { composeIconRaster, iconRasterPlan, renderIconSurfaces } from "./🖼️raster/🟦️.ts";
+import { composeIconRaster, iconRasterPlan, iconRasterPreviewSize, renderIconSurfaces } from "./🖼️raster/🟦️.ts";
 import { Canvas as ThreeCanvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { Grid } from "@react-three/drei/core/Grid.js";
@@ -389,13 +389,13 @@ async function renderIconSvg(scene: THREE.Scene, camera: THREE.Camera, request: 
   return { dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`, svgMarkup };
 }
 
-async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void): Promise<IconRenderResult> {
+async function renderIconPng(scene: THREE.Scene, camera: THREE.Camera, request: IconRenderRequest, model: object, rasterPreview: boolean, signal?: AbortSignal, brep?: IconBrepLinework, progress?: (completed: number) => void): Promise<IconRenderResult> {
   const plan = iconRasterPlan(request);
-  const { width, height } = request;
+  const [width, height] = rasterPreview ? iconRasterPreviewSize(request.width, request.height) : [request.width, request.height];
   const surfaces = plan.surfaces ? renderIconSurfaces(scene, camera, width, height, request.shadowEnabled === true, request.section) : null;
   const vector = await renderIconSvg(scene, camera, request, model, signal, brep, progress, plan.sections);
   signal?.throwIfAborted();
-  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96) };
+  return { dataUrl: await composeIconRaster(plan, surfaces, vector.svgMarkup!, width, height, request.resolution ?? 96, signal) };
 }
 
 /** ⭕️ Clips rendered SVG markup to an axis-aligned ellipse inscribed in the shot bounds. */
@@ -431,7 +431,7 @@ function applyIconRenderShape(result: IconRenderResult, shape: IconRenderShape |
 
 /** 🖌️ Default three.js-backed icon render port (layered SVG drawing, PNG as WebGL surfaces below the same drawing), reassignable via {@link configureHostPorts}. */
 export let iconRenderPort: IconRenderPort = {
-  async render(request: IconRenderRequest, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IconRenderResult> {
+  async render(request, signal, progress, options): Promise<IconRenderResult> {
     const total = 4;
     const publish = (completed: number) => {
       signal?.throwIfAborted();
@@ -446,7 +446,7 @@ export let iconRenderPort: IconRenderPort = {
     const camera = buildIconCamera(request, iconRenderCameraPose(request, model, loaded));
     const payload = ICON_RENDER_BREP.get(loaded);
     const brep = payload ? { payload, matrixWorld: () => model.children[0]!.matrixWorld.elements } : undefined;
-    const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, loaded, signal, brep, publish) : await renderIconPng(scene, camera, request, loaded, signal, brep, publish);
+    const result = request.format === "svg" ? await renderIconSvg(scene, camera, request, loaded, signal, brep, publish) : await renderIconPng(scene, camera, request, loaded, options?.rasterPreview === true, signal, brep, publish);
     signal?.throwIfAborted();
     const shaped = applyIconRenderShape(result, request.shape, request.width, request.height);
     publish(total);

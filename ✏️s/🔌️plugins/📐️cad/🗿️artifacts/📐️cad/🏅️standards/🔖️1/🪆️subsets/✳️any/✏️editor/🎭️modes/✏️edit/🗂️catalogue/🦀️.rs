@@ -121,6 +121,8 @@ const fn choice(action: &'static str, key: &'static str, value: &'static str, ic
 const COMMANDS: &[Command] = &[
     command("duplicateObject", "edit", "copy", ("Duplicate", "Duplizieren"), None, true),
     command("deleteObject", "edit", "trash-2", ("Delete", "Löschen"), None, true),
+    command("groupSelection", "edit", "git-branch", ("Group", "Gruppieren"), Some("mod+g"), true),
+    command("ungroupSelection", "edit", "git-branch", ("Ungroup", "Gruppierung aufheben"), Some("mod+shift+g"), true),
     command("copy", "edit", "copy", ("Copy", "Kopieren"), Some("mod+c"), true),
     command("cut", "edit", "scissors", ("Cut", "Ausschneiden"), Some("mod+x"), true),
     command("paste", "edit", "download", ("Paste", "Einfügen"), Some("mod+v"), false),
@@ -147,7 +149,7 @@ const COMMANDS: &[Command] = &[
     choice("setDisplayMode", "mode", "xray", "box", ("X-ray", "Röntgen"), Some("mod+alt+x")),
     command("toggleSun", "view", "sun", ("Sun", "Sonne"), None, false),
     command("loadRawRequest", "file", "upload", ("Import CAD File", "CAD-Datei importieren"), None, false),
-    command("saveSelected", "file", "download", ("Export Selected", "Auswahl exportieren"), None, true),
+    command("saveSelected", "file", "download", ("Export Selection (partial file)", "Auswahl exportieren (Teildatei)"), None, true),
 ];
 
 fn words((english, german): (&str, &str), terminology: Terminology, locale: Locale) -> String {

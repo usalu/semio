@@ -1,9 +1,9 @@
 {
   "title": "GIS Plugin Production Ready",
   "emoji": "🌍️",
-  "status": "closed",
+  "status": "open",
   "description": "Get the GIS plugin (gismap and gisterrain) production-ready: feature complete, fully interactive, rich previews, fast, robust, bug-free. One child session per artifact, the main session coordinates, fixes shared issues and verifies end to end.",
-  "summary": "Map and terrain run as a static site (React, English and German) in ~/Documents/gis.semio-tech.com, checked in the browser: import and refusals, drawing, undo, autosave across reloads, two tabs, viewer, measuring, sculpting, phone layout. Fixed in the shared tree: freeze after a long refusal message, lost autosave wiring, stretched basemap tiles, double and unreadable captions, clusters and label decluttering, cut-off terrain labels, repeated fit view, overlapping overlays on phones. Tests: tiled map engine 98 passed, TiledMapHost 202 passed. Not run: gismap and gisterrain Rust suites, published-fault test. Not tested: WGPU, offline, keyboard only. Component ships without wasm-opt (35 MB compressed). Details, limits and the accident with the Pages folder: shared/REPORT.md.",
+  "summary": "Map and terrain are delivered again in ~/Documents/gis.semio-tech.com (engine of 26 Dec 11:04, uncommitted there). New: all window settings (layer order and visibility, style, colouring, display, quality) come back after a reload; the site works without a connection after one visit; engine 149 instead of 210 MB; 900 points open in 4.1 s; saved documents no longer get lost on slow machines (42 openings, 0 lost); no false \"last change was not made\"; terrain credits visible on phones. Framework faults fixed: window settings with ordered maps never finished loading and blocked the app; a phase starting late in a unit refused for good. Checked in Chrome, Firefox and Safari's engine. Tests: terrain editor 104 of 104 on the delivered sources; map editor laws 61, root 94, viewer 18, all passed, before the last loader change; document loading 16 of 16; map view 205. Small packages, features and panels last ran before the last framework changes. Red and not from this work: history decoder 2, window pair loader 2, 3D view 3. Not tested: real phones, the Safari app itself, WGPU. Details: shared/REPORT.md, course: shared/HANDOFF-2.md.",
   "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-GIS",
   "interactions": [
     {
@@ -63,6 +63,154 @@
           "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-26 05:05:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "Second round on 25 and 26 December: move the site build to the complete live tree, faster opening, real elevation grids, framing and kept views, missing map commands, full terrain and map test suites, final delivery into the Pages folder.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 05:06:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "summary": "Map and terrain are delivered as a static site in ~/Documents/gis.semio-tech.com (engine of 26 Dec 06:00, uncommitted there), built from the complete live tree. New since 24 Dec: saved maps open in 4.3 s instead of 13 s (900 points) and maps with 1100 edits open at all; undo and redo work after a reload; quick and first imports are no longer lost; attributes, split and join routes, snapping, Duplicate/Join/Delete for several features; ASCII grids in metres, of any size, up to 16 MB; imports frame what they bring; the view returns when a document is reopened; German from the start page reaches the app; drops outside a window reach the active one. Framework faults fixed: double charge of a reserved return on worker close, refused work loan blocking the next turn, refused retirement counted as progress. Tests: terrain 243 passed, 0 failed; map 527 passed, 2 failed (engine cannot restore a saved map window view by itself; batch export map:out never answers), neither reached by the site; map view in React 205 passed. Not every target ran again after the last framework change. Not tested: real phones, Safari, Firefox, WGPU, offline. Details and limits: shared/REPORT.md, course: shared/HANDOFF-2.md.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🛤️frontier/🎮️core/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧵️job/👷️worker"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧵️job/📬️outcome"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎨️chrome/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/📨️envelope-decode-and-ingress/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/♿️editable-controls/🟦️.tsx"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-26 05:49:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "Fix the last two map tests, remember layers and style, faster histories, smaller engine, Firefox and Safari checks, deliver again.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 12:37:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "summary": "Map and terrain are delivered again in ~/Documents/gis.semio-tech.com (engine of 26 Dec 11:04, uncommitted there). New: all window settings (layer order and visibility, style, colouring, display, quality) come back after a reload; the site works without a connection after one visit; engine 149 instead of 210 MB; 900 points open in 4.1 s; saved documents no longer get lost on slow machines (42 openings, 0 lost); no false \"last change was not made\"; terrain credits visible on phones. Framework faults fixed: window settings with ordered maps never finished loading and blocked the app; a phase starting late in a unit refused for good. Checked in Chrome, Firefox and Safari's engine. Tests: terrain editor 104 of 104 on the delivered sources; map editor laws 61, root 94, viewer 18, all passed, before the last loader change; document loading 16 of 16; map view 205. Small packages, features and panels last ran before the last framework changes. Red and not from this work: history decoder 2, window pair loader 2, 3D view 3. Not tested: real phones, the Safari app itself, WGPU. Details: shared/REPORT.md, course: shared/HANDOFF-2.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/💾️kept-view"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🎨️map-theme/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history"
+        },
+        {
+          "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-26 12:44:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "Fix the seven framework tests that still fail, test touch at phone size, rerun the map suite on the final loader, deliver again if sources change.",
+      "llm": "opus-5-6",
+      "effort": "medium"
     }
   ]
 }

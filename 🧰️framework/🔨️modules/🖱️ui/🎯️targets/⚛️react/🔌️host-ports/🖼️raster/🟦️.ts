@@ -12,6 +12,12 @@ export interface IconRasterPlan {
   readonly sections: readonly IconDrawingSection[];
 }
 
+/** 🪟️ Caps interactive raster work while preserving the original drawing's aspect ratio. */
+export function iconRasterPreviewSize(width: number, height: number): readonly [number, number] {
+  const scale = Math.min(1, 2048 / Math.max(width, height));
+  return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
+}
+
 /** 🧮️ Surfaces are lit by the GPU unless the drawing restyles fills, which only the vector drawing can show. */
 export function iconRasterPlan(request: Pick<IconRenderRequest, "background" | "drawing" | "shape" | "section">): IconRasterPlan {
   const drawing = request.drawing ?? {};
@@ -125,6 +131,7 @@ export function renderIconSurfaces(scene: THREE.Scene, camera: THREE.Camera, wid
   } finally {
     for (const restore of restores) restore();
     renderer.dispose();
+    renderer.forceContextLoss();
   }
 }
 
@@ -134,11 +141,13 @@ function iconRasterContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D 
   return context;
 }
 
-/** 🧅️ Paints background, surfaces and vector drawing at 1:1 and masks the ellipse once; the PNG keeps straight alpha and declares its density. */
-export async function composeIconRaster(plan: IconRasterPlan, surfaces: CanvasImageSource | null, vectorMarkup: string, width: number, height: number, resolution = 96): Promise<string> {
+/** 🧅️ Composites the background, surfaces and vector drawing, then encodes a straight-alpha PNG at the requested density. */
+export async function composeIconRaster(plan: IconRasterPlan, surfaces: CanvasImageSource | null, vectorMarkup: string, width: number, height: number, resolution = 96, signal?: AbortSignal): Promise<string> {
+  signal?.throwIfAborted();
   const vector = new Image();
   vector.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(vectorMarkup)}`;
   await vector.decode();
+  signal?.throwIfAborted();
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -159,7 +168,26 @@ export async function composeIconRaster(plan: IconRasterPlan, surfaces: CanvasIm
     context.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
     context.fill();
   }
-  return declareIconPngDensity(canvas.toDataURL("image/png"), resolution);
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((encoded) => {
+      if (encoded) resolve(encoded);
+      else reject(new Error("PNG encoding failed"));
+    }, "image/png");
+  });
+  signal?.throwIfAborted();
+  const bytes = await blob.arrayBuffer();
+  signal?.throwIfAborted();
+  const png = new Blob(declareIconPngDensity(new Uint8Array(bytes), resolution), { type: "image/png" });
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    const abort = () => reader.abort();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(signal?.reason);
+    reader.onloadend = () => signal?.removeEventListener("abort", abort);
+    signal?.addEventListener("abort", abort, { once: true });
+    reader.readAsDataURL(png);
+  });
 }
 
 function crc32(bytes: Uint8Array): number {
@@ -171,12 +199,9 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** 📏️ The PNG data URL with a `pHYs` chunk for `resolution` dots per inch, right after its header, replacing any other. */
-export function declareIconPngDensity(dataUrl: string, resolution: number): string {
-  const prefix = "data:image/png;base64,";
-  if (!dataUrl.startsWith(prefix)) throw new Error("expected a PNG data URL");
-  const source = Uint8Array.from(atob(dataUrl.slice(prefix.length)), (character) => character.charCodeAt(0));
-  const view = new DataView(source.buffer);
+/** 📏️ Inserts one PNG density chunk after the header, reusing the original bytes for other chunks. */
+export function declareIconPngDensity(source: Uint8Array<ArrayBuffer>, resolution: number): BlobPart[] {
+  const view = new DataView(source.buffer, source.byteOffset, source.byteLength);
   const density = new Uint8Array(21);
   const chunk = new DataView(density.buffer);
   chunk.setUint32(0, 9);
@@ -193,7 +218,5 @@ export function declareIconPngDensity(dataUrl: string, resolution: number): stri
     if (type === "IHDR") parts.push(density);
     at = end;
   }
-  let binary = "";
-  for (const part of parts) for (let at = 0; at < part.length; at += 0x8000) binary += String.fromCharCode(...part.subarray(at, at + 0x8000));
-  return prefix + btoa(binary);
+  return parts;
 }

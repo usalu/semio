@@ -26,20 +26,19 @@ async fn a_malformed_camera_json_leaves_the_host_at_its_own_default() {
     assert!(serde_json::from_str::<Value>(&host.camera_json()).is_ok(), "the host still reports a valid camera");
 }
 
-/// 🎥️ Frames `points` and asserts that every one of them is drawn inside the view; returns the framed zoom.
+/// 🎥️ Frames `points`, resolves the framing as an 800×600 map window does and asserts that every point is drawn inside the
+/// view; returns the resolved zoom.
 fn framed_zoom_showing(points: &[[f64; 2]]) -> f64 {
-    let document = GisMapSnapshot::default();
-    let camera_json = framed_camera(&document, &MapWindowConfig::default(), points).expect("camera");
-    let camera: Value = serde_json::from_str(&camera_json).expect("camera json");
-    let part = |key: &str| camera.get(key).and_then(Value::as_f64).expect("camera part");
-    let host = map_host_from(&document, &MapWindowConfig { camera_json: camera_json.clone(), ..MapWindowConfig::default() });
-    let (half_width, half_height) = host.world_to_screen_point(part("x"), -part("y"));
+    let camera_json = framed_camera(points, false).expect("camera");
+    let mut host = map_host_from(&GisMapSnapshot::default(), &MapWindowConfig::default());
+    host.set_size(800, 600, 1.0);
+    assert!(host.apply_camera_json(&camera_json), "{camera_json}");
     for &[lon, lat] in points {
         let world = semio_framework_surface::tiled_map::projection::lonlat_to_world(lon, lat);
         let (x, y) = host.world_to_screen_point(world.x, world.y);
-        assert!((0.0..=half_width * 2.0).contains(&x) && (0.0..=half_height * 2.0).contains(&y), "{lon},{lat} is drawn at {x},{y}, outside {camera_json}");
+        assert!((0.0..=800.0).contains(&x) && (0.0..=600.0).contains(&y), "{lon},{lat} is drawn at {x},{y}, outside {camera_json}");
     }
-    part("zoom")
+    host.camera()[2]
 }
 
 #[semio_framework_async_macros::async_test]

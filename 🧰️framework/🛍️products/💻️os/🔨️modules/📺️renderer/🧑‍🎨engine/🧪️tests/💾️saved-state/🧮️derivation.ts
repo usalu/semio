@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import Ajv from "ajv";
 import fixture from "./🧫️fixtures/🔣️.json";
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { awaitSavedV1, deriveSavedStateV1, guardDocumentCloseV1, saveFailureTextV1, SAVE_FAILURE_LABELS_V1, type SavedStateV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+import { awaitSavedV1, deriveSavedStateV1, guardDocumentCloseV1, saveFailureTextV1, SAVE_FAILURE_LABELS_V1, type SavedStateV1, withoutFailureReasonV1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { computeSyncPillState, syncPillText } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { syncStatusLabelV1 } from "../../🧱️elements/🔄️ShellSync/🟦️.tsx";
 
@@ -15,6 +15,13 @@ describe("one derived saved state", () => {
     expect(deriveSavedStateV1(null)).toEqual({ kind: "unknown" });
     expect(deriveSavedStateV1(status({ persisted: false }))).toEqual({ kind: "unsaved", pending: 0, failure: null });
     expect(deriveSavedStateV1(status({ writeFailure: { code: "folder-write-failed" } })).kind).toBe("unsaved");
+  });
+
+  it("drops only the reason for a marker beside a surface that already words it", () => {
+    const failed = deriveSavedStateV1(status({ persisted: false, pendingMutations: 2, writeFailure: { code: "external-divergence" } }));
+    expect(withoutFailureReasonV1(failed)).toEqual({ kind: "unsaved", pending: 2, failure: null });
+    expect(withoutFailureReasonV1({ kind: "saved" })).toEqual({ kind: "saved" });
+    expect(withoutFailureReasonV1({ kind: "unknown" })).toEqual({ kind: "unknown" });
   });
 
   it("the pill never reports Persisted for a failed or unacknowledged write, and the popover agrees", () => {

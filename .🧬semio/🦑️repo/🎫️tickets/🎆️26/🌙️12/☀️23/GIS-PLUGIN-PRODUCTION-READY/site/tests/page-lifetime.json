@@ -1,0 +1,40 @@
+[
+  {
+    "name": "close directly",
+    "persisted": [
+      false,
+      false
+    ],
+    "calls": [
+      1,
+      1
+    ]
+  },
+  {
+    "name": "restore from cache before closing",
+    "persisted": [
+      true,
+      true,
+      false,
+      true
+    ],
+    "calls": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "name": "cancel the observer before a later close",
+    "persisted": [
+      true,
+      false
+    ],
+    "removeAfter": 0,
+    "calls": [
+      0,
+      0
+    ]
+  }
+]

@@ -222,6 +222,36 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(&self.interaction.interaction_topology_memo.as_ref().expect("memo filled above").1)
     }
 
+    /// 🫂️ `A::interaction_closed_groups` for the live document.
+    async fn app_closed_groups(&mut self, domain_id: &str) -> Result<BTreeMap<String, String>, Fault> {
+        self.refresh_cache().await?;
+        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
+        let parent_document_id = self.stores.store.envelope().id.clone();
+        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
+        Ok(A::interaction_closed_groups(&doc, domain_id))
+    }
+
+    /// 🪦️ `A::interaction_live_ids` for the live document.
+    async fn app_live_ids(&mut self, domain_id: &str, ids: &[String]) -> Result<Option<Vec<String>>, Fault> {
+        self.refresh_cache().await?;
+        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
+        let parent_document_id = self.stores.store.envelope().id.clone();
+        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
+        Ok(A::interaction_live_ids(&doc, domain_id, ids))
+    }
+
+    /// ✅️ `A::interaction_select_all` for the live document.
+    async fn app_select_all(&mut self, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Result<Option<Vec<String>>, Fault> {
+        self.refresh_cache().await?;
+        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
+        let parent_document_id = self.stores.store.envelope().id.clone();
+        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
+        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
+        Ok(A::interaction_select_all(&doc, view, domain_id, selected))
+    }
+
     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —
     /// only for domains that carry a selection or a hover, and of an app-published topology only those named nodes, so an edit with nothing named never walks the document —
     /// deliberately DIFFERENT from `resolve_domain_topology`'s closure/range use: a `Flat` domain is
@@ -299,6 +329,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             }
         }
         let original_selection = combined.selection.clone();
+        if origin == InteractionRevalidateOrigin::DocumentChange {
+            for (domain, selection) in combined.selection.iter_mut().filter(|(domain, selection)| declared_ids.contains(domain) && !selection.ids.is_empty()) {
+                if let Some(live) = self.app_live_ids(domain, &selection.ids).await? {
+                    selection.anchor_id = selection.anchor_id.take().filter(|anchor| live.contains(anchor));
+                    selection.ids = live;
+                }
+            }
+        }
         let topology = self.build_full_interaction_topology(&combined, origin).await?;
         let validated = protocol::validate_state(&outlines, &topology, &combined).await;
         if origin == InteractionRevalidateOrigin::DocumentChange {
@@ -400,7 +438,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         Ok(true)
     }
 
-    async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], mut state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+    /// 🪞️ `state` without the `vortex` mirror of the selected ids, which is derived from the declared domains for their readers
+    /// and never a selection of its own; an app that declares a `vortex` domain keeps it.
+    async fn without_selection_mirror(&mut self, mut state: protocol::InteractionState) -> protocol::InteractionState {
+        if self.tools.registry.interaction("vortex").await.is_none() {
+            state.selection.remove("vortex");
+        }
+        state
+    }
+
+    async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
+        let mut state = self.without_selection_mirror(state).await;
         for write in writes {
             let def = self.tools.registry.interaction(&write.domain).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("interaction write names undeclared domain {}", write.domain)))?;
             let mode = state.active_mode.get(&write.domain).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple));
@@ -417,10 +465,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             state.active_mode.insert(write.domain.clone(), mode);
         }
         state.hover = self.interaction.interaction_hover.clone();
-        let domains: Vec<String> = writes.iter().map(|write| write.domain.clone()).collect();
-        let (overlay, leftover_ids) = leftover_after_app_selection_write_v1(self.interaction.interaction_leftover_selection.as_ref(), &self.interaction.interaction_leftover_ids, &state, &domains);
-        self.interaction.interaction_leftover_selection = overlay;
-        self.interaction.interaction_leftover_ids = leftover_ids;
+        overlay_leftover_ids_into_vortex(&mut state);
+        self.interaction.interaction_leftover_ids = state.selection.values().flat_map(|selection| selection.ids.iter().cloned()).collect();
+        self.interaction.interaction_leftover_selection = Some(state.clone());
         self.revalidate_and_persist_interaction_state(state, InteractionRevalidateOrigin::Pick, identity).await?;
         Ok(())
     }
@@ -462,7 +509,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Err(fault);
             }
         }
-        let mut state = self.interaction.interaction_selection_snapshot(&*self.stores);
+        let state = self.interaction.interaction_selection_snapshot(&*self.stores);
+        let mut state = self.without_selection_mirror(state).await;
         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
         if host && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
             self.interaction.interaction_pruned_selection = None;
@@ -508,9 +556,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     self.interaction.interaction_leftover_ids.retain(|id| !cleared_ids.contains(id));
                     state.active_mode.insert(domain_id, mode);
                 } else if !unknown {
-                    let selection_input = protocol::SelectionInput { targets: targets.clone(), merge, mode };
+                    let mut selection_input = protocol::SelectionInput { targets: targets.clone(), merge, mode };
+                    selection_input.targets = protocol::closed_group_targets(&self.app_closed_groups(&domain_id).await?, &current.ids, &selection_input);
                     let mut next = protocol::next_selection(&def.selection, &current, &topology, &selection_input).await;
-                    if next.ids.is_empty() && !targets.is_empty() {
+                    if next.ids.is_empty() && !targets.is_empty() && !matches!(merge, protocol::MergeMode::Subtractive | protocol::MergeMode::Invertive) {
                         next.granularity = targets.last().map(|target| target.granularity.clone()).unwrap_or_else(|| if current.granularity.is_empty() { "object".to_string() } else { current.granularity.clone() });
                         next.ids = targets.iter().map(|target| target.id.clone()).collect();
                         next.anchor_id = targets.last().map(|target| target.id.clone());
@@ -569,7 +618,10 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let scoped: Vec<String> = scope.iter().filter(|id| def.granularities.iter().any(|granularity| &granularity.id == *id)).cloned().collect();
                     let mode = if def.selection.modes.contains(&protocol::SelectionMode::Multiple) { protocol::SelectionMode::Multiple } else { state.active_mode.get(&def.id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple)) };
                     let current = state.selection.get(&def.id).cloned().unwrap_or_default();
-                    if let Some(ids) = A::interaction_select_all(self.stores.store.snapshot_owner().as_ref(), &def.id, &current.ids) {
+                    if let Some(ids) = self.app_select_all(meta.view_state.as_deref(), &def.id, &current.ids).await? {
+                        if ids.is_empty() && A::fault_notices().iter().any(|(code, _)| *code == "app.selection.nothing-to-select") {
+                            return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.selection.nothing-to-select"), "there is nothing to select"));
+                        }
                         if ids.is_empty() || mode != protocol::SelectionMode::Multiple {
                             state.selection.remove(&def.id);
                         } else {
@@ -650,7 +702,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         }
         overlay_leftover_ids_into_vortex(&mut state);
         let current_ids: Vec<String> = state.selection.values().flat_map(|selection| selection.ids.iter().cloned()).collect();
-        if !current_ids.is_empty() {
+        if !current_ids.is_empty() || verb != InteractionVerb::Hover {
             self.interaction.interaction_leftover_ids = current_ids;
         } else if !self.interaction.interaction_leftover_ids.is_empty() && retire_leftover_domains.is_empty() {
             let granularity =

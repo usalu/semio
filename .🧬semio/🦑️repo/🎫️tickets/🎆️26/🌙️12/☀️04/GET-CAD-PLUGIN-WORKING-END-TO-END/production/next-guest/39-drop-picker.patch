@@ -1,0 +1,80 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+index ea660fb..a2faed4 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -792,3 +792,13 @@ async fn a_file_of_many_objects_imports_in_one_commit_and_reopens() {
+     close(&mut app);
+     close(&mut reopened);
+ }
++
++/// 🛬️ LAW: a dropped CAD file takes the route of the file chooser, so no file is held to what a command carries: the command that asks for the chooser declares the drop, and the inline import command declares none.
++#[test]
++fn a_dropped_file_is_taken_by_the_command_that_asks_for_the_chooser() {
++    let definition = create_cad_app();
++    let commands: Vec<_> = definition.commands.iter().chain(definition.modes.iter().flat_map(|mode| mode.commands.iter())).collect();
++    let dropped = |id: &str| commands.iter().filter(|command| command.id == id).flat_map(|command| command.args.iter()).map(|arg| arg.id.as_str()).filter(|arg| arg.starts_with("fileDrop")).collect::<Vec<_>>();
++    assert_eq!(dropped("loadRawRequest"), ["fileDrop", "fileDropBytes", "fileDropPick"]);
++    assert!(dropped("importCadFile").is_empty());
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index bf7561a..49a9843 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -149,7 +149,6 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .keybinding_with_args("shift+o", "startTool", tool_args("building.building.placeColumn"))
+             .keybinding_with_args("shift+m", "startTool", tool_args("building.building.placeBeam"))
+             .command(CommandDefinition::bounded_catalog("importCadFile", LocalizedLabel::native("Import CAD File Content", "CAD-Dateiinhalt importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+-            .command_args("importCadFile", cad_file_drop_args())
+             .command(CommandDefinition::new("setStandardView", LocalizedLabel::native("Standard View", "Standardansicht"), "view", "camera", ActionKind::View).with_args([cad_view_choice("view", LocalizedLabel::native("View", "Ansicht"), &CAD_STANDARD_VIEW_WORDS)]))
+             .keybinding_with_args("mod+alt+shift+1", "setStandardView", cad_view_args("view", "top"))
+             .keybinding_with_args("mod+alt+shift+2", "setStandardView", cad_view_args("view", "bottom"))
+@@ -211,6 +210,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
+             .shell_action("saveCurrent", LocalizedLabel::native("Export Model", "Modell exportieren"))
+             .app_command("loadRawRequest", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"), "transfer", semio_plugin::ActionKind::Shell)
++            .command_args("loadRawRequest", cad_file_drop_args())
+             .action_args("saveCurrent", vec![ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), semio_s_artifact_cad_cad_model::snapshot::cad_export_formats().map(|format| ActionArgOption::new(format.id, LocalizedLabel::native(format.label_en, format.label_de))).collect()).default_value(&semio_s_artifact_cad_cad_model::snapshot::CAD_FORMATS[0].id)])
+             .command_args("setActiveExample", vec![ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+                 ActionArgOption::new(semio_s_artifact_cad_cad_examples::house::ID, semio_s_artifact_cad_cad_examples::house::label()),
+@@ -263,7 +263,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_use_when("rotateSelection", vec!["rotate the selection 90 degrees".into()])
+             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected objects by a factor per axis.", "Skaliert die ausgewählten Objekte um einen Faktor je Achse."))
+             .action_describe("applyTransformation", LocalizedLabel::native("Bakes the staged transformation into the target pane's model; refused until its derivation rules exist.", "Schreibt die vorbereitete Transformation fest in das Modell des Zielbereichs; abgelehnt, bis ihre Ableitungsregeln existieren."))
+-            .action_describe("importCadFile", LocalizedLabel::native("Replaces the whole CAD scene with a CAD scene file, inserts everything a JSON export holds (objects into the panes it names, with layers, groups, construction planes, annotations, references and drawings) as one step, or inserts the objects of a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF or DWG file into the addressed pane's model, keeping names, layers and colours the file has. Lengths are read in metres. Triangle formats arrive as faceted solids.", "Ersetzt die gesamte CAD-Szene durch eine CAD-Szenendatei, fügt alles aus einem JSON-Export (Objekte in die genannten Bereiche, mit Ebenen, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzen und Zeichnungen) in einem Schritt ein oder fügt die Objekte einer STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF- oder DWG-Datei in das Modell des angesprochenen Bereichs ein und behält Namen, Ebenen und Farben der Datei. Längen werden in Metern gelesen. Dreiecksformate kommen als facettierte Körper an."))
++            .action_describe("importCadFile", LocalizedLabel::native("Replaces the whole CAD scene with a CAD scene file, inserts everything a JSON export holds (objects into the panes it names, with layers, groups, construction planes, annotations, references and drawings) as one step, or inserts the objects of a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF or DWG file into the addressed pane's model, keeping names, layers and colours the file has. The command carries a file of about 36 KB at most; larger files are picked or dropped. Lengths are read in metres. Triangle formats arrive as faceted solids.", "Ersetzt die gesamte CAD-Szene durch eine CAD-Szenendatei, fügt alles aus einem JSON-Export (Objekte in die genannten Bereiche, mit Ebenen, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzen und Zeichnungen) in einem Schritt ein oder fügt die Objekte einer STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF- oder DWG-Datei in das Modell des angesprochenen Bereichs ein und behält Namen, Ebenen und Farben der Datei. Der Befehl fasst eine Datei von höchstens etwa 36 KB; größere Dateien werden ausgewählt oder abgelegt. Längen werden in Metern gelesen. Dreiecksformate kommen als facettierte Körper an."))
+             .action_destructive("importCadFile")
+             .action_use_when("importCadFile", vec!["import a step file".into(), "load this geometry".into()])
+             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole model with one of the plugin's declared playground examples.", "Ersetzt das gesamte Modell durch eines der deklarierten Beispiele des Plugins."))
+@@ -392,9 +392,11 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+ }
+ //#endregion 🔖️Manifest
+ 
+-/// 🛬️ The CAD formats a file dropped onto a window is imported from, up to the import ceiling.
++/// 🛬️ The CAD formats a file dropped onto a window is imported from, up to the import ceiling. The file takes the route of the file chooser (`fileDropPick`): inside a command it would be held to the command wire, about 36 KB of file.
+ pub fn cad_file_drop_args() -> Vec<ActionArgDef> {
+     let accept = semio_s_artifact_cad_cad_io::import_admission::cad_import_accept();
+     let maximum = u32::try_from(semio_s_artifact_cad_cad_io::import_admission::CAD_IMPORT_MAXIMUM_BYTES).unwrap_or(u32::MAX);
+-    ActionArgDef::file_drop(&accept.split(',').collect::<Vec<_>>(), maximum)
++    let mut args = ActionArgDef::file_drop(&accept.split(',').collect::<Vec<_>>(), maximum);
++    args.push(ActionArgDef::toggle("fileDropPick", LocalizedLabel::native("Dropped file takes the file chooser's route", "Abgelegte Datei nimmt den Weg der Dateiauswahl")).hidden());
++    args
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+index 15c1b03..42857e6 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -409,14 +409,6 @@ impl ArtifactEditor for CadPlayApp {
+     }
+ 
+ 
+-    /// 📏️ A dropped CAD file arrives as a data URL in chunks: the import ceiling in base64 plus the URL head.
+-    fn import_maximum_bytes(action: &str) -> usize {
+-        match action {
+-            "importCadFile" => semio_s_artifact_cad_cad_io::import_admission::CAD_IMPORT_MAXIMUM_BYTES.div_ceil(3) * 4 + 256,
+-            _ => semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES,
+-        }
+-    }
+-
+     fn clipboard_media_type() -> Option<MediaType> {
+         Some(cad_clipboard_media_type())
+     }

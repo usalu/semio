@@ -62,7 +62,7 @@ mod document_spr_pack_and_history_composition;
 pub use document_spr_pack_and_history_composition::{
     append_history_events_to_spr, apply_history_composition, empty_document_spr,
     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
-    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
+    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_document_pair_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
 };
 
 #[path = "📇️head/🦀️.rs"]

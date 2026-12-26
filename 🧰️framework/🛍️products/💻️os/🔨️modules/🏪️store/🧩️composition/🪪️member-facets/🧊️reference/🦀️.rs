@@ -8,6 +8,11 @@ pub trait ReferenceSpaceMember:SpaceMember {
     async fn commit_checkpoint(&mut self, message: String, authors: Vec<Author>, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, VcsError>;
     async fn checkout(&mut self, checkpoint_id: &str, alternative_id: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError>;
     async fn create_alternative(&mut self, name: String, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, VcsError>;
+    /// 🔀️ Whether this member is on the line of its composition's `line`; `None` is the main line.
+    fn is_on_line(&self, line: Option<&str>) -> bool;
+    /// 🔀️ Moves this member to the line of its composition's alternative `line`, which it keeps under that id as its name. A line it does
+    /// not have yet branches off at `pin`, the position the composition branched from, or at everything it holds when there is no pin.
+    async fn follow_line(&mut self, line: Option<&str>, pin: Option<&str>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError>;
     async fn undo(&mut self, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError>;
     async fn redo(&mut self, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError>;
 
@@ -173,6 +178,28 @@ where
         self.envelope().active_alternative_id.clone().ok_or(VcsError::NoCheckpoint)
     }
 
+    fn is_on_line(&self, line: Option<&str>) -> bool {
+        let envelope = self.envelope();
+        let active = envelope.active_alternative_id.as_deref().filter(|id| *id != self.trunk_alternative_id());
+        let name = active.and_then(|id| envelope.vcs.alternatives.iter().find(|alternative| alternative.id == id)).map(|alternative| alternative.name.as_str());
+        name == line
+    }
+
+    async fn follow_line(&mut self, line: Option<&str>, pin: Option<&str>, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
+        if self.is_on_line(line) { return Ok(()); }
+        let known = match line {
+            None => Some(self.trunk_alternative_id()),
+            Some(line) => self.envelope().vcs.alternatives.iter().find(|alternative| alternative.name == line).map(|alternative| alternative.id.clone()),
+        };
+        if let Some(alternative_id) = known {
+            return self.dispatch(ArtifactCommand::SwitchAlternative { alternative_id }, identity).await.map(|_| ());
+        }
+        if pin.is_none() || self.current_checkpoint_id() != pin {
+            self.dispatch_composed_checkpoint(None, Vec::new(), identity).await?;
+        }
+        self.dispatch(ArtifactCommand::CreateAlternative { name: line.unwrap_or_default().to_string() }, identity).await.map(|_| ())
+    }
+
     async fn undo(&mut self, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
         self.dispatch(ArtifactCommand::Undo, identity).await.map(|_| ())
     }
@@ -290,8 +317,8 @@ where
     }
 
     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
-        let files = self.snapshot_pack().await?;
-        Ok(encode_document_pack_bytes(&files.pack, &files.spr).await)
+        let (pack, spr) = self.snapshot_pair().await?;
+        Ok(encode_document_pack_bytes(&pack, &spr).await)
     }
 
     async fn merge_persisted_envelope(&mut self, envelope_pack: &[u8]) -> Result<PairMerge, VcsError> {
@@ -322,6 +349,14 @@ impl ReferenceSpaceMember for NoMembers {
     }
 
     async fn create_alternative(&mut self, _name: String, _identity: &mut EntityIdentityAuthority<'_>) -> Result<String, VcsError> {
+        match *self {}
+    }
+
+    fn is_on_line(&self, _line: Option<&str>) -> bool {
+        match *self {}
+    }
+
+    async fn follow_line(&mut self, _line: Option<&str>, _pin: Option<&str>, _identity: &mut EntityIdentityAuthority<'_>) -> Result<(), VcsError> {
         match *self {}
     }
 
@@ -414,6 +449,12 @@ macro_rules! reference_space_members {
             }
             async fn create_alternative(&mut self, name: String, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<String, $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::create_alternative(m.as_mut(), name, identity).await),+ }
+            }
+            fn is_on_line(&self, line: Option<&str>) -> bool {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::is_on_line(m.as_ref(), line)),+ }
+            }
+            async fn follow_line(&mut self, line: Option<&str>, pin: Option<&str>, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
+                match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::follow_line(m.as_mut(), line, pin, identity).await),+ }
             }
             async fn undo(&mut self, identity: &mut $crate::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), $crate::os_store::VcsError> {
                 match self { $(Self::$variant(m) => $crate::os_store::ReferenceSpaceMember::undo(m.as_mut(), identity).await),+ }

@@ -1,0 +1,194 @@
+[
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/🦀️.rs",
+  "old": "= hub_socket_reactor().map_err",
+  "new": "= store::sync::DocumentSocketReactor::shared().map_err",
+  "why": "the reactor helper moved into plugin-runtime, which depends on this crate"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🗂️guest-document-codec/🦀️.rs",
+  "old": "=hub_socket_reactor().map_err",
+  "new": "=store::sync::DocumentSocketReactor::shared().map_err",
+  "why": "the same, second call"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🪞️mirror/🦀️.rs",
+  "old": "                    #[path = \".\"]\n                    pub mod import {\n                        #[path = \".\"]\n                        pub mod deserializers {\n                            #[path = \".\"]\n                            pub mod artifacts {\n                                #[path = \".\"]\n                                pub mod svg {\n                                    #[path = \".\"]\n                                    pub mod v1_1 {\n                                        #[path = \".\"]\n                                        pub mod any {\n                                            #[path = \"../../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs\"]\n                                            mod component;\n                                            pub use component::*;\n                                        }\n                                    }\n                                }\n                            }\n                        }\n                    }\n",
+  "new": "",
+  "why": "the svg reader uses the semio hubs edge, which only the v1 crate mounts; it was still mounted in the mutations crate"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/📦️packages/🦀️rust/🪞️mirror/🦀️.rs",
+  "old": "                                pub use semio_s_artifact_note_note_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;\n",
+  "new": "                                #[path = \".\"]\n                                pub mod svg {\n                                    #[path = \".\"]\n                                    pub mod v1_1 {\n                                        #[path = \".\"]\n                                        pub mod any {\n                                            #[path = \"../../../🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs\"]\n                                            mod component;\n                                            pub use component::*;\n                                        }\n                                    }\n                                }\n",
+  "why": "the svg reader uses the semio hubs edge, which only the v1 crate mounts; it was still mounted in the mutations crate"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🦀️.rs",
+  "old": "semio_s_artifact_note_note_mutations::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;",
+  "new": "semio_s_artifact_note_note_v1::standards::v1::subsets::any::io::import::deserializers::artifacts::svg;",
+  "why": "the svg reader uses the semio hubs edge, which only the v1 crate mounts; it was still mounted in the mutations crate"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/📦️packages/🦀️rust/Cargo.toml",
+  "old": "semio-s-artifact-stdio-semio-drawing = { workspace = true }\n",
+  "new": "semio-s-artifact-stdio-semio-document = { workspace = true }\nsemio-s-artifact-stdio-semio-drawing = { workspace = true }\n",
+  "why": "the semio hubs edge reads the document hub"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.toml",
+  "old": "[workspace.dependencies.semio-s-artifact-stdio-semio-drawing]\n",
+  "new": "[workspace.dependencies.semio-s-artifact-stdio-semio-document]\npath = \"../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📑️document/📦️packages/🦀️rust\"\n\n[workspace.dependencies.semio-s-artifact-stdio-semio-drawing]\n",
+  "why": "the semio hubs edge reads the document hub"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs",
+  "old": "    fn same_history(stored: &[u8], expected: &[u8]) -> bool {",
+  "new": "    pub fn same_history(stored: &[u8], expected: &[u8]) -> bool {",
+  "why": "head-reload-fix.py (store): a version of 24 December 01:51 overwrote its half in this file"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs",
+  "old": "    fn holds(prior: &FolderEvent, pack: &[u8], spr: &[u8], archive: Option<&[u8]>)",
+  "new": "    /// 🧳️ Whether two stored archives hold the same members; their parent logs are compared with [`Self::same_history`].\n    pub fn same_members(stored: Option<&[u8]>, expected: Option<&[u8]>) -> bool {\n        match (stored, expected) {\n            (Some(stored), Some(expected)) => stored == expected || matches!((Self::carrier(stored), Self::carrier(expected)), (Ok(stored), Ok(expected)) if stored.members == expected.members),\n            (stored, expected) => stored.is_none() && expected.is_none(),\n        }\n    }\n    fn holds(prior: &FolderEvent, pack: &[u8], spr: &[u8], archive: Option<&[u8]>)",
+  "why": "head-reload-fix.py (store): a version of 24 December 01:51 overwrote its half in this file"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🥬️tests-05-4/📦️packages/🦀️rust/Cargo.toml",
+  "old": "semio-plugin-decl-tool-contract = { path = \"../../../../📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust\" }\nsemio-plugin-decl-tool-records = { path = \"../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust\" }\nsemio-plugin-decl-viewer-actions = { path = \"../../../../📜️declaration/🧩️app/🛡️viewer-actions-and-transaction-outcomes/📦️packages/🦀️rust\" }\nsemio-plugin-decl-media = { path = \"../../../../📜️declaration/🎞️media/📦️packages/🦀️rust\" }",
+  "new": "semio-plugin-decl-tool-contract = { path = \"../../../../📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust\" }\nsemio-plugin-decl-media = { path = \"../../../../📜️declaration/🎞️media/📦️packages/🦀️rust\" }",
+  "why": "two dependencies stood twice in the published version of g1-m01"
+ },
+ {
+  "path": "🧰️framework/Cargo.lock",
+  "old": "name = \"semio-framework-3d-brep-vector\"\nversion = \"0.1.0\"\ndependencies = [\n \"num-rational\",\n \"semio-framework-3d-brep-polynomial\",\n \"semio-framework-async-macros\",\n \"semio-framework-geometry\",\n \"semio-framework-number\",\n \"semio-framework-value\",\n \"semio-framework-value-derive\",\n]\n",
+  "new": "name = \"semio-framework-3d-brep-vector\"\nversion = \"0.1.0\"\ndependencies = [\n \"num-rational\",\n \"semio-framework-3d-brep-polynomial\",\n \"semio-framework-async-macros\",\n \"semio-framework-geometry\",\n \"semio-framework-number\",\n \"semio-framework-value\",\n \"semio-framework-value-derive\",\n \"serde_json\",\n]\n",
+  "why": "serde_json is a new dev-dependency of the crate"
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json",
+  "old": "        \"🔎️visible-front\": \"change-glazing-material-visible-reflectance-front\"\n",
+  "new": "        \"🔎️visible-front\": \"change-glazing-material-visible-reflectance-front\",\n        \"🧊️create-glazing\": \"create-glazing-material\",\n        \"🫗️delete-glazing\": \"delete-glazing-material\",\n        \"🫧️create-gas\": \"create-gas-material\",\n        \"💨️delete-gas\": \"delete-gas-material\"\n",
+  "why": "g1-m15 published four new energy mutations without registering them"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔣️mutation-authority.json",
+  "old": "        \"🔎️visible-front\": \"change-glazing-material-visible-reflectance-front\"\n",
+  "new": "        \"🔎️visible-front\": \"change-glazing-material-visible-reflectance-front\",\n        \"🧊️create-glazing\": \"create-glazing-material\",\n        \"🫗️delete-glazing\": \"delete-glazing-material\",\n        \"🫧️create-gas\": \"create-gas-material\",\n        \"💨️delete-gas\": \"delete-gas-material\"\n",
+  "why": "g1-m15 published four new energy mutations without registering them"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/📦️packages/🦀️rust/🦀️.rs",
+  "old": "pub use component::*;\n\n#[path = \"../../🌍️world/🦀️.rs\"]\npub mod world;\n",
+  "new": "pub use component::*;\n\n#[cfg(any(test, not(all(target_arch = \"wasm32\", target_env = \"p2\"))))]\n#[path = \"../../🌍️world/🦀️.rs\"]\npub mod world;\n",
+  "why": "the world crates are empty on wasm32-wasip2; a version of 23 December 22:46 lost the condition"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦴️analytical-members/🦀️.rs",
+  "old": "out.findings.push(format!(\"support/{id}: member has no analytical geometry\"))",
+  "new": "out.findings.push(finding(\"support\",id,\"support-member-no-geometry\"))",
+  "why": "the finding of a support without geometry was left as text when the list became StructuralFinding"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🕸️model-graph/📡️session/🦀️.rs",
+  "old": "flat_map(|diff| diff.touches().paths).collect())",
+  "new": "flat_map(|diff| diff.touches().paths))",
+  "why": "collect had no type; TouchedPaths::new takes the iterator itself"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️json/🦀️.rs",
+  "old": "let DslValue::Array(_)|DslValue::Object(_)=member(delta,\"entries\")? else",
+  "new": "let (DslValue::Array(_)|DslValue::Object(_))=member(delta,\"entries\")? else",
+  "why": "an or-pattern after let needs brackets"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/🦀️.rs",
+  "old": "use semio_framework_pack::snapshot::ArtifactPack;",
+  "new": "use pack::snapshot::ArtifactPack;",
+  "why": "the library of semio-framework-pack is called pack"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📥️import/🦀️.rs",
+  "old": "solid: semio_framework_3d_brep_representation::topology::SolidId)",
+  "new": "solid: semio_framework_3d_brep_representation::arena::SolidId)",
+  "why": "SolidId is public in arena only; as g1-m15 has it"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+  "old": "    NaturalFileCodec,\n    admit_buffered_natural_decode,",
+  "new": "    NaturalFileCodec,\n    declare_natural_open_extensions,\n    admit_buffered_natural_decode,",
+  "why": "energy declares its open extensions through the SDK; as g1-m15 has it"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔁️round-trip/🦀️.rs",
+  "old": "include_str!(\"../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json\")",
+  "new": "include_str!(\"../🧫️fixtures/📐️cad-exchange/🔣️.json\")",
+  "why": "the fixture stands under 🚪️io/🧪️tests; the path led one folder too high"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs",
+  "old": "include_str!(\"../../../../../🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json\")",
+  "new": "include_str!(\"../../../../../🚪️io/🧪️tests/🧫️fixtures/📐️cad-exchange/🔣️.json\")",
+  "why": "the fixture stands under 🚪️io/🧪️tests; the path led one folder too high"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧾️manifest/🦀️.rs",
+  "old": "            .action_interactive_job(\"focusFeature\", InteractiveJobClassification::Migrated)\n",
+  "new": "            .action_args(\"focusFeature\", vec![ActionArgDef::text(\"featureId\", LocalizedLabel::native(\"Feature\", \"Objekt\")).required(), ActionArgDef::text(\"featureKind\", LocalizedLabel::native(\"Feature Kind\", \"Objektart\")).default_value(&\"position\")])\n            .action_interactive_job(\"focusFeature\", InteractiveJobClassification::Migrated)\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs",
+  "old": "            .action_interactive_job(\"setCamera\", InteractiveJobClassification::Migrated)\n",
+  "new": "            .action_args(\"setCamera\", vec![semio_plugin::ActionArgDef::shared(\"camera.orbit\")])\n            .action_interactive_job(\"setCamera\", InteractiveJobClassification::Migrated)\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs",
+  "old": "                ActionArgDef::number(\"height\", LocalizedLabel::native(\"Plan height above the lowest point (m)\", \"Schnitthöhe über dem tiefsten Punkt (m)\")),\n",
+  "new": "                ActionArgDef::number(\"height\", LocalizedLabel::native(\"Plan height above the lowest point (m)\", \"Schnitthöhe über dem tiefsten Punkt (m)\")),\n                ActionArgDef::text_list(\"shot_ids\", LocalizedLabel::native(\"Shots (blank: selection)\", \"Aufnahmen (leer: Auswahl)\")),\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_interactive_job(\"addLayer\", InteractiveJobClassification::Migrated)\n",
+  "new": "            .action_args(\"addLayer\", vec![ActionArgDef::text(\"name\", LocalizedLabel::native(\"Layer Name\", \"Ebenenname\"))])\n            .action_interactive_job(\"addLayer\", InteractiveJobClassification::Migrated)\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"setDislocateOption\", vec![semio_plugin::ActionArgDef::shared(\"option.text\")])\n",
+  "new": "            .action_args(\"setDislocateOption\", vec![semio_plugin::ActionArgDef::shared(\"option.text\"), ActionArgDef::toggle(\"pressed\", LocalizedLabel::native(\"On (omit to switch)\", \"Ein (weglassen zum Umschalten)\"))])\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_args(\"patchAnnotation\", vec![semio_plugin::ActionArgDef::shared(\"annotationId.text\"), semio_plugin::ActionArgDef::shared(\"field.text\")])\n",
+  "new": "            .action_args(\"patchAnnotation\", vec![semio_plugin::ActionArgDef::shared(\"annotationId.text\"), semio_plugin::ActionArgDef::shared(\"field.text\"), ActionArgDef::any(\"value\", LocalizedLabel::native(\"Value\", \"Wert\")), ActionArgDef::number(\"delta\", LocalizedLabel::native(\"Change By\", \"Ändern um\"))])\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_interactive_job(\"setReferenceSelection\", InteractiveJobClassification::Migrated)\n",
+  "new": "            .action_args(\"setReferenceSelection\", vec![ActionArgDef::text(\"modelDefinitionId\", LocalizedLabel::native(\"Model (blank clears)\", \"Modell (leer hebt auf)\")), ActionArgDef::text(\"referenceId\", LocalizedLabel::native(\"Reference (blank clears)\", \"Referenz (leer hebt auf)\"))])\n            .action_interactive_job(\"setReferenceSelection\", InteractiveJobClassification::Migrated)\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs",
+  "old": "            .action_interactive_job(\"setProjectionParam\", InteractiveJobClassification::Migrated)\n",
+  "new": "            .action_args(\"setProjectionParam\", vec![ActionArgDef::text(\"field\", LocalizedLabel::native(\"Parameter\", \"Parameter\")).required(), ActionArgDef::any(\"value\", LocalizedLabel::native(\"Value\", \"Wert\")).required()])\n            .action_interactive_job(\"setProjectionParam\", InteractiveJobClassification::Migrated)\n",
+  "why": "an MCP client has to see the arguments the command reads; texts of declared-args-for-authors.md"
+ },
+ {
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+  "old": "[dev-dependencies]\nsemio-framework-value = { path = \"../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust\", features = [\"testkit\"] }",
+  "new": "[dev-dependencies]\nsemio-framework-async-macros = { path = \"../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust\" }\nsemio-framework-value = { path = \"../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust\", features = [\"testkit\"] }",
+  "why": "the salvage laws of g1-m16 (24 December 22:49) use async_test, and no version of the manifest declares the crate"
+ },
+ {
+  "path": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs",
+  "old": "max_len: Some(7), pattern: Some(\"^#[0-9a-fA-F]{6}$\".into()) })",
+  "new": "max_len: Some(7), pattern: Some(\"^#[0-9a-fA-F]{6}$\".into()), format: Some(semio_framework::ArgFormat::Color) })",
+  "why": "ArgSchema::String has the field format (E0063)"
+ }
+]

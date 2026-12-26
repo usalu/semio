@@ -25,6 +25,10 @@
         "en": "Starting the editor…",
         "de": "Der Editor wird gestartet…"
       },
+      "startFailed": {
+        "en": "The editor failed to start.",
+        "de": "Der Editor konnte nicht gestartet werden."
+      },
       "broken": {
         "en": "The connection broke off. What has already arrived is kept.",
         "de": "Die Verbindung ist abgebrochen. Bereits Geladenes bleibt erhalten."
@@ -32,6 +36,18 @@
       "again": {
         "en": "Try again",
         "de": "Erneut versuchen"
+      },
+      "cancel": {
+        "en": "Cancel download",
+        "de": "Download abbrechen"
+      },
+      "cancelled": {
+        "en": "The download was cancelled.",
+        "de": "Der Download wurde abgebrochen."
+      },
+      "resume": {
+        "en": "Resume download",
+        "de": "Download fortsetzen"
       }
     }
   },

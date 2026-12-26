@@ -58,7 +58,7 @@ export function describeCondition(definition: FormsDefinition, expr: FormExpr, g
   const answered = (inner: FormExpr, negated: boolean) => {
     if (inner.kind !== "var") return negated ? `${german ? "nicht" : "not"} (${describeCondition(definition, inner, german)})` : describeCondition(definition, inner, german);
     const name = operand(definition, inner, undefined, german);
-    return german ? `${name} ${negated ? "nicht " : ""}beantwortet ist` : `${name} is ${negated ? "not " : ""}answered`;
+    return german ? `${name} ${negated ? "nicht " : ""}wahr ist` : `${name} is ${negated ? "not " : ""}true`;
   };
   switch (expr.kind) {
     case "const": return truth(expr.value.kind === "boolean" && expr.value.value);

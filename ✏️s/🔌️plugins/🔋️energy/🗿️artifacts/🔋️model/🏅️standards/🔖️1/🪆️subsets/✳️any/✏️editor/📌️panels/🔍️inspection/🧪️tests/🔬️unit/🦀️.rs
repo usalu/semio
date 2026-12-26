@@ -19,7 +19,7 @@ fn panel(snapshot: &EnergyModelSnapshot, ids: &[&str], locale: Locale) -> String
 }
 
 fn panel_with(snapshot: &EnergyModelSnapshot, ids: &[&str], config: &EnergyModelConfig, locale: Locale) -> String {
-    let built = render(snapshot, &selecting(ids), config, locale, &TreeWindows::unhosted()).expect("energy inspector assembly");
+    let built = render(snapshot, &selecting(ids), config, None, locale, &TreeWindows::unhosted()).expect("energy inspector assembly");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(built)).expect("energy inspector projection")
 }
 
@@ -285,7 +285,7 @@ async fn an_id_no_collection_owns_falls_back_to_the_summary() {
 #[semio_framework_async_macros::async_test]
 async fn a_multi_selection_headers_the_count_and_inspects_the_first() {
     let json = english(&["40", "41", "50"]);
-    assert!(json.contains("3 selected"), "{json}");
+    assert!(json.contains("Only surface items change"), "{json}");
     for id in ["40", "41", "50"] {
         assert!(json.contains(&format!("\"{id}\"")));
     }
@@ -427,7 +427,7 @@ async fn loads_and_infiltration_expose_adjustable_details() {
 
 fn windowed_tree(snapshot: &EnergyModelSnapshot, ids: &[&str], requests: Vec<semio_plugin::TreeWindowRequest>) -> serde_json::Value {
     let view = semio_plugin::ViewModel { tree_windows: requests, ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
-    let built = render(snapshot, &selecting(ids), &EnergyModelConfig::default(), Locale::En, &TreeWindows::for_body(&view, BODY_KEY)).expect("energy inspector assembly");
+    let built = render(snapshot, &selecting(ids), &EnergyModelConfig::default(), None, Locale::En, &TreeWindows::for_body(&view, BODY_KEY)).expect("energy inspector assembly");
     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(built)).expect("energy inspector projection");
     serde_json::from_str(&json).expect("the inspector projection is JSON")
 }

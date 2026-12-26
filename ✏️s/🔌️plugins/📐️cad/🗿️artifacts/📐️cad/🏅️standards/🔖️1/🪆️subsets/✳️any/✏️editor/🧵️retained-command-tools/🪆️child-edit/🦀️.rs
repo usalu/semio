@@ -171,6 +171,11 @@ impl CadChildEditWork {
         if qualified { "cad-child-edit.take-authority" } else { "cad-child-edit.command-qualify" }
     }
 
+    /// 📶️ The step the edit waits in and the child it is at: it moves whenever the work does.
+    pub(in super::super) fn progress(&mut self) -> (&'static str, usize) {
+        (self.stage_label(), self.cursor)
+    }
+
     fn existing_children(emit: &Output) -> usize {
         emit.child_preparations.iter().filter(|preparation| preparation.accepted_prefix().is_some_and(|prefix| prefix.genesis.is_none())).count()
     }

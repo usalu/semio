@@ -11,7 +11,8 @@
         "routes",
         "regions",
         "positions"
-      ]
+      ],
+      "freePlacement": null
     }
   ]
 }

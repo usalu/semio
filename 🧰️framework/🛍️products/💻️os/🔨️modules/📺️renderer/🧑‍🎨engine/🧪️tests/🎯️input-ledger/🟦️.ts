@@ -20,6 +20,8 @@
 import { describe, expect, it, vi } from "vitest";
 import controlScope from "../🧫️fixtures/🪟️control-scope/🔣️.json";
 import refusalTexts from "../🧫️fixtures/input-refusal-text.json";
+import gestureBarrier from "../🧫️fixtures/gesture-key-barrier.json";
+import { createSendLaneV1 } from "../../🧱️elements/🚦️input-order/🟦️.ts";
 import { applySetActiveToolEffect, applySetActiveUtilityEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts";
 type UtilityEffectInput = Parameters<typeof applySetActiveUtilityEffect>[0];
 type ToolEffectInput = Parameters<typeof applySetActiveToolEffect>[0];
@@ -703,6 +705,71 @@ describe("key commands share the gesture lane's order", () => {
     }
     await key;
     expect(events).toEqual(["send:begin", "send:end", "send:begin", "key", "send:end"]);
+  });
+
+  it("holds early gesture lanes at a key barrier until the key finishes", async () => {
+    const events: string[] = [];
+    const firstBegin = Promise.withResolvers<void>();
+    const secondBegin = Promise.withResolvers<void>();
+    const finishShortcut = Promise.withResolvers<void>();
+    const turn = () => new Promise(resolve => setTimeout(resolve, 0));
+    const first = createGestureSampleLaneV1<number, void>({ send: item => {
+      events.push(`first:${item.phase}`);
+      if (item.phase === "begin") return firstBegin.promise;
+    } });
+    const second = createGestureSampleLaneV1<number, void>({ send: item => {
+      events.push(`second:${item.phase}`);
+      return secondBegin.promise;
+    } });
+    registerGestureLaneV1(first as never);
+    registerGestureLaneV1(second as never);
+    first.begin(1, 1, undefined);
+    second.begin(2, 2, undefined);
+    const shortcut = runAfterGestureLanesV1(() => {
+      events.push("shortcut");
+      return finishShortcut.promise;
+    });
+    first.end(1, undefined);
+    firstBegin.resolve();
+    await turn();
+    const beforeLastRelease = events.slice();
+    secondBegin.resolve();
+    await turn();
+    const whileShortcutRuns = events.slice();
+    finishShortcut.resolve();
+    await shortcut;
+    await turn();
+    expect({ beforeLastRelease, whileShortcutRuns, afterShortcut: events }).toEqual(gestureBarrier);
+  });
+
+
+  it("orders the viewport send lane's press and release around a tool key", async () => {
+    const events: string[] = [];
+    const keyAt = Promise.withResolvers<void>();
+    const press = Promise.withResolvers<void>();
+    const finishKey = Promise.withResolvers<void>();
+    const viewport = createSendLaneV1();
+    const detach = registerGestureLaneV1(viewport);
+    try {
+      void viewport(() => { events.push("first:begin"); return press.promise; });
+      const key = runAfterGestureLanesV1(() => {
+        events.push("shortcut");
+        keyAt.resolve();
+        return finishKey.promise;
+      });
+      const release = viewport(() => { events.push("first:end"); });
+      expect(events).toEqual(gestureBarrier.beforeLastRelease.filter(event => event !== "second:begin"));
+      press.resolve();
+      await keyAt.promise;
+      expect(events).toEqual(gestureBarrier.whileShortcutRuns.filter(event => event !== "second:begin"));
+      finishKey.resolve();
+      await Promise.all([key, release]);
+      expect(events).toEqual(gestureBarrier.afterShortcut.filter(event => event !== "second:begin"));
+    } finally {
+      press.resolve();
+      finishKey.resolve();
+      detach?.();
+    }
   });
 
   it("runs a key command at once when no lane is busy", async () => {

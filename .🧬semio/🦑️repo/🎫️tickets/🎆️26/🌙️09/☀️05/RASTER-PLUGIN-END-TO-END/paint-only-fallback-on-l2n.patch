@@ -1,0 +1,79 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -1,4 +1,5 @@
+ import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
++import { world3dSelectionActionArgs } from "../../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
+ import { maskCoverage } from "../../../../../../../../🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🟦️.ts";
+ /** 🧰️ Accessible pixel tools over the authoritative paint scene and command channel. */
+ import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
+@@ -430,7 +431,12 @@
+     return ()=>observer.disconnect();
+   },[container]);
+   const selected=useMemo(()=>{try{return JSON.parse(selectionJson) as string[];}catch{return [];}},[selectionJson]);
+-  const active=layers.find(layer=>layer.id===selected[0]);
++  const chosenLayer=layers.find(layer=>layer.id===selected[0]);
++  /** 🎯️ With nothing selected a painting tool aims at the topmost visible, unlocked pixel layer; nothing else does. */
++  const fallbackLayer=chosenLayer===undefined&&selected.length===0&&target==="pixels"&&(isStrokeTool(tool)||isRetouchTool(tool)||tool==="gradient"||tool==="bucket"||tool==="magicEraser")?[...layers].reverse().find(layer=>layer.visible&&!layer.locked):undefined;
++  const active=chosenLayer??fallbackLayer;
++  /** 👁️ The layer the paint goes to is selected as the paint starts. */
++  const selectPaintTarget=()=>{if(fallbackLayer)void dispatch("interactionSelect",world3dSelectionActionArgs("layers","layer",[fallbackLayer.id],"replace"));};
+   const noLayer=noPixelLayerNoticeV1({target,loaded:documentJson!=="",layers:layers.length,active:active!==undefined,tool,pressed:hint!==""&&hint===text?.noLayer});
+   const gestureRevision=pixelGestureRevision(active);
+   const strokeKey=()=>active?JSON.stringify([active.id,tool,target,active.width,active.height]):"";
+@@ -766,7 +772,7 @@
+   };
+   const selectAll=()=>{void run(signal=>signal.aborted?Promise.resolve():select("all", [], "replace"));};
+   const clearSelection=()=>{if(!submitted.current){cancel();if(pixelSelectionJson)void select("none");}};
+-  const filterImage=(filter:string)=>{if(!active)return;if(active.locked){setHint(text?.locked??"");return;}const layerId=active.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter,press:nextPress()}));};
++  const filterImage=(filter:string)=>{if(!chosenLayer){setHint(text?.noLayer??"");return;}if(chosenLayer.locked){setHint(text?.locked??"");return;}const layerId=chosenLayer.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter,press:nextPress()}));};
+   const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
+     const host=container.current,view=camera.current;
+     if(!host || !view || !active) throw new Error("No active image");
+@@ -792,6 +798,7 @@
+     if(!straight&&(event.ctrlKey||event.metaKey||event.altKey)) return false;
+     const view=camera.current;
+     const painting=tool!=="layers"&&tool!=="hand";
++    if(painting&&(straight||event.key===" "||event.key==="Enter"))selectPaintTarget();
+     if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
+     if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}return false;}
+     if(!active||!keyboardExtent) return false;
+@@ -891,6 +898,7 @@
+     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
+     setHint(active?"":text?.noLayer??"");
+     if(!ready || !active) return;
++    selectPaintTarget();
+     if(usesSource(tool)&&event.altKey) {
+       try {retouchSource.current=setRetouchSource(active.id,localPoint(event));setAnnouncement(text?.sourceSet??"");schedulePaint(true);} catch(cause) {setError(String(cause));}
+       return;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -129,6 +129,7 @@
+             ("raster.import.webp-prefix-groups", LocalizedLabel::native("This lossless WebP uses more than 4096 prefix code groups, which is not supported.", "Dieses verlustfreie WebP verwendet mehr als 4096 Präfixcodegruppen; das wird nicht unterstützt.")),
+             ("raster.clipboard.locked-layer", LocalizedLabel::native("A locked layer cannot be cut. Unlock it, or copy it instead.", "Eine gesperrte Ebene kann nicht ausgeschnitten werden. Entsperren oder stattdessen kopieren.")),
+             ("raster.clipboard.pixel-layer-required", LocalizedLabel::native("Groups and adjustment layers cannot be copied or cut yet. Select a pixel layer.", "Gruppen und Einstellungsebenen lassen sich noch nicht kopieren oder ausschneiden. Eine Pixelebene wählen.")),
++            ("raster.selection.none", LocalizedLabel::native("No layer selected.", "Keine Ebene ausgewählt.")),
+             ("raster.selection.one-layer-required", LocalizedLabel::native("This acts on one layer. Select exactly one layer and try again.", "Dies gilt für eine Ebene. Genau eine Ebene auswählen und erneut versuchen.")),
+             ("raster.clipboard.one-layer-required", LocalizedLabel::native("Copying and cutting work on one layer. Select exactly one layer.", "Kopieren und Ausschneiden gelten für eine Ebene. Genau eine Ebene wählen.")),
+             ("raster.clipboard.selection-empty", LocalizedLabel::native("The selection contains no pixels. Select an area on the layer first.", "Die Auswahl enthält keine Pixel. Zuerst einen Bereich der Ebene auswählen.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -120,6 +120,7 @@
+         use semio_s_artifact_raster_raster_editor_commands::commands::{delete_selection, deselect_pixels, duplicate_selection, invert_pixel_selection, select_all_pixels, select_opaque_pixels};
+         let layer = match interaction.selection.get(crate::RASTER_INTERACTION_DOMAIN).map(|selection| selection.ids.as_slice()) {
+             Some([layer]) => layer.as_str(),
++            Some([]) | None => return Err(Fault::from("raster.selection.none")),
+             _ => return Err(Fault::from("raster.selection.one-layer-required")),
+         };
+         let document = ArtifactView::with_operation(snapshot, history, operation.clone());
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs
+@@ -73,7 +73,8 @@
+ 
+ fn selected_id<A: RasterClipboardApp>(request: &ArtifactReservedToolJobRequest<A>) -> Result<&str, ValueError> {
+     let Some(ArtifactReservedToolInput::Action { interaction, .. }) = request.input.as_ref() else { return Err(invalid("clipboard requires an action")); };
+-    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.clipboard.one-layer-required"))?.ids;
++    let ids = &interaction.get().selection.get("layers").ok_or_else(|| invalid("raster.selection.none"))?.ids;
++    if ids.is_empty() { return Err(invalid("raster.selection.none")); }
+     if ids.len() != 1 { return Err(invalid("raster.clipboard.one-layer-required")); }
+     Ok(ids[0].as_str())
+ }

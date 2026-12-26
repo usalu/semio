@@ -43,16 +43,16 @@ const edits = {
   hide: { run: s => menu(s, /Hide Selected|Auswahl ausblenden/, /Visibility|Sichtbarkeit/), want: { changed: 0, gone: 3, added: 0 } },
   lock: { run: s => menu(s, /Lock Selected|Auswahl sperren/, /Visibility|Sichtbarkeit/), want: { changed: 3, gone: 0, added: 0 } },
 };
-for (const [name, place] of [["click-first", A], ["click-middle", B], ["click-last", C]]) await check(url, name, async s => { const ids = await grouped(s); await at(s, place); return expect(s, ids, "click") ?? "ok"; });
-await check(url, "shift-adds-and-removes", async s => {
+for (const [name, place] of [["click-first", A], ["click-middle", B], ["click-last", C]]) await check(url, name, async s => { const ids = await grouped(s); await at(s, place); return (await expect(s, ids, "click")) ?? "ok"; });
+await check(url, "shift-adds-cmd-removes", async s => {
   const ids = await grouped(s);
   await s.box(...D); await off(s);
   await at(s, D); const lone = await picked(s);
   await shift(s, () => at(s, B));
   const added = await expect(s, [...ids, ...lone], "shift on a member adds the group");
   if (added) return `FAILS: ${added}`;
-  await shift(s, () => at(s, A));
-  const removed = await expect(s, lone, "shift on a member again removes the group");
+  await s.page.keyboard.down("Meta"); await at(s, A); await s.page.keyboard.up("Meta"); await sleep(600);
+  const removed = await expect(s, lone, "Cmd-click on a member removes the group");
   return removed ? `FAILS: ${removed}` : "ok";
 });
 await check(url, "marquee-one-member", async s => {
@@ -110,14 +110,14 @@ await check(url, "locked-member-stays", async s => {
 });
 await check(url, "group-in-building", async s => {
   await s.open();
-  const had = (await s.snap(building)).length;
-  for (const place of [down(A), down(B)]) await s.box(...place);
-  if ((await s.snap(building)).length !== had + 2) return `NOT POSSIBLE: Building holds ${(await s.snap(building)).length - had} new boxes`;
-  await off(s); await at(s, down(A)); await shift(s, () => at(s, down(B)));
+  const roof = [335, 590], floor = [260, 737];
+  await at(s, roof); await shift(s, () => at(s, floor));
+  const two = await picked(s, building);
+  if (two.length !== 2) return `NOT POSSIBLE: ${two.length} building elements selected by click and Shift-click`;
   await s.page.keyboard.press("Meta+g"); await sleep(2500);
-  await s.settle(); await at(s, down([20, 250])); await at(s, down(A));
+  await s.settle(); await at(s, down([20, 250])); await at(s, roof);
   const now = await picked(s, building);
-  return now.length === 2 ? "ok" : `FAILS: ${now.length} selected in Building`;
+  return same(now, two) ? "ok (a click on one selects both)" : `FAILS: ${now.length} selected in Building`;
 });
 await check(url, "escape-clears-both", async s => {
   await grouped(s);

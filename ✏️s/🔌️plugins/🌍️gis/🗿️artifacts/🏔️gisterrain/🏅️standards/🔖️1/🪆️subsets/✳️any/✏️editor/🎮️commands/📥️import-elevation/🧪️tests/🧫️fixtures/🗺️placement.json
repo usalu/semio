@@ -1,0 +1,170 @@
+{
+  "cases": [
+    {
+      "name": "large WGS84 grid with Windows line endings",
+      "header": "NCols 200\nNRows 100\nXLLCorner 6\nYLLCorner 46\nCellSize 1e-3\nNODATA_value -9999\n",
+      "newline": "\r\n",
+      "dimensions": [
+        200,
+        100
+      ],
+      "height": "4.125e2",
+      "missingBlock": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "grid": [
+        129,
+        65
+      ],
+      "bounds": [
+        6.0005,
+        46.0005,
+        6.1995,
+        46.0995
+      ],
+      "gaps": false,
+      "millimetres": 412500,
+      "notices": [
+        "resampled"
+      ]
+    },
+    {
+      "name": "large WGS84 grid with a hole",
+      "header": "ncols 200\nnrows 100\nxllcorner 6\nyllcorner 46\ncellsize 0.001\nnodata_value -9999\n",
+      "newline": "\n",
+      "dimensions": [
+        200,
+        100
+      ],
+      "height": "412.5",
+      "missingBlock": [
+        50,
+        40,
+        20,
+        20
+      ],
+      "grid": [
+        129,
+        65
+      ],
+      "bounds": [
+        6.0005,
+        46.0005,
+        6.1995,
+        46.0995
+      ],
+      "gaps": true,
+      "millimetres": 412500,
+      "notices": [
+        "resampled",
+        "gaps"
+      ]
+    },
+    {
+      "name": "small projected grid at cell centres",
+      "header": "ncols 3\nnrows 2\nxllcenter 2600000\nyllcenter 1.2E6\ndx 100\ndy 100\n",
+      "newline": "\r\n",
+      "dimensions": [
+        3,
+        2
+      ],
+      "height": "4.125e2",
+      "missingBlock": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "grid": [
+        3,
+        2
+      ],
+      "bounds": [
+        -0.0008983111749910168,
+        -0.0004491555874955084,
+        0.0008983111749910168,
+        0.0004491555874955084
+      ],
+      "gaps": false,
+      "millimetres": 412500,
+      "notices": [
+        "recentred",
+        "placed-at-zero"
+      ]
+    },
+    {
+      "name": "large projected grid with a hole",
+      "header": "ncols 300\nnrows 150\nxllcorner 2600000\nyllcorner 1200000\ncellsize 2\nnodata_value -9999\n",
+      "newline": "\n",
+      "dimensions": [
+        300,
+        150
+      ],
+      "height": "7",
+      "missingBlock": [
+        100,
+        50,
+        40,
+        40
+      ],
+      "grid": [
+        129,
+        65
+      ],
+      "bounds": [
+        -0.0026859504132231405,
+        -0.001338483650736615,
+        0.0026859504132231405,
+        0.001338483650736615
+      ],
+      "gaps": true,
+      "millimetres": 7000,
+      "notices": [
+        "recentred",
+        "placed-at-zero",
+        "resampled",
+        "gaps"
+      ]
+    }
+  ],
+  "ramp": {
+    "dimensions": [
+      200,
+      3
+    ],
+    "millimetres": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1555
+      ],
+      [
+        64,
+        99500
+      ],
+      [
+        128,
+        199000
+      ]
+    ]
+  },
+  "large": {
+    "dimensions": [
+      1000,
+      1000
+    ],
+    "height": "412.35671997",
+    "millimetres": 412357,
+    "minimumBytes": 7000000,
+    "grid": [
+      129,
+      129
+    ]
+  }
+}

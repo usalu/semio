@@ -32,6 +32,10 @@ macro_rules! refusals {
 }
 
 refusals! {
+    FlatBase => "flat-base", "the base has no area: click away from both lines of the first corner", "die Grundfläche ist leer: klicke abseits beider Linien der ersten Ecke";
+    SamePoint => "same-point", "the same point twice spans nothing: pick another point", "derselbe Punkt zweimal ergibt nichts: wähle einen anderen Punkt";
+    ZeroValue => "zero-value", "the value must be more than zero", "der Wert muss größer als null sein";
+    EmptyStep => "empty-step", "this leaves nothing to build: give another point or value", "daraus entsteht nichts: wähle einen anderen Punkt oder Wert";
     DegenerateAnnotation => "degenerate-annotation", "the picked points span nothing to dimension", "die gewählten Punkte spannen nichts zum Bemaßen auf";
     DegenerateWorkPlane => "degenerate-work-plane", "the picked points define no plane", "die gewählten Punkte bestimmen keine Ebene";
     NoteNeedsText => "note-needs-text", "type the text of the note", "gib den Text der Notiz ein";

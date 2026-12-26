@@ -3,6 +3,7 @@
  * ONLY=gumball-move,label limits the operations, SKIP=group,menu-group leaves some out; a stopped editor is reported as CRASH and the next one starts fresh.
  * SHOT=<prefix> keeps a picture of every failed one. */
 import { chromium } from "/Users/ueli/Documents/semio/node_modules/playwright/index.mjs";
+import { anchorDrawing } from "./drawn-points.mjs";
 const [url, count = "1", mode] = process.argv.slice(2);
 let browser, context, page;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -12,7 +13,7 @@ const renew = async () => {
   await context?.close().catch(() => {});
   if (!browser?.isConnected()) browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
   context = await browser.newContext({ viewport: { width: 1400, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
-  page = await context.newPage();
+  page = anchorDrawing(await context.newPage());
   page.on("console", m => { if ((m.type() === "warning" || m.type() === "error") && !/^\s+at |^IO /.test(m.text())) logs.push(m.text().slice(0, 260)); });
   page.on("pageerror", e => logs.push("pageerror " + e.message));
   page.on("crash", () => logs.push("page crashed"));
@@ -45,6 +46,44 @@ const search = async words => { await page.locator("#cad-play-shape").getByText(
 /** Where the two test boxes are on screen; a reopened document is framed anew. */
 let A = [95, 320], B = [215, 385];
 const box = async (x, y) => { await page.keyboard.press("Shift+B"); await sleep(500); for (const [a, b] of [[x, y], [x + 55, y + 22], [x + 55, y - 40]]) await click(a, b); await sleep(800); };
+/** Where each of these objects is on screen, read from what the pointer is over: a reopened document is framed anew, so
+ * nothing fixed finds it. The middle of the points that hover an object is on it. */
+const pointsOf = async ids => {
+  const under = () => page.evaluate(async sel => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const host = document.querySelector(sel);
+    return host.dataset.hoverPaintId || JSON.parse(host.dataset.selectionJson ?? "{}").hoverTarget?.id || "";
+  }, shape);
+  const hits = new Map(ids.map(id => [id, []]));
+  for (let y = 84; y <= 428; y += 16) for (let x = 10; x <= 690; x += 16) {
+    await page.mouse.move(x, y);
+    const seen = await under();
+    for (const id of ids) if (seen.includes(id)) hits.get(id).push([x, y]);
+  }
+  /* the sweep reads a hover that may still be the previous point's: the answer is checked again after it has settled */
+  const found = [];
+  for (const id of ids) {
+    const own = hits.get(id), middle = [0, 1].map(axis => own.reduce((sum, point) => sum + point[axis], 0) / own.length);
+    const near = own.sort((a, b) => Math.hypot(a[0] - middle[0], a[1] - middle[1]) - Math.hypot(b[0] - middle[0], b[1] - middle[1]));
+    let held;
+    for (const point of near.slice(0, 40)) {
+      await page.mouse.move(...point); await sleep(350);
+      if ((await under()).includes(id)) { held = point; break; }
+    }
+    if (!held) throw new Error("an object to click is nowhere under the settled pointer");
+    found.push(held);
+  }
+  return found;
+};
+/** Draws a box and answers its id. */
+const drawn = async (x, y) => {
+  const before = new Set((await snap()).map(o => o.id));
+  await box(x, y);
+  const id = (await snap()).find(o => !before.has(o.id))?.id;
+  if (!id) throw new Error("the box was not drawn");
+  return id;
+};
+let C = [330, 335], framed;
 const select = async (at = A) => { await settle(); await click(20, 250); await click(...at); await sleep(600); };
 /** Opens the context menu and picks `name`, through whatever submenus hold it: rows that do not fit fold into "Actions". */
 const context_ = async (name, at = A, ...subs) => {
@@ -84,7 +123,7 @@ const across = async () => {
   for (let k = 0; k < 80 && (await snap(building)).length === before; k++) await sleep(100);
   if ((await snap(building)).length !== before + 1) throw new Error(`Building holds ${(await snap(building)).length} objects instead of ${before + 1}`);
 };
-const select3 = async () => { await box(300, 330); await select(); await page.keyboard.down("Shift"); await click(...B); await click(330, 335); await page.keyboard.up("Shift"); };
+const select3 = async () => { const third = await drawn(300, 330); await settle(); await click(20, 250); [C] = await pointsOf([third]); await select(); await page.keyboard.down("Shift"); await click(...B); await click(...C); await page.keyboard.up("Shift"); };
 /** The model tree node the first box hangs on, as the inspection panel names it. */
 const nodeOfFirst = async () => {
   await select(); await inspector();
@@ -136,14 +175,19 @@ const operations = {
   "delete-menu": { run: () => context_(/Delete Object/) },
   "polar-array": { run: async () => { await select(); await search("polar"); await click(...A); await page.keyboard.press("Enter"); await sleep(600); await click(160, 380); await sleep(400); await page.keyboard.type("4"); await page.keyboard.press("Enter"); await sleep(600); await page.keyboard.press("Enter"); } },
   "grid-array": { run: async () => { await select(); await search("grid"); await click(...A); await page.keyboard.press("Enter"); await sleep(600); await click(150, 390); await click(230, 400); await sleep(400); await page.keyboard.press("Enter"); await sleep(400); await page.keyboard.press("Enter"); } },
-  "marquee-move": { run: async () => { await settle(); await click(20, 250); await page.keyboard.down("Shift"); await page.mouse.move(B[0] + 75, B[1] + 40); await page.mouse.down(); await page.mouse.move(A[0] - 55, A[1] - 50, { steps: 10 }); await page.mouse.up(); await page.keyboard.up("Shift"); await sleep(1200); const selected = await page.evaluate(sel => JSON.parse(document.querySelector(sel).dataset.selectionJson).selectedIds.length, shape); if (selected < 2) throw new Error(`the marquee selected ${selected}`); await page.locator("#cad-play-shape").getByText("Utilities", { exact: true }).click(); await sleep(500); await page.locator("#cad-play-shape").getByText("Dislocate", { exact: true }).click(); await sleep(1000); const at = await handle("moveX"); if (!at) throw new Error("no moveX handle on screen"); await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] + 45, at[1] + 20, { steps: 8 }); await page.mouse.up(); } },
+  "marquee-move": { run: async () => { await settle(); await click(20, 250); await page.keyboard.down("Shift"); await page.mouse.move(Math.max(A[0], B[0]) + 60, Math.max(A[1], B[1]) + 50); await page.mouse.down(); await page.mouse.move(Math.max(5, Math.min(A[0], B[0]) - 60), Math.min(A[1], B[1]) - 60, { steps: 10 }); await page.mouse.up(); await page.keyboard.up("Shift"); await sleep(1200); const selected = await page.evaluate(sel => JSON.parse(document.querySelector(sel).dataset.selectionJson).selectedIds.length, shape); if (selected < 2) throw new Error(`the marquee selected ${selected}`); await page.locator("#cad-play-shape").getByText("Utilities", { exact: true }).click(); await sleep(500); await page.locator("#cad-play-shape").getByText("Dislocate", { exact: true }).click(); await sleep(1000); const at = await handle("moveX"); if (!at) throw new Error("no moveX handle on screen"); await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0] + 45, at[1] + 20, { steps: 8 }); await page.mouse.up(); } },
 };
 const wanted = process.env.ONLY?.split(","), skipped = process.env.SKIP?.split(",") ?? [];
 const table = new Map();
 const fresh = async () => {
   await page.goto(url); await load();
-  await box(...A); await box(...B);
-  if (mode === "reload") { await sleep(3000); await page.reload(); await load(); A = [225, 270]; B = [320, 305]; }
+  const ids = [await drawn(...A), await drawn(...B)];
+  if (mode === "reload") { await sleep(3000); await page.reload(); await load(); }
+  await settle(); await click(20, 250); await sleep(1500);
+  /* the same two boxes are framed the same way in every row: swept once, then only checked */
+  if (mode !== "reload") return;
+  if (!framed) framed = await pointsOf(ids);
+  [A, B] = framed;
 };
 for (let round = 0; round < Number(count); round++) {
   A = [95, 320]; B = [215, 385];

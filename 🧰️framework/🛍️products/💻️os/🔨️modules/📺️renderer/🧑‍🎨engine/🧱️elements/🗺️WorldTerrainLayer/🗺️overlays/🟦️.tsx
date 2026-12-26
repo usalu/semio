@@ -75,7 +75,8 @@ export function TerrainMapFeatures({ tile, tileWidth, geometry, regionSource, se
 }) {
   const lift = tileWidth * 0.003;
   const [hovered, setHovered] = useState<string | null>(null);
-  const show = (feature: TerrainFeature) => () => {
+  const show = (feature: TerrainFeature) => (event: ThreeEvent<PointerEvent | MouseEvent>) => {
+    event.stopPropagation();
     setHovered(feature.id);
     onFeatureHover?.(feature.name || null);
   };
@@ -86,7 +87,7 @@ export function TerrainMapFeatures({ tile, tileWidth, geometry, regionSource, se
   const lit = (id: string) => hovered === id || (selectedIds?.has(id) ?? false);
   const positions = useMemo(() => [...tile.positions].sort((a, b) => a.id < b.id ? -1 : Number(a.id > b.id)), [tile.positions]);
   return (
-    <group>
+    <group onPointerMissed={hide}>
       {tile.regions.map((feature) => <TerrainRegionArea key={feature.id} geometry={geometry} source={regionSource} id={feature.id} lift={lift / 2} lit={lit(feature.id)} />)}
       {tile.regions.map((feature) => <TerrainPathLine key={feature.id} path={feature} color={lit(feature.id) ? COLORS.accent : COLORS.region} width={lit(feature.id) ? 5 : 3} lift={lift} order={3} onEnter={show(feature)} onLeave={hide} />)}
       {tile.routes.map((feature) => <TerrainPathLine key={feature.id} path={feature} color={lit(feature.id) ? COLORS.accent : COLORS.route} width={lit(feature.id) ? 6 : 4} lift={lift} order={5} onEnter={show(feature)} onLeave={hide} />)}
@@ -96,7 +97,7 @@ export function TerrainMapFeatures({ tile, tileWidth, geometry, regionSource, se
         const active = lit(feature.id);
         return (
           <group key={feature.id}>
-            <TerrainBadge name={feature.name} look={{ kind: "disc", fill: active ? COLORS.accent : COLORS.position }} position={[x, y, z + lift]} screenHeight={active ? MARKER_HEIGHT * 1.4 : MARKER_HEIGHT} order={32} onPointerOver={show(feature)} onPointerOut={hide} onPointerDown={onPositionDown && ((event) => onPositionDown(feature.id, event))} onPointerMove={onPositionMove} onPointerUp={onPositionUp} />
+            <TerrainBadge name={feature.name} look={{ kind: "disc", fill: active ? COLORS.accent : COLORS.position }} position={[x, y, z + lift]} screenHeight={active ? MARKER_HEIGHT * 1.4 : MARKER_HEIGHT} order={32} onPointerOver={show(feature)} onPointerOut={hide} onClick={show(feature)} onPointerDown={onPositionDown && ((event) => onPositionDown(feature.id, event))} onPointerMove={onPositionMove} onPointerUp={onPositionUp} />
             {feature.name ? <TerrainBadge look={{ kind: "label", text: feature.name, accent: active ? COLORS.accent : undefined }} position={[x, y, z + lift]} screenHeight={LABEL_HEIGHT} center={[0.5, -0.35]} userData={{ contourLabel: { id: feature.id, length: active ? Number.MAX_VALUE : Number.MAX_SAFE_INTEGER, anchor: [x, y, z + lift] } }} order={33} /> : null}
           </group>
         );
@@ -168,12 +169,12 @@ function TerrainContourSprite({ id, segments, elevation, point: [x, y, z], lift 
 }
 
 /** 🛣️ A draped outline of constant pixel width on a dark casing, pulled towards the eye so it never flickers into the surface. */
-function TerrainPathLine({ path, color, width, lift, order, onEnter, onLeave }: { readonly path: TerrainPath; readonly color: string; readonly width: number; readonly lift: number; readonly order: number; readonly onEnter: () => void; readonly onLeave: () => void }) {
+function TerrainPathLine({ path, color, width, lift, order, onEnter, onLeave }: { readonly path: TerrainPath; readonly color: string; readonly width: number; readonly lift: number; readonly order: number; readonly onEnter: (event: ThreeEvent<PointerEvent | MouseEvent>) => void; readonly onLeave: () => void }) {
   const points = useMemo(() => path.segments.flatMap(([a, b]) => [[a[0], a[1], a[2] + lift], [b[0], b[1], b[2] + lift]] as Point[]), [path, lift]);
   if (points.length === 0) return null;
   return (
     <group name={path.name}>
-      <Line points={points} segments color={COLORS.casing} lineWidth={width + 3} renderOrder={order} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} onPointerOver={onEnter} onPointerOut={onLeave} />
+      <Line points={points} segments color={COLORS.casing} lineWidth={width + 3} renderOrder={order} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} onPointerOver={onEnter} onPointerOut={onLeave} onClick={onEnter} />
       <Line points={points} segments color={color} lineWidth={width} renderOrder={order + 1} polygonOffset polygonOffsetFactor={-8} polygonOffsetUnits={-8} raycast={ignoreRaycast} />
     </group>
   );

@@ -36,7 +36,8 @@ fn source(vector: &Value) -> String {
 fn language_neutral_vectors_are_added_under_fresh_ids_and_undo_in_one_step() {
     for vector in vectors()["import"].as_array().expect("cases") {
         let before = map();
-        let operations = import_operations(&before, vector["name"].as_str().expect("name"), &source(vector)).expect("import");
+        let (operations, renamed) = counted_import_operations(&before, vector["name"].as_str().expect("name"), &source(vector)).expect("import");
+        assert_eq!(json!(renamed), vector["renamed"], "{}", vector["name"]);
         let (mut after, mut inverses) = (before.clone(), Vec::new());
         for operation in &operations {
             inverses.extend(operation.inverse(&after).expect("inverse"));
@@ -61,6 +62,9 @@ fn language_neutral_vectors_are_refused_with_their_code_and_reason() {
         let fault = import_operations(&map(), vector["name"].as_str().expect("name"), &source(vector)).expect_err("refused");
         assert_eq!(fault.code.0.to_string(), vector["code"].as_str().expect("code"));
         assert!(fault.message.contains(vector["reason"].as_str().expect("reason")), "{}", fault.message);
+        let german = REFUSALS.iter().find(|(code, _, _)| *code == fault.code.0.to_string()).expect("worded").2;
+        let worded = fault.params.iter().flat_map(|params| params.0.iter()).fold(german.to_string(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value));
+        assert!(worded.contains(vector["de"].as_str().expect("de")) && !worded.contains('{'), "{worded}");
     }
 }
 
@@ -72,7 +76,25 @@ fn language_neutral_vectors_export_a_file_that_reads_back() {
         if let Some(expected) = vector["text"].as_str() {
             assert_eq!(text, expected);
         }
-        assert_eq!(families(&(format.read)(text.as_bytes()).expect("read back")), vector["ids"], "{}", format.id);
+        assert_eq!(families(&(format.read)(text.as_bytes()).expect("read back").0), vector["ids"], "{}", format.id);
+    }
+}
+
+#[test]
+fn added_attributes_survive_export_and_import() {
+    let attributes = vectors()["attributes"].take();
+    let id = attributes["id"].as_str().expect("id");
+    let mut document = map();
+    let station = document.positions.iter_mut().find(|feature| feature.id == id).expect("feature");
+    let DslValue::Object(entries) = &mut station.data else { panic!("an object payload") };
+    entries.extend(attributes["values"].as_object().expect("values").iter().map(|(key, value)| (key.clone(), DslValue::from(value))));
+    for vector in attributes["exports"].as_array().expect("cases") {
+        let (format, text) = export_file(&document, vector["format"].as_str().expect("format")).expect("export");
+        let read = (format.read)(text.as_bytes()).expect("read back").0;
+        let feature = read.positions.iter().find(|feature| feature.id == id).expect("feature");
+        for (key, expected) in vector["values"].as_object().expect("values") {
+            assert_eq!(feature.data.get(key).map(Value::from).as_ref(), Some(expected), "{} {key}", format.id);
+        }
     }
 }
 

@@ -160,6 +160,10 @@ impl<J> OriginalWorkerJobAuthority<J>{
  pub fn receipt_pending(&self)->bool{self.original.receipt_pending()}
  pub fn retained_step_receipt(&self)->Option<(&RetainedCloneGrant,&RetainedCloneProgress)>{self.original.retained_step_receipt()}
  pub fn take_retained_step_receipt(&mut self)->Option<(RetainedCloneGrant,RetainedCloneProgress)>{self.original.take_retained_step_receipt()}
+ /// 🚫️ Retires a turn its caller refused: the receipt is withdrawn unaccepted and the next callback publishes the job's fault.
+ pub fn refuse_original_turn(&mut self){self.original.retained_receipt_pending=false;self.original.fault_pending=true;}
+ /// 🔁️ Offers a refused turn's outcome again under the receiving turn's grant, charging nothing.
+ pub fn reissue_refused_turn(&mut self,grant:RetainedCloneGrant){self.original.issued_retained=grant;self.original.retained_step_progress=Default::default();self.original.retained_receipt_pending=true;}
  pub fn retained_step_progress(&self)->RetainedCloneProgress{self.original.retained_step_progress()}
  pub fn retained_progress(&self)->RetainedCloneProgress{self.original.retained_progress()}
  pub fn retained_failure(&self)->Option<&OriginalTurnFailure>{self.original.retained_failure()}

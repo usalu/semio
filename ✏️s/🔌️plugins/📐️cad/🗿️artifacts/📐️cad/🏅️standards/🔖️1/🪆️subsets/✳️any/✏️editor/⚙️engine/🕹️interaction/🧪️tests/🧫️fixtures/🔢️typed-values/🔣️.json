@@ -16,6 +16,18 @@
     {"typed": "depth 2", "names": ["set.depth", "set.distance"], "event": "set.depth", "value": 2},
     {"typed": "colour 2", "names": ["set.width"], "ambiguous": [], "value": 2}
   ],
+  "submitCases": [
+    {
+      "interaction": "solid.sphere",
+      "staleDraft": "n",
+      "submitted": "d 2.75",
+      "geometry": {
+        "typology": "spatial.shape.solid.sphere",
+        "radius": 1.375,
+        "extent": [2.75, 2.75, 2.75]
+      }
+    }
+  ],
   "states": [
     {"interaction": "structure.structure.constructReinforcedConcreteColumn", "state": "column_section", "values": [{"event": "set.width", "field": "sectionWidth", "en": "Width", "de": "Breite"}, {"event": "set.depth", "field": "depth", "en": "Depth", "de": "Tiefe"}]},
     {"interaction": "structure.structure.constructReinforcedConcreteColumn", "state": "column_height", "values": [{"event": "set.height", "field": "height", "en": "Height", "de": "Höhe"}]},

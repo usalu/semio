@@ -15737,6 +15737,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-model",
  "semio-s-plugin-energy-engine-precompute",
  "semio-ui-declaration",
+ "semio-ui-locale",
  "serde_json",
 ]
 
@@ -15834,6 +15835,7 @@ dependencies = [
  "semio-s-plugin-energy-engine-site",
  "semio-s-plugin-energy-engine-units",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

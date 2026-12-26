@@ -1,0 +1,477 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs	2026-12-24 20:47:42
+@@ -27,6 +27,13 @@
+ /// 🌱️ Explicit actor for standalone genesis and named local test contexts.
+ pub const LOCAL_ACTOR_ID: &str = "local";
+ 
++/// 🧑️ The person behind an actor id: everything before `#`, which separates the person from one of their sessions
++/// (`user:{userId}#{session}`, `client-{person}#{session}`). Edit order and echo filtering use the whole id;
++/// what counts as one's own to undo uses the person.
++pub fn actor_person(actor: &str) -> &str {
++    actor.split_once('#').map_or(actor, |(person, _)| person)
++}
++
+ /// 📏️ The most bytes one edit holds, everywhere on its path; twin of `🟦️.ts`.
+ pub const EDIT_MAXIMUM_BYTES: usize = 64 * 1024 * 1024;
+ 
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-24 20:47:42
+@@ -8,7 +8,7 @@
+ 
+ pub use semio_framework_replication_mutation::{APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
+ pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
+-pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
++pub use semio_framework_replication_ids::{actor_person, ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+ pub use semio_framework_replication_edit::{ArtifactCanonicalEditAuthority, ArtifactCanonicalEditAuthorityCursor, ArtifactCanonicalEditIdentityCursor, Edit, MutationMeta, MutationOrigin, TransactionRef};
+ pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierComparison as RuntimeFrontierComparison, FrontierSummary, FrontierSummary as RuntimeFrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
+ pub use semio_framework_replication_mutation_messages::{ArtifactMessageComposeCursor, ArtifactMessageComposeRefusal, ArtifactMessageFragment, ArtifactMessageSource, ArtifactReplayPrepared, ArtifactReplayRetirementFactory, EditMessageLedgerRetirement, FinalMessageSelection, MessageCopyCursor, MutationMessageLedgerRetirement, MutationMessageRetirement, OperationMessageDrain, ReplayMessageAccumulator, ReplayRetirement, registered_replay_retirement_factory,registered_replay_retirement_factory_allocation_bytes};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs	2026-12-24 20:47:42
+@@ -275,7 +275,7 @@
+     /// ⚡️ The tail step `envelope` — one locally authored `Revert` or `Reinstate` — makes when it changes nothing but the
+     /// applied tail: the live cursor is the proven fold of the log ([`Self::fold_is_live`]) at this replica's line tip, the
+     /// transition sorts after every event, and it names exactly the operations of the applied tail edit (`Undo`) or of the redo
+-    /// top a tail step just moved there with nothing happening since (`Redo`), authored by that edit's own actor. The fold then
++    /// top a tail step just moved there with nothing happening since (`Redo`), authored by the person of that edit. The fold then
+     /// moves exactly that edit between the stacks (`crate::os_spr::fold_history_for`): a `Revert` pushes it onto the redo
+     /// stack, a `Reinstate` takes it back at its own HLC position, which is the tail (design §20.14, D22).
+     pub fn tail_step(&self, store_log: &StoreLog<P, Mutation>, store_cursor: &StoreCursor<P, Mutation>, store_live: &StoreLive<P, Mutation>, envelope: &semio_os_spr::MutationEnvelope) -> Option<TailStep> {
+@@ -291,7 +291,7 @@
+         let edit = store_log.envelope.vcs.edits.find_near(|edit| edit.id == *edit_id)?;
+         let owned: HashSet<MutationId> = semio_os_spr::mutation_ids_for_edit::<P, Mutation>(edit).into_iter().collect();
+         let exact = mutation_ids.len() == owned.len() && mutation_ids.iter().all(|mutation_id| owned.contains(mutation_id));
+-        (exact && edit.actor.as_deref().is_none_or(|actor| actor == envelope.actor.0.as_str())).then_some(step)
++        (exact && edit.actor.as_deref().is_none_or(|actor| protocol::actor_person(actor) == protocol::actor_person(envelope.actor.0.as_str()))).then_some(step)
+     }
+ 
+     //#endregion 🔖️EventSourcedHistory
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs	2026-12-24 20:47:42
+@@ -656,9 +656,9 @@
+         Ok(())
+     }
+ 
+-    /// 🖋️ Whether `edit_id` was authored by this opened actor; every other actor is foreign.
++    /// 🖋️ Whether `edit_id` was authored by the person of this opened actor, in this session or an earlier one.
+     pub fn edit_is_local(&self, edit_id: &str) -> bool {
+-        self.envelope.vcs.edits.find_near(|edit| edit.id == edit_id).is_some_and(|edit| edit.actor.as_deref() == Some(self.local_actor_id().0.as_str()))
++        self.envelope.vcs.edits.find_near(|edit| edit.id == edit_id).is_some_and(|edit| edit.actor.as_deref().is_some_and(|actor| protocol::actor_person(actor) == protocol::actor_person(self.local_actor_id().0.as_str())))
+     }
+ }
+ //#endregion 🔖️ArtifactStore
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/⬅️backbone-attach-undo-and-text-fidelity-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/⬅️backbone-attach-undo-and-text-fidelity-laws/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/⬅️backbone-attach-undo-and-text-fidelity-laws/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/⬅️backbone-attach-undo-and-text-fidelity-laws/🦀️.rs	2026-12-24 20:47:42
+@@ -128,6 +128,32 @@
+     assert!(reloaded.redo_edit_ids().is_empty());
+ }
+ 
++/// 🧑️ Undo belongs to the person: a later session of the same person reverts, another person's session does not.
++#[semio_framework_async_macros::async_test]
++async fn undo_follows_the_person_across_sessions() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧫️fixtures/🧫️undo-person/🔣️.json")).expect("undo person corpus");
++    for row in law["actors"].as_array().expect("actor rows") {
++        assert_eq!(Some(protocol::actor_person(row["actor"].as_str().unwrap())), row["person"].as_str(), "{}", row["actor"]);
++    }
++    let genesis = semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer;
++    let opened = |row: &serde_json::Value, key: &str| ActorId(row[key].as_str().unwrap().to_owned().into());
++    for row in law["reopens"].as_array().expect("reopen rows") {
++        let undoes = row["undoes"].as_bool().unwrap();
++        let mut store = ArtifactStore::new_with_actor(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &genesis), opened(row, "author"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
++        test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 1 })], transaction: None }).await.expect("apply");
++        let files = print_document_pack(store.envelope()).await.expect("print pack");
++        let parsed = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &genesis).await.expect("parse pack");
++        let mut reopened = ArtifactStore::new_with_actor(parsed.envelope, opened(row, "opener"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
++        let undone = test_support::dispatch_test_command(&mut reopened, ArtifactCommand::Undo).await;
++        assert_eq!(undone.is_ok(), undoes, "{}", row["name"]);
++        assert_eq!(reopened.snapshot().expect("snapshot").n, Some(if undoes { 0 } else { 1 }), "{}", row["name"]);
++        let files = print_document_pack(reopened.envelope()).await.expect("print pack");
++        let parsed = parse_document_pack::<DemoSnapshot, DemoMutation>(&files.pack, &files.spr, &genesis).await.expect("parse pack");
++        let again = ArtifactStore::new_with_actor(parsed.envelope, opened(row, "opener"), &semio_os_store_testing_doubles::DemoMemberStoreProducer::<_>::new()).await;
++        assert_eq!(again.snapshot_ref().n, reopened.snapshot_ref().n, "{}: the journal replays the revert", row["name"]);
++    }
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn compensating_undo_dispatches_semantic_command() {
+     let envelope: ArtifactEnvelope<DemoSnapshot, DemoMutation> = create_document_envelope("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json	2026-12-24 20:49:44
+@@ -0,0 +1,46 @@
++{
++  "actors": [
++    {
++      "actor": "client-9f3a#tab1",
++      "person": "client-9f3a"
++    },
++    {
++      "actor": "client-9f3a#tab2",
++      "person": "client-9f3a"
++    },
++    {
++      "actor": "user:u-1#tab1",
++      "person": "user:u-1"
++    },
++    {
++      "actor": "local",
++      "person": "local"
++    }
++  ],
++  "reopens": [
++    {
++      "name": "the same browser after a reload",
++      "author": "client-9f3a#tab1",
++      "opener": "client-9f3a#tab2",
++      "undoes": true
++    },
++    {
++      "name": "the same user after a reload",
++      "author": "user:u-1#tab1",
++      "opener": "user:u-1#tab2",
++      "undoes": true
++    },
++    {
++      "name": "another person",
++      "author": "client-9f3a#tab1",
++      "opener": "client-77c0#tab1",
++      "undoes": false
++    },
++    {
++      "name": "a document saved before actors named a person opens whole and is not one's own",
++      "author": "client-k3j9x",
++      "opener": "client-9f3a#tab1",
++      "undoes": false
++    }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🗣️interpreter-and-shell/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🗣️interpreter-and-shell/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🗣️interpreter-and-shell/🟦️.ts	2026-12-24 20:48:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🗣️interpreter-and-shell/🟦️.ts	2026-12-24 20:48:00
+@@ -35,7 +35,7 @@
+ import { AUTO_CHECKIN_IDLE_MS, AUTO_CHECKIN_EDIT_THRESHOLD, AutoCheckinScheduler, canCheckIn, type SyncPillState, computeSyncPillState, syncPillText } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellHelpers/transfer-checkin-tutorial";
+ import { bootFrameworkOs } from "@semio-tech/framework-os/modules/renderer/engine/elements/Shell";
+ import { ShellFaultBoundary } from "@semio-tech/framework-os/modules/renderer/engine/elements/Shell/fault-boundary";
+-import { SetWindowTitleContext, SetWindowIconContext, TutorialRecorder, type FrameworkOsShellProps, FrameworkOsShell, shellActorId, canonicalSurfaceId, reloadRetainsActiveApp, directoryCommandFromAction, mintDirectoryCommandRequestId, retainDirectoryCommandResult, DIRECTORY_COMMAND_RESULT_SLOTS, type DirectoryCommandResultSlotV1, type DirectoryCommandReceiptV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellHost";
++import { SetWindowTitleContext, SetWindowIconContext, TutorialRecorder, type FrameworkOsShellProps, FrameworkOsShell, shellActorId, shellPersonId, actorPerson, canonicalSurfaceId, reloadRetainsActiveApp, directoryCommandFromAction, mintDirectoryCommandRequestId, retainDirectoryCommandResult, DIRECTORY_COMMAND_RESULT_SLOTS, type DirectoryCommandResultSlotV1, type DirectoryCommandReceiptV1 } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellHost";
+ import { type PluginDispatchHintV1, type PluginOperationCompletion, type PluginWasmHandle, loadPluginModule, adaptPluginHandle, fetchDescriptorManifest, resolveDescriptorBeforeRuntime, applyUiPatchToRetained, decodeWirePatchOps, serializeCommandIngressForActor, serializePerActor } from "@semio-tech/framework-os/modules/renderer/engine/elements/PluginRuntime";
+ import { createDemandFrameScheduler } from "@semio-tech/framework/canvas/react-renderer";
+ import { createGraphSession, type FlowWasmSession, createFlowSession, type EditorWasmSession, createEditorSession, type RasterWasmSession, createRasterSession, type MapWasmSession, createMapSession, type TerrainWasmSession, createTerrainSession, BoardSessionFactoryContext, registerWasmBindingsV1, type WasmBindingsV1, resolveAppSurfaceSessionFactory, isFlowGraphScene } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
+@@ -154,6 +154,8 @@
+   type FrameworkOsShellProps,
+   FrameworkOsShell,
+   shellActorId,
++  shellPersonId,
++  actorPerson,
+   canonicalSurfaceId,
+   reloadRetainsActiveApp,
+   directoryCommandFromAction,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🧭️shell-routes-and-identity/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🧭️shell-routes-and-identity/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🧭️shell-routes-and-identity/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🧭️shell-routes-and-identity/🟦️.ts	2026-12-24 20:48:00
+@@ -1,6 +1,8 @@
+ /** 🧭️ The shell route classification, actor identity and directory command tests. */
+ import { expect, it } from "vitest";
+-import { parseShellRoute, shellActorId, canonicalSurfaceId, reloadRetainsActiveApp, directoryCommandFromAction, mintDirectoryCommandRequestId, retainDirectoryCommandResult, DIRECTORY_COMMAND_RESULT_SLOTS, type DirectoryCommandResultSlotV1, type DirectoryCommandReceiptV1 } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
++import { createMemoryStoragePort } from "@semio-tech/framework";
++import undoPerson from "../../../../../🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json";
++import { parseShellRoute, shellActorId, canonicalSurfaceId, actorPerson, shellPersonId, reloadRetainsActiveApp, directoryCommandFromAction, mintDirectoryCommandRequestId, retainDirectoryCommandResult, DIRECTORY_COMMAND_RESULT_SLOTS, type DirectoryCommandResultSlotV1, type DirectoryCommandReceiptV1 } from "../../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
+ 
+ /** 🆔 Registers the shell route, actor id, surface id, reload retention, directory command mapping and correlation nonce tests. */
+ export function registerShellRoutesAndIdentityTests(): void {
+@@ -11,9 +13,19 @@
+     expect(parseShellRoute("/unknown/path")).toEqual({ kind: "notFound", path: "/unknown/path" });
+     expect(parseShellRoute("/spaces/my-studio/instances/inst-1/extra")).toEqual({ kind: "notFound", path: "/spaces/my-studio/instances/inst-1/extra" });
+   });
+-  it("shellActorId mints user:{userId}#{sessionId} once identity resolves, else client-{sessionId}", () => {
+-    expect(shellActorId("sess-1", null)).toBe("client-sess-1");
+-    expect(shellActorId("sess-1", { userId: "u-1", email: "u1@semio.dev", displayName: "U1", hubBaseUrl: "http://127.0.0.1:8787", issuedAtMs: 0 })).toBe("user:u-1#sess-1");
++  it("shellActorId mints {person}#{sessionId}: user:{userId} once identity resolves, else client-{personId}", () => {
++    expect(shellActorId("sess-1", null, "p-1")).toBe("client-p-1#sess-1");
++    expect(shellActorId("sess-1", { userId: "u-1", email: "u1@semio.dev", displayName: "U1", hubBaseUrl: "http://127.0.0.1:8787", issuedAtMs: 0 }, "p-1")).toBe("user:u-1#sess-1");
++  });
++  it("keeps the person of one browser across reloads and tells persons apart", () => {
++    for (const row of undoPerson.actors) expect(actorPerson(row.actor), row.actor).toBe(row.person);
++    const browser = createMemoryStoragePort();
++    const first = shellActorId("tab-1", null, shellPersonId(browser));
++    const reloaded = shellActorId("tab-2", null, shellPersonId(browser));
++    expect(reloaded).not.toBe(first);
++    expect(actorPerson(reloaded)).toBe(actorPerson(first));
++    expect(actorPerson(shellActorId("tab-1", null, shellPersonId(createMemoryStoragePort())))).not.toBe(actorPerson(first));
++    expect(shellPersonId(browser)).toMatch(/^[0-9a-f]{32}$/);
+   });
+   it("canonicalSurfaceId formats <kind>@<standard>/<subset>#<role>", () => {
+     expect(canonicalSurfaceId({ artifactKind: "s.space.space", standard: "1", subset: "*" }, "editor")).toBe("s.space.space@1/*#editor");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts	2026-12-24 20:47:42
+@@ -149,12 +149,27 @@
+   };
+ }
+ 
+-/** 🪪️ Mints the shell actor id (contract §C0: `user:{userId}#{shellSessionId}`) once identity
+- * resolves; the pre-identity default stays `client-{shellSessionId}` (unchanged shape, just the
+- * random-suffix source now shared with the post-sign-in id so a reload's actor id is stable relative
+- * to its own tab even before/without a hub). */
+-export function shellActorId(sessionId: string, identity: Identity | null): string {
+-  return identity ? `user:${identity.userId}#${sessionId}` : `client-${sessionId}`;
++const SHELL_PERSON_STORAGE_KEY = "semio.shell.person";
++
++/** 🧑️ The random id of the person using this browser while nobody is signed in: minted once, kept in `storage` on the
++ * device, holding no personal data. Storage that keeps nothing (ephemeral brands, blocked storage) gives a new one. */
++export function shellPersonId(storage: StoragePort): string {
++  const kept = storage.get(SHELL_PERSON_STORAGE_KEY);
++  if (kept !== null && /^[0-9a-f]{32}$/.test(kept)) return kept;
++  const minted = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
++  storage.set(SHELL_PERSON_STORAGE_KEY, minted);
++  return storage.get(SHELL_PERSON_STORAGE_KEY) ?? minted;
++}
++
++/** 🪪️ Mints the shell actor id (contract §C0: `{person}#{shellSessionId}`): the person is `user:{userId}` once identity
++ * resolves, else `client-{personId}` of this browser; the session keeps two tabs apart. */
++export function shellActorId(sessionId: string, identity: Identity | null, personId: string): string {
++  return identity ? `user:${identity.userId}#${sessionId}` : `client-${personId}#${sessionId}`;
++}
++
++/** 🧑️ The person behind an actor id; twin of the guest's `actor_person`, which decides what one may undo. */
++export function actorPerson(actor: string): string {
++  return actor.split("#", 1)[0]!;
+ }
+ 
+ /** 🪪️ Canonical surface id (contract §C0 `<kind>@<standard>/<subset>#<role>`) for local UI routing.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts	2026-12-24 20:47:42
+@@ -10,11 +10,11 @@
+ //#region FrameworkOsShell
+ export type ShellCoreAfterIdentityAndDocumentPorts = ShellCoreAfterShellCoreState & ReturnType<typeof useIdentityAndDocumentPorts>;
+ export function useIdentityAndDocumentPorts(core: ShellCoreAfterShellCoreState) {
+-  const { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen } = useIdentityAgentBridgeAndDirectoryState({ core });
++  const { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellPersonIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen } = useIdentityAgentBridgeAndDirectoryState({ core });
+   const { captureDialogOrigin, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair } = useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, core });
+   const { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents } = useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess });
+   return {
+-    uiDevice, uiTheme, uiDriver, backboneWorkerRef, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef,
++    uiDevice, uiTheme, uiDriver, backboneWorkerRef, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellPersonIdRef, shellActorIdRef,
+     applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances,
+     agentBridge, identity, setIdentity, identityRef, identityOffline, setIdentityOffline, hubSessionRefused,
+     setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts	2026-12-24 20:47:42
+@@ -12,7 +12,7 @@
+ import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
+ import { shellIdentityResolutionV1 } from "../../🔀️surface-switch/🟦️.ts";
+ import { type Identity } from "@semio-tech/framework/config/mutations";
+-import { builtinUiThemes, type ElementsSurfaceDevice, resolveUiDriver, semioTheme, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
++import { builtinUiThemes, useShellScope, type ElementsSurfaceDevice, resolveUiDriver, semioTheme, type UiDriver, type UiTheme } from "@semio-tech/ui-react";
+ import { type DocumentOpeningReference } from "../../🧭️opening/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+@@ -24,7 +24,7 @@
+ import { shellAppFault } from "@semio-tech/framework/mcp/channel";
+ import type { BridgeInstanceRef } from "@semio-tech/framework/mcp/bridge";
+ import { LOCAL_SESSION_RECLAIM_INTERVAL_MS } from "../../🎚️shell-model/🟦️.tsx";
+-import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
++import { hubBootstrapOriginV1, hubSessionStorageV1, readViteSEnv, shellActorId, shellPersonId } from "../../🔐️identity-binding/🟦️.ts";
+ import { type DirectoryCommandResultSlotV1, type SpaceArtifactCreationOwnerV1 } from "../../🧾️space-artifact-creation/🟦️.ts";
+ import { type ShellSpaceAdministrationStateV1 } from "../../🏠️space-administration/🟦️.ts";
+ import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
+@@ -55,8 +55,12 @@
+    * post-sign-in `user:{userId}#{id}` one, so a tab's actor id only ever changes its PREFIX on sign-in,
+    * never re-mints the suffix mid-session. */
+   const shellSessionIdRef = useRef<string>(Math.random().toString(36).slice(2));
++  const { storage: shellPersonStorage } = useShellScope();
++  /** 🧑️ Who uses this browser while nobody is signed in: the same after a reload, so their edits stay theirs to undo. */
++  const [mintedShellPersonId] = useState(() => shellPersonId(shellPersonStorage));
++  const shellPersonIdRef = useRef<string>(mintedShellPersonId);
+   /** 🖋️ Stable per-tab actor id for hub `Hello`/presence frames and operation-origin filtering. */
+-  const shellActorIdRef = useRef<string>(`client-${shellSessionIdRef.current}`);
++  const shellActorIdRef = useRef<string>(shellActorId(shellSessionIdRef.current, null, mintedShellPersonId));
+   /** 🎛️ This host's real chrome as the bridge sees it. `useAgentBridge` runs before `dispatch`/`dock`
+    * exist, so the seam is a ref `useAgentShellPortV1` fills; until then every command is refused. */
+   const applyAgentShellCommandRef = useRef<AgentShellPortV1>({ observe: () => null, execute: () => "shell.not-mounted" });
+@@ -309,5 +313,5 @@
+    * already erased, so an unmount, identity change, 401/403 or scoped 4401 clears the pane. */
+   const [spaceAdministration, setSpaceAdministration] = useState<ShellSpaceAdministrationStateV1 | null>(null);
+   const [hubWorkspaceOpen, setHubWorkspaceOpen] = useState(false);
+-  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
++  return { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellPersonIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen };
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts	2026-12-24 20:47:42
+@@ -11,7 +11,7 @@
+ import type { useCatalogState } from "../🔶️catalog/🟦️.ts";
+ 
+ /** 🔹 Builds retireAuthenticatedInferencePresentation, cancelSessionAuthorityBootstrap of useDirectoryAndRoute. */
+-export function useRetireAuthenticatedInferenceState({ inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity }: Pick<ReturnType<typeof useCatalogState>, "inferencePortOpeningRef" | "backboneWorkerRef" | "inferencePortEpochRef" | "inferencePortOwnerRef" | "inferencePortAuthorityRef" | "dispatch" | "openDocumentSessionsRef" | "retiredSessionDocumentOwnersRef" | "inferenceHistoryByRuntimeKeyRef" | "setInferenceHistoryByRuntimeKey" | "shellActorIdRef" | "identityBootstrapAbortRef" | "hubEnv" | "sessionRefreshRef" | "hubSessionPortRef" | "verifiedSessionAuthorityRef" | "setVerifiedSessionAuthority" | "setIdentityOffline" | "setHubSessionRefused" | "shellSessionIdRef" | "identityClientInstanceIdRef" | "hubSessionCapability" | "ensureBackboneWorker" | "identitySnapshotResolverRef" | "setIdentity">) {
++export function useRetireAuthenticatedInferenceState({ inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, shellPersonIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity }: Pick<ReturnType<typeof useCatalogState>, "inferencePortOpeningRef" | "backboneWorkerRef" | "inferencePortEpochRef" | "inferencePortOwnerRef" | "inferencePortAuthorityRef" | "dispatch" | "openDocumentSessionsRef" | "retiredSessionDocumentOwnersRef" | "inferenceHistoryByRuntimeKeyRef" | "setInferenceHistoryByRuntimeKey" | "shellActorIdRef" | "identityBootstrapAbortRef" | "hubEnv" | "sessionRefreshRef" | "hubSessionPortRef" | "verifiedSessionAuthorityRef" | "setVerifiedSessionAuthority" | "setIdentityOffline" | "setHubSessionRefused" | "shellSessionIdRef" | "shellPersonIdRef" | "identityClientInstanceIdRef" | "hubSessionCapability" | "ensureBackboneWorker" | "identitySnapshotResolverRef" | "setIdentity">) {
+   /** 🧯️ Retires session-owned presentation immediately while the worker retains uncertain jobs. */
+   const retireAuthenticatedInferencePresentation = useCallback(() => {
+     inferencePortOpeningRef.current?.mailbox.close("inference-opening: identity retired");
+@@ -48,7 +48,7 @@
+     setVerifiedSessionAuthority(null);
+     setIdentityOffline(true);
+     setHubSessionRefused(true);
+-    shellActorIdRef.current = shellActorId(shellSessionIdRef.current, null);
++    shellActorIdRef.current = shellActorId(shellSessionIdRef.current, null, shellPersonIdRef.current);
+     setPluginRuntimeActor(shellActorIdRef.current);
+     const clientInstanceId = identityClientInstanceIdRef.current;
+     if (clientInstanceId !== null) {
+@@ -101,7 +101,7 @@
+           setIdentityOffline(false);
+           setHubSessionRefused(false);
+           const resolved: Identity = { userId: authority.userId, email: authority.email, displayName: authority.displayName, hubBaseUrl: hubEnv.hubBaseUrl, issuedAtMs: shownIdentity?.userId === authority.userId ? shownIdentity.issuedAtMs : Date.now() };
+-          shellActorIdRef.current = shellActorId(shellSessionIdRef.current, resolved);
++          shellActorIdRef.current = shellActorId(shellSessionIdRef.current, resolved, shellPersonIdRef.current);
+           setPluginRuntimeActor(shellActorIdRef.current);
+           if (sameIdentity(shownIdentity, resolved) && !authorityChanged) return;
+           shownIdentity = resolved;
+@@ -123,7 +123,7 @@
+           setVerifiedSessionAuthority(null);
+           setIdentityOffline(true);
+           setHubSessionRefused(true);
+-          shellActorIdRef.current = shellActorId(shellSessionIdRef.current, null);
++          shellActorIdRef.current = shellActorId(shellSessionIdRef.current, null, shellPersonIdRef.current);
+           setPluginRuntimeActor(shellActorIdRef.current);
+         },
+         onDegraded: (offline) => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🟦️.ts	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🟦️.ts	2026-12-24 20:47:42
+@@ -11,8 +11,8 @@
+  * erases page, receipt, and capability before the pane can be remounted under a new identity.
+  */
+ export function useDirectoryAndRoute(core: ShellCoreAfterBackboneWorker) {
+-  const { inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity, identity, verifiedSessionAuthority, hostPlugin, landingApp, session, directoryBootstrapEpochRef, directoryHomeOpeningRef, sessionRef, uiLocaleRef, uiTerminologyRef, refreshDirectoryHomeRef, retireDirectoryHomeOwner, directoryHomeOwnerRef, setDirectoryBootstrapUi, presenceCursorRef, hostMode, scope, identityResolutionRef, shellSessionLaneRef, shellRouteLedgerRef, plugins, pluginFilter, catalog, writeLocalDocumentRef, readLocalDocumentRef, recordLocalCatalogRef, cancelDirectoryBootstrap, dispatchSpaceAdministrationIntent, dispatchInferencePortIntent } = useCatalogState({ core });
+-  const { cancelSessionAuthorityBootstrap } = useRetireAuthenticatedInferenceState({ inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity });
++  const { inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, shellPersonIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity, identity, verifiedSessionAuthority, hostPlugin, landingApp, session, directoryBootstrapEpochRef, directoryHomeOpeningRef, sessionRef, uiLocaleRef, uiTerminologyRef, refreshDirectoryHomeRef, retireDirectoryHomeOwner, directoryHomeOwnerRef, setDirectoryBootstrapUi, presenceCursorRef, hostMode, scope, identityResolutionRef, shellSessionLaneRef, shellRouteLedgerRef, plugins, pluginFilter, catalog, writeLocalDocumentRef, readLocalDocumentRef, recordLocalCatalogRef, cancelDirectoryBootstrap, dispatchSpaceAdministrationIntent, dispatchInferencePortIntent } = useCatalogState({ core });
++  const { cancelSessionAuthorityBootstrap } = useRetireAuthenticatedInferenceState({ inferencePortOpeningRef, backboneWorkerRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, dispatch, openDocumentSessionsRef, retiredSessionDocumentOwnersRef, inferenceHistoryByRuntimeKeyRef, setInferenceHistoryByRuntimeKey, shellActorIdRef, identityBootstrapAbortRef, hubEnv, sessionRefreshRef, hubSessionPortRef, verifiedSessionAuthorityRef, setVerifiedSessionAuthority, setIdentityOffline, setHubSessionRefused, shellSessionIdRef, shellPersonIdRef, identityClientInstanceIdRef, hubSessionCapability, ensureBackboneWorker, identitySnapshotResolverRef, setIdentity });
+   const { shellUri, canGoBack, canGoForward, canGoUp, goBack, goForward, goUp, navigateHistory, notFoundPath, sessionRouteRef, sessionRoute, setSessionRoute, requestSessionRoute, navigateShellUri, dockLayoutStore, dockUiStateStore, registry } = useShellUriState({ identity, verifiedSessionAuthority, hubEnv, hostPlugin, landingApp, session, ensureBackboneWorker, directoryBootstrapEpochRef, directoryHomeOpeningRef, sessionRef, uiLocaleRef, uiTerminologyRef, refreshDirectoryHomeRef, retireDirectoryHomeOwner, directoryHomeOwnerRef, setDirectoryBootstrapUi, presenceCursorRef, hostMode, scope, identityResolutionRef, shellSessionLaneRef, shellRouteLedgerRef, plugins, pluginFilter, catalog });
+   return {
+     writeLocalDocumentRef, readLocalDocumentRef, recordLocalCatalogRef, cancelDirectoryBootstrap,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	2026-12-24 20:48:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	2026-12-24 20:48:00
+@@ -88,7 +88,9 @@
+   canonicalSurfaceId,
+   type FrameworkOsShellProps,
+   reloadRetainsActiveApp,
+-  shellActorId
++  shellActorId,
++  shellPersonId,
++  actorPerson
+ } from "./🔐️identity-binding/🟦️.ts";
+ 
+ export {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🔀️supersession-ledger/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🔀️supersession-ledger/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🔀️supersession-ledger/🦀️.rs	2026-12-24 20:49:43
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🔀️supersession-ledger/🦀️.rs	2026-12-24 20:49:44
+@@ -268,19 +268,20 @@
+     fn classify(&mut self, index: usize) {
+         let record = &self.records[index];
+         let targets: BTreeSet<&MutationId> = record.inputs.iter().map(|input| &input.target).collect();
+-        let undone = self.undo.get(&record.actor).and_then(|stack| {
++        let person: semio_framework_value::SharedUtf8 = protocol::actor_person(&record.actor).to_owned().into();
++        let undone = self.undo.get(&person).and_then(|stack| {
+             stack.iter().rev().copied().find(|&entry| {
+                 self.records[entry].scope == record.scope && self.held(entry, index).into_iter().collect::<BTreeSet<_>>() == targets && record.inputs.iter().all(|input| self.before(entry, &input.target).as_ref() == Some(&input.replacement))
+             })
+         });
+-        let redone = self.redo.get(&record.actor).and_then(|stack| stack.last().copied()).filter(|&(entry, undo)| {
++        let redone = self.redo.get(&person).and_then(|stack| stack.last().copied()).filter(|&(entry, undo)| {
+             undone.is_none()
+                 && self.records[entry].scope == record.scope
+                 && self.records[undo].inputs.iter().map(|input| &input.target).collect::<BTreeSet<_>>() == targets
+                 && self.undo_stands(undo, index)
+                 && record.inputs.iter().all(|input| self.records[entry].inputs.iter().any(|edited| edited.target == input.target && edited.replacement == input.replacement))
+         });
+-        let actor = record.actor.clone();
++        let actor = person;
+         let (role, entry) = match (undone, redone) {
+             (Some(entry), _) => {
+                 if let Some(stack) = self.undo.get_mut(&actor) {
+@@ -322,14 +323,14 @@
+     pub fn row_applied(&self, index: usize, applied: &HashSet<usize>) -> bool {
+         let record = &self.records[index];
+         match record.role {
+-            SupersedeRole::Undo => !self.undo.get(&record.actor).is_some_and(|stack| stack.contains(&record.entry)),
++            SupersedeRole::Undo => !self.undo.get(protocol::actor_person(&record.actor)).is_some_and(|stack| stack.contains(&record.entry)),
+             SupersedeRole::Edit | SupersedeRole::Redo => applied.contains(&record.entry),
+         }
+     }
+ 
+     /// ⏪️ Whether `actor` may take history edit `entry` back now: it is theirs, not undone, and in effect.
+     pub fn undoable(&self, actor: &str, entry: usize, applied: &HashSet<usize>) -> bool {
+-        applied.contains(&entry) && self.undo.get(actor).is_some_and(|stack| stack.contains(&entry))
++        applied.contains(&entry) && self.undo.get(protocol::actor_person(actor)).is_some_and(|stack| stack.contains(&entry))
+     }
+ 
+     /// ⏪️ The undo of history edit `entry`: its scope and each input it still owns, in the view of that scope, back to
+@@ -341,7 +342,7 @@
+ 
+     /// ⏩️ `actor`'s next redo: the newest undone history edit and its undo, while that undo still stands.
+     pub fn redo_top(&self, actor: &str) -> Option<(usize, usize)> {
+-        self.redo.get(actor).and_then(|stack| stack.last().copied()).filter(|&(_, undo)| self.undo_stands(undo, self.records.len()))
++        self.redo.get(protocol::actor_person(actor)).and_then(|stack| stack.last().copied()).filter(|&(_, undo)| self.undo_stands(undo, self.records.len()))
+     }
+ 
+     /// ⏩️ The redo of history edit `entry` undone by `undo`: its scope and its own input for every input the undo restored.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🪄️supersede-authoring-and-extension/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🪄️supersede-authoring-and-extension/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🪄️supersede-authoring-and-extension/🦀️.rs	2026-12-24 20:49:44
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🪄️supersede-authoring-and-extension/🦀️.rs	2026-12-24 20:49:44
+@@ -80,7 +80,7 @@
+     pub async fn revert_history_edit_row(&mut self, transition_id: &str, meta: &ActionMeta, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<InvocationResult, Fault> {
+         let local = self.stores.supersede_author().to_string();
+         let applied_entries = self.history.supersedes.applied_entries(self.stores.store.supersessions().iter());
+-        let target = self.history.supersedes.record(transition_id).filter(|(_, record)| record.role != SupersedeRole::Undo && record.actor.as_str() == local).map(|(_, record)| record.entry).filter(|entry| self.history.supersedes.undoable(&local, *entry, &applied_entries));
++        let target = self.history.supersedes.record(transition_id).filter(|(_, record)| record.role != SupersedeRole::Undo && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(&local)).map(|(_, record)| record.entry).filter(|entry| self.history.supersedes.undoable(&local, *entry, &applied_entries));
+         let authored = match target.map(|entry| self.history.supersedes.restore(entry)).filter(|(_, inputs)| !inputs.is_empty()) {
+             Some((scope, inputs)) => self.author_supersede(scope, inputs, identity).await?,
+             None => SupersedeAuthored::Refused,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs	2026-12-24 20:47:06
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs	2026-12-24 20:49:44
+@@ -112,7 +112,7 @@
+                 op_lines: Vec::new(),
+                 op_count: 0,
+                 applied: history.supersedes.row_applied(index, &reads.applied_entries),
+-                revertible: record.role != SupersedeRole::Undo && record.actor.as_str() == supersede_author && history.supersedes.undoable(supersede_author, record.entry, &reads.applied_entries),
++                revertible: record.role != SupersedeRole::Undo && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(supersede_author) && history.supersedes.undoable(supersede_author, record.entry, &reads.applied_entries),
+                 count: entry.count,
+                 inverse: None,
+                 transaction: None,
+@@ -140,7 +140,7 @@
+         let document_applied = position.is_some();
+         let child_applied = entry.child_edit_ids.iter().any(|edit_id| reads.child_applied_tails.contains(edit_id));
+         let local_actor = stores.store.local_actor_id();
+-        let revertible = (document_applied && edit.is_some_and(|edit| edit.actor.as_deref() == Some(local_actor.0.as_str()))) || child_applied || (entry.inverse.is_some() && !history.shell_undone.contains(&entry.seq));
++        let revertible = (document_applied && edit.is_some_and(|edit| edit.actor.as_deref().is_some_and(|actor| protocol::actor_person(actor) == protocol::actor_person(local_actor.0.as_str())))) || child_applied || (entry.inverse.is_some() && !history.shell_undone.contains(&entry.seq));
+         let child_edits: Vec<&time_travel::MemberEditHistory> = entry.child_edit_ids.iter().filter_map(|edit_id| reads.members.get(edit_id.as_str())).collect();
+         if edit.is_none() {
+             op_count = child_edits.iter().map(|child| child.op_count).sum();
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/⏪️time-travel/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/⏪️time-travel/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/⏪️time-travel/🦀️.rs	2026-12-24 20:49:44
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/⏪️time-travel/🦀️.rs	2026-12-24 20:49:44
+@@ -79,7 +79,7 @@
+         for entry in self.command_log.iter().rev() {
+             if let Some(transition_id) = entry.transition_id.as_deref() {
+                 let Some((_, record)) = self.supersedes.record(transition_id) else { continue };
+-                if record.actor.as_str() == local && record.role != SupersedeRole::Undo && self.supersedes.undoable(local, record.entry, &applied_entries) {
++                if protocol::actor_person(record.actor.as_str()) == protocol::actor_person(local) && record.role != SupersedeRole::Undo && self.supersedes.undoable(local, record.entry, &applied_entries) {
+                     return Some(record.entry);
+                 }
+                 continue;
+@@ -112,6 +112,6 @@
+     pub(crate) fn supersede_can_undo(&self, stores: &InstanceStores<A>) -> bool {
+         let local = stores.supersede_author();
+         let applied_entries = self.supersedes.applied_entries(stores.store.supersessions().iter());
+-        self.supersedes.records.iter().enumerate().any(|(index, record)| record.role == SupersedeRole::Edit && record.actor.as_str() == local && self.supersedes.undoable(local, index, &applied_entries))
++        self.supersedes.records.iter().enumerate().any(|(index, record)| record.role == SupersedeRole::Edit && protocol::actor_person(record.actor.as_str()) == protocol::actor_person(local) && self.supersedes.undoable(local, index, &applied_entries))
+     }
+ }

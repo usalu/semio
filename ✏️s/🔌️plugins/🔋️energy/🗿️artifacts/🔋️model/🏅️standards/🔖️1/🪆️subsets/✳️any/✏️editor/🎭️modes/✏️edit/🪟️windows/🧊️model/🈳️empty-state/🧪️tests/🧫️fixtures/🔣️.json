@@ -31,8 +31,12 @@
             "label": "Import model"
           },
           {
-            "action": "import-weather-file",
-            "label": "Choose weather"
+            "action": "openArtifactFile",
+            "label": "Choose weather",
+            "args": {
+              "bindAction": "select-weather-file",
+              "extensions": ".epw"
+            }
           }
         ]
       }
@@ -68,8 +72,12 @@
             "label": "Modell importieren"
           },
           {
-            "action": "import-weather-file",
-            "label": "Wetter wählen"
+            "action": "openArtifactFile",
+            "label": "Wetter wählen",
+            "args": {
+              "bindAction": "select-weather-file",
+              "extensions": ".epw"
+            }
           }
         ]
       }
@@ -105,8 +113,12 @@
             "label": "Import model"
           },
           {
-            "action": "import-weather-file",
-            "label": "Choose weather"
+            "action": "openArtifactFile",
+            "label": "Choose weather",
+            "args": {
+              "bindAction": "select-weather-file",
+              "extensions": ".epw"
+            }
           }
         ]
       }
@@ -139,8 +151,12 @@
             "label": "Import model"
           },
           {
-            "action": "import-weather-file",
-            "label": "Choose weather"
+            "action": "openArtifactFile",
+            "label": "Choose weather",
+            "args": {
+              "bindAction": "select-weather-file",
+              "extensions": ".epw"
+            }
           }
         ]
       }

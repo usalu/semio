@@ -247,23 +247,27 @@
             let admitted = artifact_app_laws::dispatch_fixture_action(&mut *app, "commitCheckpoint", Some(dv(serde_json::json!({ "message": "v1" }))), &meta(), &mut identity, cx, artifact_app_laws::fixture_mounted_policy().maintenance).await.expect("checkpoint admission");
             let (job, output) = finish_reserved_spawn_job(&admitted).await;
             assert!(PluginApp::admit_reserved_spawned_job(&mut *app, job, output).expect("queue checkpoint"));
+            let capacity = app.tools.typed_completion_outbox.capacity;
+            app.tools.typed_completion_outbox.capacity = app.tools.typed_completion_outbox.len();
             for _ in 0..1024 {
                 if app.pending.reserved_commits.front().is_some_and(|commit| commit.sealed.is_some()) { break; }
+                artifact_app_laws::fixture_next_host_turn(cx).expect("next host turn");
                 app.command_ctx().step_framework_reserved_commit(cx).await.expect("checkpoint unit");
             }
             assert!(app.pending.reserved_commits.front().is_some_and(|commit| commit.sealed.is_some()), "semantic checkpoint must seal");
             assert!(!app.tools.typed_completion_outbox.items.iter().any(|entry| entry.operation == job), "completion cannot precede original retirement");
-            let capacity = app.tools.typed_completion_outbox.capacity;
-            app.tools.typed_completion_outbox.capacity = app.tools.typed_completion_outbox.len();
             for _ in 0..1024 {
                 if app.pending.reserved_commits.front().is_some_and(|commit| commit.meta.terminal_is_empty() && commit.permit.lease.is_retired()) { break; }
+                artifact_app_laws::fixture_next_host_turn(cx).expect("next host turn");
                 app.command_ctx().step_framework_reserved_commit(cx).await.expect("retire checkpoint owners");
             }
             assert!(app.pending.reserved_commits.front().is_some_and(|commit| commit.meta.terminal_is_empty() && commit.permit.lease.is_retired()), "original owners retire even when the completion outbox is full");
+            artifact_app_laws::fixture_next_host_turn(cx).expect("next host turn");
             app.command_ctx().step_framework_reserved_commit(cx).await.expect("backpressured completion");
             assert!(app.pending.reserved_commit_outcome.is_none(), "the sealed outcome remains owned while the witness is backpressured");
             assert!(!app.tools.typed_completion_outbox.items.iter().any(|entry| entry.operation == job));
             app.tools.typed_completion_outbox.capacity = capacity;
+            artifact_app_laws::fixture_next_host_turn(cx).expect("next host turn");
             app.command_ctx().step_framework_reserved_commit(cx).await.expect("publish checkpoint completion");
             assert_eq!(app.tools.typed_completion_outbox.items.iter().filter(|entry| entry.operation == job).count(), 1);
             assert!(PluginApp::take_reserved_commit_outcome(&mut *app).expect("checkpoint outcome").is_ok());
@@ -276,7 +280,7 @@
     }
 
     /// 📇️ The whole load path: saved bytes opened in the reactor. A pair closed by its history head opens into the same
-    /// document, history and revision as one that replays, and in nearly as few units for a long history as for a short one.
+    /// document, history and revision as one that replays (both into one host document, whose id the revision covers), and in nearly as few units for a long history as for a short one.
     #[semio_framework_async_macros::async_test]
     async fn a_saved_pair_loads_by_its_head_as_it_loads_by_replay() {
         let law: Value = serde_json::from_str(include_str!("🔣️.json")).expect("head load law");
@@ -293,10 +297,14 @@
             let headed = source.stores.test_store().await.snapshot_pack().await.expect("the pair saves with its head");
             let plain = store::os_store::text_format::print_document_pack(source.stores.test_store().await.envelope()).await.expect("the pair saves without a head");
             assert_ne!(headed.spr, plain.spr, "{count} edits: the saved pair carries a head");
+            let files = PluginApp::read_state(&mut *source, law["stateRead"]["files"].to_string().as_bytes()).await.expect("binary state read");
+            assert_eq!(files, protocol::encode_document_files(&plain.pack, &plain.spr));
+            let ops = PluginApp::read_state(&mut *source, law["stateRead"]["ops"].to_string().as_bytes()).await.expect("text history state read");
+            assert_eq!(ops, plain.ops.as_bytes());
             artifact_app_laws::close_registered_fixture_app(&mut source.0,source.1,cx).expect("source fixture paid terminal close");
             let mut opened = Vec::new();
+            let mut app = contract_composed_app(mounted_policy, &mut identity).await;
             for files in [headed, plain] {
-                let mut app = contract_composed_app(mounted_policy, &mut identity).await;
                 let load = semio_framework::kernel::Effect::LoadDocument { pack: files.pack, spr: files.spr };
                 let before = cx.original_work_units_spent();
                 assert_eq!(artifact_app_laws::load_published_documents(&mut *app, std::slice::from_ref(&load), &mut identity, cx).await.expect("load"), 1);
@@ -305,8 +313,8 @@
                 let store = app.stores.test_store().await;
                 let history = (store.applied_edit_ids().iter().cloned().collect::<Vec<_>>(), store.redo_edit_ids().iter().cloned().collect::<Vec<_>>(), store.current_checkpoint_id().map(str::to_string), store.content_revision());
                 opened.push((units, projection, history));
-                artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("loaded fixture paid terminal close");
             }
+            artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("loaded fixture paid terminal close");
             let (head, replay) = (&opened[0], &opened[1]);
             assert_eq!((head.1, &head.2), (replay.1, &replay.2), "{count} edits: both openings give the same document and history");
             eprintln!("load of {count} edits: {} units by head, {} by replay", head.0, replay.0);
@@ -314,6 +322,37 @@
         }
         let bound = law["headLoad"]["growthBound"].as_f64().unwrap();
         assert!((by_head[by_head.len() - 1] as f64) <= by_head[0] as f64 * bound, "loading by head grows with the history: {by_head:?} units");
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }
+
+    /// 🐢️ A member whose history takes more status polls to decode than the load's stall ceiling still loads: every poll that
+    /// moved the member open counts as progress, although neither a record nor a member completes.
+    #[semio_framework_async_macros::async_test]
+    async fn a_member_history_longer_than_the_poll_ceiling_loads() {
+        let law: Value = serde_json::from_str(include_str!("🔣️.json")).expect("long member history law");
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let mut identity = semio_plugin_testing_laws::artifact_app_laws::fixture_identity();
+        let mut source = contract_composed_app(mounted_policy, &mut identity).await;
+        register_test_child(&mut source, "child-1").await;
+        let values: Vec<i32> = law["longMemberHistory"]["memberValues"].as_array().expect("member values").iter().map(|value| i32::try_from(value.as_i64().expect("member value")).expect("member value fits")).collect();
+        for value in &values {
+            source.dispatch_typed(TestCommand::CompositeEdit { slot: "slot".into(), child_id: "child-1".into(), child_value: *value }, &meta(), &mut identity, cx).await.expect("member edit");
+        }
+        let archive = source.child_composition.document_archive(&source.stores).await.expect("the composed document saves");
+        artifact_app_laws::close_registered_fixture_app(&mut source.0,source.1,cx).expect("source fixture paid terminal close");
+
+        let mut app = contract_composed_app(mounted_policy, &mut identity).await;
+        let operation = artifact_app_laws::LAW_DOCUMENT_LOAD_OPERATION;
+        artifact_app_laws::admit_document_archive_load(&mut *app, operation, archive, cx).expect("the archive is admitted");
+        let measure = artifact_app_laws::settle_document_archive_load_measured(&mut *app, operation, &mut identity, cx).await.expect("a long member history loads");
+        let ceiling = law["longMemberHistory"]["pollCeiling"].as_u64().expect("poll ceiling");
+        assert!(u64::try_from(measure.polls).expect("polls fit") > ceiling, "the law needs a load longer than the ceiling: {} polls", measure.polls);
+        assert_eq!(reads_child_count(&app).await, *values.last().expect("at least one member value"), "the member arrives with its whole history applied");
+        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("loaded fixture paid terminal close");
+
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
 

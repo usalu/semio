@@ -1,0 +1,253 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🟦️.ts	2026-12-25 19:01:08
+@@ -0,0 +1,69 @@
++/** 🧮️ The page half of saving only what changed: the store worker joins a difference onto the archive it was last given and
++ * hands on the whole archive, so what is stored never changes. Nothing is written unless the joined bytes carry the announced
++ * digest; whenever they cannot, the whole archive is asked for, and each such time is counted. Rust twin `🏪️store/🧮️archive-delta`. */
++
++export type ArchiveDeltaOpV1 = Readonly<{ copy: readonly [offset: number, length: number] } | { insert: Uint8Array }>;
++export type ArchiveDeltaV1 = Readonly<{ baseBytes: number; baseDigest: string; digest: string; ops: readonly ArchiveDeltaOpV1[] }>;
++
++/** 🔏️ FNV-1a, 64 bit, in four 16 bit limbs (`0x100000001b3` = `0x1b3` + `0x100` two limbs up). */
++export function archiveDigestV1(bytes: Uint8Array): string {
++  let a = 0x2325, b = 0x8422, c = 0x9ce4, d = 0xcbf2;
++  for (let index = 0; index < bytes.length; index += 1) {
++    a ^= bytes[index]!;
++    const low = a * 0x1b3;
++    const second = b * 0x1b3 + (low >>> 16);
++    const third = c * 0x1b3 + a * 0x100 + (second >>> 16);
++    const fourth = d * 0x1b3 + b * 0x100 + (third >>> 16);
++    a = low & 0xffff;
++    b = second & 0xffff;
++    c = third & 0xffff;
++    d = fourth & 0xffff;
++  }
++  return [d, c, b, a].map((limb) => limb.toString(16).padStart(4, "0")).join("");
++}
++
++/** 🪡️ The next archive, or `null` when `base` is not the one the delta was made from, a run leaves it, or the digest differs. */
++export function applyArchiveDeltaV1(base: Uint8Array, delta: ArchiveDeltaV1): Uint8Array | null {
++  if (base.length !== delta.baseBytes || archiveDigestV1(base) !== delta.baseDigest) return null;
++  const runs: Uint8Array[] = [];
++  let length = 0;
++  for (const op of delta.ops) {
++    if ("copy" in op) {
++      const [offset, count] = op.copy;
++      if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(count) || offset < 0 || count < 0 || offset + count > base.length) return null;
++      runs.push(base.subarray(offset, offset + count));
++    } else runs.push(op.insert);
++    length += runs[runs.length - 1]!.length;
++  }
++  const next = new Uint8Array(length);
++  let at = 0;
++  for (const run of runs) {
++    next.set(run, at);
++    at += run.length;
++  }
++  return archiveDigestV1(next) === delta.digest ? next : null;
++}
++
++/** 🗄️ What one document's store worker holds for the next difference: the newest archive it was GIVEN (written or still queued). The store decides, not the page. */
++export class ArchiveDeltaReceiverV1 {
++  #held: Uint8Array | null = null;
++  #wholeAsked = 0;
++
++  /** 🔢️ How often a difference could not be joined and the whole archive had to be asked for. */
++  get wholeAsked(): number {
++    return this.#wholeAsked;
++  }
++
++  /** 📥️ A whole archive arrived, was read from the store, or `null`: the store changed under this worker (another tab, another device). */
++  hold(archive: Uint8Array | null): void {
++    this.#held = archive;
++  }
++
++  /** 🧩️ The whole archive the difference stands for, to be written like any other; `null` asks for the whole one and holds nothing until it came. */
++  take(delta: ArchiveDeltaV1): Uint8Array | null {
++    const next = this.#held === null ? null : applyArchiveDeltaV1(this.#held, delta);
++    if (next === null) this.#wholeAsked += 1;
++    this.#held = next;
++    return next;
++  }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🧮️delta/🧪️tests/🟦️.test.ts	2026-12-25 19:01:21
+@@ -0,0 +1,41 @@
++/** 🧪️ Laws of joining an archive difference, over the cases the Rust side cuts them from; Node's own BigInt arithmetic is the digest oracle. */
++import { describe, expect, it } from "vitest";
++import fixture from "../../../../🧮️archive-delta/🧫️fixtures/🔣️.json";
++import { applyArchiveDeltaV1, archiveDigestV1, ArchiveDeltaReceiverV1, type ArchiveDeltaV1 } from "../🟦️.ts";
++
++const bytes = (text: string) => new TextEncoder().encode(text);
++const oracle = (data: Uint8Array) => data.reduce((hash, byte) => ((hash ^ BigInt(byte)) * 0x100000001b3n) & 0xffffffffffffffffn, 0xcbf29ce484222325n).toString(16).padStart(16, "0");
++const deltaOf = (row: (typeof fixture.cases)[number]): ArchiveDeltaV1 => ({ baseBytes: bytes(row.base).length, baseDigest: row.baseDigest, digest: row.digest, ops: row.ops.map((op) => ("insert" in op ? { insert: bytes(op.insert as string) } : { copy: op.copy as [number, number] })) });
++
++describe("archive difference", () => {
++  it.each(fixture.cases)("$name", (row) => {
++    const base = bytes(row.base), next = bytes(row.next);
++    expect([archiveDigestV1(base), archiveDigestV1(next)]).toEqual([oracle(base), oracle(next)]);
++    expect([row.baseDigest, row.digest]).toEqual([oracle(base), oracle(next)]);
++    expect(applyArchiveDeltaV1(base, deltaOf(row))).toEqual(next);
++  });
++
++  it.each(fixture.cases)("$name: broken off after any op, the store keeps the old archive and asks for the whole one", (row) => {
++    const delta = deltaOf(row);
++    for (let kept = 0; kept < delta.ops.length; kept += 1) {
++      const receiver = new ArchiveDeltaReceiverV1();
++      receiver.hold(bytes(row.base));
++      expect(receiver.take({ ...delta, ops: delta.ops.slice(0, kept) })).toBeNull();
++      expect(receiver.wholeAsked).toBe(1);
++      expect(receiver.take(delta)).toBeNull();
++      expect(receiver.wholeAsked).toBe(2);
++    }
++  });
++
++  it("asks for the whole archive when nothing is held, when the store changed under it and for runs outside the base", () => {
++    const row = fixture.cases[2]!, delta = deltaOf(row), receiver = new ArchiveDeltaReceiverV1();
++    expect(receiver.take(delta)).toBeNull();
++    receiver.hold(bytes(row.base));
++    expect(receiver.take(delta)).toEqual(bytes(row.next));
++    receiver.hold(bytes("another tab's archive"));
++    expect(receiver.take(delta)).toBeNull();
++    receiver.hold(bytes(row.base));
++    expect(receiver.take({ ...delta, ops: [{ copy: [0, delta.baseBytes + 1] }] })).toBeNull();
++    expect(receiver.wholeAsked).toBe(3);
++  });
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧮️archive-delta/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧮️archive-delta/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧮️archive-delta/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧮️archive-delta/🧫️fixtures/🔣️.json	2026-12-25 19:01:08
+@@ -0,0 +1,131 @@
++{
++ "block": 64,
++ "cases": [
++  {
++   "name": "nothing held",
++   "base": "",
++   "next": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "baseDigest": "cbf29ce484222325",
++   "digest": "ed4b089c1ec85964",
++   "ops": [
++    {
++     "insert": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012"
++    }
++   ]
++  },
++  {
++   "name": "unchanged",
++   "base": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "next": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "baseDigest": "ed4b089c1ec85964",
++   "digest": "ed4b089c1ec85964",
++   "ops": [
++    {
++     "copy": [
++      0,
++      578
++     ]
++    }
++   ]
++  },
++  {
++   "name": "one edit more, before the commit",
++   "base": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "next": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres][edit 0012 object-04965 placed at 12.5 metres];commit 0013",
++   "baseDigest": "ed4b089c1ec85964",
++   "digest": "8e87a06a86137300",
++   "ops": [
++    {
++     "copy": [
++      0,
++      566
++     ]
++    },
++    {
++     "insert": "[edit 0012 object-04965 placed at 12.5 metres];commit 0013"
++    }
++   ]
++  },
++  {
++   "name": "an undo adds a transition behind the edits",
++   "base": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "next": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres]{undo 0011};commit 0013",
++   "baseDigest": "ed4b089c1ec85964",
++   "digest": "28520dac35823573",
++   "ops": [
++    {
++     "copy": [
++      0,
++      566
++     ]
++    },
++    {
++     "insert": "{undo 0011};commit 0013"
++    }
++   ]
++  },
++  {
++   "name": "a new edit goes before the transitions",
++   "base": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres]{undo 0011}{redo 0011};commit 0014",
++   "next": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres][edit 0012 object-04965 placed at 12.5 metres]{undo 0011}{redo 0011};commit 0015",
++   "baseDigest": "fdaf40260e90f8a4",
++   "digest": "beac7b084ae1bbec",
++   "ops": [
++    {
++     "copy": [
++      0,
++      566
++     ]
++    },
++    {
++     "insert": "[edit 0012 object-04965 placed at 12.5 metres]{undo 0011}{redo 0011};commit 0015"
++    }
++   ]
++  },
++  {
++   "name": "a length field at the front changes too",
++   "base": "len:0412|doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "next": "len:0475|doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres][edit 0012 object-04965 placed at 12.5 metres];commit 0013",
++   "baseDigest": "08076f8ead5e8852",
++   "digest": "d7d4e5d1fa650a47",
++   "ops": [
++    {
++     "insert": "len:0475"
++    },
++    {
++     "copy": [
++      8,
++      567
++     ]
++    },
++    {
++     "insert": "[edit 0012 object-04965 placed at 12.5 metres];commit 0013"
++    }
++   ]
++  },
++  {
++   "name": "another document",
++   "base": "doc:house schema:cad.v1;[edit 0000 object-00000 placed at 0.0 metres][edit 0001 object-07919 placed at 1.1 metres][edit 0002 object-05831 placed at 2.2 metres][edit 0003 object-03743 placed at 3.3 metres][edit 0004 object-01655 placed at 4.4 metres][edit 0005 object-09574 placed at 5.5 metres][edit 0006 object-07486 placed at 6.6 metres][edit 0007 object-05398 placed at 7.0 metres][edit 0008 object-03310 placed at 8.1 metres][edit 0009 object-01222 placed at 9.2 metres][edit 0010 object-09141 placed at 10.3 metres][edit 0011 object-07053 placed at 11.4 metres];commit 0012",
++   "next": "[other 0000 object-00000 placed at 0.0 metres][other 0001 object-07919 placed at 1.1 metres][other 0002 object-05831 placed at 2.2 metres][other 0003 object-03743 placed at 3.3 metres][other 0004 object-01655 placed at 4.4 metres][other 0005 object-09574 placed at 5.5 metres][other 0006 object-07486 placed at 6.6 metres][other 0007 object-05398 placed at 7.0 metres][other 0008 object-03310 placed at 8.1 metres]",
++   "baseDigest": "ed4b089c1ec85964",
++   "digest": "840b559c13a6a310",
++   "ops": [
++    {
++     "insert": "[other 0000 object-00000 placed at 0.0 metres][other 0001 object-07919 placed at 1.1 metres][other 0002 object-05831 placed at 2.2 metres][other 0003 object-03743 placed at 3.3 metres][other 0004 object-01655 placed at 4.4 metres][other 0005 object-09574 placed at 5.5 metres][other 0006 object-07486 placed at 6.6 metres][other 0007 object-05398 placed at 7.0 metres][other 0008 object-03310 placed at 8.1 metres]"
++    }
++   ]
++  },
++  {
++   "name": "shorter than one block",
++   "base": "abc",
++   "next": "abd",
++   "baseDigest": "e71fa2190541574b",
++   "digest": "e71fa71905415fca",
++   "ops": [
++    {
++     "insert": "abd"
++    }
++   ]
++  }
++ ]
++}

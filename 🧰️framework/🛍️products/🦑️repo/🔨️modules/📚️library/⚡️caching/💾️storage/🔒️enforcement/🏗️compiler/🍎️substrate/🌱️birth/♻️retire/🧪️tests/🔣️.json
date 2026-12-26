@@ -190,5 +190,81 @@
       "holders": false,
       "inUse": false
     }
+  ],
+  "owners": [
+    {
+      "id": "dead-pid",
+      "startMs": 1000000,
+      "alive": false,
+      "started": "gone",
+      "owner": false
+    },
+    {
+      "id": "same-start",
+      "startMs": 1000000,
+      "alive": true,
+      "started": 1000900,
+      "owner": true
+    },
+    {
+      "id": "reused-pid",
+      "startMs": 1000000,
+      "alive": true,
+      "started": 9000000,
+      "owner": false
+    },
+    {
+      "id": "start-unreadable",
+      "startMs": 1000000,
+      "alive": true,
+      "started": "unknown",
+      "owner": true
+    },
+    {
+      "id": "ended-between-the-probes",
+      "startMs": 1000000,
+      "alive": true,
+      "started": "gone",
+      "owner": false
+    },
+    {
+      "id": "no-recorded-start",
+      "startMs": null,
+      "alive": true,
+      "started": 9000000,
+      "owner": true
+    }
+  ],
+  "openTables": [
+    {
+      "id": "file-below",
+      "directory": "/c/b/r",
+      "table": "p7\nf3\nn/c/b/r/m/u/x.rlib\n",
+      "held": true
+    },
+    {
+      "id": "directory-itself",
+      "directory": "/c/b/r",
+      "table": "p7\nfcwd\nn/c/b/r\n",
+      "held": true
+    },
+    {
+      "id": "sibling-with-same-prefix",
+      "directory": "/c/b/r",
+      "table": "p7\nf3\nn/c/b/r.orphaned/x\n",
+      "held": false
+    },
+    {
+      "id": "escaped-name",
+      "directory": "/c/🦀/r",
+      "table": "p7\nf3\nn/c/\\xf0\\x9f\\xa6\\x80/r/x\n",
+      "held": true
+    },
+    {
+      "id": "elsewhere",
+      "directory": "/c/b/r",
+      "table": "p7\nf3\nn/c/b/d/x\n",
+      "held": false
+    }
   ]
 }

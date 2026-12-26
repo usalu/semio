@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs
+@@ -1,6 +1,6 @@
+ //! 👁️ The causal encoder reads actual retained Edit fields and original encoded operation pages.
+ use super::*;
+-use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES};
++use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
+ 
+ /// 🪪️ The Store lends these unchanged original headers under its real publication fence.
+ #[derive(Clone,Copy)]
+@@ -31,7 +31,7 @@
+             F::DiffPayload=>{if row!=self.current{return Err(invalid())}self.forward.ok_or_else(invalid)?.payload_len()?},
+             F::InversePayload=>0,
+             F::Target(index)=>self.targets(row)?.ok_or_else(invalid)?.segment_len(index)?,_=>self.original_text(row,field)?.len(),
+-        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
++        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
+     }
+     fn read_bytes(&self,row:usize,field:CausalEnvelopeField,offset:usize,output:&mut[u8])->Result<usize,ValueError>{
+         use CausalEnvelopeField as F;match field{

@@ -31,12 +31,24 @@ async function transact(mode, body) {
   try {
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction(["documents", "owners", "blobs"], mode, { durability: "strict" });
-      let answer;
-      transaction.oncomplete = () => resolve(answer);
-      transaction.onerror = transaction.onabort = () => reject(transaction.error ?? answer);
+      let answer, complete = false, finished = false;
+      const finish = () => { if (complete && finished) resolve(answer); };
+      transaction.oncomplete = () => { complete = true; finish(); };
+      transaction.onabort = () => reject(transaction.error ?? answer ?? new Error("IndexedDB transaction aborted"));
       const store = (name) => transaction.objectStore(name);
-      const get = (name, key) => new Promise((ready) => { store(name).get(key).onsuccess = (event) => ready(event.target.result); });
-      body({ get, put: (name, key, value) => store(name).put(value, key), refuse: (status) => { answer = { status }; transaction.abort(); } }).then((value) => { if (value !== undefined) answer = value; });
+      const get = (name, key) => new Promise((ready, fail) => {
+        const request = store(name).get(key);
+        request.onsuccess = () => ready(request.result);
+        request.onerror = () => fail(request.error ?? new Error("IndexedDB read failed"));
+      });
+      Promise.resolve().then(() => body({ get, put: (name, key, value) => store(name).put(value, key), refuse: (status) => { answer = { status }; transaction.abort(); } })).then((value) => {
+        if (value !== undefined) answer = value;
+        finished = true;
+        finish();
+      }, (error) => {
+        try { transaction.abort(); } catch {}
+        reject(error);
+      });
     });
   } finally { database.close(); }
 }

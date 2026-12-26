@@ -2,8 +2,9 @@
 //! one hour at a time into storage admitted once and read back through bounded reads.
 //!
 //! 🔗️ Layout: a 64-byte header, a directory (location, zones, meters, series, ignored output variables,
-//! approximations), a summary block updated in place (monthly meter totals and peaks, site peaks, zone
-//! statistics) and the `f32` data block (one hourly column per meter, one column per published series).
+//! approximations, sizing basis), a summary block updated in place (monthly meter totals and peaks, monthly water
+//! volumes, site peaks, zone statistics), the `f32` data block (one hourly column per meter, one column per
+//! published series) and the face block (monthly scales and cumulative energies of every surface and window).
 
 use crate::comfort::{pmv, ComfortInput};
 pub use crate::meters::EndUse;
@@ -18,8 +19,14 @@ pub const LEDGER_READ_BYTES: usize = 64;
 pub const LEDGER_TOTAL_BYTES: usize = Carrier::ALL.len() * 12 * 8;
 const SITE_PEAK_BYTES: usize = 12;
 const BOOK_OFFSET_AT: usize = 44;
-const ZONE_COUNTERS: usize = 7;
-const ZONE_SUMMARY_BYTES: usize = 2 * SITE_PEAK_BYTES + 9 * 8 + ZONE_COUNTERS * 4;
+const SIZED_AT: usize = 48;
+const FACES_AT: usize = 52;
+/// 🗓️ Month slots per face: a year that starts inside a month touches thirteen.
+pub const FACE_MONTH_SLOTS: usize = 13;
+const FACE_BOUNDS_BYTES: usize = 4 * 16;
+const FACE_SLOT_BYTES: usize = 4 * 4;
+const ZONE_COUNTERS: usize = 9;
+const ZONE_SUMMARY_BYTES: usize = 2 * SITE_PEAK_BYTES + 9 * 8 + ZONE_COUNTERS * 4 + ZONE_SIZING_BYTES;
 const ZONE_ENVELOPE_AT: usize = 2 * SITE_PEAK_BYTES + 6 * 8;
 /// 🧱️ Hourly facility columns: one per carrier, the heating and cooling loads delivered to zones, then
 /// the electricity flows.
@@ -221,6 +228,10 @@ pub fn affected_end_uses(code: &str) -> u16 {
     end_uses.iter().fold(0, |mask, end_use| mask | 1 << end_use_code(*end_use))
 }
 
+const fn face_block_bytes(faces: usize) -> usize {
+    FACE_BOUNDS_BYTES + faces * FACE_MONTH_SLOTS * FACE_SLOT_BYTES
+}
+
 /// 🗺️ Everything a ledger is admitted from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LedgerPlan {
@@ -232,6 +243,10 @@ pub struct LedgerPlan {
     pub synthetic_weather: bool,
     pub start: (u16, u8, u8),
     pub hours: u32,
+    /// 📐️ The sizing basis the run will publish design loads for.
+    pub sizing: Option<SizingBasis>,
+    /// 🧱️ Opaque surfaces plus windows, the rows of the face block.
+    pub faces: u32,
 }
 
 impl LedgerPlan {
@@ -251,7 +266,8 @@ impl LedgerPlan {
             })
             .collect();
         let (series, ignored_outputs) = requested_series(&model.output_variables, &zones);
-        Self { zones, series, ignored_outputs, approximations: Vec::new(), location: location.to_string(), synthetic_weather, start, hours }
+        let faces = (model.surfaces.len() + model.fenestrations.len()) as u32;
+        Self { zones, series, ignored_outputs, approximations: Vec::new(), location: location.to_string(), synthetic_weather, start, hours, sizing: None, faces }
     }
 }
 
@@ -310,6 +326,9 @@ pub struct ZoneHour {
     pub equipment_cooling_w: f64,
     pub unmet_heating_w: f64,
     pub unmet_cooling_w: f64,
+    /// 🎚️ The thermostat setpoints of the hour, `None` for a zone without a thermostat.
+    pub heating_setpoint_c: Option<f64>,
+    pub cooling_setpoint_c: Option<f64>,
 }
 
 /// 😌️ The Fanger vote closer to neutral of a winter (1.0 clo) and a summer (0.5 clo) occupant at 1.1 met
@@ -374,6 +393,10 @@ pub struct Ledger {
     month_start: u32,
     months_elapsed: u32,
     envelope_j: Vec<[f64; 3]>,
+    start: (u16, u8, u8),
+    faces: usize,
+    face_at: usize,
+    month_closes: bool,
 }
 
 fn put_text(bytes: &mut Vec<u8>, text: &str) {
@@ -395,10 +418,12 @@ impl Ledger {
             + 2
             + plan.ignored_outputs.iter().map(|name| 2 + name.len()).sum::<usize>()
             + 2
-            + plan.approximations.iter().map(|note| 3 + 2 + note.code.len() + 4 + note.entities.iter().map(|name| 2 + name.len()).sum::<usize>()).sum::<usize>();
-        let summary = BOOK_BYTES + LEDGER_COLUMNS * COLUMN_SUMMARY_BYTES + plan.zones.len() * ZONE_SUMMARY_BYTES;
+            + plan.approximations.iter().map(|note| 3 + 2 + note.code.len() + 4 + note.entities.iter().map(|name| 2 + name.len()).sum::<usize>()).sum::<usize>()
+            + sizing_basis_bytes(plan.sizing.as_ref());
+        let summary = BOOK_BYTES + WATER_BYTES + LEDGER_COLUMNS * COLUMN_SUMMARY_BYTES + plan.zones.len() * ZONE_SUMMARY_BYTES;
         let samples = plan.series.iter().try_fold(LEDGER_COLUMNS.checked_mul(plan.hours as usize)?, |total, series| total.checked_add(series.period.capacity(plan.hours) as usize))?;
-        LEDGER_HEADER_BYTES.checked_add(directory)?.checked_add(summary)?.checked_add(samples.checked_mul(4)?)
+        let faces = (plan.faces as usize).checked_mul(FACE_MONTH_SLOTS * FACE_SLOT_BYTES)?.checked_add(FACE_BOUNDS_BYTES)?;
+        LEDGER_HEADER_BYTES.checked_add(directory)?.checked_add(summary)?.checked_add(samples.checked_mul(4)?)?.checked_add(faces)
     }
 
     /// 🧱️ Admits the whole image once; `None` when the extent cannot be reserved.
@@ -441,17 +466,24 @@ impl Ledger {
                 put_text(&mut bytes, name);
             }
         }
+        encode_sizing_basis(plan.sizing.as_ref(), &mut bytes);
         let book = bytes.len() + 4;
         bytes.extend_from_slice(&0u32.to_le_bytes());
-        let columns = book + BOOK_BYTES;
+        let columns = book + BOOK_BYTES + WATER_BYTES;
         let zones = columns + LEDGER_COLUMNS * COLUMN_SUMMARY_BYTES;
         let column_data = zones + plan.zones.len() * ZONE_SUMMARY_BYTES;
         let series_data = column_data + LEDGER_COLUMNS * plan.hours as usize * 4;
-        let total = series_data + sample * 4;
+        let face_at = series_data + sample * 4;
+        let total = face_at + face_block_bytes(plan.faces as usize);
         bytes.try_reserve_exact(total.saturating_sub(bytes.len())).ok()?;
         bytes.resize(total, 0);
         bytes[book - 4..book].copy_from_slice(&(book as u32).to_le_bytes());
         bytes[BOOK_OFFSET_AT..BOOK_OFFSET_AT + 4].copy_from_slice(&(book as u32).to_le_bytes());
+        bytes[FACES_AT..FACES_AT + 4].copy_from_slice(&plan.faces.to_le_bytes());
+        bytes[FACES_AT + 4..FACES_AT + 8].copy_from_slice(&(face_at as u32).to_le_bytes());
+        for (field, bound) in bytes[face_at..face_at + FACE_BOUNDS_BYTES].chunks_exact_mut(8).enumerate() {
+            bound.copy_from_slice(&if field % 2 == 0 { f64::INFINITY } else { f64::NEG_INFINITY }.to_le_bytes());
+        }
         for index in 0..plan.zones.len() {
             let record = zones + index * ZONE_SUMMARY_BYTES + 2 * SITE_PEAK_BYTES;
             bytes[record..record + 8].copy_from_slice(&f64::INFINITY.to_le_bytes());
@@ -481,6 +513,10 @@ impl Ledger {
             month_start: 0,
             months_elapsed: 0,
             envelope_j: vec![[0.0; 3]; plan.zones.len()],
+            start: plan.start,
+            faces: plan.faces as usize,
+            face_at,
+            month_closes: false,
         })
     }
 
@@ -503,6 +539,10 @@ impl Ledger {
 
     fn f64_at(&self, offset: usize) -> f64 {
         f64::from_le_bytes(self.bytes[offset..offset + 8].try_into().unwrap_or_default())
+    }
+
+    fn f32_at(&self, offset: usize) -> f32 {
+        f32::from_le_bytes(self.bytes[offset..offset + 4].try_into().unwrap_or_default())
     }
 
     fn set_f64(&mut self, offset: usize, value: f64) {
@@ -538,6 +578,7 @@ impl Ledger {
             self.month = month;
             self.month_start = hour;
         }
+        self.month_closes = hour + 1 >= self.hours || (hour % 24 == 23 && date_of(self.start, hour + 1).1 != month);
         self.current.iter_mut().for_each(|value| *value = 0.0);
         for index in 0..self.site_series.len() {
             self.sample(self.site_series[index], outdoor_temperature_c);
@@ -623,6 +664,7 @@ impl Ledger {
         self.add_f64(range + 32, hour_values.internal_gains_w / 1000.0);
         self.add_f64(range + 40, hour_values.convective_gains_w / 1000.0);
         let counters = record + ZONE_ENVELOPE_AT + 3 * 8;
+        let [below, above] = setpoint_misses(hour_values.air_temperature_c, hour_values.heating_setpoint_c, hour_values.cooling_setpoint_c);
         for (index, happened) in [
             vote.abs() <= COMFORT_PMV,
             vote > COMFORT_PMV,
@@ -631,11 +673,44 @@ impl Ledger {
             hour_values.unmet_cooling_w > UNMET_THRESHOLD_W,
             hour_values.air_temperature_c > 32.0,
             hour_values.air_temperature_c < 10.0,
+            below,
+            above,
         ]
         .into_iter()
         .enumerate()
         {
             self.count(counters + index * 4, happened);
+        }
+    }
+
+    /// 📐️ Records the design loads of the next zone, in directory order.
+    pub fn record_sizing(&mut self, zone: usize, sizing: ZoneSizing) {
+        if zone >= self.zones.len() {
+            return;
+        }
+        let at = self.offsets.zones + (zone + 1) * ZONE_SUMMARY_BYTES - ZONE_SIZING_BYTES;
+        self.bytes[at..at + ZONE_SIZING_BYTES].copy_from_slice(&sizing.to_bytes());
+        self.bytes[SIZED_AT..SIZED_AT + 4].copy_from_slice(&(zone as u32 + 1).to_le_bytes());
+    }
+
+    /// 🧱️ Stores one face's cumulative energies in J for the open month; a closing month widens the scales.
+    pub fn record_face(&mut self, face: usize, joules: [f64; 4]) {
+        let slot = self.months_elapsed as usize;
+        if self.month == 0 || face >= self.faces || slot >= FACE_MONTH_SLOTS {
+            return;
+        }
+        let at = self.face_at + FACE_BOUNDS_BYTES + (face * FACE_MONTH_SLOTS + slot) * FACE_SLOT_BYTES;
+        for (field, joules) in joules.into_iter().enumerate() {
+            let total = (joules / 3_600_000.0) as f32;
+            let at = at + field * 4;
+            self.bytes[at..at + 4].copy_from_slice(&total.to_le_bytes());
+            if self.month_closes {
+                let before = if slot == 0 { 0.0 } else { self.f32_at(at - FACE_SLOT_BYTES) };
+                let value = f64::from(total) - f64::from(before);
+                let bound = self.face_at + field * 16;
+                self.set_f64(bound, self.f64_at(bound).min(value));
+                self.set_f64(bound + 8, self.f64_at(bound + 8).max(value));
+            }
         }
     }
 
@@ -702,6 +777,18 @@ pub fn end_use_kwh(image: &[u8], end_use: EndUse) -> f64 {
     let end_use = usize::from(end_use_code(end_use));
     Carrier::ALL.into_iter().filter(|carrier| *carrier != Carrier::OnSiteGeneration && end_use < END_USES.len()).map(|carrier| booked_kwh(image, carrier, end_use)).sum()
 }
+
+#[path = "📐️sizing-basis/🦀️.rs"]
+mod sizing_basis;
+pub use sizing_basis::*;
+
+#[path = "🎯️setpoint-band/🦀️.rs"]
+mod setpoint_band;
+pub use setpoint_band::*;
+
+#[path = "🚰️water-volume/🦀️.rs"]
+mod water_volume;
+pub use water_volume::*;
 
 #[path = "🌿️factors/🦀️.rs"]
 mod factors;

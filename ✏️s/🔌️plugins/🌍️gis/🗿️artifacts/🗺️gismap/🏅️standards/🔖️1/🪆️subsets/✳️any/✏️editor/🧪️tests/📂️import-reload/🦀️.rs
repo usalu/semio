@@ -110,3 +110,30 @@ async fn a_document_of_several_import_batches_and_an_undo_reopens_under_the_brow
     close(&mut second);
     close(&mut first);
 }
+
+/// 📸️ A saved document opens in work and polls bounded by the bytes of its composed members. One poll runs a batch of
+/// member steps, so the load is measured as a whole.
+#[semio_framework_async_macros::async_test]
+async fn each_member_snapshot_decodes_in_bounded_work_and_polls_per_byte() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️cases.json")).expect("cases");
+    let bounds = &cases["memberSnapshot"];
+    let units = u128::from(bounds["maximumUnitsPerByte"].as_u64().expect("units"));
+    let polls = u128::from(bounds["maximumPollsPerKilobyte"].as_u64().expect("polls"));
+    let mut saved = app().await;
+    import(&mut saved, 0, bounds["imported"].as_u64().expect("imported") as usize).await;
+    let archive = PluginApp::document_archive(&saved.0).await.expect("archive");
+    let bytes = archive.members.iter().map(|member| member.envelope_pack.len() as u128).collect::<Vec<_>>();
+    let mut opened = app().await;
+    admit_document_archive_load(&mut opened.0, LOAD_OPERATION, archive, opened.1.cx()).expect("admission");
+    let (mut work, mut count) = (0u128, 0u128);
+    settle_document_archive_load_observed(&mut opened.0, LOAD_OPERATION, &mut fixture_identity(), opened.1.cx(), |_, _, spent| (work, count) = (work + spent, count + 1))
+        .await
+        .expect("the saved document opens");
+    let (members, length) = (bytes.len(), bytes.into_iter().sum::<u128>());
+    eprintln!("[{members} members] bytes={length} work={work} polls={count}");
+    assert!(members > 0 && count > 0, "the document composes members and loads over polls");
+    assert!(work <= length * units, "{work} work units for {length} member bytes");
+    assert!(count * 1024 <= length.max(1024) * polls, "{count} polls for {length} member bytes");
+    close(&mut opened);
+    close(&mut saved);
+}

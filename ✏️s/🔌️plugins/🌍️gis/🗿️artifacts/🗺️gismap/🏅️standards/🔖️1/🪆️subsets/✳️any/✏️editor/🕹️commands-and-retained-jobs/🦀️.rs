@@ -38,6 +38,11 @@ semio_plugin::app_commands! {
         "goTo" as "go-to" => go_to::GoTo,
         "fitSelection" as "fit-selection" => fit_selection::FitSelection,
         "moveLayer" as "move-layer" => move_layer::MoveLayer,
+        "addFeatureProperty" as "add-feature-property" => add_feature_property::AddFeatureProperty,
+        "removeFeatureProperty" as "remove-feature-property" => remove_feature_property::RemoveFeatureProperty,
+        "splitRoute" as "split-route" => split_route::SplitRoute,
+        "joinRoutes" as "join-routes" => join_routes::JoinRoutes,
+        "toggleSnapping" as "toggle-snapping" => toggle_snapping::ToggleSnapping,
     }
 }
 //#endregion 🔖️Commands
@@ -53,7 +58,7 @@ pub struct Gis2dPlayApp;
 
 //#region 🧵️RetainedCommands
 pub const GIS2D_RETAINED_TOOL_IDS: &[&str] =
-    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer"];
+    &["setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping"];
 
 const GIS2D_RETAINED_PAYLOAD_SCHEMA: &str = "gis.map.tool-command.v1";
 
@@ -90,6 +95,11 @@ pub const GIS2D_RETAINED_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "goTo", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "fitSelection", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "moveLayer", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "addFeatureProperty", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "removeFeatureProperty", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "splitRoute", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "joinRoutes", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "toggleSnapping", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
 ];
 
 fn gis2d_retained_contract() -> ToolExecutionContract {
@@ -99,31 +109,23 @@ fn gis2d_retained_contract() -> ToolExecutionContract {
 pub(super) fn gis2d_map_window_mutation(command: &Gis2dCommand, document: &GisMapSnapshot, config: &MapWindowConfig, selected: &[String]) -> Option<MapWindowConfigMutation> {
     let camera = |camera_json: String| MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json });
     match command {
-        Gis2dCommand::GoTo(payload) => go_to::camera(payload, document, config).map(camera),
-        Gis2dCommand::FitSelection(_) => fit_selection::camera(document, config, selected).map(camera),
+        Gis2dCommand::GoTo(payload) => go_to::camera(payload, document).map(camera),
+        Gis2dCommand::FitSelection(payload) => fit_selection::camera(payload, document, selected).map(camera),
         Gis2dCommand::SetActiveExample(payload) if !payload.example_id.is_empty() => {
-            let mut host = crate::editor::gis2d::maphost::map_host_from(&crate::standards::v1::subsets::any::io::text::snapshot::default_document(), config);
-            host.fit_world_camera();
-            Some(MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: host.camera_json() }))
+            Some(camera(crate::editor::gis2d::maphost::world_camera()))
         }
         Gis2dCommand::ToggleLayerVisibility(payload) => {
             let visible = !layer_visible(config, &payload.layer_id);
             Some(MapWindowConfigMutation::SetLayerVisibility(map_config_mutations::SetLayerVisibility { layer_id: payload.layer_id.clone(), visible: (!visible).then_some(false) }))
         }
+        Gis2dCommand::ToggleSnapping(_) => Some(MapWindowConfigMutation::SetFreePlacement(map_config_mutations::SetFreePlacement { value: !config.free_placement })),
         Gis2dCommand::MoveLayer(payload) => move_layer::order(payload, document, config).map(|order| MapWindowConfigMutation::SetLayerOrder(map_config_mutations::SetLayerOrder { order })),
-        Gis2dCommand::FitWorld(_) => {
-            let mut host = crate::editor::gis2d::maphost::map_host_from(document, config);
-            host.fit_world_camera();
-            Some(MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: host.camera_json() }))
-        }
+        Gis2dCommand::FitWorld(_) => Some(camera(crate::editor::gis2d::maphost::world_camera())),
         Gis2dCommand::SetCamera(payload) => Some(MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: payload.camera_json.clone() })),
         Gis2dCommand::SetRenderMode(payload) => Some(MapWindowConfigMutation::SetRenderMode(map_config_mutations::SetRenderMode { value: payload.value.clone() })),
         Gis2dCommand::SetVectorStyle(payload) => Some(MapWindowConfigMutation::SetVectorStyle(map_config_mutations::SetVectorStyle { value: payload.value.clone() })),
         Gis2dCommand::SetLodMode(payload) => Some(MapWindowConfigMutation::SetLodMode(map_config_mutations::SetLodMode { value: payload.value.clone() })),
-        Gis2dCommand::FocusFeature(payload) => {
-            let mut host = crate::editor::gis2d::maphost::map_host_from(document, config);
-            host.focus_feature(&payload.feature_kind, &payload.feature_id).then(|| MapWindowConfigMutation::SetCamera(map_config_mutations::SetCamera { camera_json: host.camera_json() }))
-        }
+        Gis2dCommand::FocusFeature(payload) => focus_feature::camera(payload, document).map(camera),
         Gis2dCommand::SetLayerStrokeScale(payload) => {
             let value = semio_framework_surface::tiled_map::clamp_map_layer_weight(payload.value);
             Some(MapWindowConfigMutation::SetLayerStrokeScale(map_config_mutations::SetLayerStrokeScale { layer_id: payload.layer_id.clone(), value: (value != 1.0).then_some(value) }))
@@ -177,6 +179,9 @@ impl ArtifactCommandWork<EditorApp<Gis2dPlayApp>> for GisMapWindowWork {
         let mut emit = match input.command {
             Gis2dCommand::DeleteSelection(_) => delete_features(input.snapshot, &selected),
             Gis2dCommand::DuplicateSelection(_) => duplicate_features(input.snapshot, &selected),
+            Gis2dCommand::JoinRoutes(_) => join_selected_routes(input.snapshot, &selected)?,
+            Gis2dCommand::SplitRoute(payload) => split_route::apply(payload, input.snapshot, &selected)?,
+            Gis2dCommand::ImportMapFileContent(file) => transfer::import_emit(input.snapshot, file, input.context.and_then(|context| context.view_state.as_deref()))?,
             command => command.dispatch(&doc, &config_view)?,
         };
         if let Some(mutation) = gis2d_map_window_mutation(input.command, input.snapshot, &config, &selected) {
@@ -246,7 +251,7 @@ impl Gis2dRetainedCommandJobFactory {
         factory_type: Gis2dRetainedCommandJobFactory,
         contract: ToolExecutionContract::bounded_first_step(8_192, 64, 64, 16_384, 7_500),
         tools: [
-            "setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer",
+            "setActiveExample", "patchPositions", "patchRoutes", "patchRoute", "addFeature", "moveFeature", "renameFeature", "setFeatureProperty", "deleteFeature", "deleteSelection", "toggleLayerVisibility", "fitWorld", "setCamera", "setRenderMode", "setVectorStyle", "setLodMode", "focusFeature", "setLayerStrokeScale", "openSource", "proposeBoundsRegion", "importMapFile", "drawFeature", "editVertex", "setFeatureStyle", "duplicateSelection", "goTo", "fitSelection", "moveLayer", "addFeatureProperty", "removeFeatureProperty", "splitRoute", "joinRoutes", "toggleSnapping",
         ]
     }
 }

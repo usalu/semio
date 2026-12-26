@@ -235,9 +235,7 @@ impl EditorHost {
             self.anchor = span.start;
             self.caret = span.end;
         } else {
-            let offset = char_boundary_at_or_before(&self.text, offset);
-            self.anchor = offset;
-            self.caret = offset;
+            (self.anchor, self.caret) = word_around(&self.text, char_boundary_at_or_before(&self.text, offset));
         }
         self.finish_caret_update();
     }
@@ -758,3 +756,11 @@ impl EditorHost {
     }
 }
 // #endregion 🔖️EditorState
+
+/// 🔤️ The word at a character boundary, or the one that ends there: letters, digits and underscores. Elsewhere both ends are the boundary.
+fn word_around(text: &str, offset: usize) -> (usize, usize) {
+    let part = |ch: &char| ch.is_alphanumeric() || *ch == '_';
+    let start = offset - text[..offset].chars().rev().take_while(part).map(char::len_utf8).sum::<usize>();
+    let end = offset + text[offset..].chars().take_while(part).map(char::len_utf8).sum::<usize>();
+    (start, end)
+}

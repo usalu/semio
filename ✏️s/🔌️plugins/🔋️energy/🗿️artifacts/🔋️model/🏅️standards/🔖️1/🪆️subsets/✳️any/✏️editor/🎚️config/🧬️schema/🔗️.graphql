@@ -5,4 +5,5 @@ type EnergyModelConfig {
   systemTimestepMinutes: Int! @state(class: CONFIG)
   warmupDays: Int! @state(class: CONFIG)
   resultField: String! @state(class: CONFIG)
+  unitSystem: String! @state(class: CONFIG)
 }

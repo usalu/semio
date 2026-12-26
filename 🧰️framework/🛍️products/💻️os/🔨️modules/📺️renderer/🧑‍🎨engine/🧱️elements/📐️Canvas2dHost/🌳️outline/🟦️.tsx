@@ -1,6 +1,6 @@
 /** 🌳️ The accessible outline of a canvas: the app's localized `outline` on its meta layer as a multi-select listbox, with live announcements. */
 import { canvas2dLayerRecords } from "@semio-tech/framework";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
 export type CanvasOutlineRowV1 = { readonly id: string; readonly label: string; readonly selected: boolean };
 
@@ -26,13 +26,34 @@ export type CanvasOutlineStepV1 = {
   readonly handled: boolean;
 };
 
+function validSelectionOutlineV1(outline: CanvasOutlineV1 | null | undefined): outline is CanvasOutlineV1 {
+  if (!outline || !outline.page) return false;
+  const { page, rows, before, after, offset, total } = outline;
+  return [outline.label, outline.hint, outline.summary, outline.domainId, outline.granularity, page.domainId, page.granularity, page.anchor].every((value) => typeof value === "string")
+    && Number.isInteger(offset) && offset >= 0 && Number.isInteger(total) && total >= 0
+    && (before === null || typeof before === "string") && (after === null || typeof after === "string")
+    && Number.isFinite(page.step) && Array.isArray(page.keep) && page.keep.every((id) => typeof id === "string")
+    && Array.isArray(rows) && rows.every((row) => row && typeof row.id === "string" && typeof row.label === "string" && typeof row.selected === "boolean");
+}
+
 /** 🔎️ The outline the app declared, `null` when its meta layer carries none. */
 export function canvasOutlineV1(layersJson: string | undefined): CanvasOutlineV1 | null {
   if (!layersJson) return null;
   try {
     const records = canvas2dLayerRecords(layersJson) as readonly { readonly role?: string; readonly outline?: CanvasOutlineV1 }[];
     const outline = records.find((record) => record.role === "meta" && record.outline)?.outline;
-    return outline && Array.isArray(outline.rows) ? outline : null;
+    return validSelectionOutlineV1(outline) ? outline : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 🗂️ The outline carried directly by a retained scene. */
+export function selectionOutlineV1(json: string | undefined): CanvasOutlineV1 | null {
+  if (!json) return null;
+  try {
+    const outline = JSON.parse(json) as CanvasOutlineV1 | null;
+    return validSelectionOutlineV1(outline) ? outline : null;
   } catch {
     return null;
   }
@@ -73,9 +94,16 @@ export function canvasOutlinePageArgsV1(outline: CanvasOutlineV1, offset: number
   return { domainId: outline.page.domainId, targets: JSON.stringify(targets), merge: "replace", method: "pick" };
 }
 
-/** ♿️ Visually hidden until it holds focus, then a panel over the canvas with a visible focus ring; never a keyboard trap. */
-export function CanvasOutlineV1(props: Readonly<{ layersJson: string | undefined; onSelect(args: ReturnType<typeof canvasOutlineSelectArgsV1>): void | Promise<unknown>; onLeave(): void }>) {
-  const outline = canvasOutlineV1(props.layersJson);
+type SelectionOutlineActionsV1 = Readonly<{ onSelect(args: ReturnType<typeof canvasOutlineSelectArgsV1>): void | Promise<unknown>; onLeave(): void }>;
+
+/** 🧩️ Adapts the Canvas2d meta lane to the shared selection outline. */
+export function CanvasOutlineV1({ layersJson, ...actions }: SelectionOutlineActionsV1 & { readonly layersJson: string | undefined }) {
+  const outline = useMemo(() => canvasOutlineV1(layersJson), [layersJson]);
+  return <SelectionOutlineV1 outline={outline} {...actions} />;
+}
+
+/** ♿️ The common selection outline with a visible focus panel and a live announcement. */
+export function SelectionOutlineV1({ outline, onSelect, onLeave }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1 | null }) {
   const [held, setHeld] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const id = useId();
@@ -92,7 +120,7 @@ export function CanvasOutlineV1(props: Readonly<{ layersJson: string | undefined
     menuFor.current = null;
     list.current?.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true }));
   }, [menuReady]);
-  if (!outline) return null;
+  if (!outline || active === null) return null;
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
     const step = canvasOutlineStepV1(outline, active, event.key, event.shiftKey);
     if (!step) return;
@@ -102,12 +130,19 @@ export function CanvasOutlineV1(props: Readonly<{ layersJson: string | undefined
     }
     setHeld(step.activeId);
     if (step.select && (event.key === "ContextMenu" || event.key === "F10")) menuFor.current = step.activeId;
-    if (step.select) void props.onSelect(canvasOutlineSelectArgsV1(outline, step.select));
-    if (step.page !== null) void props.onSelect(canvasOutlinePageArgsV1(outline, step.page));
-    if (step.leave) props.onLeave();
+    if (step.select) void onSelect(canvasOutlineSelectArgsV1(outline, step.select));
+    if (step.page !== null) void onSelect(canvasOutlinePageArgsV1(outline, step.page));
+    if (step.leave) onLeave();
   };
   return (
-    <div data-canvas-outline="" className={focused ? "absolute top-single left-single z-40 max-h-[60%] max-w-[24rem] overflow-auto border bg-background p-single text-xs shadow" : "sr-only"}>
+    <div
+      data-canvas-outline=""
+      className={focused ? "absolute top-single left-single z-40 max-h-[60%] max-w-[24rem] overflow-auto border bg-background p-single text-xs shadow" : "sr-only"}
+      onPointerDown={(event) => event.stopPropagation()}
+      onPointerMove={(event) => event.stopPropagation()}
+      onPointerUp={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
       <ul
         ref={list}
         id={id}
@@ -121,13 +156,13 @@ export function CanvasOutlineV1(props: Readonly<{ layersJson: string | undefined
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onKeyDown={onKeyDown}
-        onPointerDown={(event) => event.stopPropagation()}
       >
         {outline.rows.map((row, index) => (
           <li
             key={row.id}
             id={`${id}-${index}`}
             role="option"
+            data-outline-target={row.id}
             aria-selected={row.selected}
             aria-posinset={outline.offset + index + 1}
             aria-setsize={outline.total}
@@ -135,7 +170,7 @@ export function CanvasOutlineV1(props: Readonly<{ layersJson: string | undefined
             className="cursor-pointer px-single aria-selected:underline data-[active]:outline-1 data-[active]:outline-solid"
             onClick={() => {
               setHeld(row.id);
-              void props.onSelect(canvasOutlineSelectArgsV1(outline, { id: row.id, merge: "replace" }));
+              void onSelect(canvasOutlineSelectArgsV1(outline, { id: row.id, merge: "replace" }));
             }}
           >
             {row.selected ? "✓ " : ""}

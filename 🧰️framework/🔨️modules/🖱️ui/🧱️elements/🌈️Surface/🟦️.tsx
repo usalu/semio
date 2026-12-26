@@ -163,24 +163,27 @@ export interface SurfaceActiveBindProps {
   readonly onFocusCapture: (event: React.FocusEvent) => void;
 }
 
-/** 🔚️ True when this surface root was the last panel, pane, window stack, or introduction step to receive pointer or keyboard focus. */
+const subscribeSurfaceActive = (notify: () => void): (() => void) => {
+  surfaceActiveSubscribers.add(notify);
+  return () => void surfaceActiveSubscribers.delete(notify);
+};
+
+/** 🔚️ True when this surface root was the last panel, pane, window stack, or introduction step to receive pointer or keyboard focus. A surface subscribes to its own answer,
+ * so a change of the active surface re-renders the one that loses it and the one that gains it, and no other. */
 export function useSurfaceActive(ref: React.RefObject<HTMLElement | null>): readonly [boolean, SurfaceActiveBindProps] {
-  const [, bump] = reactHostPort.useState(0);
   reactHostPort.useLayoutEffect(() => {
     installSurfaceActiveDocumentListeners();
     const element = ref.current;
     if (!element) return;
     surfaceActiveRoots.add(element);
-    const notify = (): void => bump((value) => value + 1);
-    surfaceActiveSubscribers.add(notify);
     return () => {
       surfaceActiveRoots.delete(element);
-      surfaceActiveSubscribers.delete(notify);
       queueMicrotask(() => {
         if (surfaceActiveRoot.current === element && !surfaceActiveRoots.has(element)) setSurfaceActiveRoot(null);
       });
     };
   });
+  const active = reactHostPort.useSyncExternalStore(subscribeSurfaceActive, () => ref.current !== null && surfaceActiveRoot.current === ref.current, () => false);
   const bind = reactHostPort.useMemo<SurfaceActiveBindProps>(
     () => ({
       onPointerDownCapture: () => {
@@ -194,6 +197,6 @@ export function useSurfaceActive(ref: React.RefObject<HTMLElement | null>): read
     }),
     [ref],
   );
-  return [ref.current !== null && surfaceActiveRoot.current === ref.current, bind] as const;
+  return [active, bind] as const;
 }
 // #endregion 🎈️Surface

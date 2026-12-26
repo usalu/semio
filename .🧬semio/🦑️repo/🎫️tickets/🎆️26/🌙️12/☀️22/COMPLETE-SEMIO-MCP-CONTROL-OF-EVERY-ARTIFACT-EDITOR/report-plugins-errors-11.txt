@@ -1,0 +1,19 @@
+Round 11, copy of live-next 24 December 16:31, g1-m16
+Complete logs: .cache/f/remote-operations/day/crates-r11-be/cargo.log
+
+🏙️bim 🏢️model: 2
+
+
+######## 🏙️bim 🏢️model (2)
+
+error[E0277]: the trait bound `Point2: std::default::Default` is not satisfied
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📦️packages/🦀️rust/../../📤️export/🦀️.rs:272:56
+    |
+272 |                 SpaceBoundary::Explicit { outline } => outline.first().map_or_else(Default::default, |vertex| vertex.point),
+    |                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `Point2`
+
+error[E0277]: the trait bound `Point2: std::default::Default` is not satisfied
+   --> ✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🔀️hubs/📦️packages/🦀️rust/../../📤️export/🦀️.rs:272:84
+    |
+272 |                 SpaceBoundary::Explicit { outline } => outline.first().map_or_else(Default::default, |vertex| vertex.point),
+    |                                                                                    ^^^^^^^^^^^^^^^^ the trait `std::default::Default` is not implemented for `Point2`

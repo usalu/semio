@@ -320,14 +320,17 @@ export function uiRefreshAlreadyAnsweredV1(
  *    published `select` 30 s later (ticket 26/09/02/PUZZLE-3D-END-TO-END wave B37). `ShellHost` keeps
  *    its half by applying a pass's own owed effects OUTSIDE the pass.
  *
+ * A `first` request is the continuation of a publication (the scene pages a surface asks for once it holds their names): it waits in its own slot and runs
+ * before the other owed follow-up, which `between` gives the screen the time to outrank; after {@link UI_REFRESH_FIRST_IN_A_ROW} such passes the other one runs.
+ *
  * `merge` is injected ({@link mergeUiDirtyScopeV1} plus whatever else the caller's request record
  * carries) so this lane owns sequencing only and knows nothing about sessions or window instances.
  */
 export interface UiRefreshCoalescerV1<TRequest> {
   /** 🖼️ Resolves once every refresh asked for until now has been applied. */
   readonly published: () => Promise<void>;
-  /** 🤝️ Asks for a pass covering `next`; resolves once a pass that covered it has settled. A `none` scope asks for nothing and resolves at once. */
-  readonly request: (next: TRequest) => Promise<void>;
+  /** 🤝️ Asks for a pass covering `next`; resolves once a pass that covered it has settled. A `none` scope asks for nothing and resolves at once. `first` puts it ahead of the other owed follow-up. */
+  readonly request: (next: TRequest, first?: boolean) => Promise<void>;
   /** 🩺️ Whether the drain loop owns the lane right now. */
   readonly busy: () => boolean;
   /** 🩺️ The scope owed to the next iteration, `null` when nothing is. */
@@ -350,21 +353,28 @@ export function createUiRefreshCoalescerV1<TRequest extends { readonly scope: Ui
   merge: (owed: TRequest, next: TRequest) => TRequest,
   onDecision?: (decision: "owed" | "merged" | "pass" | "failed" | "answered", scope: UiDirtyScope, passes: number) => void,
   alreadyAnswered?: (running: TRequest, next: TRequest) => boolean,
+  between?: () => Promise<void>,
 ): UiRefreshCoalescerV1<TRequest> {
-  let owed: TRequest | null = null;
-  let waiters: { resolve: () => void; reject: (error: unknown) => void }[] = [];
+  type Slot = { owed: TRequest | null; waiters: { resolve: () => void; reject: (error: unknown) => void }[] };
+  const ahead: Slot = { owed: null, waiters: [] };
+  const behind: Slot = { owed: null, waiters: [] };
   let running: TRequest | null = null;
-  let runningWaiters: { resolve: () => void; reject: (error: unknown) => void }[] = [];
+  let runningWaiters: Slot["waiters"] = [];
   let draining = false;
   let passes = 0;
   let answered = 0;
+  let firstInARow = 0;
   const drain = async (): Promise<void> => {
-    while (owed) {
-      const pending = owed;
-      owed = null;
+    let published = false;
+    while (ahead.owed || behind.owed) {
+      if (published && between && !ahead.owed) await between();
+      const slot = ahead.owed && (!behind.owed || firstInARow < UI_REFRESH_FIRST_IN_A_ROW) ? ahead : behind;
+      firstInARow = slot === ahead && behind.owed ? firstInARow + 1 : 0;
+      const pending = slot.owed!;
+      slot.owed = null;
       running = pending;
-      runningWaiters = waiters;
-      waiters = [];
+      runningWaiters = slot.waiters;
+      slot.waiters = [];
       passes += 1;
       onDecision?.("pass", pending.scope, passes);
       let failure: { error: unknown } | null = null;
@@ -377,20 +387,22 @@ export function createUiRefreshCoalescerV1<TRequest extends { readonly scope: Ui
       const covered = runningWaiters;
       running = null;
       runningWaiters = [];
+      published = true;
       for (const waiter of covered) (failure ? waiter.reject(failure.error) : waiter.resolve());
     }
   };
   return {
-    request: (next: TRequest): Promise<void> => {
+    request: (next: TRequest, first = false): Promise<void> => {
       if (next.scope.kind === "none") return Promise.resolve();
       if (running && alreadyAnswered?.(running, next)) {
         answered += 1;
         onDecision?.("answered", next.scope, passes);
         return new Promise<void>((resolve, reject) => runningWaiters.push({ resolve, reject }));
       }
-      onDecision?.(owed ? "merged" : "owed", next.scope, passes);
-      owed = owed ? merge(owed, next) : next;
-      const joined = new Promise<void>((resolve, reject) => waiters.push({ resolve, reject }));
+      const slot = first ? ahead : behind;
+      onDecision?.(slot.owed ? "merged" : "owed", next.scope, passes);
+      slot.owed = slot.owed ? merge(slot.owed, next) : next;
+      const joined = new Promise<void>((resolve, reject) => slot.waiters.push({ resolve, reject }));
       if (!draining) {
         draining = true;
         void drain().finally(() => {
@@ -400,14 +412,25 @@ export function createUiRefreshCoalescerV1<TRequest extends { readonly scope: Ui
       return joined;
     },
     published: () => {
-      const covering = owed ? waiters : running ? runningWaiters : null;
+      const covering = behind.owed ? behind.waiters : ahead.owed ? ahead.waiters : running ? runningWaiters : null;
       return covering === null ? Promise.resolve() : new Promise<void>((resolve, reject) => covering.push({ resolve, reject }));
     },
     busy: () => draining,
-    owedScope: () => owed?.scope ?? null,
+    owedScope: () => behind.owed?.scope ?? ahead.owed?.scope ?? null,
     passes: () => passes,
     answered: () => answered,
   };
+}
+
+/** 🪜️ How many `first` passes in a row may overtake an owed follow-up before it runs. */
+export const UI_REFRESH_FIRST_IN_A_ROW = 8;
+
+/** 🖼️ Resolves once the screen has had its turn: after the next frame's effects have run, or after 50 ms where no frame is drawn (a hidden tab). */
+export function uiRefreshScreenTurnV1(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(resolve, 0));
+    setTimeout(resolve, 50);
+  });
 }
 
 /** 🐢️ The four selection predicates are the KERNEL's (`🎠️kernel`), whose Rust twin the wgpu

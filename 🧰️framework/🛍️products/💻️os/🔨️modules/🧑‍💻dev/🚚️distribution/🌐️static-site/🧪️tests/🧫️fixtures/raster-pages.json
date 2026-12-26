@@ -1,0 +1,55 @@
+{
+  "id": "raster",
+  "host": "image.semio-tech.com",
+  "panes": [
+    "raster"
+  ],
+  "engines": [
+    "surface",
+    "editor",
+    "graph"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "titles": [
+    "Raster Image Editor · semio",
+    "Raster-Bildeditor · semio"
+  ],
+  "publicationFiles": {
+    "🔌️plugin-modules/🖨️raster/🧾️sources.json": false,
+    "🔌️plugin-modules/🖨️raster/🧾️receipt.json": true
+  },
+  "source": {
+    "url": "https://github.com/usalu/semio",
+    "licence": "AGPL-3.0",
+    "labels": {
+      "en": "Source Code (AGPL-3.0)",
+      "de": "Quellcode (AGPL-3.0)"
+    }
+  },
+  "compressedCore": {
+    "path": "modules/raster.core.wasm.gz.bin",
+    "cases": [
+      {
+        "id": "public",
+        "text": "compiler source remapped to /cargo/registry/src/raster/lib.rs",
+        "publish": true
+      },
+      {
+        "id": "private",
+        "text": "compiler source retained /Users/example-person/private/raster.rs",
+        "publish": false,
+        "error": "absolute-path"
+      },
+      {
+        "id": "broken",
+        "text": "not a gzip member",
+        "plain": true,
+        "publish": false,
+        "error": "compressed-core"
+      }
+    ]
+  }
+}

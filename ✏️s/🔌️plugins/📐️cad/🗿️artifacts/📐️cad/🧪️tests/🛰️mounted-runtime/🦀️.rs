@@ -12,6 +12,3 @@ mod reactor;
 
 #[path = "🎞️spatial-media.rs"]
 mod spatial_media;
-
-#[path = "🎟️picker.rs"]
-mod picker;

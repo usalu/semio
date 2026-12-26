@@ -1,0 +1,6 @@
+{
+  "note": "A document with a checkpoint survives every load that projects its history a second time.",
+  "steps": [["add", 1], ["add", 2], ["checkpoint"], ["add", 4]],
+  "value": 7,
+  "checkpoints": 1
+}

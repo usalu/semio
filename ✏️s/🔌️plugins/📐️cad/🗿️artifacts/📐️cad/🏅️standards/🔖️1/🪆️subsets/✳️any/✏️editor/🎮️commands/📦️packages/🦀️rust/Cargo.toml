@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
 
 [dependencies]
 semio-framework = { workspace = true }
+semio-framework-artifact-reference = { workspace = true }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { workspace = true }
 semio-os-kernel = { workspace = true }
@@ -40,6 +41,7 @@ semio-s-artifact-cad-cad-mut-references = { workspace = true }
 semio-s-artifact-cad-cad-mutations = { workspace = true }
 semio-s-artifact-cad-cad-transform = { workspace = true }
 semio-s-artifact-cad-cad-transient = { workspace = true }
+semio-s-artifact-stdio-semio-drawing = { workspace = true }
 semio-ui-locale = { workspace = true }
 
 [dev-dependencies]

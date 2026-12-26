@@ -1,0 +1,74 @@
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🕹️gumball/🟦️.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🕹️gumball/🟦️.tsx
+index 45fbf5c..d95dfc8 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🕹️gumball/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🕹️gumball/🟦️.tsx
+@@ -3,7 +3,7 @@ import type { ThreeEvent } from "@react-three/fiber";
+ import * as React from "react";
+ import { reactHostPort, sceneHostPort } from "../../🔌️Ports/🟦️.tsx";
+ import type { GumballDragCancelReason, GumballDragEndEvent } from "../🧿️gumball-model/🟦️.ts";
+-import { type GumballConfig, type GumballHandleKind, type GumballPose, type GumballVec3, gumballAxisRotateAngle, gumballAxisScaleFactor, GUMBALL_DRAG_END_EVENTS, gumballConfigVisible, gumballDragEndPointerState, gumballEyeFromPivot, gumballHighlightKind, gumballHandleEnabled, gumballLen, gumballPoseFromObject3D, gumballProjectRayOntoAxis, gumballRayPlanePoint, gumballResolveDragSnaps, gumballSnapScalar, gumballSub, gumballV3, resolveGumballConfig } from "../🧿️gumball-model/🟦️.ts";
++import { type GumballConfig, type GumballHandleKind, type GumballPose, type GumballVec3, gumballAxisRotateAngle, gumballAxisScaleFactor, GUMBALL_DRAG_END_EVENTS, gumballConfigVisible, gumballDragStarted, gumballDragEndPointerState, gumballEyeFromPivot, gumballHighlightKind, gumballHandleEnabled, gumballLen, gumballPoseFromObject3D, gumballProjectRayOntoAxis, gumballRayPlanePoint, gumballResolveDragSnaps, gumballSnapScalar, gumballSub, gumballV3, resolveGumballConfig } from "../🧿️gumball-model/🟦️.ts";
+ import { type GumballHandleVisualState, GumballInteractionPreview, type GumballVisualPalette, gumballBaseColorForKind, gumballHandleVisualState, gumballResolveHandleVisual, gumballWorldAxis, useGumballVisualPalette } from "../🎨️gumball-visual/🟦️.tsx";
+ import { gumballBindHandleRaycast, gumballNdcFromPointer, gumballPointerConsumesCanvasEventRef, gumballPressTarget, gumballRayFromNdc, gumballRaycastKindAtClientPoint, gumballRaycastOwnedAtClientPoint } from "../🎯️gumball-pick/🟦️.ts";
+ import { GUMBALL_ARROW_HEAD, GUMBALL_ARROW_HEAD_RADIUS_SCALE, GUMBALL_ARROW_RADIUS, GUMBALL_AXIS_BY_KIND, GUMBALL_HANDLE_LENGTH, GUMBALL_PLANE_OFFSET, GUMBALL_PLANE_SIZE, GUMBALL_RING_RADIUS, GUMBALL_RING_TUBE, GUMBALL_SCALE_PICK, GUMBALL_SCALE_RENDER_ORDER, GUMBALL_UNIFORM_BOX, GumballPlaneScaleLHandle, type GumballPreviewAxis, GumballScaleAxisHandle, type GumballScalePlane, gumballPlaneScaleFactors, gumballScalePlaneAxisIndices, gumballWorldPointToLocalOffset } from "../🔩️gumball-handles/🟦️.tsx";
+@@ -11,6 +11,8 @@ import { useFrame, useThree } from "../🔌️three-hooks/🟦️.ts";
+ 
+ interface GumballDragState {
+   readonly pointerId: number;
++  readonly press: readonly [number, number];
++  moved: boolean;
+   readonly target: THREE.Object3D;
+   readonly kind: GumballHandleKind;
+   readonly before: GumballPose;
+@@ -408,6 +410,8 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
+     (event: PointerEvent) => {
+       const state = dragRef.current;
+       if (!state || event.pointerId !== state.pointerId) return;
++      if (!state.moved && !gumballDragStarted(state.press, [event.clientX, event.clientY])) return;
++      state.moved = true;
+       const rect = gl.domElement.getBoundingClientRect();
+       const ndc = gumballNdcFromPointer(event.clientX, event.clientY, rect);
+       dragPointerRef.current = { ndcX: ndc.x, ndcY: ndc.y, shiftKey: event.shiftKey };
+@@ -489,7 +493,7 @@ export function UnifiedGumball(props: UnifiedGumballProps): React.ReactElement |
+         const hit = gumballRayPlanePoint(ray.origin, ray.dir, pivot, gumballWorldAxis(gumballV3(0, 0, 1), quat)) ?? gumballV3(1, 0, 0);
+         startUniformScale = gumballSub(hit, pivot);
+       }
+-      dragRef.current = { pointerId: event.nativeEvent.pointerId, target, kind, before, startAxisParam, startPlanePoint, startRotateVec, startScaleProj, startUniformScale, startPlaneScaleLocal, scalePlaneAxes };
++      dragRef.current = { pointerId: event.nativeEvent.pointerId, press: [event.nativeEvent.clientX, event.nativeEvent.clientY], moved: false, target, kind, before, startAxisParam, startPlanePoint, startRotateVec, startScaleProj, startUniformScale, startPlaneScaleLocal, scalePlaneAxes };
+       dragPointerRef.current = { ndcX: ndc.x, ndcY: ndc.y, shiftKey: event.nativeEvent.shiftKey };
+       setActiveKind(kind);
+       setHovered(kind);
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/drag-start.test.ts b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/drag-start.test.ts
+new file mode 100644
+index 0000000..a77e769
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/drag-start.test.ts
+@@ -0,0 +1,12 @@
++/** ✋️ Law: a click on a handle that travels less than the drag slop moves nothing. */
++import { describe, expect, it } from "vitest";
++import { GUMBALL_DRAG_SLOP_PX, gumballDragStarted } from "./🟦️.ts";
++
++describe("gumball drag start", () => {
++  it("takes a press as a drag only beyond the slop", () => {
++    expect(gumballDragStarted([10, 10], [10, 10])).toBe(false);
++    expect(gumballDragStarted([10, 10], [12, 12])).toBe(false);
++    expect(gumballDragStarted([10, 10], [10 + GUMBALL_DRAG_SLOP_PX, 10])).toBe(true);
++    expect(gumballDragStarted([10, 10], [13, 13])).toBe(true);
++  });
++});
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/🟦️.ts b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/🟦️.ts
+index 5eed48a..67c019b 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎬️Scene/🧿️gumball-model/🟦️.ts
+@@ -237,3 +237,11 @@ export function gumballDragEndPointerState(event: GumballDragEndEvent): { readon
+ export function gumballHighlightKind(active: GumballHandleKind | null, hovered: GumballHandleKind | null): GumballHandleKind | null {
+   return active ?? hovered;
+ }
++
++/** ✋️ How far in pixels a press on a handle has to travel before it is a drag. */
++export const GUMBALL_DRAG_SLOP_PX = 4;
++
++/** ✋️ Whether the pointer has left its press far enough for the gesture to move anything. */
++export function gumballDragStarted(press: readonly [number, number], at: readonly [number, number]): boolean {
++  return Math.hypot(at[0] - press[0], at[1] - press[1]) >= GUMBALL_DRAG_SLOP_PX;
++}

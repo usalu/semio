@@ -1,0 +1,86 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/⏱️command-stall/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/⏱️command-stall/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/⏱️command-stall/🦀️.rs	2026-12-26 04:41:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📨️pending/⏱️command-stall/🦀️.rs	2026-12-26 04:41:18
+@@ -1,6 +1,6 @@
+ //! ⏱️ The idle streak of a retained command, counted by the turn that steps it.
+ 
+-/// 🛑️ The fault code a retained command carries when it stayed pending for [`command_idle_turn_limit`] consecutive turns that consumed no work and moved no retained stock; the shell names and localizes it (`⏱️command-stall`).
++/// 🛑️ The fault code a retained command carries when it stayed pending for [`command_idle_turn_limit`] consecutive turns that produced nothing and moved no retained stock; the shell names and localizes it (`⏱️command-stall`).
+ pub const COMMAND_STALLED_FAULT_CODE:&str="plugin.command-stalled";
+ 
+ /// ⏳️ The consecutive quiet turns a retained command may spend before the reactor faults it: a spinning guest answers `more-work` thousands of times per second, a host that is only waiting on a job paces its turns at 25 ms or more and never reaches the limit inside the shell's 300 s command wall.
+@@ -11,9 +11,9 @@
+     static COMMAND_IDLE_LIMIT:std::cell::Cell<u32>=const{std::cell::Cell::new(COMMAND_IDLE_TURN_LIMIT)};
+ }
+ 
+-/// 🔇️ Whether one turn of a command made no progress: it produced no frame, effect or event (`silent`) and cost nothing (`cost` is the fuel and the four retained counters the turn spent). A turn that paid anything moved the command, however often an equal price repeats: a decode of equal values pays the same every turn.
++/// 🔇️ Whether one turn of a command made no progress: it produced no frame, effect or event (`silent`) and moved no retained stock (`cost` is the fuel and the four retained counters the turn spent). Fuel is not progress: a unit that is denied its grant burns it on every turn. A turn that moved an item or a byte moved the command, however often an equal price repeats.
+ #[doc(hidden)]
+-pub fn command_turn_is_quiet(silent:bool,cost:[u64;5])->bool{silent&&cost==[0;5]}
++pub fn command_turn_is_quiet(silent:bool,cost:[u64;5])->bool{silent&&cost[1..]==[0;4]}
+ 
+ /// 🔢️ The idle limit this thread's reactor enforces; laws lower it through [`set_command_idle_turn_limit`].
+ pub fn command_idle_turn_limit()->u32{COMMAND_IDLE_LIMIT.with(|limit|limit.get())}
+@@ -73,6 +73,17 @@
+             stalled|=command_stalled(streak);
+         }
+         assert!(!stalled,"a funded decode of equal values is progress every turn");
++    }
++
++    #[test]
++    fn a_unit_that_is_denied_and_burns_fuel_stalls_and_the_next_command_does_not(){
++        set_command_idle_turn_limit(16);
++        let mut last=0;
++        for _ in 0..16{let mut turn=CommandTurnLedger::new();turn.step(true,[1,0,0,0,0]);last=turn.settle(903,1).1}
++        assert!(command_stalled(last),"burnt fuel is not progress");
++        let mut next=CommandTurnLedger::new();
++        next.step(true,[1,0,0,0,0]);
++        assert!(!command_stalled(next.settle(903,2).1),"the next command starts its own streak");
+     }
+ 
+     #[test]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs	2026-12-26 04:41:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs	2026-12-26 04:41:18
+@@ -1,7 +1,7 @@
+ //! ⌨️ Command ingress phase of the reactor turn: the retained ingress owner, its cancellation by instance close, its resumption and the admission of one inbound command page. See [`super`].
+ 
+ use super::*;
+-use semio_plugin_reactor_lifecycle::command_stall::{command_stalled, note_command_turn, CommandTurnLedger, COMMAND_STALLED_FAULT_CODE};
++use semio_plugin_reactor_lifecycle::command_stall::{command_idle_turn_limit, command_stalled, note_command_turn, CommandTurnLedger, COMMAND_STALLED_FAULT_CODE};
+ use semio_plugin_reactor_app::PluginApp;
+ use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
+ use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
+@@ -27,6 +27,13 @@
+ /// 📏️ Counts one more turn of the retained generic command `seq` of `instance` that ends unapplied; another command restarts the count.
+ fn note_pending_command_turn(instance:u32,seq:u64){COMMAND_PENDING_TURNS.with(|slot|{let (i,s,n)=slot.get();slot.set((instance,seq,if (i,s)==(instance,seq){n.saturating_add(1)}else{1}))})}
+ 
++/// 🔒️ Counts one turn spent closing the owners of a command that has produced its output, and names the command whose owners stand still.
++fn note_closing_command_turn(instance:u32,seq:u64,before:semio_framework_value::RetainedCloneProgress,cx:&semio_framework_job::StepContext<'_>){
++    let quiet=cx.retained_progress()==before;
++    let streak=note_command_turn(instance,seq,quiet);
++    if quiet&&streak==command_idle_turn_limit(){semio_plugin_reactor_app::debug_runtime_line(format_args!("[FAULT] {COMMAND_STALLED_FAULT_CODE}: command {seq} of instance {instance} has its output and its owners have not moved for {streak} turns"))}
++}
++
+ /// 🏁️ Ends the count of the retained generic command that completed.
+ fn end_pending_command_turns(){COMMAND_PENDING_TURNS.with(|slot|slot.set((0,0,0)))}
+ 
+@@ -246,13 +253,14 @@
+             Err(failure)=>{
+                 if matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){semio_plugin_runtime_exchange::exch_plugin_exchange::retain_decoded_exchange_failure(command,Some(failure),(cx.operation(),cx.generation()),None);return Ok(())}return Err(failure)}
+         }}}
+-        if !step_until_slice(cx,|cx|close_exchange_owner(exchange,exchange_close,cx))?{return Ok(())}
+-        if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_success_step(cx)))?{return Ok(())}}
++        let closing_before=cx.retained_progress();
++        if !step_until_slice(cx,|cx|close_exchange_owner(exchange,exchange_close,cx))?{note_closing_command_turn(cursor.instance,cursor.seq,closing_before,cx);return Ok(())}
++        if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_success_step(cx)))?{note_closing_command_turn(cursor.instance,cursor.seq,closing_before,cx);return Ok(())}}
+         if command.is_some(){
+             let demand=match command.as_ref(){Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=>owner.archive_handoff_demand(),_=>None};
+             let bytes=std::mem::size_of_val(command);let extra=demand.unwrap_or_default();let progress=semio_framework_value::RetainedCloneProgress{copied_items:1+usize::from(demand.is_some()),copied_bytes:bytes.saturating_add(extra.copy_bytes),retained_capacity_bytes:extra.capacity_bytes,released_bytes:extra.release_bytes};
+-            if cx.retirement_should_yield()||cx.fuel_remaining()<progress.copied_items as u64||cx.retained_grant().maximum_depth<extra.depth.max(1)||!progress.fits(cx.retained_grant()){return Ok(())}cx.retained_progress().checked_add(progress)?;
+-            if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !cx.with_original_retirement(|cx|owner.publish_archive_abandon(cx))?{return Ok(())}}
++            if cx.retirement_should_yield()||cx.fuel_remaining()<progress.copied_items as u64||cx.retained_grant().maximum_depth<extra.depth.max(1)||!progress.fits(cx.retained_grant()){note_closing_command_turn(cursor.instance,cursor.seq,closing_before,cx);return Ok(())}cx.retained_progress().checked_add(progress)?;
++            if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !cx.with_original_retirement(|cx|owner.publish_archive_abandon(cx))?{note_closing_command_turn(cursor.instance,cursor.seq,closing_before,cx);return Ok(())}}
+             command.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+         }
+         end_pending_command_turns();let mut produced=output.take().expect("actual semantic output survives controlled input retirement");self.status=terminal_command_ingress(cursor.clone(),produced.command_terminal_fault.take());self.loan.put_state(None);route_exchange_output(cursor.instance,produced,effects,cx)

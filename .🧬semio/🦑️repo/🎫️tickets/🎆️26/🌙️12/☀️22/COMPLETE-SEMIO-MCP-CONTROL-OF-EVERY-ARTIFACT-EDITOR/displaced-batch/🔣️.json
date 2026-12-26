@@ -1,0 +1,8 @@
+{
+  "comment": "🚿️ Displaced owners of `items` one-item steps each. A close whose grant covers many items retires them together; a one-item grant retires one. `steps` counts the items every driving retires, the frames of the owners included.",
+  "queues": [
+    { "edits": 1, "items": 40 },
+    { "edits": 30, "items": 400 },
+    { "edits": 300, "items": 400 }
+  ]
+}

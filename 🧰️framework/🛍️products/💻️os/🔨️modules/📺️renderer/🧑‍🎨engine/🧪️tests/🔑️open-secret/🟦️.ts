@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SemioFaultError } from "@semio-tech/framework";
 import { OPEN_SECRET_REFUSED_MARKER_V1, isOpenSecretRefusalV1, withOpenSecretV1 } from "../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
 import { OPEN_SECRET_PROMPT_LABELS_V1, openNaturalFileWithSecretV1, openSecretPromptTextV1 } from "../../🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { OpenSecretPromptHostV1 } from "../../🧱️elements/🏛️ShellHost/🔑️secret-prompt/🟦️.tsx";
@@ -30,6 +31,7 @@ describe("withOpenSecretV1 envelope", () => {
 describe("isOpenSecretRefusalV1", () => {
   it("detects the marker inside an Error message only", () => {
     expect(isOpenSecretRefusalV1(refusal())).toBe(true);
+    expect(isOpenSecretRefusalV1(new SemioFaultError({origin:"plugin",code:"media.payload",severity:"error",message:OPEN_SECRET_REFUSED_MARKER_V1,scope:{},retryable:false}))).toBe(true);
     expect(isOpenSecretRefusalV1(Object.assign(new Error("natural-source.refused"), { fault: new TextEncoder().encode(OPEN_SECRET_REFUSED_MARKER_V1) }))).toBe(true);
     expect(isOpenSecretRefusalV1(new Error("importAppMedia failed: other"))).toBe(false);
     expect(isOpenSecretRefusalV1(OPEN_SECRET_REFUSED_MARKER_V1)).toBe(false);

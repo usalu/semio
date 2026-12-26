@@ -1,0 +1,158 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts
+@@ -0,0 +1,26 @@
++/** 🗺️ The geometry of a window layout: which windows lie where, how large and which is in front of each stack, whatever their titles say. */
++import { type WindowLayoutNode } from "@semio-tech/ui-layout";
++
++/** 📏️ Shares of one split in percent: a child without a size takes an equal part of what the sized ones leave. */
++function shares(sizes: readonly (number | null | undefined)[]): readonly number[] {
++  const sized = sizes.filter((size): size is number => typeof size === "number" && size > 0);
++  const open = sizes.length - sized.length;
++  const each = open > 0 ? Math.max(0, 100 - sized.reduce((sum, size) => sum + size, 0)) / open || 100 / sizes.length : 0;
++  const all = sizes.map((size) => (typeof size === "number" && size > 0 ? size : each));
++  const total = all.reduce((sum, size) => sum + size, 0);
++  return all.map((size) => Math.round((size / total) * 100));
++}
++
++function geometry(node: WindowLayoutNode): unknown {
++  if (node.kind === "window") return geometry({ kind: "stack", children: [node] });
++  if (node.kind === "stack") {
++    const windows = node.children.map((child) => [child.instanceId ?? child.windowKindId, child.corner ?? "topLeft"]);
++    return { windows, front: node.activeWindowId ?? windows[0]?.[0] ?? null };
++  }
++  if (node.children.length === 1) return geometry(node.children[0]!);
++  const parts = shares(node.children.map((child) => child.size));
++  return { axis: node.axis, parts: node.children.map((child, index) => [parts[index], geometry(child)]) };
++}
++
++/** 🪪️ Two layouts with the same signature put the same windows at the same places. */
++export const windowLayoutSignatureV1 = (layout: WindowLayoutNode): string => JSON.stringify(geometry(layout));
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🗺️window-layout-signature.json
+@@ -0,0 +1,20 @@
++{
++  "base": {
++    "kind": "split",
++    "axis": "horizontal",
++    "children": [
++      { "kind": "split", "axis": "vertical", "children": [{ "kind": "stack", "children": [{ "kind": "window", "windowKindId": "shape" }] }, { "kind": "stack", "children": [{ "kind": "window", "windowKindId": "building" }] }] },
++      { "kind": "split", "axis": "vertical", "children": [{ "kind": "stack", "children": [{ "kind": "window", "windowKindId": "energy" }] }, { "kind": "stack", "children": [{ "kind": "window", "windowKindId": "structure" }] }] }
++    ]
++  },
++  "cases": [
++    { "id": "sizes-written-out-and-titles", "path": ["children", 0], "change": { "size": 50 }, "same": true },
++    { "id": "front-written-out", "path": ["children", 0, "children", 0], "change": { "activeWindowId": "shape" }, "same": true },
++    { "id": "title", "path": ["children", 0, "children", 0, "children", 0], "change": { "title": "Form" }, "same": true },
++    { "id": "resized", "path": ["children", 0], "change": { "size": 70 }, "same": false },
++    { "id": "closed", "path": ["children", 1], "change": { "children": [{ "kind": "stack", "children": [{ "kind": "window", "windowKindId": "structure" }] }] }, "same": false },
++    { "id": "stacked", "path": ["children", 0, "children", 0], "change": { "children": [{ "kind": "window", "windowKindId": "shape" }, { "kind": "window", "windowKindId": "building" }] }, "same": false },
++    { "id": "moved", "path": [], "change": { "axis": "vertical" }, "same": false },
++    { "id": "another-instance", "path": ["children", 0, "children", 0, "children", 0], "change": { "instanceId": "shape-2" }, "same": false }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🖼️last-picture/🟦️.test.tsx
+@@ -7,6 +7,8 @@
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import schema from "../../🧬️schema/🖼️last-picture/🔣️.json" with { type: "json" };
+ import cases from "../../🧫️fixtures/🖼️last-picture.json" with { type: "json" };
++import layouts from "../../🧫️fixtures/🗺️window-layout-signature.json" with { type: "json" };
++import { windowLayoutSignatureV1 } from "../../🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
+ import {
+   encodeLastPictureBodyV1,
+   forgetLastPictureV1,
+@@ -135,6 +137,19 @@
+     expect(lastPictureLanesV1({ ...scene, meshContent: new Map() })).toBeNull();
+   });
+ 
++  it("tells layouts apart by where their windows lie, not by how they are written", () => {
++    const base = windowLayoutSignatureV1(layouts.base as never);
++    for (const one of layouts.cases) {
++      const patched = (value: unknown, path: readonly (string | number)[]): unknown => {
++        if (path.length === 0) return { ...(value as object), ...one.change };
++        const copy = structuredClone(value) as Record<string | number, unknown>;
++        copy[path[0]!] = patched(copy[path[0]!], path.slice(1));
++        return copy;
++      };
++      expect(windowLayoutSignatureV1(patched(layouts.base, one.path) as never) === base, one.id).toBe(one.same);
++    }
++  });
++
+   it("places windows as fractions of the canvas", () => {
+     expect(lastPictureGeometryV1(cases.geometry.shell, cases.geometry.area, cases.geometry.windows)).toEqual(cases.geometry.expected);
+   });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🟦️.tsx
+@@ -310,6 +310,8 @@
+   path: string;
+   open: Readonly<{ documentId: string; clientInstanceId: string; saved: boolean }>;
+   shell: () => HTMLElement | null;
++  /** 🗺️ Whether the next start of this page puts the windows where they are now; only then is a picture of them worth keeping. */
++  restorable: () => boolean;
+   records?: LastPictureRecordsV1;
+ }>;
+ 
+@@ -335,7 +337,7 @@
+ 
+     const take = async (): Promise<void> => {
+       const { open: now, shell, records: held = sharedLastPictureRecordsV1() } = latest.current;
+-      if (!live || busy || !writer.current || !now.saved || documentOpeningV1.get() !== null) return;
++      if (!live || busy || !writer.current || !now.saved || documentOpeningV1.get() !== null || !latest.current.restorable()) return;
+       busy = true;
+       try {
+         if (lastPictureStorageShortV1(await globalThis.navigator?.storage?.estimate?.())) return await held.clear();
+@@ -350,7 +352,7 @@
+         if (!root || !canvas || windows.length === 0 || windows.some((window) => !window.drawn)) return;
+         const geometry = lastPictureGeometryV1(root.getBoundingClientRect(), canvas.getBoundingClientRect(), windows.map((window) => window.element!.getBoundingClientRect()));
+         const drawn = windows.map((window) => lastPictureLanesV1(window.scene));
+-        if (geometry === null || drawn.some((scene) => scene === null)) return;
++        if (geometry === null || drawn.some((scene) => scene === null) || !latest.current.restorable()) return;
+         await writeLastPictureV1(held, {
+           key,
+           documentId,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
+@@ -69,7 +69,7 @@
+     dismissHubCheckIn, currentCheckIn, historyDomRef, onCommand, dock, handleTabDockDrop, handleTreeUnitDockDrop,
+     mobilePanel, initialExampleReady, navbarItems, searchItems, canvas, footerItems, buildPanelProps,
+     buildShellContextMenuItems, stagedActions, openSecretPrompts, openWithPrompts, operationRevealDelay, currentBrowserActorUi, operationDocumentLoads,
+-    localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile
++    localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId
+   } = core;
+-  return { importDocumentArchiveFile, operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice: core.showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive };
++  return { activeWindowId, effectiveModeLayout, importDocumentArchiveFile, operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice: core.showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts, openWithPrompts, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -58,6 +58,10 @@
+ import { BrowserRecoveryKeeperV1, CommandRestartOfferV1, browserRecoveryV1, DocumentOpeningGateV1 } from "./🛟️browser-recovery/🟦️.tsx";
+ import { noteRecoveryRestartV1 } from "./🛟️browser-recovery/🟦️.ts";
+ import { useShellHeldControlsV1 } from "./🚦️held-controls/🟦️.ts";
++import { windowLayoutSignatureV1 } from "../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
++import { resolveFrameworkLayoutSeed } from "../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { seededActiveWindowId } from "./🎚️shell-model/🟦️.tsx";
++import { withLocalizedWindowKindLabels } from "./🧱️built-node-stores/🟦️.ts";
+ import { LastPictureKeeperV1, LastPictureViewV1, useLastPictureShownV1 } from "../🌐️World3dHost/🖼️last-picture/🟦️.tsx";
+ 
+ const NO_APP_KEYBINDINGS: readonly never[] = [];
+@@ -207,7 +211,7 @@
+   );
+ }
+ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
+-  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile } = useCoreState({ props });
++  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, exportDocumentArchive, importDocumentArchiveFile, effectiveModeLayout, activeWindowId } = useCoreState({ props });
+   const shellScope = useShellScope();
+   const menuBarStorage = shellScope.storage;
+   const menuBarShown = React.useSyncExternalStore(subscribeMenuBarVisibility, () => menuBarVisible(menuBarStorage), () => true);
+@@ -253,6 +257,11 @@
+       path={browserPath}
+       open={{ documentId: browserOpen[1].documentId, clientInstanceId: browserOpen[1].clientInstanceId, saved: browserStatus?.persisted === true && browserStatus.pendingMutations === 0 }}
+       shell={() => shellScope.rootRef.current}
++      restorable={() => {
++        if (session === null || shellScope.rootRef.current?.querySelector("[data-maximized-path]")) return false;
++        const restored = resolveFrameworkLayoutSeed(session.app.defaultLayout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale).modeLayout;
++        return windowLayoutSignatureV1(effectiveModeLayout) === windowLayoutSignatureV1(restored) && (!mobile || activeWindowId === seededActiveWindowId(restored));
++      }}
+     />
+   );
+   const argumentOptionsValue = React.useMemo(() => {

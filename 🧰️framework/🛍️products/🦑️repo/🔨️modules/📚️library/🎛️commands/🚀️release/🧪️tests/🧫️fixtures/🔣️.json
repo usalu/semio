@@ -163,6 +163,7 @@
     "run",
     "workspace:components",
     "--output=stream",
+    "--configuration=prototype",
     "--",
     "describe",
     "raster",

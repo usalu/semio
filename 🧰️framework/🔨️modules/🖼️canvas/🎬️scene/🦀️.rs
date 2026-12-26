@@ -81,9 +81,10 @@ pub mod theme {
     use super::{Color, Rgba8};
     use ui_styling::{appearance::AppearanceName, CANVAS_LIGHT};
 
-    /// 🌈️ Maps a linear-sRGB token color to `Color`.
-    pub fn linear_color(rgba: [f32; 4]) -> Color {
-        Color::new(rgba)
+    /// 🌈️ Maps a linear-sRGB token color to `Color`, whose components are encoded sRGB.
+    pub fn linear_color([red, green, blue, alpha]: [f32; 4]) -> Color {
+        let [red, green, blue, alpha] = ui_styling::color::linear_to_rgba8(red, green, blue, alpha);
+        Color::from_rgba8(red, green, blue, alpha)
     }
 
     /// 🕸️ Shared default clear color for graph board canvases.

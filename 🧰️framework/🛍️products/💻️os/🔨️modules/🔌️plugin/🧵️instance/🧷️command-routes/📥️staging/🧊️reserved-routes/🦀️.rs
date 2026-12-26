@@ -295,7 +295,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     let outcome=self.commit_framework_history_route(&action,commit.args.as_ref(),commit.meta.get(),&commit.permit,!pins.is_empty(),moved,identity).await;
                     let outcome=match outcome{Ok(route)=>self.stores.follow_document_edits(identity).await.map(|()|route),refused=>refused};
                     let result=match outcome{Ok(FrameworkHistoryRouteOutcome::Complete(result))=>result,Ok(FrameworkHistoryRouteOutcome::Pins{changed})=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed,closing:!changed};return Ok(None)},Err(error)=>{commit.stage=FrameworkReservedCommitStage::Repin{pins:Some(pins),publication:None,retirement:Default::default(),resident:Default::default(),changed:false,closing:true};return Err(error.into())}};
-                    if matches!(action.as_str(), "undo" | "redo") && self.stores.store.generation() != generation {
+                    if matches!(action.as_str(), "undo" | "redo") && (self.stores.store.generation() != generation || result.ui_scope != UiDirtyScope::None) {
                         commit.stage = FrameworkReservedCommitStage::RevalidateHistory { result };
                         commit.total = commit.total.saturating_add(1);
                         return Ok(None)
@@ -430,12 +430,17 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Ok(FrameworkHistoryRouteOutcome::Complete(result));
             }
             let load_due = self.stores.kept_document_due(action == "redo");
-            let parent_redo = if load_due || action == "undo" { None } else { self.stores.store.redo_tail().await.and_then(|(edit_id, group_id)| group_id.map(|group_id| (edit_id, group_id))) };
-            let parent_group_id = if load_due || action != "undo" { None } else { self.stores.store.tail_group_id().await };
-            let group_id = match parent_group_id {
-                Some(group_id) => Some(group_id),
-                None => self.child_composition.child_group_history_target(&*self.history, action, parent_redo.clone()).await.or_else(|| parent_redo.map(|(_, group_id)| group_id)),
+            let parent = if load_due {
+                None
+            } else if action == "redo" {
+                self.stores.store.redo_tail().await
+            } else {
+                match self.stores.store.tail_edit_id().await {
+                    Some(edit_id) => Some((edit_id, self.stores.store.tail_group_id().await)),
+                    None => None,
+                }
             };
+            let group_id = self.child_composition.child_group_history_target(&*self.history, action, parent).await;
             if let Some(group_id) = group_id {
                 let grouped = self.as_dispatch().dispatch_group_history_action(action, &group_id, meta, identity).await?;
                 if grouped.ui_scope != UiDirtyScope::None {
@@ -479,6 +484,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     self.tools.record_command(&mut *self.history, action, ActionKind::History, None, None, Vec::new(), None);
                 }
                 Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), vec![history_changed_event().await], UiDirtyScope::Full).await))
+            }
+            Err(vcs::VcsError::ForeignEdit(_)) if !defer_receipt => Err(Fault::new(FaultOrigin::App, FaultCode::new("app.history.foreign-step"), "this step was made by someone else".to_string())),
+            Err(ref end @ (vcs::VcsError::NothingToUndo | vcs::VcsError::NothingToRedo)) if !defer_receipt => {
+                let code = if matches!(end, vcs::VcsError::NothingToUndo) { "app.history.nothing-to-undo" } else { "app.history.nothing-to-redo" };
+                let table = semio_framework::fault_notice_definitions(A::fault_notices());
+                let notice = meta.view_state.as_deref().and_then(|view| semio_framework::fault_notice_text(&table, code, None, view.terminology, view.locale));
+                Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, notice.map(|message| Effect::Notify { message }).into_iter().collect(), Vec::new(), UiDirtyScope::None).await))
             }
             Err(vcs::VcsError::NothingToUndo) | Err(vcs::VcsError::NothingToRedo) | Err(vcs::VcsError::ForeignEdit(_)) => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Ok(FrameworkHistoryRouteOutcome::Complete(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await))},
             Err(vcs::VcsError::ValidationFailed(ref message)) if message.as_str() == vcs::os_store::document_materialize::EMPTY_CHECKPOINT_MESSAGE => if defer_receipt{Ok(FrameworkHistoryRouteOutcome::Pins{changed:false})}else{Err(Fault::new(FaultOrigin::Framework, FaultCode::new("history.nothing-to-commit"), "commitCheckpoint has nothing to commit: make an edit first".to_string()))},

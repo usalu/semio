@@ -2,18 +2,35 @@
  * or, where its stored file cannot be read there, the visitor keeps and downloads that file and goes on; no failed request, no console error after the reload.
  * usage: repo tools exec --light bun -- <this file> <first folder> <second folder> <work folder> [en,de] ; exit 1 with a failed check. */
 import {createHash} from "node:crypto";
-import {readFileSync, readdirSync, rmSync, symlinkSync} from "node:fs";
+import {createReadStream, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync} from "node:fs";
 import {join, resolve} from "node:path";
+import {createGunzip} from "node:zlib";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
 import {ready, until, type Context} from "./lib.ts";
 import {command, families, listed} from "./model.ts";
 import {args, chromium, siteContext} from "./site-context.ts";
 
 const [first, second, work] = process.argv.slice(2, 5).map(path => resolve(path)), languages = (process.argv[5] ?? "en,de").split(","), failed = {count: 0};
-const link = join(work!, "current"), point = (folder: string) => {rmSync(link, {force: true}); symlinkSync(folder, link);};
-const cores = (folder: string) => createHash("sha256").update((readdirSync(folder, {recursive: true}) as string[]).filter(name => /energy_component\.core\d*\.wasm/u.test(name)).sort()
-  .map(name => createHash("sha256").update(readFileSync(join(folder, name))).digest("hex")).join()).digest("hex");
-console.log(`[upgrade] the two releases hold ${cores(first!) === cores(second!) ? "the same component under other release folders" : "different components"}`);
+mkdirSync(work!, {recursive: true});
+const link = join(work!, "current"), point = (folder: string) => {rmSync(link, {force: true}); symlinkSync(folder, link, "junction");};
+const releaseTrees = (folder: string): string[] => JSON.parse(readFileSync(join(folder, "release.json"), "utf8")).trees;
+const firstTrees = releaseTrees(first!), secondTrees = releaseTrees(second!);
+const cores = async (folder: string, trees: string[]) => {
+  const tree = trees.find(path => path.startsWith("/🔌️plugin-modules."));
+  if (!tree) throw Error(`Missing component tree in ${folder}`);
+  const root = join(folder, tree.slice(1));
+  const names = (readdirSync(root, {recursive: true}) as string[]).filter(name => /energy_component\.core\d*\.wasm(?:\.gz\.bin)?$/u.test(name)).sort();
+  if (!names.length) throw Error(`Missing energy component in ${root}`);
+  const digests = [];
+  for (const name of names) {
+    const stream = createReadStream(join(root, name)), hash = createHash("sha256");
+    for await (const chunk of name.endsWith(".gz.bin") ? stream.pipe(createGunzip()) : stream) hash.update(chunk);
+    digests.push(hash.digest("hex"));
+  }
+  return digests.join(",");
+};
+const [oldCores, newCores] = await Promise.all([cores(first!, firstTrees), cores(second!, secondTrees)]);
+console.log(`[upgrade] the two releases hold ${oldCores === newCores ? "the same decoded WebAssembly cores" : "different WebAssembly cores"}`);
 
 const zones = (context: Context) => listed(context, families().find(entry => entry.family === "zones")!);
 const counts = async (context: Context, count: number) => Boolean(await until(async () => (await zones(context)).length === count, 30_000, 300));
@@ -48,11 +65,12 @@ for (const language of languages) {
     await page.waitForTimeout(15_000);
     console.log(`[upgrade] return before a reload: ${context.refused.length} refused, ${context.errors.length} errors`);
     context.refused.length = context.errors.length = 0;
-    await page.reload();
+    const updated = await page.reload();
     await settle();
-    const trees: string[] = JSON.parse(readFileSync(join(second!, "release.json"), "utf8")).trees;
+    const changedTrees = secondTrees.filter(tree => !firstTrees.includes(tree));
     const loaded: string[] = await page.evaluate(() => performance.getEntriesByType("resource").map(entry => decodeURIComponent(entry.name)));
-    context.check("the page is the second release", loaded.some(source => trees.some(tree => source.includes(tree))));
+    context.check("the page is the second release", await updated?.text() === readFileSync(join(second!, "index.html"), "utf8")
+      && loaded.some(source => (changedTrees.length ? changedTrees : secondTrees).some(tree => source.includes(tree))));
     const notice = page.locator("[data-semio-unloaded-documents]").first(), blocked = await notice.isVisible().catch(() => false);
     if (blocked) {
       const before = await stored(context), waiting = page.waitForEvent("download", {timeout: 30_000}).catch(() => null);

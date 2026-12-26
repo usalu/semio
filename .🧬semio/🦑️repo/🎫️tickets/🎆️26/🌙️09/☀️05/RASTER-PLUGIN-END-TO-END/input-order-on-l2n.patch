@@ -1,0 +1,202 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts
+@@ -64,8 +64,12 @@
+   return { value, generation, revision: entry?.revision ?? 0, pending: (entry?.open ?? 0) > 0 };
+ }
+ 
++/** 🖱️ Reads, at the moment of an input, the utility or tool the user chose last: the shell registers as written by the press,
++ * before the program has answered. */
++export type ChosenToolReaderV1 = () => Readonly<{ value: string | null; generation: number }>;
++
+ /** 🎚️ The shell utility register scoped to the owning window's surface, including explicit deactivation, plus the gated reads of the window's utility and tool registers. */
+-export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null> }> | null>(null);
++export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null>; readChosenTool?: ChosenToolReaderV1 }> | null>(null);
+ 
+ export function parseSceneJsonField<T>(encoded: string): T {
+   if (encoded.startsWith("pk:")) return decodeScenePackField(encoded) as T;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
+@@ -14,7 +14,7 @@
+ // #endregion 🧲️Header
+ 
+ // #region 🔌️Adapters
+-import { type ActiveInputReadV1, WindowActiveUtilityContext } from "./🌉️scene-host-contract/🟦️.ts";
++import { type ActiveInputReadV1, WindowActiveUtilityContext, type ChosenToolReaderV1 } from "./🌉️scene-host-contract/🟦️.ts";
+ import { memo, Profiler, useCallback, type ReactNode } from "../⚛️react-port/🟦️.ts";
+ import { GuestDocumentWindowContext, LocalDocumentOwnerContext, LocalDocumentWindowContext, type LocalDocumentOwnerV1 } from "./🧭️local-document-owner/🟦️.ts";
+ import { inputActionWithWindowV1, type ShellInputActionV1 } from "../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+@@ -80,7 +80,7 @@
+  * handled entirely by `UiNodeView`'s own per-id subscription several levels down, never by
+  * re-rendering from here.
+  */
+-export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu, queryDraft }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly windowUtilityId?: string | null; readonly readWindowUtility?: () => ActiveInputReadV1<string | null>; readonly readTool?: () => ActiveInputReadV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu" | "queryDraft">): ReactNode {
++export const InterpretedUiNode = memo(function InterpretedUiNode({ store, windowId, guestWindowId = windowId, windowUtilityId, readWindowUtility, readTool, readChosenTool, localDocumentOwner = null, onAction, onIntent, requestContextMenu, queryDraft }: { readonly store: UiDocumentStore; readonly windowId?: string; readonly guestWindowId?: string; readonly readChosenTool?: ChosenToolReaderV1; readonly windowUtilityId?: string | null; readonly readWindowUtility?: () => ActiveInputReadV1<string | null>; readonly readTool?: () => ActiveInputReadV1<string | null>; readonly localDocumentOwner?: LocalDocumentOwnerV1 | null } & Pick<UiInterpreterContext, "onAction" | "onIntent" | "requestContextMenu" | "queryDraft">): ReactNode {
+   const surfaceActions = usePluginSurfaceActions();
+   const root = useUiDocumentRoot(store);
+   const ownedAction = useCallback((action: ShellInputActionV1, lifecycle?: ActionDispatchLifecycleV1) => onAction(windowId === undefined ? action : inputActionWithWindowV1(action, windowId), lifecycle), [onAction, windowId]);
+@@ -96,7 +96,7 @@
+     return onIntent(intent, windowId);
+   }, [onIntent, treeWindows, windowId]);
+   if (root === null) return null;
+-  const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId, read: readWindowUtility, readTool };
++  const windowUtility = windowId === undefined ? null : { surfaceId: String(store.getState().surface), utilityId: windowUtilityId, read: readWindowUtility, readTool, readChosenTool };
+   return <LocalDocumentOwnerContext.Provider value={localDocumentOwner}><LocalDocumentWindowContext.Provider value={windowId ?? null}><GuestDocumentWindowContext.Provider value={guestWindowId ?? null}><WindowActiveUtilityContext.Provider value={windowUtility}><UiNodeView store={store} id={root} context={{ store, localDocumentOwner, onAction: ownedAction, onIntent: ownedIntent, queryDraft, requestContextMenu: requestContextMenu ?? surfaceActions }} /></WindowActiveUtilityContext.Provider></GuestDocumentWindowContext.Provider></LocalDocumentWindowContext.Provider></LocalDocumentOwnerContext.Provider>;
+ });
+ //#endregion 🔖️UiInterpreter
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+@@ -1,4 +1,5 @@
+ /** 🟠️ The mode windows phase of usePanelHosting. */
++import type { ChosenToolReaderV1 } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { windowOwnedDispatchV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
+ import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
+@@ -31,7 +32,7 @@
+ import { actorArgumentOptions, argumentOptionsScope, mountedArgumentOptions } from "./argument-options.tsx";
+ 
+ /** 🟡 Builds modeWindows of usePanelHosting. */
+-export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
++export function useModeWindows({ chosenTool, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null } & { readonly chosenTool?: (windowId: string) => ChosenToolReaderV1 }) {
+   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+   const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
+   const modeWindows = useMemo((): ModeWindowDescriptor[] => {
+@@ -103,7 +104,7 @@
+                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
+                 <WindowInstanceIdContext.Provider value={windowId}>
+                   <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+-                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
++                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} readChosenTool={chosenTool?.(windowId)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>
+                 </Canvas2dCameraSyncContext.Provider>
+@@ -153,7 +154,7 @@
+                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
++                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} readChosenTool={chosenTool?.(kind.id)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
+                   </TreeWindowContext.Provider>
+                 </ShellFaultBoundary>
+               </WindowInstanceIdContext.Provider>
+@@ -211,7 +212,7 @@
+                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
++                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} readChosenTool={chosenTool?.(instance.id)} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
+                     </TreeWindowContext.Provider>
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
+@@ -1,3 +1,5 @@
++import { chosenToolReadersV1 } from "./🖱️chosen-tool/🟦️.ts";
++import { useMemo } from "../../⚛️react-port/🟦️.ts";
+ import type { ShellCoreAfterDockAssembly } from "../🏗️dock-assembly/🟦️.ts";
+ import { useBrandState } from "./🔶️brand/🟦️.tsx";
+ import { useSearchItems } from "./🔸️search-items/🟦️.tsx";
+@@ -10,7 +12,8 @@
+ export function usePanelHosting(core: ShellCoreAfterDockAssembly) {
+   const { session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, shellLayout, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, noteShellCommand, mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems } = useBrandState({ core });
+   const { searchItems } = useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp: core.focusedApp });
+-  const { modeWindows } = useModeWindows({ openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
++  const chosenTool = useMemo(() => chosenToolReadersV1((windowId) => core.utilityRegisterCell(windowId), () => core.toolRegisterRef.current), [core.utilityRegisterCell, core.toolRegisterRef]);
++  const { modeWindows } = useModeWindows({ chosenTool, openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
+   const { effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange } = useEffectiveModeLayoutState({ activeSpawnedEntry: focusedSpawnedId !== null ? activeSpawnedEntry : undefined, activeSpawnedApp: focusedSpawnedId !== null ? activeSpawnedApp : undefined, spawnedWorkspacesRef: core.spawnedWorkspacesRef, mountedWindowOwnersRef: core.mountedWindowOwnersRef, shellLayout, session, extraWindowInstances, appLabelsOverlay, uiTerminology, uiLocale, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, dispatch, noteShellCommand });
+   return {
+     mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems, searchItems, modeWindows,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️chosen-tool/🟦️.ts
+@@ -0,0 +1,21 @@
++/** 🖱️ One reader per window of the tool the user chose last, the same function until a register changes, so a memoised
++ * window body renders again exactly then. */
++import type { ChosenToolReaderV1 } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
++
++type Register = { read(): { readonly value: string | null; readonly generation: number } };
++
++export function chosenToolReadersV1(utility: (windowId: string) => Register, tool: () => Register): (windowId: string) => ChosenToolReaderV1 {
++  const readers = new Map<string, ChosenToolReaderV1>();
++  return (windowId) => {
++    const own = utility(windowId).read(), shared = tool().read(), key = `${windowId}:${own.generation}:${shared.generation}`;
++    let reader = readers.get(key);
++    if (!reader) {
++      reader = () => {
++        const chosen = utility(windowId).read(), active = tool().read();
++        return { value: chosen.value || active.value, generation: chosen.generation + active.generation };
++      };
++      readers.set(key, reader);
++    }
++    return reader;
++  };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -213,6 +213,7 @@
+   const utilityRegister = useContext(WindowActiveUtilityContext);
+   const readUtility = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.read : undefined;
+   const readTool = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.readTool : undefined;
++  const readChosenTool = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.readChosenTool : undefined;
+   const gestureGeneration = useRef<string | null>(null);
+   const isViewer = scene.viewMode === "viewer";
+   const utilityVersion = () => { const current = readUtility?.(), tool = scene.viewMode !== "navigator" && !isViewer && current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
+@@ -877,7 +878,7 @@
+       {!isNavigator && !isViewer ? (
+         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
+       ) : null}
+-      {!isNavigator && !isViewer && <PixelEditingOverlay suspended={contentTools.has(scene.activeUtility) || scene.activeUtility === "zoomCanvas"} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
++      {!isNavigator && !isViewer && <PixelEditingOverlay suspended={contentTools.has(scene.activeUtility) || scene.activeUtility === "zoomCanvas"} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readChosenTool={readChosenTool} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
+       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
+       {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} autoSelect={scene.editingOptions.viewAids?.autoSelect ?? true} pick={at => JSON.parse(sessionRef.current?.pickLayerAtScreenJson(at[0], at[1]) ?? "null")} />}
+       {!isNavigator && !isViewer && scene.activeUtility === "zoomCanvas" && <ZoomOverlay camera={cameraRef} container={containerRef} onCameraChange={(next, ended) => { previewCamera(next); if (ended) dispatchCamera(); }} onWheel={onWheel} />}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -132,10 +132,10 @@
+   } finally { bitmap.close(); }
+ }
+ 
+-export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited}:{
++export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readChosenTool,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited}:{
+   /** 🛌️ Another tool edits the layer: this overlay takes no input but keeps showing what is not in a picture yet. */
+   suspended?:boolean;
+-  documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
++  documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readChosenTool?:()=>Readonly<{value:string|null;generation:number}>;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
+   selectionMerge?:SelectionMerge;brushHardness?:number;paintTools?:PaintTools;camera:RefObject<{x:number;y:number;zoom:number}>;container:RefObject<HTMLDivElement|null>;
+   onCameraChange:(camera:CanvasCamera,ended:boolean)=>void;
+   /** 🙈️ Takes layers out of the composite underneath while a retouch preview shows them itself. */
+@@ -148,7 +148,9 @@
+   const locale=i18n.resolvedLanguage?.split("-")[0] as keyof typeof labels|undefined;
+   const text=locale && labels[locale];
+   const layers=useMemo(()=>{try{return (target==="mask"?maskLayers:pixelLayers)(documentJson,assetExtentsJson);}catch{return [];}},[documentJson,assetExtentsJson,target]);
+-  const tool=surfaceTools.get(activeUtility)??"layers";
++  /** 🖱️ The tool of the next input: the one the user chose last, not the one the program has echoed back. */
++  const chosen=readChosenTool?.();
++  const tool=surfaceTools.get(chosen?.value??activeUtility)??"layers";
+   const color=brushColor;
+   const setColor=(value:string)=>dispatch("setBrushColor",{value});
+   const [coverage,setCoverage]=useState<{key:string;mask:Uint8Array}>();
+@@ -1048,9 +1050,6 @@
+       onKeyDown={event=>{
+         if(keyboardPaint(event)) return;
+         if(event.code==="Space"){event.preventDefault();space.current=true;}
+-        if(!event.ctrlKey&&!event.metaKey&&!event.altKey) {
+-          if(event.key==="["||event.key==="]"){event.preventDefault();dispatch("setBrushSize",{value:Math.max(1,Math.min(2048,brushSize+(event.key==="["?-1:1)))});}
+-        }
+         if(event.key==="Escape"){event.preventDefault();setAnchor(null);if(working.current||pointer.current!==null)cancel();else if(gradient.current){gradient.current=null;setCursor(null);setAnnouncement(text.cancelled);schedulePaint(true);}else clearSelection();}
+         if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="a"&&active){event.preventDefault();event.stopPropagation();selectAll();}
+         if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="d"){event.preventDefault();event.stopPropagation();clearSelection();}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -191,6 +191,13 @@
+                 Err(fault) => return self.end_publication(mounted, cx, fault.code.as_str(), &fault.message),
+             }
+         }
++        let edits_no_document = matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) if !emit.has_artifact_mutations() && emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.transaction.is_none());
++        if edits_no_document && mounted.pending_stream_abort.is_none() && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
++            mounted.artifact_generation = live_generation;
++            mounted.canonical_revision = live_revision;
++            mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
++            mounted.operation.generation = semio_framework_job::Generation(live_generation);
++        }
+         let adopted = mounted.contract.is_some_and(|contract| contract.rebases()) && mounted.canonical_revision == live_revision && mounted.artifact_generation == live_generation;
+         if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config {
+             let message = if stale_window_config {

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-plugin-tests-12-2",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261225T1200",
+ "origin": "g1-m17",
+ "atMs": 1798217555055,
+ "digest": "79354520e898336b",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_plugin_tests_12_2",
+  "message": "mismatched types",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧷️companions/🪝️tests-12-2/../../⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🧪️tests/🪪️documentless/🦀️.rs",
+  "line": 420
+ }
+}

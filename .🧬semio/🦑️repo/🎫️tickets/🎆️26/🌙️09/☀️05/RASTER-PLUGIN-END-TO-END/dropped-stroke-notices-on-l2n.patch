@@ -1,0 +1,80 @@
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts	2026-12-24 21:07:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts	2026-12-24 21:07:41
+@@ -15,7 +15,7 @@
+ };
+ export type Point = readonly [number, number];
+ export type RetouchSource = { readonly layerId: string; readonly point: Point; readonly offset: Point | null };
+-export type ToolRefusal = "locked" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
++export type ToolRefusal = "locked" | "hidden" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
+ 
+ /** 🎨️ The options a host paints with while the editor publishes none. */
+ export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3 };
+@@ -54,9 +54,10 @@
+ }
+ 
+ /** 🚫️ Why `tool` cannot edit this layer target, or `null`; selecting and sampling are never refused. */
+-export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
++export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly visible?: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
+   if (!isStrokeTool(tool) && tool !== "gradient" && tool !== "bucket" && tool !== "magicEraser") return null;
+   if (layer.locked) return "locked";
++  if (layer.visible === false) return "hidden";
+   if (target === "pixels" && layer.content) return "contentLayer";
+   if (target === "pixels" && layer.alphaLocked && (tool === "eraser" || tool === "magicEraser")) return "alphaLocked";
+   if (isRetouchTool(tool) && target === "mask") return "pixelsOnly";
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json	2026-12-24 21:07:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json	2026-12-24 21:07:41
+@@ -4,6 +4,8 @@
+     { "matrix": [2, 0, 0, 2, 10, 20], "camera": { "x": 4, "y": 6, "zoom": 0.5 }, "viewport": { "width": 100, "height": 80 }, "transform": "matrix(1, 0, 0, 1, 53, 47)" }
+   ],
+   "refusals": [
++    { "tool": "brush", "locked": false, "visible": false, "target": "pixels", "source": null, "refusal": "hidden" },
++    { "tool": "eyedropper", "locked": false, "visible": false, "target": "pixels", "source": null, "refusal": null },
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "mask", "source": null, "refusal": null },
+     { "tool": "magicEraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts	2026-12-24 21:07:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts	2026-12-24 21:07:41
+@@ -7,7 +7,7 @@
+ 
+ for (const row of fixture.refusals) test(`${row.tool} on ${row.target}${row.locked ? " locked" : ""} is ${row.refusal ?? "admitted"}`, () => {
+   const source = row.source ? setRetouchSource(row.source, [0, 0]) : null;
+-  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
++  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, visible: !("visible" in row && row.visible === false), alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
+ });
+ 
+ test("every new utility id selects its tool", () => {
+diff -ru a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-24 21:07:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	2026-12-24 21:07:41
+@@ -43,6 +43,8 @@
+     strokeLimit: "Selection path limit reached; release to apply",
+     noLayer: "Select a pixel layer to edit",
+     locked: "This layer is locked. Unlock it to edit its pixels",
++    hidden: "This layer is hidden. Show it to edit its pixels",
++    stillWorking: "The last change is still being applied. Try again in a moment.",
+     pixelsOnly: "Retouching works on layer pixels, not on the mask",
+     contentLayer: "Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.",
+     alphaLocked: "The layer's transparent pixels are locked. Unlock them to erase.",
+@@ -70,6 +72,8 @@
+     strokeLimit: "Pfadgrenze der Auswahl erreicht; zum Anwenden loslassen",
+     noLayer: "Eine Pixelebene zum Bearbeiten auswählen",
+     locked: "Diese Ebene ist gesperrt. Zum Bearbeiten der Pixel entsperren",
++    hidden: "Diese Ebene ist ausgeblendet. Zum Bearbeiten der Pixel einblenden",
++    stillWorking: "Die letzte Änderung wird noch angewendet. Gleich erneut versuchen.",
+     pixelsOnly: "Retusche wirkt auf die Ebenenpixel, nicht auf die Maske",
+     contentLayer: "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.",
+     alphaLocked: "Die transparenten Pixel der Ebene sind gesperrt. Zum Radieren entsperren.",
+@@ -718,7 +722,9 @@
+ 
+   const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
+   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
+-    if(!active?.visible || !selectionReady || working.current || submitted.current) return;
++    if(!active) {setHint(text?.noLayer??"");return;}
++    if(!active.visible) {setHint(text?.hidden??"");return;}
++    if(!selectionReady || working.current || submitted.current) {setHint(text?.stillWorking??"");return;}
+     working.current=true;
+     const controller=new AbortController(),version=epoch.current;
+     abort.current=controller;setProgress(0);setError("");setMessage("");

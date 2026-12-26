@@ -112,6 +112,17 @@ fn select_span_at_picks_ident() {
 }
 
 #[test]
+fn select_span_at_takes_the_word_where_no_language_names_spans() {
+    let mut host = EditorHost::new();
+    host.set_text("größe_1 = (b)".into());
+    let picks: Vec<(usize, usize)> = [0, 4, "größe_1".len(), "größe_1 =".len(), "größe_1 = (".len()].into_iter().map(|offset| {
+        host.select_span_at(offset);
+        (host.anchor(), host.caret())
+    }).collect();
+    assert_eq!(picks, [(0, 9), (0, 9), (0, 9), (11, 11), (13, 14)]);
+}
+
+#[test]
 fn a_selection_inside_a_keyword_stays_exact() {
     let mut host = EditorHost::new();
     host.set_text("MATCH x".into());
@@ -214,8 +225,9 @@ fn label_span_world_x_matches_scaled_render() {
     let line = "MATCH (a:Piece)";
     let origin = DEFAULT_GUTTER_WIDTH + PAD_X;
     let (x0, x5) = canvas_text::label_span_world_x(line, 0, 5, origin, DEFAULT_FONT_PX);
-    let estimate = canvas_text::label_advance("MATCH", DEFAULT_FONT_PX);
-    assert!((x5 - x0 - estimate).abs() < estimate * 0.08);
+    let (_, x_end) = canvas_text::label_span_world_x(line, 0, line.len(), origin, DEFAULT_FONT_PX);
+    let (painted, measured) = ((x5 - x0) / (x_end - x0), canvas_text::label_advance("MATCH", DEFAULT_FONT_PX) / canvas_text::label_advance(line, DEFAULT_FONT_PX));
+    assert!((painted - measured).abs() < 0.03, "the word takes {painted} of the painted line and {measured} of the measured one");
     assert!(x5 > x0);
 }
 
@@ -688,6 +700,7 @@ fn pick_targets_without_token_only_reports_line() {
 
 #[test]
 fn select_span_at_screen_selects_atomic_span() {
+    canvas::testkit::install_repository_assets();
     let mut host = EditorHost::new();
     host.set_text("RETURN a1.name".into());
     host.set_semantic_tokens_json(r#"[{"start":0,"end":6,"class":"keyword"},{"start":7,"end":9,"class":"ident"},{"start":9,"end":10,"class":"operator"},{"start":10,"end":14,"class":"ident"}]"#);

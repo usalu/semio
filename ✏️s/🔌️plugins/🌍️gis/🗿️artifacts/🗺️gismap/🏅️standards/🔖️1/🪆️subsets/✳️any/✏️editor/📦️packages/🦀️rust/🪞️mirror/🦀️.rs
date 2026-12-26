@@ -141,8 +141,7 @@ pub mod editor {
         pub mod commands {
             #[path = "../../../🎮️commands/🎨️example/🦀️.rs"]
             pub mod example;
-            #[path = "../../../🎮️commands/🗺️features/🦀️.rs"]
-            pub mod features;
+            pub use semio_s_artifact_gis_gismap_gis2d_features::features;
             #[path = "../../../🎮️commands/💡️inference/🦀️.rs"]
             pub mod inference;
             #[path = "../../../🎮️commands/🌐️shell/🦀️.rs"]

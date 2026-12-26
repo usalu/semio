@@ -132,6 +132,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     pub(crate) async fn drive_tool_run_turn(&mut self,cx:&mut semio_framework_job::StepContext<'_>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
         let grant=cx.retained_grant();if cx.should_yield(){return Ok(())}
         if self.tool_runs.has_original_receipt(){return Ok(());}
+        if self.ingest.snapshot_read_returns_under_pressure(&*self.stores)&&!self.ingest.reclaim_document_snapshot_read_returns(&mut *self.stores,&mut *self.interaction,cx)?{return Ok(());}
         self.flush_tool_run_ui_dirty();
         self.drain_tool_run_port();
         self.tool_runs.detach_released_traces();
@@ -205,7 +206,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             ToolRunState::Starting=>self.admit_tool_run_job().await.map_err(Into::into),
             ToolRunState::Running|ToolRunState::Paused=>{
                 let entry=selected_entry!(self.tool_runs).ok_or_else(||tool_run_slot_lost("drive"))?;
-                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.owes_restate()&&entry.base_generation==self.stores.store.generation()&&!entry.job.as_ref().is_some_and(|job|job.outcome_received){return Ok(())}
+                if state==ToolRunState::Paused&&!entry.pending_step&&!entry.owes_restate()&&entry.base_generation==self.stores.store.generation()&&!entry.job.as_ref().is_some_and(|job|job.outcome().is_some()){return Ok(())}
                 if entry.job.is_none(){self.admit_tool_run_job().await.map_err(Into::into)}else{self.step_tool_run_job(cx)}
             }
             ToolRunState::Aborting=>{

@@ -1,0 +1,13 @@
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🔀️dispatch/🔌️channel-port/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🗄️backbone-storage/📜️event-log/🟦️.ts
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📦️blob-batch.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/📖️archive-source.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🧹️compaction.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/💾️durability/appends.json
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🤝️writers/✍️writer.ts
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🤝️writers/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🤝️writers/🚪️gate/🦀️.rs
+/Users/ueli/Documents/semio/.cache/native-mcp/live-next/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🤝️writers/🧫️fixtures/🤝️writers.json

@@ -236,7 +236,7 @@ impl Paste<'_> {
             common.material = DwgEntityReferenceMode::ByLayer;
             common.plot_style = DwgEntityReferenceMode::ByLayer;
             let text_style = style.or(Some(new_document_handles::STANDARD_TEXT_STYLE)).unwrap_or_default();
-            match body {
+            match &mut *body {
                 DwgEntityBody::Text(value) => value.style_handle = text_style,
                 DwgEntityBody::Attribute(value) | DwgEntityBody::AttributeDefinition(value) => value.style_handle = text_style,
                 DwgEntityBody::MText(value) => value.style_handle = text_style,

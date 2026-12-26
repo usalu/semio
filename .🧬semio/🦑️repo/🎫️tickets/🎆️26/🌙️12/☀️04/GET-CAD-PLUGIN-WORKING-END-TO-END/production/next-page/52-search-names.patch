@@ -1,0 +1,63 @@
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
+index ee69aaa..11c45d6 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx
+@@ -156,22 +156,22 @@ export function searchActiveInlineCompletion(query: string, matches: readonly Se
+   return null;
+ }
+ 
+-/** 🖍️ Renders a possible name with the query prefix emphasized using label casing (e.g. **B**ox). */
++/** 🖍️ Renders a possible name as it is declared, with the typed part emphasized however it was spaced or cased (**Plane fr**om Face). */
+ export function searchHighlightedLabel(label: string, query: string, detail?: string): React.ReactNode {
+-  const displayLabel = normalizeEngagementActionText(label);
+-  const trimmed = normalizeEngagementActionText(query);
+-  if (!trimmed) return displayLabel;
+-  const ql = trimmed.toLowerCase();
+-  const ll = displayLabel.toLowerCase();
+-  let start = ll.startsWith(ql) ? 0 : -1;
+-  if (start < 0 && detail?.toLowerCase().startsWith(ql)) start = ll.indexOf(ql) >= 0 ? ll.indexOf(ql) : ll.indexOf(ql[0] ?? "");
+-  if (start < 0) return displayLabel;
+-  const end = start + trimmed.length;
++  const typed = normalizeEngagementActionText(query).toLowerCase();
++  if (!typed) return label;
++  const places = [...label.matchAll(/[\p{L}\p{N}]/gu)].map((match) => match.index);
++  const letters = places.map((place) => label[place]).join("").toLowerCase();
++  let first = letters.startsWith(typed) ? 0 : -1;
++  if (first < 0 && detail?.toLowerCase().startsWith(typed)) first = letters.indexOf(typed) >= 0 ? letters.indexOf(typed) : letters.indexOf(typed[0] ?? "");
++  if (first < 0) return label;
++  const start = places[first]!;
++  const end = places[Math.min(first + typed.length, places.length) - 1]! + 1;
+   return (
+     <>
+-      {start > 0 ? <span>{displayLabel.slice(0, start)}</span> : null}
+-      <span className="font-semibold text-foreground">{displayLabel.slice(start, end)}</span>
+-      <span>{displayLabel.slice(end)}</span>
++      {start > 0 ? <span>{label.slice(0, start)}</span> : null}
++      <span className="font-semibold text-foreground">{label.slice(start, end)}</span>
++      <span>{label.slice(end)}</span>
+     </>
+   );
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/command-search.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/command-search.test.ts
+index 90fb71e..1cdac5d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/command-search.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/command-search.test.ts
+@@ -1,6 +1,6 @@
+ /** 🔎️ A command is found by its name in any language, typed with or without umlauts, and a tool of another window names it. */
+ import { describe, expect, it } from "vitest";
+-import { filterSearchPossibles, searchCommandScore, searchConfirmedRow } from "../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx";
++import { filterSearchPossibles, searchCommandScore, searchConfirmedRow, searchHighlightedLabel } from "../../../../../../../../../🔨️modules/🖱️ui/🧱️elements/🔍️WindowSearch/🟦️.tsx";
+ import { declaredLabelWordsV1, otherWindowToolCommandsV1, toolNamesV1, withToolNamesV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ 
+ const label = { normal: { en: "Delete", de: "Löschen" }, beginner: { en: "Delete", de: "Löschen" } };
+@@ -42,4 +42,10 @@ describe("command search", () => {
+     const tools = (...names: string[]) => ({ possibleEngagements: names.map((name) => ({ id: name, label: name, action: { controllerId: "c", action: name } })) });
+     expect(otherWindowToolCommandsV1(tools("Box") as never, [{ windowId: "building", title: "Building", engagement: tools("Box", "Wall") as never, run }]).map((item) => item.label)).toEqual(["Wall (Building)"]);
+   });
++
++  it("shows a tool by its declared name, spaces and all, with the typed part emphasized", () => {
++    const shown = (node: unknown): string => (typeof node === "string" ? node : Array.isArray(node) ? node.map(shown).join("") : node === null || node === undefined ? "" : shown((node as { props: { children?: unknown } }).props.children));
++    for (const query of ["", "plane", "planefromthree", "Plane From", "pl", "zzz"]) expect(shown(searchHighlightedLabel("Plane from Three Points", query, "pl")), query).toBe("Plane from Three Points");
++    expect(shown(searchHighlightedLabel("Ebene aus einer Fläche", "ebeneaus"))).toBe("Ebene aus einer Fläche");
++  });
+ });

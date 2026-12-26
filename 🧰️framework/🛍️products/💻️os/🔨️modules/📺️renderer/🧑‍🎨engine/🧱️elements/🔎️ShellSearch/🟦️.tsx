@@ -16,6 +16,8 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 
 //#region UISearch
 export type UISearchItem = {
+  /** 🌐️ Its names in every language it is declared in: what it can also be searched by. */
+  words?: readonly string[];
   readonly id: string;
   readonly label: string;
   readonly description?: string;

@@ -4,6 +4,7 @@
  */
 
 // #region 🔌️Adapters
+import sourceOffer from "../📇️source-offer/🔣️.json" with { type: "json" };
 import { presentValuesStateV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
 import { PresentValuesNoticeV1, PresentValuesProbeV1, presentValuesTextV1 } from "../../🏛️ShellHost/📸️present-values/🪧️notice/🟦️.tsx";
 import type { UiTranslationKey } from "@semio-tech/ui-react";
@@ -230,6 +231,8 @@ export function driverDisplayLabel(driver: UiDriver): string {
 export const TOGGLE_MENU_BAR_COMMAND_ID = "os.toggleMenuBar";
 const TOGGLE_MENU_BAR_LABEL = { en: "Show or Hide the Menu Bar", de: "Menüleiste ein- oder ausblenden" } as const;
 
+export const SHOW_SOURCE_COMMAND_ID = "os.showSource";
+
 export const SHOW_SHORTCUTS_COMMAND_ID = "os.showShortcuts";
 const SHOW_SHORTCUTS_LABEL = { en: "Keyboard Shortcuts", de: "Tastenkürzel" } as const;
 
@@ -266,6 +269,7 @@ export function buildOsCommands(
   const commands: CommandDefinition[] = [
     ...(offersNewDocument ? [{ id: NEW_DOCUMENT_COMMAND_V1.commandId, label: frozenLabelText(NEW_DOCUMENT_COMMAND_V1.label, locale), category: NEW_DOCUMENT_COMMAND_V1.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: NEW_DOCUMENT_COMMAND_V1.chord }] }] : []),
     ...(offersNewDocument ? Object.values(LOCAL_DOCUMENT_COMMANDS_V1).map((command) => ({ id: command.id, label: frozenLabelText(command.label, locale), category: command.category, iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [{ chord: command.chord }] })) : []),
+    { id: SHOW_SOURCE_COMMAND_ID, label: frozenLabelText(sourceOffer.label, locale), category: "help", iconId: "file" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
     {

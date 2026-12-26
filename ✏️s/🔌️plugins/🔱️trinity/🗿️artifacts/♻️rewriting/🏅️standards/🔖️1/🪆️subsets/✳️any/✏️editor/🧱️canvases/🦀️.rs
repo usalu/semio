@@ -36,7 +36,7 @@ pub struct PreviewCanvas<'a> {
 }
 
 const INSERT_CAPABILITIES: &str = r#"{"wiring":"free","editRows":{"insert":true,"insertWired":{"neuronKind":"node","inputPortId":"in","outputPortId":"out"},"delete":true}}"#;
-const DELETE_CAPABILITIES: &str = r#"{"wiring":"free","editRows":{"delete":true}}"#;
+const WORKING_CAPABILITIES: &str = r#"{"wiring":"free","editRows":{"insert":true,"delete":true}}"#;
 const VIEW_CAPABILITIES: &str = r#"{"wiring":"free"}"#;
 
 /// 🖼️ One rule canvas under its role and building controls.
@@ -72,7 +72,8 @@ pub fn rule_canvas(side: RuleSide, context: &RuleCanvas<'_>) -> UiAssemblyResult
     let toolbar = stack(&format!("{body}.tools"), true, false, tools)?;
     let canvas = Canvas { marks, selection: context.selection.to_vec(), editable: true, domain: RULE_DOMAIN, capabilities_json: Some(INSERT_CAPABILITIES.into()) };
     let surface = graph_surface(surface_id, view.nodes, view.edges, (0.0, 0.0, 1.0), context.config, canvas, name)?;
-    stack(&format!("{body}.body"), false, true, [toolbar, surface])
+    let hint = context.state.rule.nodes.is_empty().then(|| line(&format!("{body}.hint"), Message::EmptyRule.text(locale))).transpose()?;
+    stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(hint).chain([surface]))
 }
 
 /// 🟦️ The scene record of one working graph node.
@@ -250,15 +251,16 @@ pub fn before_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode>
         button(&format!("{body}.rule"), Message::RuleFromSelection.text(locale), "wand-sparkles", !context.selection.is_empty(), "ruleFromSelection", &[])?,
     ])?;
     let (nodes, edges) = working_records(context.graph);
-    let marks = shown.filter(|_| !context.preview.outdated()).map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
+    let marks = shown.filter(|_| context.preview.matches_graph(context.graph)).map_or_else(Vec::new, |shown| match_marks(shown, context.preview.selected, locale));
     let part = scene_part(nodes, edges, marks, context.config);
-    let partial = part.words(locale).map(|words| line(&format!("{body}.part"), &words)).transpose()?;
-    let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN, capabilities_json: Some(DELETE_CAPABILITIES.into()) };
+    let words = if part.total == 0 { Some(Message::EmptyGraph.text(locale).to_owned()) } else { part.words(locale) };
+    let partial = words.map(|words| line(&format!("{body}.part"), &words)).transpose()?;
+    let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: true, domain: GRAPH_DOMAIN, capabilities_json: Some(WORKING_CAPABILITIES.into()) };
     let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_BEFORE, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph before rewriting", "Graph vor Umschreibung"))?;
     stack(&format!("{body}.body"), false, true, [toolbar].into_iter().chain(partial).chain([surface]))
 }
 
-/// 🖼️ The rewritten graph at the scrubbed step under the outcome and its controls.
+/// 🖼️ The rewritten graph at the scrubbed step under its controls and the outcome, whose changing length moves no control.
 pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
     let body = "trinity-rewriting.after";
@@ -275,20 +277,20 @@ pub fn after_canvas(context: &PreviewCanvas<'_>) -> UiAssemblyResult<BuiltNode> 
         button(&format!("{body}.latest"), Message::LatestStep.text(locale), "skip-forward", preview.step.is_some(), "scrubStep", &[("to", "latest")])?,
         button(&format!("{body}.cancel"), Message::Cancel.text(locale), "square", running, "cancelPreview", &[])?,
         button(&format!("{body}.restart"), Message::Restart.text(locale), "rotate-cw", !running, "restartPreview", &[])?,
-        button(&format!("{body}.apply"), Message::Apply.text(locale), "check", apply.is_ok(), "applyRewrite", &[])?,
+        button(&format!("{body}.apply"), Message::Apply.text(locale), "check", crate::editor::rewriting::commands::preview_controls::apply_answers(preview), "applyRewrite", &[])?,
     ];
     if apply == Err(Message::ApplyNeedsConfirmation) {
         controls.push(button(&format!("{body}.confirm"), Message::ApplyUnfinished.text(locale), "triangle-alert", true, "applyRewrite", &[("confirmed", "true")])?);
     }
     let toolbar = stack(&format!("{body}.tools"), true, false, controls)?;
     let (nodes, edges) = working_records(context.graph);
-    let (nodes, edges, marks) = replay(nodes, edges, shown.map_or(&[][..], |shown| shown.steps_until(preview.step)), locale);
+    let (nodes, edges, marks) = replay(nodes, edges, if preview.matches_graph(context.graph) { preview.displayed_steps() } else { &[] }, locale);
     let part = scene_part(nodes, edges, marks, context.config);
     let words = [Some(outcome::status_words(preview, locale)), part.words(locale)].into_iter().flatten().collect::<Vec<_>>().join(" ");
     let status = line(&format!("{body}.status"), &words)?;
     let canvas = Canvas { marks: part.marks, selection: context.selection.to_vec(), editable: false, domain: GRAPH_DOMAIN, capabilities_json: Some(VIEW_CAPABILITIES.into()) };
     let surface = graph_surface(TRINITY_REWRITING_PLAY_SURFACE_AFTER, part.nodes, part.edges, (0.0, 0.0, 1.0), context.config, canvas, semio_plugin::surface_name(locale, "Graph after rewriting", "Graph nach Umschreibung"))?;
-    stack(&format!("{body}.body"), false, true, [status, toolbar, surface])
+    stack(&format!("{body}.body"), false, true, [toolbar, status, surface])
 }
 
 #[cfg(test)]

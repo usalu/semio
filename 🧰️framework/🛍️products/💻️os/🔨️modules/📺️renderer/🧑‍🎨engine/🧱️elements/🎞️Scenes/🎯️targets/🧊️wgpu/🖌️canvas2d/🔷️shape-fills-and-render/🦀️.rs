@@ -226,17 +226,38 @@ pub fn apply_canvas_framing(scene: &UiComponentSceneNode, bounds: Rect) -> bool 
         return false;
     }
     let Some(camera) = request.fit(bounds.w as f64, bounds.h as f64) else { return false };
+    publish_canvas_framing(scene, request.revision, camera)
+}
+
+fn publish_canvas_framing(scene: &UiComponentSceneNode, revision: u32, camera: ui_scene::Canvas2dFrameCamera) -> bool {
     let viewport = Viewport { x: camera.x as f32, y: camera.y as f32, zoom: camera.zoom as f32 };
     if ![viewport.x, viewport.y, viewport.zoom].iter().all(|value| value.is_finite()) {
         return false;
     }
     mutate_scene_state(&scene.host_id, |state| {
         state.viewport = viewport;
-        state.canvas_framing_revision = Some(request.revision);
+        state.canvas_framing_revision = Some(revision);
         state.camera_dispatch_controller_id = Some(scene.controller_id.clone());
     });
     schedule_scene_camera_dispatch(&scene.host_id, &scene.surface_id);
     true
+}
+
+
+/// 🖼️ Measures opt-in text once for a new frame, using the same atlas and zoom-dependent glyph quads as painting.
+fn apply_canvas_framing_with_text(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut FrameworkWidgetContext<'_>) -> bool {
+    let Some(canvas) = scene.canvas_2d.as_ref() else { return false };
+    let Some(request) = canvas.framing.as_ref() else { return false };
+    if scene_state(&scene.host_id).canvas_framing_revision == Some(request.revision) { return false; }
+    if canvas.snapshot.is_some() { return apply_canvas_framing(scene,bounds); }
+    let layers = semio_renderer_wgpu_scene_state::canvas_layers::<CanvasLayer>(canvas);
+    if !layers.iter().any(|layer| layer.role.as_deref() == Some("meta") && layer.text_framing) { return apply_canvas_framing(scene,bounds); }
+    let camera = super::text_fit::fit_measured_text(request, bounds.w as f64, bounds.h as f64, |zoom| {
+        super::text_fit::measured_text_bounds(&layers, zoom, |layer,line,origin,size,matrix| {
+            semio_ui_wgpu_widget_kit::text_face_affine_bounds_on(ctx.atlas,layer.text.as_ref()?.font_family,line,origin,size,matrix)
+        })
+    });
+    camera.is_some_and(|camera| publish_canvas_framing(scene,request.revision,camera))
 }
 
 /// 🔤️ Hands the published edit to the canvas text field, which owns keyboard and pointer while it is open.
@@ -267,7 +288,7 @@ pub fn render_canvas_2d(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut Fr
     let mut order = CanvasPaintOrder::open(ctx.draw, inner);
     ctx.draw.push_solid([inner.x, inner.y, inner.w, inner.h], theme.canvas_clear);
     let mut viewport = Viewport { x: canvas.camera_x as f32, y: canvas.camera_y as f32, zoom: canvas.zoom as f32 };
-    apply_canvas_framing(scene, inner);
+    apply_canvas_framing_with_text(scene, inner, ctx);
     let local = scene_state(&scene.host_id);
     if local.viewport.zoom > 0.0 && scene.component_kind == SurfaceKind::Canvas2d {
         viewport = local.viewport;

@@ -1,10 +1,24 @@
 /** 📊️ The histogram fixture against [sharp](https://sharp.pixelplumbing.com) statistics of the same pixels. */
 import { describe, expect, test } from "bun:test";
+import Decimal from "decimal.js";
 import sharp from "sharp";
 import fixture from "./🧫️fixtures/🔣️.json";
+import percentages from "./🧫️fixtures/percentage-edits.json";
 
 const CHANNELS: Record<string, number[]> = { rgb: [0, 1, 2], red: [0], green: [1], blue: [2] };
 const BLOCKS = "▁▂▃▄▅▆▇█";
+
+test("the normalized adjustment fixture agrees with decimal arithmetic", () => {
+  for (const { kind, path, value, expected } of percentages) {
+    let result = null;
+    if (typeof value === "number") {
+      const number = new Decimal(value);
+      if (!path.endsWith(".percent")) result = number.toNumber();
+      else if (kind !== "gamma" && number.abs().lte(100)) result = number.div(100).toNumber();
+    }
+    expect(result).toBe(expected);
+  }
+});
 
 describe("histograms", () => {
   for (const item of fixture.histograms) {

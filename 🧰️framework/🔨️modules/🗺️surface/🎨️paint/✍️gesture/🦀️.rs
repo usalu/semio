@@ -7,50 +7,24 @@
 //! leaf names samples and brush, never the image under them, so the image's content changing — a preview, a peer's
 //! edit — never cancels it.
 use super::{affine_from_json,rollover_stroke,Affine,LayerNode,MaskState,Point,RasterHost,STROKE_POINT_CAP};
+pub use semio_framework_surface_paint_model::{EditParams, PaintEditCommand, PaintTarget};
 use std::sync::atomic::{AtomicU64,Ordering};
 
 #[path = "🖌️live-stroke/🦀️.rs"]
 pub(super) mod live_stroke;
 #[path = "👣️retouch-preview/🦀️.rs"]
 pub(super) mod retouch_preview;
-#[path = "📌️held-previews/🦀️.rs"]
-pub(super) mod held_previews;
+pub(super) use semio_framework_surface_paint_model::held_previews;
 #[path = "⏳️settling/🦀️.rs"]
 pub(super) mod settling;
-#[path = "📮️resend/🦀️.rs"]
-pub(super) mod resend;
-#[path = "🪢️compaction/🦀️.rs"]
-mod compaction;
+pub(super) use semio_framework_surface_paint_model::resend;
+use semio_framework_surface_paint_model::compaction;
 
 /// 🌊️ How many new samples a stroke gathers before it streams them as one `paintStroke{phase: stream}` tick.
 pub const RASTER_STROKE_STREAM_BATCH:usize=16;
 
 /// 🆔️ Numbers every edit of this process, so that no press id is ever reused.
 static STROKE_PRESS:AtomicU64=AtomicU64::new(0);
-
-#[derive(Clone,Copy,Debug,PartialEq,Eq)]
-pub enum PaintTarget {Pixels,Mask}
-
-/// ✉️ What an edit carries besides its points: nothing for a stroke or a fill, the source offset and tonal range of a retouch
-/// stroke, the shape and dithering of a gradient.
-#[derive(Clone,Copy,Debug,Default,PartialEq)]
-pub enum EditParams {#[default] None,Retouch {offset:[i32;2],range:&'static str},Gradient {radial:bool,dither:bool}}
-
-#[derive(Clone,Debug,PartialEq)]
-pub struct PaintEditCommand {
-    pub layer_id:String,
-    target:PaintTarget,
-    pub tool:&'static str,
-    pub points:Vec<[f64;2]>,
-    pub params:EditParams,
-    /// 🌊️ Where the edit sits in a streamed stroke (`stream`, `commit`, `abort`); `None` for a whole stroke or a click.
-    pub phase:Option<&'static str>,
-    /// 🧯️ Why a streamed stroke was abandoned (`captureLost`); `None` otherwise.
-    pub reason:Option<&'static str>,
-    /// 🆔️ The id of the gesture this edit comes from: every tick, commit and abort of a streamed stroke share one, and the
-    /// guest's press ledger names it.
-    pub press:String,
-}
 
 pub(super) struct PaintGesture {
     pub(super) command:PaintEditCommand,
@@ -117,7 +91,7 @@ pub(super) fn local_point(host:&RasterHost,world:Point)->Option<(String,[f64;2])
 
 /// ✉️ The bytes a retouch path may take as text pages ([`encode_path`](semio_framework_pixels_adjust::encode_path)) beside
 /// the other arguments of its one action, which holds 16 KiB of strings.
-pub(super) const RETOUCH_PATH_BYTES:usize=15*1024;
+pub(super) use semio_framework_surface_paint_model::RETOUCH_PATH_BYTES;
 
 impl PaintGesture {
     pub fn begin(host:&RasterHost,point:Point,tool:&'static str)->Option<Self>{
@@ -233,16 +207,5 @@ impl PaintGesture {
         self.live=None;
         self.retouch=None;
         self.command.close_step()
-    }
-}
-
-impl PaintEditCommand {
-    /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
-    /// target from its session.
-    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
-    /// 🎯️ The target the edit paints: the layer's pixels or its mask.
-    pub fn target(&self)->PaintTarget{self.target}
-    pub fn close_step(&mut self)->bool{
-        self.layer_id.pop().is_none()&&self.points.pop().is_none()&&self.press.pop().is_none()
     }
 }

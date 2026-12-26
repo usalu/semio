@@ -11,6 +11,8 @@ import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { glassClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
 import { SurfaceScope, getLevelZClass } from "../🌈️Surface/🟦️.tsx";
+import { useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
+import { useShellChromePanelBoxes } from "../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🩺️Navbar
@@ -129,7 +131,9 @@ export function navbarNeedsScrollRail(width: number, occupiedWidths: readonly nu
 function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems: NavbarItem[]; centeredItems: NavbarItem[]; trailing?: React.ReactNode }) {
   const rowRef = React.useRef<HTMLDivElement | null>(null);
   const centerRef = React.useRef<HTMLDivElement | null>(null);
-  const [layout, setLayout] = React.useState<{ left: number; scroll: boolean } | null>(null);
+  const shell = useShellScopeOptional();
+  const panels = useShellChromePanelBoxes(shell?.rootRef.current ?? undefined);
+  const [layout, setLayout] = React.useState<{ left: number; width: number; offset: number } | null>(null);
   React.useLayoutEffect(() => {
     const row = rowRef.current;
     if (!row || typeof ResizeObserver !== "function") return;
@@ -142,15 +146,13 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
           const rect = child.getBoundingClientRect();
           return { left: rect.left - bounds.left, right: rect.right - bounds.left };
         });
+      occupied.push(...panels.filter(({ key, box }) => key.startsWith("panel:") && box.top < bounds.bottom && box.bottom > bounds.top).map(({ box }) => ({ left: box.left - bounds.left, right: box.right - bounds.left })));
       const centerWidth = centerRef.current?.getBoundingClientRect().width ?? 0;
       const free = navbarFreeBandV1(bounds.width, occupied);
-      const append = navbarNeedsScrollRail(bounds.width, occupied.map(span => span.right - span.left), centerWidth) || centerWidth > free.right - free.left;
-      const rightEdge = Math.max(0, ...occupied.map(span => span.right));
-      const leftEdge = Math.min(bounds.width, ...occupied.map(span => span.left));
-      const afterControls = getComputedStyle(row).direction === "rtl" ? leftEdge - centerWidth : rightEdge;
-      const left = append ? afterControls : navbarCenteredLeftV1(bounds.width, free, centerWidth);
-      const scroll = left < 0 || leftEdge < 0 || Math.max(rightEdge, left + centerWidth) > bounds.width || row.scrollWidth > row.clientWidth;
-      setLayout(previous => previous?.left === left && previous.scroll === scroll ? previous : { left, scroll });
+      const left = free.left;
+      const width = free.right - free.left;
+      const offset = Math.max(0, navbarCenteredLeftV1(bounds.width, free, centerWidth) - left);
+      setLayout(previous => previous?.left === left && previous.width === width && previous.offset === offset ? previous : { left, width, offset });
     };
     const observer = new ResizeObserver(measure);
     const observe = () => {
@@ -162,15 +164,17 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
     };
     const mutations = new MutationObserver(observe);
     mutations.observe(row, { childList: true, subtree: true, characterData: true });
+    row.addEventListener("scroll", measure, { passive: true });
     observe();
     return () => {
+      row.removeEventListener("scroll", measure);
       observer.disconnect();
       mutations.disconnect();
     };
-  }, [centeredItems.length, normalItems.length]);
+  }, [centeredItems.length, normalItems.length, panels]);
   return (
-    <div data-slot="navbar-band" className={cn("relative h-full min-w-0", layout?.scroll && "overflow-x-auto overscroll-x-contain [scrollbar-width:none]")}>
-      <div ref={rowRef} data-shared-border-group="" className="flex items-center min-w-0 h-full">
+    <div data-slot="navbar-band" className="relative h-full min-w-0">
+      <div ref={rowRef} data-shared-border-group="" className="flex items-center min-w-0 h-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
         {normalItems.map((item, index) => (
           <div key={item.key ?? index} data-slot="navbar-item" className={cn("h-full flex shrink-0 items-center min-w-0", item.className)}>
             {item.content}
@@ -179,12 +183,14 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
         {trailing}
       </div>
       {centeredItems.length > 0 && (
-        <div ref={centerRef} className="absolute top-0 flex h-full w-max items-center" style={layout ? { left: layout.left } : { left: "50%", transform: "translateX(-50%)" }}>
-          {centeredItems.map((item, index) => (
-            <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex items-center", item.className)}>
-              {item.content}
-            </div>
-          ))}
+        <div className="absolute top-0 h-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]" style={layout ? { left: layout.left, width: layout.width } : { left: 0, width: "100%" }}>
+          <div ref={centerRef} className="flex h-full w-max items-center" style={layout ? { marginLeft: layout.offset } : undefined}>
+            {centeredItems.map((item, index) => (
+              <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex items-center", item.className)}>
+                {item.content}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

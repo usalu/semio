@@ -1,0 +1,5 @@
+# Typed operations source boundary, 2026-12-26
+
+The release wasip2 admission reported 262450 bytes against 262144 for `semio-plugin-instance-typed-ops`. Moved the existing typing/scrub tag selection unchanged into the tool-machine tag owner, where its tag kinds already live; the instance calls that selection. Moved the generic granted retained-effect settlement to bounded ownership, keeping its calls unchanged. Removed the ad hoc `SEMIO_STROKE_TRACE` stderr timing print and its timer; the structured typed-operation unit recording remains.
+
+`repo limits --strict` scoped to typed-operations, tool-machine and ownership reports zero over and one near: host test unit 261794/262144 bytes. Strict exits 1 because of the near warning. The prior host figure was 263714: the unconditional source reduction is 1920 bytes. Applied to the coordinator’s 262450-byte wasip2 reading, the projected wasip2 figure is 260530; the release plan is the authoritative target-specific check. No compiler or tests were started alongside release. The move preserves behavior but remains uncompiled and untested until release and the existing typing/cancellation tests run.

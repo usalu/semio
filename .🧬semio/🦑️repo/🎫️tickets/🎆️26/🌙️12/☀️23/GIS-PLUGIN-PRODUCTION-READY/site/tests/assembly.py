@@ -1,0 +1,79 @@
+"""🧪 Exercises the Pages assembler against temporary checkouts."""
+from pathlib import Path
+import runpy
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+SITE = Path(__file__).resolve().parents[1]
+
+
+class AssemblyTests(unittest.TestCase):
+    def setUp(self):
+        generated = SITE / "🗑️generated"
+        generated.mkdir(exist_ok=True)
+        directory = tempfile.TemporaryDirectory(dir=generated)
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        self.map, self.terrain, self.pages = (root / name for name in ("map", "terrain", "pages"))
+        for bundle in (self.map, self.terrain):
+            bundle.mkdir()
+            (bundle / "index.html").write_text("<html><title>Fixture</title><body></body></html>")
+        self.pages.mkdir()
+        (self.pages / "index.html").write_text("Published")
+        (self.pages / "custom.txt").write_text("Keep this")
+        (self.pages / ".git").mkdir()
+
+    def assemble(self, target=None):
+        with patch.object(sys, "argv", ["assemble.py", str(self.map), str(self.terrain), str(target or self.pages)]):
+            runpy.run_path(str(SITE / "assemble.py"), run_name="__main__")
+
+    def test_conflicting_bundles_preserve_previous_release(self):
+        (self.map / "shared.js").write_text("map")
+        (self.terrain / "shared.js").write_text("terrain")
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble()
+        self.assertNotEqual(failure.exception.code, 0)
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+        self.assertFalse((self.pages / "shared.js").exists())
+
+    def test_publish_preserves_checkout_and_removes_managed_stale_files(self):
+        (self.map / "old.js").write_text("old")
+        self.assemble()
+        self.assertTrue((self.pages / "old.js").is_file())
+        (self.map / "old.js").unlink()
+        (self.map / "new.js").write_text("new")
+        self.assemble()
+        self.assertFalse((self.pages / "old.js").exists())
+        self.assertEqual((self.pages / "new.js").read_text(), "new")
+        self.assertEqual((self.pages / "custom.txt").read_text(), "Keep this")
+        self.assertTrue((self.pages / ".git").is_dir())
+        self.assertIn("semio · Map", (self.pages / "map/index.html").read_text(encoding="utf-8"))
+
+    def test_nested_entry_points_use_the_shared_favicon(self):
+        (self.map / "favicon.svg").write_text("<svg/>")
+        (self.map / "index.html").write_text(
+            '<html><title>Fixture</title><link rel="icon" href="./favicon.svg"><body></body></html>'
+        )
+        self.assemble()
+        self.assertIn('href="/favicon.svg"', (self.pages / "map/index.html").read_text(encoding="utf-8"))
+
+    def test_missing_asset_preserves_previous_release(self):
+        (self.map / "index.html").write_text(
+            '<html><title>Fixture</title><body><script src="/absent.js"></script></body></html>'
+        )
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble()
+        self.assertNotEqual(failure.exception.code, 0)
+        self.assertEqual((self.pages / "index.html").read_text(), "Published")
+
+    def test_bundle_cannot_be_its_own_destination(self):
+        with self.assertRaises(SystemExit) as failure:
+            self.assemble(self.map)
+        self.assertNotEqual(failure.exception.code, 0)
+        self.assertTrue((self.map / "index.html").is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

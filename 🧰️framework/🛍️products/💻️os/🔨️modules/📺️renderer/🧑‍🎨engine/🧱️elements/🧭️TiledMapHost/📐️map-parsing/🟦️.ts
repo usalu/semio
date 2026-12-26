@@ -100,6 +100,18 @@ const readMapDescriptor = recentByText((text): unknown => {
   }
 });
 
+/** 🖼️ A camera the guest cannot resolve without the window's size: centre, closest zoom and the world `span` to show; with
+ * `keep` a window already showing it usefully stays where it is, with `focus` a closer one is only centred. The map session
+ * resolves it (`frameCamera`). */
+export type MapFraming = MapCamera & { span: readonly [number, number]; keep: boolean; focus: boolean };
+
+export function parseMapFraming(raw: string): MapFraming | null {
+  const camera = parseCameraJson(raw);
+  if (!camera) return null;
+  const { span, keep, focus } = JSON.parse(raw) as { span?: unknown; keep?: unknown; focus?: unknown };
+  return Array.isArray(span) && typeof span[0] === "number" && typeof span[1] === "number" ? { ...camera, span: [span[0], span[1]], keep: keep === true, focus: focus === true } : null;
+}
+
 export function parseVisibleTilesJson(raw: string): VisibleTileRow[] {
   try {
     const rows = JSON.parse(raw) as VisibleTileRow[];
@@ -117,6 +129,12 @@ export function parseCameraJson(raw: string): MapCamera | null {
   } catch {
     return null;
   }
+}
+
+/** 📷️ Whether a kept value is a whole map camera. */
+export function isKeptMapCameraV1(view: unknown): view is MapCamera {
+  const camera = view as Partial<MapCamera> | null;
+  return typeof camera === "object" && camera !== null && Number.isFinite(camera.x) && Number.isFinite(camera.y) && Number.isFinite(camera.zoom) && camera.zoom! > 0;
 }
 
 export function parseMapLayerIds(raw: string): MapLayerIds {

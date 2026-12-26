@@ -3,7 +3,7 @@ import { sumBy } from "lodash";
 import { describe, expect, it } from "vitest";
 import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
 import { bootChunkNames } from "../../🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚥️boot-progress/🟦️.ts";
-import { BOOT_PROGRESS_LANGUAGES, bootLanguages, bootProgressScript, bootProgressTotals, missingBootRequirements, trackBootDownload, type BootFile } from "../🟦️.ts";
+import { BOOT_PROGRESS_LANGUAGES, bootLanguages, bootProgressScript, bootProgressTotals, missingBootRequirements, replaceRefusedStorage, trackBootDownload, type BootFile } from "../🟦️.ts";
 
 const scopeWith = (present: string[]) => ({
   WebAssembly: present.includes("webassembly") ? (present.includes("jspi") ? { Suspending() {}, promising() {} } : {}) : undefined,
@@ -35,6 +35,31 @@ describe("boot progress", () => {
 
   it("names exactly the missing features", () => {
     for (const row of fixture.requirements.scopes) expect(missingBootRequirements(fixture.requirements.required, scopeWith(row.present))).toEqual(row.missing);
+  });
+
+  it("gives a page whose browser refuses storage memory in its place, and leaves a working one alone", async () => {
+    const working = { localStorage: { length: 0 }, indexedDB: { open: () => ({}) } };
+    expect(replaceRefusedStorage(working)).toBe(false);
+    const locked = Object.defineProperty({ navigator: {}, indexedDB: undefined }, "localStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } }) as any;
+    replaceRefusedStorage(locked);
+    const order: string[] = [];
+    let release = () => {};
+    const first = locked.navigator.locks.request("doc", async () => new Promise<void>((done) => { order.push("first"); release = done; }));
+    const second = locked.navigator.locks.request("doc", () => void order.push("second"));
+    const busy = locked.navigator.locks.request("doc", { ifAvailable: true }, (lock: unknown) => void order.push(lock === null ? "taken" : "free"));
+    void Promise.resolve().then(() => Promise.resolve()).then(() => setTimeout(() => release(), 5));
+    await Promise.all([first, second, busy]);
+    expect(order).toEqual(["first", "taken", "second"]);
+    const refusals = [
+      Object.defineProperty({ indexedDB: { open: () => ({}) } }, "localStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } }),
+      { localStorage: { length: 0 }, indexedDB: { open: () => { throw new DOMException("blocked", "SecurityError"); } } },
+    ] as any[];
+    for (const scope of refusals) {
+      expect(replaceRefusedStorage(scope)).toBe(true);
+      expect(scope.indexedDB).toBeUndefined();
+      scope.localStorage.setItem("a", 1);
+      expect([scope.localStorage.getItem("a"), scope.localStorage.length, scope.localStorage.key(0), scope.sessionStorage.getItem("a")]).toEqual(["1", 1, "a", null]);
+    }
   });
 
   it("awaits the chunks of the first screen and no later ones", () => {

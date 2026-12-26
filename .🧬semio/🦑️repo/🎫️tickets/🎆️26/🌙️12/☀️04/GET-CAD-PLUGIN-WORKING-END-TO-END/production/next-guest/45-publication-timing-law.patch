@@ -1,0 +1,30 @@
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️backbone-commits/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️backbone-commits/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️backbone-commits/🦀️.rs	2026-12-25 19:02:20
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔌️backbone-commits/🦀️.rs	2026-12-25 19:02:20
+@@ -323,3 +323,26 @@
+     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await, opened);
+     close(&mut app);
+ }
++
++/// ⏱️ MEASUREMENT: what one more object costs with 20, 150 and 500 in the pane, the median of ten commits each. The three
++/// numbers name what grows with the document; a change-only commit keeps them level.
++#[semio_framework_async_macros::async_test]
++#[ignore = "timing: run with --ignored --nocapture while nothing else builds"]
++async fn one_more_object_is_timed_at_20_150_and_500_objects() {
++    let mut app = new_app().await;
++    for size in [20usize, 150, 500] {
++        while pane_objects(&app.0, CadPaneId::Shape).await < size {
++            act(&mut app, "addObject", json!({})).await;
++        }
++        let mut took = Vec::new();
++        for _ in 0..10 {
++            let lap = std::time::Instant::now();
++            act(&mut app, "addObject", json!({})).await;
++            took.push(lap.elapsed().as_micros());
++            history(&mut app, "undo").await;
++        }
++        took.sort_unstable();
++        println!("objects {size}: one more in {} us (median of ten)", took[took.len() / 2]);
++    }
++    close(&mut app);
++}

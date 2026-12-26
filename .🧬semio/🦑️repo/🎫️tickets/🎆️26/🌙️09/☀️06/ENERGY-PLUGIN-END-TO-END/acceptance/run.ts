@@ -17,7 +17,7 @@ const browser = await chromium.launch({headless: true, args: [...process.env.ENE
 if (process.env.ENERGY_TRAPS) await (await import("./crash-stack.ts")).recordTraps(9338, process.env.ENERGY_TRAPS);
 const page = await (await browser.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true})).newPage();
 const checks: Check[] = [], measures: {name: string; value: number; unit: string}[] = [], errors: string[] = [], downloads: string[] = [];
-page.on("console", (message: any) => {if (message.type() === "error") errors.push(message.text());});
+page.on("console", (message: any) => {if (message.type() === "error") {errors.push(message.text()); console.log("[error]", message.text().slice(0, 4000));}});
 page.on("pageerror", (error: Error) => errors.push("pageerror " + String(error)));
 const record = (check: Check): boolean => {checks.push(check); console.log(`${verdict(check).toUpperCase()} ${check.scenario} ${check.id} ${check.detail}`.trim()); return check.ok;};
 const only = process.argv.slice(2);

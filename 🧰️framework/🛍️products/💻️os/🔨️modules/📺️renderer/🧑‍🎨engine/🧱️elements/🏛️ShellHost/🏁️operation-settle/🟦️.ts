@@ -63,6 +63,23 @@ export function backgroundWorkOvertakenV1(code: string): boolean {
   return code === "interactive-job.stale";
 }
 
+/** 🔁️ How often a command is given again after newer documents overtook it. */
+export const OVERTAKEN_RETRY_LIMIT_V1 = 8;
+
+/** 🪝️ Runs a program's follow-up action as work of its instance until its operation has ended, and again when a newer document overtook it. */
+export async function runFollowUpUntilSettledV1(begin: () => () => void, dispatch: () => Promise<bigint | undefined>, settle: (operation: bigint) => Promise<Readonly<{ fault?: Readonly<{ fault: Readonly<{ code: string }> }> }> | null>): Promise<void> {
+  const release = begin();
+  try {
+    for (let attempt = 0; attempt <= OVERTAKEN_RETRY_LIMIT_V1; attempt += 1) {
+      const operation = await dispatch();
+      const code = operation === undefined ? undefined : (await settle(operation))?.fault?.fault.code;
+      if (code === undefined || !backgroundWorkOvertakenV1(code)) return;
+    }
+  } finally {
+    release();
+  }
+}
+
 export const OPERATION_ALREADY_FINISHED_CODE_V1 = "interactive-job.cancellation-already-finished";
 
 export type DocumentLoadOperationV1 = Readonly<{ instanceId: number; operation: bigint; generation: bigint }>;

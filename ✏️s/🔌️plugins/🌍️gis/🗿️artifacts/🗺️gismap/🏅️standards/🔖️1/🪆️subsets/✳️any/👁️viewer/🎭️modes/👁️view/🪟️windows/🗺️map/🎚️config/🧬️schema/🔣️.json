@@ -31,6 +31,20 @@
         "zoom": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "spanX": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spanY": {
+          "type": "number",
+          "minimum": 0
+        },
+        "framed": {
+          "type": "boolean"
+        },
+        "focus": {
+          "type": "boolean"
         }
       },
       "x-semio-state": "config",

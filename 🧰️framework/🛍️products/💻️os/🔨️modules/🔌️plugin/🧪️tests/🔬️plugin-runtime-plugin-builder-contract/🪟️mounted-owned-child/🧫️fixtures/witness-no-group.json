@@ -2,11 +2,13 @@
   {
     "demand": false,
     "witnessPages": false,
-    "expectedCount": 1
+    "expectedCount": 1,
+    "refused": false
   },
   {
     "demand": true,
-    "witnessPages": true,
-    "expectedCount": 1
+    "witnessPages": false,
+    "expectedCount": 1,
+    "refused": true
   }
 ]

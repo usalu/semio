@@ -145,3 +145,15 @@ fn a_help_request_prints_the_usage_and_starts_nothing() {
         assert_ne!(text.en, text.de);
     }
 }
+
+#[test]
+fn describe_profile_routes_the_original_build_mode() {
+    let law: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in law["profileRouting"]["cases"].as_array().unwrap() {
+        let planned = plan(Command::Components, &words(&case["args"])).unwrap();
+        let configuration = case["configuration"].as_str().map(|mode| format!("--configuration={mode}"));
+        let flags: Vec<_> = planned.call.arguments.iter().take_while(|word| *word != "--").filter(|word| word.starts_with("--configuration=")).cloned().collect();
+        assert_eq!(flags, configuration.into_iter().collect::<Vec<_>>(), "{case}");
+        assert_eq!(&planned.call.arguments[planned.call.arguments.iter().position(|word| word == "--").unwrap() + 1..], words(&case["args"]).as_slice(), "{case}");
+    }
+}

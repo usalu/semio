@@ -68,6 +68,50 @@
   }
  },
  {
+  "name": "literal values survive transport",
+  "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"condition\":{\"kind\":\"const\",\"value\":true},\"blocks\":[{\"id\":\"n\",\"label\":\"Number\",\"kind\":\"number\",\"default\":7,\"params\":{\"nested\":[1,\"x\"]},\"condition\":{\"kind\":\"const\",\"value\":true},\"expression\":{\"kind\":\"const\",\"value\":3},\"score\":{\"points\":2,\"correct\":7}}]}]}}",
+  "parameters": {},
+  "title": "T",
+  "definition": {
+   "steps": [
+    {
+     "id": "s",
+     "title": "S",
+     "condition": {
+      "kind": "const",
+      "value": true
+     },
+     "blocks": [
+      {
+       "id": "n",
+       "label": "Number",
+       "kind": "number",
+       "default": 7,
+       "params": {
+        "nested": [
+         1,
+         "x"
+        ]
+       },
+       "condition": {
+        "kind": "const",
+        "value": true
+       },
+       "expression": {
+        "kind": "const",
+        "value": 3
+       },
+       "score": {
+        "points": 2,
+        "correct": 7
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
   "name": "prefill fills every kind",
   "payload": "{\"title\":\"T\",\"definition\":{\"steps\":[{\"id\":\"s\",\"title\":\"S\",\"blocks\":[{\"id\":\"name\",\"label\":\"name\",\"kind\":\"text\"},{\"id\":\"age\",\"label\":\"age\",\"kind\":\"number\",\"min\":0,\"max\":120},{\"id\":\"ok\",\"label\":\"ok\",\"kind\":\"boolean\"},{\"id\":\"one\",\"label\":\"one\",\"kind\":\"single\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"many\",\"label\":\"many\",\"kind\":\"multi\",\"options\":[{\"value\":\"a\",\"label\":\"A\"},{\"value\":\"b\",\"label\":\"B\"}]},{\"id\":\"stars\",\"label\":\"stars\",\"kind\":\"rating\"}]}]}}",
   "parameters": {

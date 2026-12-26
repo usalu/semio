@@ -137,3 +137,30 @@ fn an_extension_the_host_cannot_offer_never_blocks() {
         answers.retire_cold();
     }
 }
+
+#[test]
+fn images_without_sources_use_a_localized_placeholder() {
+    for entry in list(&fixture(), "images") {
+        let question: FormQuestion = typed(member(entry, "question").unwrap());
+        for (german, language) in [(false, "en"), (true, "de")] {
+            let form = render::Form { prefix: "test", german, bind: None, text_route: None, contributions: &[], extension: crate::question_extensions::ExtensionSurface::View, controller_id: "test" };
+            let value = Value::Null;
+            let answer = render::Answer { value: &value, error: None, filter: "", offset: 0 };
+            let node = render::render_question(&form, &question, &answer).unwrap();
+            let output = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).unwrap();
+            assert!(output.contains(text(entry, language).unwrap()), "{output}");
+            assert!(!output.contains("data:image/png;base64,\""), "{output}");
+        }
+    }
+}
+
+#[test]
+fn numeric_input_retains_exact_integers_and_refuses_overflow() {
+    let rows = semio_framework_pack_json::parse(include_str!("🧫️fixtures/🔣️numeric-input.json"), JsonMemberPolicy::Reject).unwrap();
+    let question: FormQuestion = typed(&semio_framework_pack_json::parse(r#"{"id":"q","label":"Q","kind":"number"}"#, JsonMemberPolicy::Reject).unwrap());
+    for row in rows.as_array().unwrap() {
+        let input = text(row, "input").unwrap();
+        let Edit::Value(value) = apply_answer(&question, Value::Null, Change { value: Some(Value::from(input.to_string())), ..Default::default() }) else { panic!("unexpected bound") };
+        assert_eq!(semio_framework_pack_json::to_string(&value), text(row, "expected").unwrap(), "{input}");
+    }
+}

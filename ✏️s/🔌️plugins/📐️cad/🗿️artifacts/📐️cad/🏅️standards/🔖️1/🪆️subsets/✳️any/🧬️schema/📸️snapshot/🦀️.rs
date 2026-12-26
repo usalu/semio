@@ -373,10 +373,19 @@ pub struct CadCamera {
     #[value(default)]
     #[dsl(block)]
     pub projection: CadProjectionDsl,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    #[dsl(coord)]
+    pub up: Option<[f64; 3]>,
 }
 impl Default for CadCamera {
     fn default() -> Self {
-        Self { position: default_camera_position(), target: default_camera_target(), zoom: one_f64(), fov: default_fov(), projection: CadProjectionDsl::default() }
+        Self { position: default_camera_position(), target: default_camera_target(), up: None, zoom: one_f64(), fov: default_fov(), projection: CadProjectionDsl::default() }
+    }
+}
+impl CadCamera {
+    /// 📐️ A free orthographic camera owns its roll and direction independently of world-axis presets.
+    pub fn is_free_orthographic(&self) -> bool {
+        self.projection.kind == "orthographic" && self.up.is_some()
     }
 }
 fn default_camera_position() -> [f64; 3] {
@@ -601,7 +610,7 @@ pub static CAD_FORMATS: [CadFormat; 12] = [
     solid_format("ply", "ply", &["ply"], "model/ply", true, "PLY (triangles, tolerance 0.1)", "PLY (Dreiecke, Toleranz 0,1)"),
     solid_format("dwg", "dwg", &["dwg"], "image/vnd.dwg", true, "DWG (triangles, tolerance 0.1)", "DWG (Dreiecke, Toleranz 0,1)"),
     solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1)", "DXF (Dreiecke, Toleranz 0,1)"),
-    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (model space)", label_de: "JSON (Modellraum)" },
+    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (full copy of the document)", label_de: "JSON (vollständige Kopie des Dokuments)" },
     CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)" },
     CadFormat { id: "svg", kind: "svg", extensions: &["svg"], mime_type: "image/svg+xml", binary: false, import: false, export: Some(CadExportFidelity::Drawing), label_en: "SVG (line drawing of this view)", label_de: "SVG (Strichzeichnung dieser Ansicht)" },
 ];

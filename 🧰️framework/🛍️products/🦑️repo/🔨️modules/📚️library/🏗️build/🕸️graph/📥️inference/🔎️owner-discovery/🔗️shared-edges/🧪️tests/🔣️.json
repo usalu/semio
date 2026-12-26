@@ -1,0 +1,10 @@
+{
+  "modules": { "a.ts": ["b.ts", "c.ts"], "b.ts": ["c.ts", "@generated/x"], "c.ts": ["a.ts"], "d.ts": [] },
+  "targets": { "pass-1": ["a.ts"], "pass-2": ["a.ts"], "pass-3": ["a.ts"], "build": ["d.ts", "b.ts"] },
+  "expected": {
+    "reads": 4,
+    "readsPerTargetWalk": 13,
+    "reached": { "pass-1": ["a.ts", "b.ts", "c.ts"], "pass-2": ["a.ts", "b.ts", "c.ts"], "pass-3": ["a.ts", "b.ts", "c.ts"], "build": ["a.ts", "b.ts", "c.ts", "d.ts"] },
+    "generated": { "pass-1": ["@generated/x"], "pass-2": ["@generated/x"], "pass-3": ["@generated/x"], "build": ["@generated/x"] }
+  }
+}

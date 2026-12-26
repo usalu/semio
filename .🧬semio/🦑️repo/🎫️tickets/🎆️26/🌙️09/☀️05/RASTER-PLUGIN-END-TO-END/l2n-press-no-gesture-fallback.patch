@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-24 19:02:57
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-24 19:02:57
+@@ -691,7 +691,7 @@
+     if matches!(text("phase"), Some("stream" | "abort")) {
+         return None;
+     }
+-    text("press").or_else(|| text("gesture")).map(str::to_owned)
++    text("press").map(str::to_owned)
+ }
+ 
+ /// 📵️ Gives the turned down dispatch of `press` to the surface that sent it.

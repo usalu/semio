@@ -113,6 +113,14 @@ export function uiRefreshSectionTargets(request: PluginUiRefreshRequest): readon
   return UI_REFRESH_SECTIONS.filter((section) => request[section.key] !== undefined);
 }
 
+/** 🔭️ The part of `request` that the `published` surfaces of this instance can answer: mounted windows, panels and sections. Staged forms are left out because only the guest builds them. */
+export function retainedUiProjectionRequest(instanceId: number, request: PluginUiRefreshRequest, published: Iterable<string>): PluginUiRefreshRequest {
+  const surfaces = new Set(published);
+  const held = (surface: string): boolean => surfaces.has(retainedSurfaceId(instanceId, surface));
+  const sections = Object.fromEntries(uiRefreshSectionTargets(request).filter((section) => held(section.bodyKey)).map((section) => [section.key, request[section.key]]));
+  return { viewState: request.viewState, windows: (request.windows ?? []).filter((target) => held(target.key)), panels: (request.panels ?? []).filter((target) => held(target.key)), ...sections };
+}
+
 /** 🪞️ Whether the host already holds this section's CURRENT tree, i.e. whether the whole projection
  * may be skipped.
  *

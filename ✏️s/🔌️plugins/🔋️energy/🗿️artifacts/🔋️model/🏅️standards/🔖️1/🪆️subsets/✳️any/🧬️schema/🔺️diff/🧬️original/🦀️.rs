@@ -15,7 +15,10 @@ pub struct EnergyModelDiff{
 }
 protocol::retained_row_patch!(pub link_fields for EnergyModelDiff=>EnergyModelSnapshot{referenced_model:SealedShared<Option<store::ArtifactLink>>,weather_link:SealedShared<Option<store::ArtifactLink>>});
 impl RetainedPatchEmpty for EnergyModelDiff{fn empty_patch_work_demand()->u64{10}fn empty_patch()->(Self,u64){(Self::default(),10)}}
-impl MutationDiff<EnergyModelSnapshot> for EnergyModelDiff{}
+impl MutationDiff<EnergyModelSnapshot> for EnergyModelDiff{
+ /// ♻️ A projection a history fold displaced holds sealed owners, which only a paid retirement may release.
+ fn retire_projection(projection:EnergyModelSnapshot){projection.retire().expect("a replayed energy projection retires within its bridge budget")}
+}
 impl DiffAlgebra<EnergyModelSnapshot> for EnergyModelDiff{fn is_empty(&self)->bool{self.model.is_empty()&&self.referenced_model.is_none()&&self.weather_link.is_none()}}
 impl RetainedDiff<EnergyModelSnapshot> for EnergyModelDiff{type Apply=EnergyDocumentApply;}
 

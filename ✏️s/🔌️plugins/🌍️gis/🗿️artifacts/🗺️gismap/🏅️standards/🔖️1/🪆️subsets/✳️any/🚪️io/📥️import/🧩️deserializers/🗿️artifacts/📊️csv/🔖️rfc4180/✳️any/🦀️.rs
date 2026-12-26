@@ -7,6 +7,7 @@
 //! @see <https://www.rfc-editor.org/rfc/rfc4180>
 use crate::standards::v1::subsets::any::io::exchange::{feature, imported, number};
 use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::any::{import_error, utf8_source};
+use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::json::v_rfc8259::geojson::RenamedIds;
 use crate::GisMapSnapshot;
 use semio_framework_diagnostic::TextError;
 use semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with;
@@ -45,6 +46,11 @@ fn wkt(text: &str) -> Result<GeoJsonGeometry, TextError> {
 }
 
 pub fn deserialize_bytes(bytes: &[u8]) -> Result<GisMapSnapshot, TextError> {
+    read_bytes(bytes).map(|(snapshot, _)| snapshot)
+}
+
+/// 📥️ [`deserialize_bytes`] with the ids it had to change.
+pub fn read_bytes(bytes: &[u8]) -> Result<(GisMapSnapshot, RenamedIds), TextError> {
     let records = decode_csv_with(utf8_source(LABEL, bytes)?, true).records;
     let header = records.first().ok_or_else(|| import_error(LABEL, "the file has no header row"))?;
     let names: Vec<&str> = header.fields.iter().map(|field| field.value.trim()).collect();

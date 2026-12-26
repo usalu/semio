@@ -1,0 +1,56 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs
+index 441f3bc..3257851 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🩹️reconcile-drive-and-publication-receipts/🦀️.rs
+@@ -146,7 +146,18 @@ pub struct OriginalPublicationReceiptRefusal{pub receipts:OriginalPublicationRec
+ 
+ pub(super) struct RefusedPublicationOwner{pub instance:u32,pub operation:semio_framework_job::OperationId,pub generation:semio_framework_job::Generation,pub output:Option<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>,pub retirement:Option<semio_framework_value::retirement::controlled::ControlledRetirement<semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput>>,pub receipts:std::mem::ManuallyDrop<OriginalPublicationReceipts>}
+ 
+-impl Drop for RefusedPublicationOwner{fn drop(&mut self){assert!(std::thread::panicking()||(self.output.is_none()&&self.retirement.is_none()),"original refused publication reached Drop before explicit funded retirement");}}
++/// ♻️ A refusal never ends the guest: an owner dropped before a later turn retired it, at a second refusal or at the end of
++/// its thread, retires its output on a wallet of its own. What a step refuses to retire is left to the allocator, never asserted.
++impl Drop for RefusedPublicationOwner{fn drop(&mut self){
++ if std::thread::panicking(){return}
++ let grant=semio_framework_value::RetainedCloneGrant{maximum_items:usize::MAX,maximum_copy_bytes:usize::MAX,maximum_capacity_bytes:usize::MAX,maximum_release_bytes:usize::MAX,maximum_depth:usize::MAX};
++ let mut wallet=semio_framework_value::AuthoringWallet::self_funded();
++ while self.output.is_some()||self.retirement.is_some(){
++  let Self{output,retirement,..}=self;
++  if !wallet.run(grant,u64::MAX,|effect|matches!(semio_plugin_ownership::bounded_ownership::plugin_typed_owner_original(output,retirement,effect),semio_framework_value::RetainedWorkPoll::Complete(turn) if turn.result.is_ok())).ok().flatten().is_some_and(|run|run.output){break}
++ }
++ if self.output.is_none()&&self.retirement.is_none(){unsafe{std::mem::ManuallyDrop::drop(&mut self.receipts)}}else{std::mem::forget((self.output.take(),self.retirement.take()));}
++}}
+ 
+ /// ♻️ Retires the refused publication's output under the next turn's own funded context and releases its receipts once the output is gone, so a refused or cancelled publication never poisons the turns that follow; answers whether the refusal slot is now empty.
+ pub(super) fn retire_refused_publication(cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+@@ -164,7 +175,7 @@ pub(super) fn retire_refused_publication(cx:&mut semio_framework_job::StepContex
+   Ok::<_,semio_framework_job::OriginalTurnFailure>(owner.output.is_none()&&owner.retirement.is_none())
+  })();
+  let done=matches!(result,Ok(true));
+- if done{unsafe{std::mem::ManuallyDrop::drop(&mut owner.receipts)};std::mem::forget(owner)}else{REFUSED_PUBLICATION.with(|slot|*slot.borrow_mut()=Some(owner))}
++ if done{drop(owner)}else{REFUSED_PUBLICATION.with(|slot|*slot.borrow_mut()=Some(owner))}
+  result
+ }
+ 
+@@ -186,7 +197,7 @@ pub fn collect_original_publication_receipts(output:&mut semio_plugin_runtime_op
+ 
+ pub(super) fn retain_refused_publication(instance:u32,output:semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput,refusal:OriginalPublicationReceiptRefusal,cx:&semio_framework_job::StepContext<'_>)->semio_framework_job::OriginalTurnFailure{
+  let OriginalPublicationReceiptRefusal{receipts,error}=refusal;
+- REFUSED_PUBLICATION.with(|owner|{let mut owner=owner.borrow_mut();assert!(owner.is_none(),"original Reactor refusal slot cannot replace an earlier original output");*owner=Some(RefusedPublicationOwner{instance,operation:cx.operation(),generation:cx.generation(),output:Some(output),retirement:None,receipts:std::mem::ManuallyDrop::new(receipts)});});error
++ REFUSED_PUBLICATION.with(|owner|{let mut owner=owner.borrow_mut();*owner=Some(RefusedPublicationOwner{instance,operation:cx.operation(),generation:cx.generation(),output:Some(output),retirement:None,receipts:std::mem::ManuallyDrop::new(receipts)});});error
+ }
+ 
+ pub(super) fn route_exchange_output(instance:u32,mut output:semio_plugin_runtime_ops::ops_ingress::PluginExchangeOutput,effects:&mut Vec<Effect>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
+@@ -271,3 +282,13 @@ pub(super) fn route_app_frame(instance: u32, frame_bytes: &[u8], effects: &mut V
+ #[cfg(test)]
+ #[path = "../🎟️receipt/🧪️tests/🔒️refusal/🦀️.rs"]
+ mod refused_publication_tests;
++
++#[cfg(test)]
++mod tests{
++ use super::*;
++ #[test]
++ fn a_refused_publication_dropped_before_its_retirement_never_ends_the_thread(){
++  let receipts=OriginalPublicationReceipts{receiving:None,constructor:None,preparation:None,history:None,tool:None,retirement:None};
++  drop(RefusedPublicationOwner{instance:1,operation:semio_framework_job::OperationId(1),generation:semio_framework_job::Generation(1),output:Some(Default::default()),retirement:None,receipts:std::mem::ManuallyDrop::new(receipts)});
++ }
++}

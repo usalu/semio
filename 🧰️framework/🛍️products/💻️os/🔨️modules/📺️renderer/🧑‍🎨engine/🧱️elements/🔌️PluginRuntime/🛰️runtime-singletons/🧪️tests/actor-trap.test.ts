@@ -40,3 +40,39 @@ test("an instance that trapped while being created is announced, loses its worke
   expect(registry.restart("remodel")).toBe(false);
   expect(calls).toEqual(["rebuild", "lost"]);
 });
+
+test("a vanished trapped actor asks for plugin reload instead of claiming recovery", () => {
+  const calls: string[] = [];
+  const registry = createActorTrapRegistryV1({
+    pluginOfActor: () => "forms",
+    client: () => ({ shardIndexFor: () => undefined, terminate: () => { calls.push("terminate"); return []; }, rebuild: () => { calls.push("rebuild"); } }),
+    shardLost: () => { calls.push("lost"); },
+  });
+  registry.trapped("forms#1", "trap before revisit");
+  expect(registry.restart("forms")).toBe(false);
+  expect(calls).toEqual([]);
+});
+
+test("one rebuilt shard can recover multiple trapped actors", () => {
+  const mapped = new Set(["forms#1", "forms#2"]), calls: number[] = [];
+  const registry = createActorTrapRegistryV1({
+    pluginOfActor: (id) => mapped.has(id) ? "forms" : undefined,
+    client: () => ({ shardIndexFor: (id) => mapped.has(id) ? 2 : undefined, terminate: () => { const lost = [...mapped]; mapped.clear(); return lost; }, rebuild: (index) => { calls.push(index); } }),
+    shardLost: () => {},
+  });
+  registry.trapped("forms#1", "first");
+  registry.trapped("forms#2", "second");
+  expect(registry.restart("forms")).toBe(true);
+  expect(calls).toEqual([2]);
+});
+
+test("a partial shard recovery requests a full plugin reload", () => {
+  const registry = createActorTrapRegistryV1({
+    pluginOfActor: () => "forms",
+    client: () => ({ shardIndexFor: (id) => id === "forms#1" ? 2 : undefined, terminate: () => ["forms#1"], rebuild: () => {} }),
+    shardLost: () => {},
+  });
+  registry.trapped("forms#1", "first");
+  registry.trapped("forms#2", "second");
+  expect(registry.restart("forms")).toBe(false);
+});

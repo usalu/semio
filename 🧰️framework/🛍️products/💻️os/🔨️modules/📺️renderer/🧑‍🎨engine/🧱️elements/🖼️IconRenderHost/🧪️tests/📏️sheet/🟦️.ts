@@ -61,8 +61,8 @@ describe("📏️ Sheet", () => {
 
     test(`${sheet.name}: PNG density`, async () => {
       const png = await sharp({ create: { width: 2, height: 2, channels: 4, background: "#123456" } }).png().toBuffer();
-      const url = declareIconPngDensity(`data:image/png;base64,${png.toString("base64")}`, sheet.resolution ?? 96);
-      const declared = Buffer.from(url.split(",")[1]!, "base64");
+      const parts = declareIconPngDensity(Uint8Array.from(png), sheet.resolution ?? 96);
+      const declared = Buffer.from(await new Blob(parts).arrayBuffer());
       const at = declared.indexOf("pHYs");
       expect([declared.readUInt32BE(at + 4), declared.readUInt32BE(at + 8), declared[at + 12]]).toEqual([sheet.pixelsPerMetre, sheet.pixelsPerMetre, 1]);
       expect(declared.indexOf("pHYs", at + 4)).toBe(-1);

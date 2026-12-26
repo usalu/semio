@@ -119,15 +119,17 @@ impl EnergyJobAuthority {
                 EnergyRun::Yield
             }
             EnergyJobStage::Size => {
-                let builder = self.sizing_builder.as_mut().expect("sizing builder exists");
-                if builder.fault().is_some() {
-                    { return self.begin_fault(); }
-                }
-                if builder.is_complete(&self.model) {
-                    self.final_sizing = self.sizing_builder.take().map(SizingBuilder::finish);
+                if let Some(builder) = self.sizing_builder.as_mut() {
+                    if builder.fault().is_some() {
+                        { return self.begin_fault(); }
+                    }
+                    if builder.is_complete(&self.model) {
+                        self.final_sizing = self.sizing_builder.take().map(SizingBuilder::finish);
+                    } else {
+                        builder.step(&self.model);
+                    }
+                } else if self.step_zone_sizing() {
                     self.set_stage(context, EnergyJobStage::FinalizeSummaries);
-                } else {
-                    builder.step(&self.model);
                 }
                 EnergyRun::Yield
             }

@@ -82,8 +82,7 @@ pub use constants_and_io::*;
 mod commands_and_retained_jobs;
 pub use commands_and_retained_jobs::*;
 
-#[path = "📐️geometry/🦀️.rs"]
-pub mod geometry;
+pub use semio_s_artifact_gis_gismap_gis2d_features::geometry;
 
 #[path = "📬️one-item-preparation/🦀️.rs"]
 mod one_item_preparation;
@@ -101,10 +100,10 @@ pub use manifest::*;
 
 // 🧷️ `app_commands!` addresses each payload module by a single identifier.
 use example::set_active_example;
-use features::{add_feature, delete_feature, delete_features, delete_selection, draw_feature, duplicate_features, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
+use features::{add_feature, add_feature_property, join_routes, join_selected_routes, remove_feature_property, split_route, delete_feature, delete_features, delete_selection, draw_feature, duplicate_features, duplicate_selection, edit_vertex, move_feature, patch_positions, patch_route, patch_routes, rename_feature, set_feature_property, set_feature_style};
 use inference::propose_bounds_region;
 use transfer::{export_map_file, import_map_file, import_map_file_content};
 use shell::open_source;
-use view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, move_layer};
+use view::{fit_selection, fit_world, focus_feature, go_to, set_camera, set_layer_stroke_scale, set_lod_mode, set_render_mode, set_vector_style, toggle_layer_visibility, toggle_snapping, move_layer};
 //#endregion 🔖️Commands
 

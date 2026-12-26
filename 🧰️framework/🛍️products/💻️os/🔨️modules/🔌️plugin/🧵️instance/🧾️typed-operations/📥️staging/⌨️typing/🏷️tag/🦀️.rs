@@ -2,8 +2,7 @@
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_instance_extension::InstanceExtension;
-use semio_plugin_tool_machine::{ToolTag,OriginalToolTagCapture,OriginalToolTagSource,OriginalToolTagKind,OriginalToolWindow};
-use semio_framework_tool_machine::{TypingCommit,ToolAbortReason,SCRUB_GESTURE_ARG,SCRUB_COMMIT_ARG,SCRUB_ABORT_ARG,TYPING_BUFFER_ARG,TYPING_COMMIT_ARG};
+use semio_plugin_tool_machine::{ToolTag,OriginalToolTagCapture,OriginalToolTagSource,OriginalToolWindow};
 use semio_framework_value::{DslValue,ValueError,ValueRefusalKind,RetainedCloneProgress,RetainedCloneStep};
 use semio_framework_job::{StepContext,OriginalTurnFailure,close_original_retained_step};
 use crate::typed_bundle::TypedCtx;
@@ -12,9 +11,7 @@ impl<A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtens
  /// 🪢️ True means the retained tag output is complete; None is the explicitly plain source selection.
  pub async fn capture_original_tool_tag(&mut self,action:&str,args:Option<&DslValue>,meta:&ActionMeta,cx:&mut StepContext<'_>,output:&mut Option<ToolTag>,ready:&mut bool,typing:&mut semio_plugin_instance_original_typing::OriginalTypingDispatch<A>)->Result<bool,OriginalTurnFailure>{
   if *ready{return Ok(true)}
-  let text=|key:&str|args.and_then(|args|args.get(key)).and_then(DslValue::as_str);
-  let buffer=text(TYPING_BUFFER_ARG).filter(|value|!value.is_empty());let commit=text(TYPING_COMMIT_ARG);
-  let selected=if let Some(value)=buffer.filter(|_|commit.is_none()){Some((value,OriginalToolTagKind::TypingEdit))}else if buffer.is_some()&&commit.and_then(TypingCommit::parse).is_some(){None}else{match text(SCRUB_GESTURE_ARG).filter(|value|!value.is_empty()){None=>None,Some(value)=>match text(SCRUB_ABORT_ARG){Some(reason)=>ToolAbortReason::parse(reason).map(|reason|(value,OriginalToolTagKind::ScrubAbort(reason))),None=>Some((value,if args.and_then(|args|args.get(SCRUB_COMMIT_ARG)).and_then(DslValue::as_bool)==Some(true){OriginalToolTagKind::ScrubCommit}else{OriginalToolTagKind::ScrubTick}))}}};
+  let selected=semio_plugin_tool_machine::original_tool_tag_selection(args);
   let Some((value,kind))=selected else{if self.tools.original_tool_tag_capture.is_some(){return Ok(false)}if output.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"plain original tool source has occupied tag output").into())}if typing.unit(cx,semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()})?{*ready=true;}return Ok(*ready)};
   let window=match meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()){Some(window)=>OriginalToolWindow::Window(window),None=>OriginalToolWindow::Global};
   let source=OriginalToolTagSource{window,app:self.app.instance_id().await,action,value,kind};

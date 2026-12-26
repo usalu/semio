@@ -89,5 +89,15 @@ test("error texts name the bound in both languages", () => {
 
 test("an extension the host cannot offer never blocks", () => {
   const [step] = parseFormsDefinition({ steps: availability.steps }).steps;
-  for (const item of availability.cases) expect(stepErrors(step!, answers(item.values), item.offered).map(({ questionId, code }) => ({ questionId, code }))).toEqual(item.errors);
+  for (const item of availability.cases) expect(stepErrors(step!, answers(item.values), item.offered).map(({ questionId, code }) => ({ questionId, code: String(code) }))).toEqual(item.errors);
+});
+
+import numericInput from "./🧫️fixtures/🔣️numeric-input.json";
+import {formsValueJson,parseFormsJsonValue} from "../../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
+
+test("numeric input retains exact integers and refuses overflow",()=>{
+ for(const row of numericInput){
+  const result=applyAnswer({kind:"number"},null,{value:row.input});
+  expect("value" in result && formsValueJson(parseFormsJsonValue(result.value)),row.input).toBe(row.expected);
+ }
 });

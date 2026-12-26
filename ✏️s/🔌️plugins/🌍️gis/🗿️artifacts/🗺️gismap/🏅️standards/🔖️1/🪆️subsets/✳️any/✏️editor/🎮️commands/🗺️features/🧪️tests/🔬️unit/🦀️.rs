@@ -125,6 +125,14 @@ async fn move_feature_translates_a_route_polyline_whole() {
     close(&mut app);
 }
 
+/// 📍️ Nested coordinate lists with every number read as a float: the wire reads a whole float back as an integer.
+fn as_coordinates(value: &DslValue) -> DslValue {
+    match value.as_array() {
+        Some(items) => DslValue::Array(items.iter().map(as_coordinates).collect()),
+        None => value.as_f64().map_or_else(|| value.clone(), DslValue::float),
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn move_imported_polygon_groups_exterior_and_holes_for_undo_redo() {
     use semio_plugin::PluginApp as _;
@@ -155,10 +163,10 @@ async fn move_imported_polygon_groups_exterior_and_holes_for_undo_redo() {
     let probe = |app: &crate::unit_tests::context::Gis2dApp| {
         let snapshot = app.snapshot().expect("projection");
         let data = &snapshot.regions.iter().find(|region| region.id == "polygon").expect("polygon").data;
-        (data.get("ring").expect("ring").clone(), data.get("holes").expect("holes").clone())
+        (as_coordinates(data.get("ring").expect("ring")), as_coordinates(data.get("holes").expect("holes")))
     };
-    let before = (DslValue::from(&fixture["ring"]), DslValue::from(&fixture["holes"]));
-    let after = (DslValue::from(&fixture["expectedRing"]), DslValue::from(&fixture["expectedHoles"]));
+    let before = (as_coordinates(&DslValue::from(&fixture["ring"])), as_coordinates(&DslValue::from(&fixture["holes"])));
+    let after = (as_coordinates(&DslValue::from(&fixture["expectedRing"])), as_coordinates(&DslValue::from(&fixture["expectedHoles"])));
     let command = Gis2dCommand::MoveFeature(move_feature::MoveFeature {
         collection: "regions".into(),
         feature_id: "polygon".into(),
@@ -232,6 +240,8 @@ fn feature_edits_are_refused_with_coded_faults_as_the_neutral_fixture_states() {
             "renameFeature" => rename_feature::apply(&rename_feature::RenameFeature { collection: text("collection"), feature_id: text("featureId"), label: text("label") }, &document),
             "deleteFeature" => delete_feature::apply(&delete_feature::DeleteFeature { collection: text("collection"), feature_id: text("featureId") }, &document),
             "setFeatureProperty" => set_feature_property::apply(&set_feature_property::SetFeatureProperty { collection: text("collection"), feature_id: text("featureId"), key: text("key"), value: text("value") }, &document),
+            "addFeatureProperty" => add_feature_property::apply(&add_feature_property::AddFeatureProperty { collection: text("collection"), feature_id: text("featureId"), key: text("key"), kind: text("kind"), value: text("value") }, &document),
+            "removeFeatureProperty" => remove_feature_property::apply(&remove_feature_property::RemoveFeatureProperty { collection: text("collection"), feature_id: text("featureId"), key: text("key") }, &document),
             "patchPositions" => patch_positions::apply(&patch_positions::PatchPositions { positions_json: text("positionsJson") }, &document),
             "patchRoute" => patch_routes_operations(&document, &[text("routeId")], &text("field"), &text("value")),
             other => panic!("unknown command {other}"),
@@ -241,6 +251,60 @@ fn feature_edits_are_refused_with_coded_faults_as_the_neutral_fixture_states() {
             (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
             (Ok(_), Some(code)) => panic!("{} must be refused with {code}", case["id"]),
             (Err(fault), None) => panic!("{} must be accepted, got {fault:?}", case["id"]),
+        }
+    }
+}
+/// 🏷️ New attributes keep the kind their value is written in, and one-field entries split at the first `=`.
+#[test]
+fn new_attributes_follow_the_neutral_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("fixture");
+    let document = gis_map_document_from_descriptor_json(&fixture["document"].to_string());
+    for case in fixture["attributeValues"].as_array().expect("cases") {
+        let payload = add_feature_property::AddFeatureProperty { collection: "positions".into(), feature_id: "p".into(), key: "new".into(), kind: case["kind"].as_str().expect("kind").into(), value: case["text"].as_str().expect("text").into() };
+        let emit = add_feature_property::apply(&payload, &document).expect("accepted");
+        let [GisMapMutation::SetPositionProperty(set)] = emit.artifact_mutations.as_slice() else { panic!("one property creation") };
+        assert_eq!(Value::from(&set.value), case["value"], "{case}");
+    }
+    for case in fixture["attributeEntries"].as_array().expect("cases") {
+        let (key, value) = attribute_entry(None, case["input"].as_str().expect("input").into());
+        assert_eq!((key.as_str(), value.as_str()), (case["key"].as_str().expect("key"), case["value"].as_str().expect("value")));
+    }
+}
+
+/// ✂️ Splitting keeps every attribute on both halves, joining keeps the first selected route's.
+#[test]
+fn route_splits_and_joins_follow_the_neutral_fixture() {
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("fixture");
+    let edits = &fixture["routeEdits"];
+    let document = gis_map_document_from_descriptor_json(&edits["document"].to_string());
+    let selection = |case: &Value| -> Vec<String> { case["selected"].as_array().into_iter().flatten().map(|id| id.as_str().expect("id").to_string()).collect() };
+    let points = |value: &DslValue| Value::from(value).as_array().expect("points").iter().map(|point| [point[0].as_f64().expect("lon"), point[1].as_f64().expect("lat")]).collect::<Vec<_>>();
+    let expected = |value: &Value| serde_json::from_value::<Vec<[f64; 2]>>(value.clone()).expect("points");
+    for case in edits["split"].as_array().expect("cases") {
+        let payload = split_route::SplitRoute { feature_id: case["featureId"].as_str().unwrap_or_default().into(), vertex: case["vertex"].as_u64().unwrap_or_default() as u32, place: case["place"].as_str().unwrap_or_default().into() };
+        match (split_route::apply(&payload, &document, &selection(case)), case["fault"].as_str()) {
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(emit), None) => {
+                let [GisMapMutation::SetRouteProperty(cut), GisMapMutation::CreateRoute(rest)] = emit.artifact_mutations.as_slice() else { panic!("{} cuts and creates", case["id"]) };
+                assert_eq!(points(&cut.value), expected(&case["first"]), "{}", case["id"]);
+                assert_eq!(points(rest.item.data.get("points").expect("points")), expected(&case["second"]), "{}", case["id"]);
+                assert_eq!(rest.index, 1);
+                for key in ["label", "color", "surface"] {
+                    assert_eq!(rest.item.data.get(key), document.routes[0].data.get(key), "{} {key}", case["id"]);
+                }
+            }
+            (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
+        }
+    }
+    for case in edits["join"].as_array().expect("cases") {
+        match (join_selected_routes(&document, &selection(case)), case["fault"].as_str()) {
+            (Err(fault), Some(code)) => assert_eq!(fault.code.as_str(), code, "{}", case["id"]),
+            (Ok(emit), None) => {
+                let [GisMapMutation::SetRouteProperty(kept), GisMapMutation::DeleteRoute(gone)] = emit.artifact_mutations.as_slice() else { panic!("{} extends and deletes", case["id"]) };
+                assert_eq!((kept.feature.as_str(), gone.id.as_str()), (case["selected"][0].as_str().expect("first"), case["selected"][1].as_str().expect("second")), "{}", case["id"]);
+                assert_eq!(points(&kept.value), expected(&case["points"]), "{}", case["id"]);
+            }
+            (result, expected) => panic!("{}: {:?} against {expected:?}", case["id"], result.map(|emit| emit.artifact_mutations)),
         }
     }
 }

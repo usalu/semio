@@ -5025,12 +5025,12 @@
             "id": "saveDownload",
             "label": {
               "native": {
-                "en": "Save Download",
-                "de": "Download speichern"
+                "en": "Export Snapshot JSON",
+                "de": "Momentaufnahme als JSON exportieren"
               },
               "reuse": {
-                "en": "Save Download",
-                "de": "Download speichern"
+                "en": "Export Snapshot JSON",
+                "de": "Momentaufnahme als JSON exportieren"
               }
             },
             "category": "transfer",
@@ -5064,12 +5064,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Writes the whole shooting document as text to a downloaded shooting.shooting.ops file on the user's machine.",
-                  "de": "Schreibt das gesamte Shooting-Dokument als Text in eine heruntergeladene Datei shooting.shooting.ops auf dem Rechner des Nutzers."
+                  "en": "Exports the current shooting snapshot as shooting.snapshot.json.",
+                  "de": "Exportiert die aktuelle Shooting-Momentaufnahme als shooting.snapshot.json."
                 },
                 "reuse": {
-                  "en": "Writes the whole shooting document as text to a downloaded shooting.shooting.ops file on the user's machine.",
-                  "de": "Schreibt das gesamte Shooting-Dokument als Text in eine heruntergeladene Datei shooting.shooting.ops auf dem Rechner des Nutzers."
+                  "en": "Exports the current shooting snapshot as shooting.snapshot.json.",
+                  "de": "Exportiert die aktuelle Shooting-Momentaufnahme als shooting.snapshot.json."
                 }
               }
             }

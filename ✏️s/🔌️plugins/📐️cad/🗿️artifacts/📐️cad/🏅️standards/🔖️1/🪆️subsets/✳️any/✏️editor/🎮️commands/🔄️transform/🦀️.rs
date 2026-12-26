@@ -7,12 +7,35 @@
 
 use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
 use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
-use semio_s_artifact_cad_cad_transform::{cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
-use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, ids_or_selection};
+use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_transform_tool_emit, CadToolEntry, CadTransformRecord};
+use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
+use semio_framework::kernel::Effect;
+use semio_ui_locale::LocalizedLabel;
+use semio_s_artifact_cad_cad_kit::{apply_transformation_entries, cad_targets};
 use semio_s_artifact_cad_cad_mutations::CadMutation;
 use semio_s_artifact_cad_cad_model::snapshot::CadSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
+
+//#region 🔖️Motion
+/// 🔒️ One rigid motion of `ids` as a transform-tool transaction. A locked object, or one on a locked layer, stays where it
+/// is: the others move and a notice says how many stayed; a motion of locked objects alone is refused.
+fn moved(doc: &ArtifactView<'_, CadSnapshot>, ctx: &CadDispatchCtx, verb: &str, ids: Vec<String>, entry: impl FnOnce(Vec<String>) -> CadTransformRecord) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+    let models = cad_pane_models(doc.snapshot, &doc.children);
+    let named: std::collections::HashSet<&str> = ids.iter().chain(&ctx.interaction.ids).map(String::as_str).collect();
+    let held: std::collections::HashSet<String> = models.0.iter().flat_map(|(_, _, model)| &model.elements).filter(|element| named.contains(element.id.as_str())).map(cad_object_from_model_element).filter(|object| object.locked || doc.snapshot.layers.iter().any(|layer| layer.locked && object.styling.layer.as_ref() == Some(&layer.id))).map(|object| object.id).collect();
+    let movable: Vec<String> = ids.into_iter().filter(|id| !held.contains(id)).collect();
+    if movable.is_empty() {
+        return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.object.locked"), "every object to move is locked"));
+    }
+    let mut emit = cad_transform_tool_emit(doc, verb, vec![CadToolEntry::Transform(entry(movable))]);
+    if let Some(view) = ctx.view_state.as_ref().filter(|_| !held.is_empty() && !emit.child_preparations.is_empty()) {
+        let text = LocalizedLabel::native(&format!("{} locked object(s) stayed where they are.", held.len()), &format!("{} gesperrte(s) Objekt(e) bleiben an Ort und Stelle.", held.len()));
+        emit.effects.push(Effect::Notify { message: text.resolve(view.terminology, view.locale).to_string() });
+    }
+    Ok(emit)
+}
+//#endregion 🔖️Motion
 
 //#region 🔖️TranslateSelection
 pub mod translate_selection {
@@ -28,11 +51,8 @@ pub mod translate_selection {
     }
 
     pub fn handle(payload: &TranslateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
-        if ids.is_empty() {
-            return Ok(Emit::default());
-        }
-        Ok(cad_transform_tool_emit(doc, "translateSelection", vec![CadToolEntry::Transform(CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))]))
+        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+        moved(doc, ctx, "translateSelection", ids, |ids| CadTransformRecord::drag(ids, [payload.dx, payload.dy, payload.dz]))
     }
 }
 //#endregion 🔖️TranslateSelection
@@ -52,11 +72,8 @@ pub mod rotate_selection {
     }
 
     pub fn handle(payload: &RotateSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
-        if ids.is_empty() {
-            return Ok(Emit::default());
-        }
-        Ok(cad_transform_tool_emit(doc, "rotateSelection", vec![CadToolEntry::Transform(CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))]))
+        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+        moved(doc, ctx, "rotateSelection", ids, |ids| CadTransformRecord::rotate(ids, [payload.ax, payload.ay, payload.az], payload.angle))
     }
 }
 //#endregion 🔖️RotateSelection
@@ -75,11 +92,8 @@ pub mod scale_selection {
     }
 
     pub fn handle(payload: &ScaleSelection, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        let ids = ids_or_selection(&payload.object_ids, &ctx.interaction.ids);
-        if ids.is_empty() {
-            return Ok(Emit::default());
-        }
-        Ok(cad_transform_tool_emit(doc, "scaleSelection", vec![CadToolEntry::Transform(CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))]))
+        let ids = cad_targets(&cad_pane_models(doc.snapshot, &doc.children), &payload.object_ids, &ctx.interaction.ids)?;
+        moved(doc, ctx, "scaleSelection", ids, |ids| CadTransformRecord::scale(ids, [payload.sx, payload.sy, payload.sz]))
     }
 }
 //#endregion 🔖️ScaleSelection

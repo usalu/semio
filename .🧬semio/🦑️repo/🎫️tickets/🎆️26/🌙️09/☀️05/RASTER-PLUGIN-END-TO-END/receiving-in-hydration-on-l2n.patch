@@ -1,0 +1,126 @@
+diff --git a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
+index f86800a..cf27fe8 100644
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json
+@@ -7,6 +7,10 @@
+   "paintedMebibytes": 1,
+   "turnReleaseBytes": 1526592,
+   "imports": [
++    { "width": 160, "height": 160 },
++    { "width": 274, "height": 274 },
++    { "width": 606, "height": 606 },
++    { "width": 2290, "height": 2290 },
+     { "width": 256, "height": 256 },
+     { "width": 512, "height": 512 },
+     { "width": 1000, "height": 1000 },
+diff --git a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧵️byte-vector/🦀️.rs b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧵️byte-vector/🦀️.rs
+index e07cad0..2eec3b6 100644
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧵️byte-vector/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧵️byte-vector/🦀️.rs
+@@ -1,6 +1,13 @@
+ //! 🧵️ Bounded original Bytes64 to contiguous Vec receiving.
+ use super::*;
+ 
++/// 🧾️ The copy bytes a page costs beside its octets.
++const PAGE_HEADER_BYTES: usize = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>();
++
++/// 📄️ The octets of the next page under a budget of `body` copy bytes: the header is paid out of the same budget, so the
++/// quote never exceeds what was offered.
++fn page_octets(contiguous: usize, rest: usize, body: usize) -> usize { contiguous.min(rest).min(body.saturating_sub(PAGE_HEADER_BYTES).max(1)) }
++
+ pub struct ByteVectorReceiving {
+     source: OwnedSlot<FieldValue>,
+     output: OwnedSlot<Vec<u8>>,
+@@ -24,8 +31,7 @@ impl OwnedFieldReceiving<Vec<u8>> for ByteVectorReceiving {
+             2 if self.offset < self.length => {
+                 let Some(FieldValue::Bytes64(bytes)) = self.source.value.as_ref() else { return Err(invariant()); };
+                 let span = bytes.contiguous_at(self.offset).ok_or_else(invariant)?;
+-                let count = span.len().min(self.length - self.offset).min(body.max(1));
+-                let copy_bytes = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>() + count;
++                let copy_bytes = PAGE_HEADER_BYTES + page_octets(span.len(), self.length - self.offset, body);
+                 Ok(RetirementDemand { copy_bytes, depth: 1, ..Default::default() })
+             },
+             3 if !self.source.terminal_is_empty() => self.source.close_demands(body),
+@@ -99,8 +105,8 @@ impl ByteVectorReceiving {
+                 let Some(span) = bytes.contiguous_at(self.offset) else { return done(effect, Err(invariant().into())); };
+                 let Some(output) = self.output.value.as_mut() else { return done(effect, Err(invariant().into())); };
+                 let available = match effect.remaining_work_units() { Ok(n) => usize::try_from(n).unwrap_or(usize::MAX), Err(e) => return done(effect, Err(e.into())) };
+-                let overhead = std::mem::size_of::<usize>() + std::mem::size_of::<Vec<u8>>();
+-                let count = span.len().min(self.length - self.offset).min(body.max(1)).min(effect.grant().maximum_copy_bytes.saturating_sub(overhead)).min(available.saturating_sub(1));
++                let overhead = PAGE_HEADER_BYTES;
++                let count = page_octets(span.len(), self.length - self.offset, body).min(effect.grant().maximum_copy_bytes.saturating_sub(overhead)).min(available.saturating_sub(1));
+                 if count == 0 { return idle(effect); }
+                 if output.len() != self.offset || output.capacity().saturating_sub(output.len()) < count { return done(effect, Err(invariant().into())); }
+                 let result = effect.performed(count as u64 + 1).and_then(|paid| {
+@@ -120,3 +126,22 @@ impl ByteVectorReceiving {
+     }
+ }
+ 
++#[cfg(test)]
++mod page_law {
++    use super::*;
++
++    #[test]
++    fn a_page_is_never_quoted_above_the_offered_copy_budget() {
++        for size in [102_400usize, 307_200, 1_468_006, 20_971_520] {
++            for body in [PAGE_HEADER_BYTES + 1, 512, 4096, 65_536, 1 << 20] {
++                let mut offset = 0;
++                while offset < size {
++                    let octets = page_octets(4096 - offset % 4096, size - offset, body);
++                    assert!(octets > 0 && PAGE_HEADER_BYTES + octets <= body, "{size} bytes at {offset} under {body}");
++                    offset += octets;
++                }
++                assert_eq!(offset, size);
++            }
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️fold/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️fold/🦀️.rs
+index cf8bb74..cfb8757 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️fold/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️fold/🦀️.rs
+@@ -133,7 +133,7 @@ fn wait_trace(cx:&StepContext<'_>,job:&FoldJob)->String{
+ }
+ 
+ /// 🕰️ Names a native fold turn that opened no scope or ran no step: the silent gate it noted, the quote and the context.
+-fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
++pub(super) fn silent_turn_trace(cx:&StepContext<'_>,admitted:bool,ran:bool,quote:(RetainedCloneGrant,u64))->String{
+     format!("native fold turn made no step: scope_admitted={admitted} ran={ran} quote={quote:?} {} {}",StepLedger::silent_gate_text(),context_trace(cx))
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+index e72fc38..bb2b172 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 📥️ Exact binary mutations remain in their original receiver until typed publication and paid metadata closure.
+ use super::*;
++use super::original_fold::silent_turn_trace;
+ use semio_framework_job::{OriginalTurnFailure,close_original_retained_step,close_original_effect_step};
+ use semio_framework_value_native_owned::native_decoding::NativeConstructionStepResult;
+ 
+@@ -62,15 +63,23 @@ where P:ArtifactPack+semio_os_store_text_io::ArtifactStoreSnapshot+semio_os_spr:
+   let quote=match quoted{Ok(quote)=>quote,Err(error)=>{*failure=Some(error.into());return false}};
+   let mut taken=None;
+   let mut scope=None;
++  let mut ran=false;
++  let mut moved=false;
+   let result=if let Some((grant,scope_quote))=quote{
+    cx.with_native_receiving_exact(&mut scope,scope_quote,|native,_|{
++    ran=true;
+     let turn=cursor.step(source,native,body,grant);
++    moved=turn.result.as_ref().is_ok_and(|progress|*progress!=RetainedCloneProgress::default());
+     if let Err(error)=turn.result{*failure=Some(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(error)))}
+     Ok(())
+    })
+   }else{
+-   cx.with_native_receiving(&mut scope,|_,grant|{taken=Some(cursor.take_into(output,grant));Ok(())})
++   cx.with_native_receiving(&mut scope,|_,grant|{ran=true;taken=Some(cursor.take_into(output,grant));Ok(())})
+   };
++  if let Some(quote)=quote{
++   if moved{self.retired_turns=self.retired_turns.saturating_add(1)}
++   if matches!(result,Ok(true))&&ran{self.last_wait.clear()}else{self.last_wait=silent_turn_trace(cx,matches!(result,Ok(true)),ran,quote)}
++  }
+   if matches!(result,Ok(true)){if let Some(turn)=taken{if let Err(error)=semio_framework_job::receive_original_receiving_work(cx,semio_framework_value::RetainedWorkOutcome{result:turn.result.map(RetainedCloneStep::Progress),work:u128::from(turn.work)}){*self.original_failure=Some(error)}}}
+   self.settle_original_receiving_scope(cx,scope,result);
+   false

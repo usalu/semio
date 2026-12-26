@@ -1,9 +1,10 @@
+import {formsJsonNumber,formsValueJson,parseFormsJsonValue} from "../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 /** ✍️ Answering a form: page flow, node paging, answer edits and error texts, shared with the Rust twin through fixtures. */
 import type { DslValue, FormQuestion, FormStep } from "../🧬️schema/🧱️form-model/🟦️.ts";
 import type { FormsDefinition } from "../🧬️schema/📝️definition/🟦️.ts";
 import { isStepVisible, visibleQuestions } from "../🧬️schema/🧮️condition/🟦️.ts";
 
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+export type Json = null | boolean | number | bigint | string | Json[] | { [key: string]: Json };
 export type Values = Readonly<Record<string, DslValue>>;
 export interface AnswerState { currentStepIndex?: number; currentPage?: number; started?: boolean; reviewing?: boolean; attempted?: boolean; submittedResponseId?: string }
 export type Phase =
@@ -97,6 +98,18 @@ export type Edit = { value: Json } | { bound: "answerBytes" };
 const isOther = (value: Json): value is { other: string } => !!value && typeof value === "object" && !Array.isArray(value) && typeof value.other === "string";
 const numeric = new Set(["number", "slider", "rating", "scale"]);
 
+function parsedNumber(text:string):number|bigint|undefined {
+ const trimmed=text.trim();
+ if(/^[+-]?\d+$/.test(trimmed)){
+  const negative=trimmed.startsWith("-"),digits=trimmed.replace(/^[+-]?0*/,"")||"0";
+  if(digits.length>20)return;const exact=BigInt((negative?"-":"")+digits);
+  if(exact< -9223372036854775808n||exact>18446744073709551615n)return;
+  return formsJsonNumber(String(exact));
+ }
+ if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed))return;
+ const value=Number(trimmed);return Number.isFinite(value)?value:undefined;
+}
+
 function edited(question: Pick<FormQuestion, "kind" | "allowOther" | "options">, current: Json, change: Change): Edit {
   if (change.operation === "clear") return { value: null };
   if (change.operation === "choose") return { value: change.option !== OTHER ? (change.option ?? "") : isOther(current) ? current : { other: "" } };
@@ -120,7 +133,7 @@ function edited(question: Pick<FormQuestion, "kind" | "allowOther" | "options">,
   const value = change.value ?? null;
   if (question.kind === "single" && question.allowOther && value === OTHER) return { value: isOther(current) ? current : { other: "" } };
   if (value === "" && (numeric.has(question.kind) || question.kind === "boolean" || question.kind === "single")) return { value: null };
-  if (numeric.has(question.kind) && typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return { value: Number(value) };
+  if (numeric.has(question.kind) && typeof value === "string") { const number=parsedNumber(value); if(number!==undefined)return { value:number }; }
   if (question.kind === "boolean" && (value === "true" || value === "false")) return { value: value === "true" };
   return { value };
 }
@@ -128,7 +141,7 @@ function edited(question: Pick<FormQuestion, "kind" | "allowOther" | "options">,
 export function applyAnswer(question: Pick<FormQuestion, "kind" | "allowOther" | "options">, current: Json, change: Change): Edit {
   if (question.kind === "calculated") return { value: null };
   const result = edited(question, current, change);
-  return "value" in result && new TextEncoder().encode(JSON.stringify(result.value)).length > MAX_ANSWER_BYTES ? { bound: "answerBytes" } : result;
+  return "value" in result && new TextEncoder().encode(formsValueJson(parseFormsJsonValue(result.value))).length > MAX_ANSWER_BYTES ? { bound: "answerBytes" } : result;
 }
 
 export type Locale = "en" | "de";

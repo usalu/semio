@@ -34,4 +34,27 @@ export async function verifySnapshotPackReader(): Promise<void> {
   else {await assert.rejects(run,error=>mode !== "cancelFailure" || error instanceof AggregateError && error.errors.length === 2 && error.errors[0].message === "snapshot-read.media-type" && error.errors[1].message === "original cancellation refused");assert.equal(cancelled,mode === "foreignHandle" ? 0 : 1);}
   assert.ok(originals.every(original => original.every(byte=>byte===0)),"original chunks retire before success/refusal");
  }
+ for (const stage of ["submit", "poll", "take"] as const) {
+  const abort = new AbortController();
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let entered!: () => void;
+  const ready = new Promise<void>(resolve => { entered = resolve; });
+  let cancelled = 0;
+  const original = Uint8Array.from(fixture.chunks[0]);
+  const pause = async (at: typeof stage) => { if (stage === at) { entered(); await held; } };
+  const port: SnapshotPackPort = {
+   submit: async () => { await pause("submit"); return handle; },
+   poll: async () => { await pause("poll"); return {handle,state:"complete",applied_progress:0n,checkpoint_available:false,descriptor:[],mime_type:policy.mediaType,total_bytes:BigInt(original.length),detail:""}; },
+   take: async () => { await pause("take"); return {handle,data:original,terminal:true}; },
+   cancel: async operation => { assert.deepEqual(operation,handle); cancelled++; },
+  };
+  const run = readSnapshotPack(port,{instance:handle.app_instance_id,documentId:handle.parent_document_id,revision:handle.base_revision},{signal:abort.signal,deadlineMs:Date.now()+10000,assertCurrent:()=>{},progress:()=>{},yieldTurn:async()=>{}});
+  await ready;
+  abort.abort();
+  release();
+  await assert.rejects(run,/snapshot-read.cancelled/);
+  assert.equal(cancelled,1,`${stage} retires the admitted operation once`);
+  if (stage === "take") assert.ok(original.every(byte=>byte===0),"a late page is retired");
+ }
 }

@@ -1,0 +1,90 @@
+Round 10, copy of live-next 24 December 16:15, g1-m02
+Complete logs: .cache/f/remote-operations/day/crates-r10/cargo.log
+
+📋️forms 📋️forms: 11
+
+
+######## 📋️forms 📋️forms (11)
+
+error[E0252]: the name `FromValue` is defined multiple times
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📂️import-form/🧭plan/🦀️.rs:13:36
+   |
+12 | use semio_framework_value::{DslValue, FromValue, NativeDecodeControl, NativeEncodeControl, ToValue};
+   |                                       --------- previous import of the macro `FromValue` here
+13 | use semio_framework_value_derive::{FromValue, ToValue};
+   |                                    ^^^^^^^^^--
+   |                                    |
+   |                                    `FromValue` reimported here
+   |                                    help: remove unnecessary import
+   |
+   = note: `FromValue` must be defined only once in the macro namespace of this module
+
+error[E0252]: the name `ToValue` is defined multiple times
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📂️import-form/🧭plan/🦀️.rs:13:47
+   |
+12 | use semio_framework_value::{DslValue, FromValue, NativeDecodeControl, NativeEncodeControl, ToValue};
+   |                                                                                            ------- previous import of the macro `ToValue` here
+13 | use semio_framework_value_derive::{FromValue, ToValue};
+   |                                               ^^^^^^^ `ToValue` reimported here
+   |
+   = note: `ToValue` must be defined only once in the macro namespace of this module
+
+error[E0063]: missing field `expected` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::change_step_condition::mutation::ChangeStepCondition`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../✏️patch-step/🦀️.rs:31:74
+   |
+31 | ...ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: payload.step_id.clone(), new_con...
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `expected`
+
+error[E0063]: missing field `expected` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::change_step_condition::mutation::ChangeStepCondition`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../🎛️patch-question-options/🦀️.rs:46:77
+   |
+46 | ...ChangeStepCondition(crate::mutations::change_step_condition::mutation::ChangeStepCondition { id: id.into(), new_condition: Some(c...
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `expected`
+
+error[E0063]: missing field `expected` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::change_form_title::mutation::ChangeFormTitle`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:46:54
+   |
+46 | ...   mutations.push(FormMutation::ChangeFormTitle(change_form_title::mutation::ChangeFormTitle { new_title: merged.title.clone() }));
+   |                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `expected`
+
+error[E0063]: missing field `expected` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::rename_step::mutation::RenameStep`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:58:61
+   |
+58 | ...   mutations.push(FormMutation::RenameStep(rename_step::mutation::RenameStep { id: step.id.clone(), new_title: step.title.clone()...
+   |                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `expected`
+
+error[E0063]: missing field `expected` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::change_step_description::mutation::ChangeStepDescription`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:62:72
+   |
+62 | ...ion::ChangeStepDescription(change_step_description::mutation::ChangeStepDescription { id: step.id.clone(), new_description: step....
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `expected`
+
+error[E0560]: struct `semio_s_artifact_forms_forms_mutations::mutations::move_block_to_step::mutation::MoveBlockToStep` has no field named `index`
+  --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:83:193
+   |
+83 | ...uestion.id.clone(), to_step_id: step.id.clone(), index }));
+   |                                                     ^^^^^ `semio_s_artifact_forms_forms_mutations::mutations::move_block_to_step::mutation::MoveBlockToStep` does not have this field
+   |
+   = note: available fields are: `before_id`
+
+error[E0560]: struct `semio_s_artifact_forms_forms_mutations::mutations::move_block_to_step::mutation::MoveBlockToStep` has no field named `index`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:100:196
+    |
+100 | ...uestion.id.clone(), to_step_id: step.id.clone(), index }));
+    |                                                     ^^^^^ `semio_s_artifact_forms_forms_mutations::mutations::move_block_to_step::mutation::MoveBlockToStep` does not have this field
+    |
+    = note: available fields are: `before_id`
+
+error[E0560]: struct `semio_s_artifact_forms_forms_mutations::mutations::reorder_step::mutation::ReorderStep` has no field named `to_index`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:109:113
+    |
+109 |             mutations.push(FormMutation::ReorderStep(reorder_step::mutation::ReorderStep { id: step.id.clone(), to_index: index }));
+    |                                                                                                                 ^^^^^^^^ `semio_s_artifact_forms_forms_mutations::mutations::reorder_step::mutation::ReorderStep` does not have this field
+    |
+    = note: available fields are: `before_id`
+
+error[E0063]: missing field `restore` in initializer of `semio_s_artifact_forms_forms_mutations::mutations::commit_response::mutation::CommitResponse`
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/❓️add-question/📦️packages/🦀️rust/🪞️mirror/./././../../../../📥️import-table-file/🦀️.rs:112:90
+    |
+112 | ...nse| FormMutation::CommitResponse(commit_response::mutation::CommitResponse { response: response.clone(), index: None })));
+    |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `restore`

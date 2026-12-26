@@ -12,6 +12,10 @@ const NOTICES = {
     en: "Too much input while the last command was still running; part of it was not used.",
     de: "Zu viele Eingaben, während der letzte Befehl noch lief; ein Teil wurde nicht verwendet.",
   },
+  off: {
+    en: "What you clicked is switched off after the last command, so that click was not used.",
+    de: "Das angeklickte Element ist nach dem letzten Befehl ausgeschaltet, deshalb wurde dieser Klick nicht verwendet.",
+  },
   gone: {
     en: "What you clicked is no longer there, so that click was not used.",
     de: "Das angeklickte Element ist nicht mehr da, deshalb wurde dieser Klick nicht verwendet.",
@@ -45,7 +49,8 @@ export function useHeldInputFlushV1(barrier: InputBarrierV1, language: string | 
         return;
       }
       queue.held.flush((entry) => {
-        if (!entry.deliver()) notice.current("gone");
+        const delivery = entry.deliver();
+        if (delivery !== "used") notice.current(delivery);
       });
     }, 0);
   }, [settled, queue]);

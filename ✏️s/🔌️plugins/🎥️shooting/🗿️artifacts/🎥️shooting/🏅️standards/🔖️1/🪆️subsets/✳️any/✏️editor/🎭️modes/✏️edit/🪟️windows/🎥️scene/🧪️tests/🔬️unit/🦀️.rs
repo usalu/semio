@@ -102,6 +102,22 @@ fn the_scene_shows_the_active_asset_and_a_picked_group_with_it() {
     assert_eq!(shown(&["a", "c"]), ["a", "b", "c"]);
 }
 
+#[test]
+fn scene_meshes_follow_the_visible_assets() {
+    let cases: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎭️modes/✏️edit/🪟️windows/🎥️scene/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let assets = cases["assets"].as_array().unwrap().iter().map(|entry| ShootingAsset {
+        id: entry["id"].as_str().unwrap().into(), name: String::new(), url: entry["url"].as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None,
+    }).collect();
+    let snapshot = ShootingSnapshot { assets, active_asset_id: "a".into(), ..Default::default() };
+    for case in cases["cases"].as_array().unwrap() {
+        let selected = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let meshes: serde_json::Value = serde_json::from_str(&super::world_meshes_json(&snapshot, &selected, &ShootingTransient::default())).unwrap();
+        let urls = meshes.as_array().unwrap().iter().filter_map(|mesh| mesh["url"].as_str()).collect::<Vec<_>>();
+        let expected = case["urls"].as_array().unwrap().iter().map(|url| url.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(urls, expected);
+    }
+}
+
 /// 🎯️ Handles need picked assets and a transform utility, sit at the centre of the picked models, and the payload answers
 /// with the picked ids, so that a cleared selection reaches the host.
 #[test]

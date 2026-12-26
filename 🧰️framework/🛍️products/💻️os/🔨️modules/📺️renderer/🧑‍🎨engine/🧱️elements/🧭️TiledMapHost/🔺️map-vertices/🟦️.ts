@@ -32,6 +32,9 @@ export function placeMapVertex(coordinates: readonly MapLonLat[], handle: MapVer
   return [...coordinates.slice(0, handle.index), at, ...coordinates.slice(handle.kind === "vertex" ? handle.index + 1 : handle.index)];
 }
 
+/** ✂️ Whether a route can be split at its vertex `index`: any vertex between the two ends. */
+export const canSplitMapShape = (shape: MapOverlayShape, index: number): boolean => shape.layerId === "routes" && index > 0 && index < shape.coordinates.length - 1;
+
 /** 📦️ The `editVertex` arguments of one operation. */
 export function mapVertexArgs(shape: MapOverlayShape, operation: MapVertexOperation, index: number, at: MapLonLat) {
   return { collection: shape.layerId, featureId: shape.id, operation, index, lon: at[0], lat: at[1] };

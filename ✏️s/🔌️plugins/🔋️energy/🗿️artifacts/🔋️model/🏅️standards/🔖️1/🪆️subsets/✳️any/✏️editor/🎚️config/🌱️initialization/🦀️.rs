@@ -32,7 +32,7 @@ impl OriginalStoreGenesisOwner for EnergyConfigGenesis{
 }
 impl OriginalFixedStoreInitial for EnergyConfigGenesis{
  type State=State;
- fn initial_state_demands()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:2*size_of::<State>()+super::DEFAULT_RESULT_FIELD.len(),capacity_bytes:super::DEFAULT_RESULT_FIELD.len(),depth:1,..Default::default()})}
+ fn initial_state_demands()->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:2*size_of::<State>()+super::DEFAULT_RESULT_FIELD.len()+2,capacity_bytes:super::DEFAULT_RESULT_FIELD.len()+2,depth:1,..Default::default()})}
  fn initial_state(grant:RetainedCloneGrant)->Result<(State,RetainedCloneProgress),ValueError>{let d=Self::initial_state_demands()?;if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original Energy config default is unfunded"))}Ok((State::default(),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,retained_capacity_bytes:d.capacity_bytes,..Default::default()}))}
 }
 impl OriginalArtifactPackReceiving for State{
@@ -42,8 +42,8 @@ impl OriginalArtifactPackReceiving for State{
 }
 impl semio_os_store_operation_wire::ArtifactOperationTargets for Mutation{
  fn len(&self)->usize{1}
- fn segment_len(&self,index:usize)->Result<usize,ValueError>{if index!=0{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"config target ordinal is absent"))}Ok(match self{Self::ChangeSimulationSettings(_)=>19,Self::ChangeResultField(_)=>12})}
- fn read_segment(&self,index:usize,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let len=semio_os_store_operation_wire::ArtifactOperationTargets::segment_len(self,index)?;let text=match self{Self::ChangeSimulationSettings(_)=>"simulation-settings",Self::ChangeResultField(_)=>"result-field"};if offset>len{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"config target offset is absent"))}let bytes=&text.as_bytes()[offset..];let count=bytes.len().min(output.len());output[..count].copy_from_slice(&bytes[..count]);Ok(count)}
+ fn segment_len(&self,index:usize)->Result<usize,ValueError>{if index!=0{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"config target ordinal is absent"))}Ok(match self{Self::ChangeSimulationSettings(_)=>19,Self::ChangeResultField(_)=>12,Self::ChangeUnitSystem(_)=>11})}
+ fn read_segment(&self,index:usize,offset:usize,output:&mut[u8])->Result<usize,ValueError>{let len=semio_os_store_operation_wire::ArtifactOperationTargets::segment_len(self,index)?;let text=match self{Self::ChangeSimulationSettings(_)=>"simulation-settings",Self::ChangeResultField(_)=>"result-field",Self::ChangeUnitSystem(_)=>"unit-system"};if offset>len{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"config target offset is absent"))}let bytes=&text.as_bytes()[offset..];let count=bytes.len().min(output.len());output[..count].copy_from_slice(&bytes[..count]);Ok(count)}
 }
 
 #[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;

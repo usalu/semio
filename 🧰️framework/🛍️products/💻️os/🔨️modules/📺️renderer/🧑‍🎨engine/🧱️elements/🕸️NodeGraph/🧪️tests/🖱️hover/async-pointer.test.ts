@@ -134,7 +134,7 @@ it("retains the picked side when input and output have the same authored port", 
 it("restores both typed handles while avoiding stale writes at gesture completion", () => {
   const setSelection = vi.fn(() => deferredTask<void>());
   const setSelectedChannels = vi.fn(() => deferredTask<void>());
-  const session = { setSelection, setSelectedChannels } as unknown as Parameters<typeof syncFlowSessionStructureFromScene>[0];
+  const session = { setSelection, setSelectedChannels, setMarksJson: () => deferredTask<void>() } as unknown as Parameters<typeof syncFlowSessionStructureFromScene>[0];
   const scene = {
     nodes: fixture.sceneNodes,
     edges: [],

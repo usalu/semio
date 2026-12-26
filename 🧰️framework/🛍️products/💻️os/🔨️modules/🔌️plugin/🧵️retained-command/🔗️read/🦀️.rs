@@ -46,7 +46,8 @@ impl<'a,T:?Sized> ArtifactCommandSnapshotRead<'a,T>{
   if !self.source.is_some_and(|source|source.matches(cx)){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original command read requires its admitted physical source binding").into())}
   let Ok(mut original)=original.try_borrow_mut()else{return Ok(None)};
   let read=original.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original command read has already transferred"))?;
-  if revision!=self.operation.canonical_base_revision||generation!=self.operation.generation||!read.commit_authority_matches(generation,revision){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original command read is no longer current at its issuer").into())}
+  if revision!=self.operation.canonical_base_revision||generation!=self.operation.generation{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original command read differs from its business operation").into())}
+  if !read.commit_authority_matches(generation,revision){return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new("interactive-job.stale"),"the document changed while the command prepared its edit").into())}
   let progress=RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()};cx.consume_retained(progress)?;
   Ok(original.take())
  }

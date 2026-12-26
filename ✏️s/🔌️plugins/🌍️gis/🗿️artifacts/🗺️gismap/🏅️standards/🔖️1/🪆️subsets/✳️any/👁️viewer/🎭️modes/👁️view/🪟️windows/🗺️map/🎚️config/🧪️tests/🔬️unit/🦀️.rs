@@ -2,7 +2,7 @@ use crate::viewer::gismap::modes::view::windows::map::config::*;
 use protocol::{ColdMutation, Mutation, OpBinary, OpText};
 
 fn camera() -> GisMapViewerCamera {
-    GisMapViewerCamera { x: 1_250.5, y: -830.25, zoom: 3.5 }
+    GisMapViewerCamera { x: 1_250.5, y: -830.25, zoom: 3.5, ..Default::default() }
 }
 
 #[test]
@@ -20,6 +20,18 @@ fn a_camera_prints_the_scene_camera_json_the_tiled_map_host_reads() {
     let json = camera().scene_camera_json();
     let value: serde_json::Value = serde_json::from_str(&json).expect("the scene camera is JSON");
     assert_eq!(value, serde_json::json!({ "x": 1_250.5, "y": -830.25, "zoom": 3.5 }), "{json}");
+}
+
+#[test]
+fn a_framed_camera_asks_the_host_to_frame_its_span_and_survives_the_codecs() {
+    use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
+    let framed = GisMapViewerCamera { span_x: 0.001, span_y: 0.0005, framed: true, focus: true, ..camera() };
+    let value: serde_json::Value = serde_json::from_str(&framed.scene_camera_json()).expect("the scene camera is JSON");
+    assert_eq!(value, serde_json::json!({ "x": 1_250.5, "y": -830.25, "zoom": 3.5, "span": [0.001, 0.0005], "keep": false, "focus": true }));
+    assert!(!GisMapViewerCamera { span_x: -1.0, ..framed }.is_valid());
+    let config = GisMapViewerWindowConfig { camera: framed, ..Default::default() };
+    assert_eq!(GisMapViewerWindowConfig::parse_dsl(&config.print_dsl()).expect("dsl round trip"), config);
+    assert_eq!(GisMapViewerWindowConfig::decode_pack(&config.encode_pack()).expect("pack round trip"), config);
 }
 
 #[test]

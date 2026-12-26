@@ -3,6 +3,7 @@ import { OrthographicCamera, PerspectiveCamera, Plane, Raycaster, Vector2, Vecto
 import Ajv from "ajv";
 import { afterEach, expect, it, vi } from "vitest";
 import schema from "../../🧬️schema/🧭️engagement/🔣️.json";
+import { runAfterGestureLanesV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { useActiveUtilityState } from "../../👆️pointer-and-drop/🔶️active-utility/🟦️.ts";
 import { world3dPointerRay } from "../../📐️working-plane/🟦️.ts";
 import { trackWorld3dCameraTarget, type world3dPointerCamera } from "../../🎯️marquee-and-bridges/🟦️.tsx";
@@ -127,6 +128,7 @@ for (const row of [
   { id: "a pointer ray along the drag axis sends an empty position", axis: [0, 0, 1], positions: [[], [], []] },
 ]) it(row.id, async () => {
   const events: [string, number[], number, number][] = [];
+  const release = Promise.withResolvers<void>();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   camera.position.z = 2;
   camera.updateMatrixWorld();
@@ -158,7 +160,7 @@ for (const row of [
     dispatch: record,
     dispatchSettled: (action: string, args: Parameters<typeof record>[1]) => {
       record(action, args);
-      return Promise.resolve();
+      return action === "worldPointerUp" ? release.promise : Promise.resolve();
     },
   };
   vi.stubGlobal("requestAnimationFrame", () => 0);
@@ -169,7 +171,17 @@ for (const row of [
     hook.result.current.handlePointerMove(pointer(75));
     hook.result.current.releaseEngagement(pointer(75));
   });
-  expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));
+  const selected = vi.fn();
+  const shortcut = runAfterGestureLanesV1(async () => { selected(); });
+  try {
+    await Promise.resolve();
+    expect(events).toEqual(["worldPointerDown", "worldPointerMove", "worldPointerUp"].map((action, at) => [action, row.positions[at], 7, 0.02]));
+    expect(selected).not.toHaveBeenCalled();
+  } finally {
+    release.resolve();
+  }
+  await shortcut;
+  expect(selected).toHaveBeenCalledTimes(1);
 });
 
 for (const row of cameras) it(`every pointer event carries the live camera, also after it moved without a setCamera: ${row.id}`, async () => {

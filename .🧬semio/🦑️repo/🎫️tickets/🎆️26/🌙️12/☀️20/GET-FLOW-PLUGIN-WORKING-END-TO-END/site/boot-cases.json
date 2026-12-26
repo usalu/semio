@@ -1,0 +1,8 @@
+{
+  "name": "Flow",
+  "files": [
+    { "parts": [{ "path": "/first", "bytes": 2 }, { "path": "/shared", "bytes": 2 }] },
+    { "parts": [{ "path": "/shared", "bytes": 2 }, { "path": "/second", "bytes": 2 }] }
+  ],
+  "entries": []
+}

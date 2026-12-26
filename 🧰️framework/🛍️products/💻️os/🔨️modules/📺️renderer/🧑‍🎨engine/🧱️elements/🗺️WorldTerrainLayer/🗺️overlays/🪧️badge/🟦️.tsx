@@ -48,7 +48,7 @@ export function paintTerrainBadge(look: TerrainBadgeLook): { readonly texture: C
 }
 
 /** 📌️ One badge of constant screen size, drawn over the surface; `screenHeight` is the sprite's scale without size attenuation. */
-export function TerrainBadge({ look, position, screenHeight, center = [0.5, 0.5], name, userData, order = 30, onPointerOver, onPointerOut, onPointerDown, onPointerMove, onPointerUp }: {
+export function TerrainBadge({ look, position, screenHeight, center = [0.5, 0.5], name, userData, order = 30, onPointerOver, onPointerOut, onClick, onPointerDown, onPointerMove, onPointerUp }: {
   readonly look: TerrainBadgeLook;
   readonly position: readonly [number, number, number];
   readonly screenHeight: number;
@@ -56,8 +56,9 @@ export function TerrainBadge({ look, position, screenHeight, center = [0.5, 0.5]
   readonly name?: string;
   readonly userData?: Record<string, unknown>;
   readonly order?: number;
-  readonly onPointerOver?: () => void;
+  readonly onPointerOver?: (event: ThreeEvent<PointerEvent>) => void;
   readonly onPointerOut?: () => void;
+  readonly onClick?: (event: ThreeEvent<MouseEvent>) => void;
   readonly onPointerDown?: (event: ThreeEvent<PointerEvent>) => void;
   readonly onPointerMove?: (event: ThreeEvent<PointerEvent>) => void;
   readonly onPointerUp?: (event: ThreeEvent<PointerEvent>) => void;
@@ -68,7 +69,7 @@ export function TerrainBadge({ look, position, screenHeight, center = [0.5, 0.5]
   useEffect(() => () => badge.texture.dispose(), [badge]);
   const interactive = onPointerOver || onPointerDown;
   return (
-    <sprite name={name} userData={userData} position={[...position]} center={[...center]} scale={[screenHeight * badge.aspect, screenHeight, 1]} renderOrder={order} raycast={interactive ? raycastOnTop : ignoreRaycast} onPointerOver={onPointerOver} onPointerOut={onPointerOut} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+    <sprite name={name} userData={userData} position={[...position]} center={[...center]} scale={[screenHeight * badge.aspect, screenHeight, 1]} renderOrder={order} raycast={interactive ? raycastOnTop : ignoreRaycast} onPointerOver={onPointerOver} onPointerOut={onPointerOut} onClick={onClick} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
       <spriteMaterial map={badge.texture} sizeAttenuation={false} depthTest={false} depthWrite={false} toneMapped={false} />
     </sprite>
   );

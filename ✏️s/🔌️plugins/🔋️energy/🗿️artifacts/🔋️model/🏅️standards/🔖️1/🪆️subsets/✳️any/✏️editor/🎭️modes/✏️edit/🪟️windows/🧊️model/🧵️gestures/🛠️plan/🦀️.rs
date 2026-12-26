@@ -6,6 +6,9 @@ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
 use crate::model::SurfaceClass;
 use semio_ui_locale::Locale;
 
+#[path = "🗺️arrange/🦀️.rs"]
+pub mod arrange;
+
 /// 🌍️ Floors at or below this elevation rest on the ground.
 pub const GROUND_LEVEL_M: f64 = 0.001;
 /// 🪟️ Smallest window side.
@@ -51,8 +54,8 @@ pub fn draw_zone(before: &Building, footprint: &[P2], base: f64, height: f64, na
     if !outline.iter().flatten().all(|value| value.is_finite()) || !base.is_finite() || !height.is_finite() { return Err(Refusal::NotFinite); }
     if outline.len() < 3 { return Err(Refusal::TooFewPoints); }
     if !(0.1..=1000.0).contains(&height) { return Err(Refusal::BadHeight); }
+    if !geometry::untangled(&outline) { return Err(Refusal::SelfIntersecting); }
     if geometry::signed_area(&outline).abs() < geometry::MINIMUM_AREA_M2 { return Err(Refusal::TooSmall); }
-    if !geometry::simple(&outline) { return Err(Refusal::SelfIntersecting); }
     if geometry::signed_area(&outline) < 0.0 { outline.reverse(); }
     let mut after = before.clone();
     let id = after.next_id();

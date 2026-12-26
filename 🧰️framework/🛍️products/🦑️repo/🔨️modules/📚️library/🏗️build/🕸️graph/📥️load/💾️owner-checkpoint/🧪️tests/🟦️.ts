@@ -253,7 +253,9 @@ test("a giant owner of tens of thousands of rows is checkpointed and served agai
  expect(files.length).toBe(1);
  const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port()),served=await reopened.read(suffix(0));
  expect(served?.rows.length).toBe(60000);expect(served?.rows[59999]).toEqual(rows[59999]);
- expect((await readFile(join(directory,files[0]!))).length).toBeGreaterThan(2*1048576);
+ const pack=await readFile(join(directory,files[0]!)),header=JSON.parse(pack.subarray(0,pack.indexOf(10)).toString());
+ expect(header.records[0].plainBytes).toBeGreaterThan(2*1048576);
+ expect(pack.length).toBeLessThan(header.records[0].plainBytes);
 }));
 
 test("owner facts whose targets repeat nearly one input list are checkpointed in the size of one list and served equal",()=>fixture(async directory=>{

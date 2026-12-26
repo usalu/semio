@@ -13,7 +13,7 @@ fn dsl_of(value: &serde_json::Value) -> semio_framework_value::DslValue {
 }
 
 fn sample_feature(id: &str) -> MapFeature {
-    MapFeature { id: id.into(), data: dsl_of(&json!({ "id": id, "lon": 1.0, "lat": 2.0 })) }
+    MapFeature { id: id.into(), data: dsl_of(&json!({ "id": id, "lon": 1.5, "lat": 2.5 })) }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -24,6 +24,17 @@ async fn op_binary_round_trips_and_agrees_with_text() {
     assert_eq!(decode_op(&bytes).expect("decode"), operation);
     protocol::os_dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&operation))
         .expect("native cursor receives the authored raw Pack record");
+}
+
+/// ⚖️ LAW: a whole float is one number with its integer: every persisted decoder, the oracle and the receiving cursor alike,
+/// yields the integer kind with the same value.
+#[semio_framework_async_macros::async_test]
+async fn op_binary_reads_a_whole_float_as_its_integer_twin() {
+    let create = |data: serde_json::Value| GisMapMutation::CreatePosition(create_position::CreatePosition { index: 0, item: MapFeature { id: "p1".into(), data: dsl_of(&data) } });
+    let written = encode_op(&create(json!({ "id": "p1", "lon": 5.0, "lat": -2.0 }))).expect("encode");
+    let read = decode_op(&written).expect("decode");
+    assert_eq!(read, create(json!({ "id": "p1", "lon": 5, "lat": -2 })));
+    protocol::os_dsl::original_receiving::check_receiving_round_trip(std::slice::from_ref(&read)).expect("the receiving cursor reads what the oracle reads");
 }
 
 #[semio_framework_async_macros::async_test]

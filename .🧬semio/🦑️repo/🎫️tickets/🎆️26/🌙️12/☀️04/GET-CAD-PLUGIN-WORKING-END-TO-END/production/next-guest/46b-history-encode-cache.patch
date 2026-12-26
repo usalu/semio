@@ -1,0 +1,143 @@
+diff -ruN a46b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs b46b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs
+--- a46b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs	2026-12-25 19:01:44
++++ b46b/🧰️framework/🔨️modules/📡️replication/📐️format/🦀️.rs	2026-12-25 19:01:44
+@@ -427,6 +427,7 @@
+ /// `write_record`, periodically closed off with `commit` — which hash-chains everything written
+ /// since the previous commit (or the header, for the first).await. The hot path (`write_record`) is
+ /// allocation-light: identity payloads and frame metadata stream directly into the retained sink.
++#[derive(Clone)]
+ pub struct SprWriter<S: PackSink> {
+     sink: S,
+     running_chain_hash: [u8; 32],
+diff -ruN a46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs b46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+--- a46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs	2026-12-25 19:01:44
++++ b46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs	2026-12-25 19:01:44
+@@ -658,24 +658,76 @@
+     encode_history_sealed(log, None, options).await
+ }
+ 
++/// 🧠️ What the last export through [`encode_history_cached`] wrote up to its last edit: the next export of the same document
++/// whose edits begin with the same ones encodes only the edits behind them. Dropping it costs one full encoding, never a byte.
++#[derive(Default)]
++pub struct HistoryEncodeCache {
++    kept: Option<KeptEdits>,
++    reused: usize,
++}
++
++struct KeptEdits {
++    doc_id: String,
++    schema: String,
++    canonical: bool,
++    backwards: bool,
++    edits: Vec<HistoryEdit>,
++    writer: SprWriter<Vec<u8>>,
++    dict: DictBuilder,
++    dict_base: u32,
++}
++
++impl HistoryEncodeCache {
++    /// 🔢️ How many edits the last export took over without encoding them again.
++    pub fn reused(&self) -> usize {
++        self.reused
++    }
++
++    fn resume(&self, log: &HistoryLog, options: &EncodeOptions) -> Option<&KeptEdits> {
++        self.kept.as_ref().filter(|kept| {
++            kept.doc_id == log.doc_id && kept.schema == log.schema && kept.canonical == options.canonical && kept.backwards == options.write_backwards_section
++                && kept.edits.len() <= log.edits.len() && kept.edits.iter().zip(log.edits.iter()).all(|(held, edit)| held == edit)
++        })
++    }
++}
++
++/// ♻️ The bytes of [`encode_history`], encoding only the edits `cache` does not hold yet.
++pub async fn encode_history_cached(log: &HistoryLog, cache: &mut HistoryEncodeCache, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
++    encode_history_from(log, None, Some(cache), options).await
++}
++
+ /// 📇️ [`encode_history`] closed by the head `seal`, when one is given that this log can cover.
+ pub async fn encode_history_sealed(log: &HistoryLog, seal: Option<HistorySeal<'_>>, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
++    encode_history_from(log, seal, None, options).await
++}
++
++async fn encode_history_from(log: &HistoryLog, seal: Option<HistorySeal<'_>>, cache: Option<&mut HistoryEncodeCache>, options: &EncodeOptions) -> Result<Vec<u8>, ProtocolError> {
+     if log.edits.len() as u64 > options.limits.max_record_count {
+         return Err(ProtocolError::LimitExceeded("edit count exceeds ProtocolLimits::max_record_count"));
+     }
+     let write_options = WriteOptions { required_flags: protocol::REQUIRED_HASH_CHAIN, optional_flags: if options.canonical { protocol::OPTIONAL_CANONICAL } else { 0 } };
+-    let mut writer = SprWriter::begin(Vec::<u8>::new(), &write_options).await?;
+-    let mut dict = DictBuilder::new();
+-    let mut dict_base = 0u32;
+-
+-    let doc_payload = encode_doc(&log.doc_id, &log.schema, &mut dict).await;
+-    flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
+-    writer.write_record(protocol::REC_DOC, true, &doc_payload, CodecId(0)).await?;
++    let resumed = cache.as_ref().and_then(|cache| cache.resume(log, options)).map(|kept| (kept.edits.len(), kept.writer.clone(), kept.dict.clone(), kept.dict_base));
++    let (done, mut writer, mut dict, mut dict_base) = match resumed {
++        Some(resumed) => resumed,
++        None => {
++            let mut writer = SprWriter::begin(Vec::<u8>::new(), &write_options).await?;
++            let mut dict = DictBuilder::new();
++            let mut dict_base = 0u32;
++            let doc_payload = encode_doc(&log.doc_id, &log.schema, &mut dict).await;
++            flush_dict_delta(&mut writer, &dict, &mut dict_base).await?;
++            writer.write_record(protocol::REC_DOC, true, &doc_payload, CodecId(0)).await?;
++            (0, writer, dict, dict_base)
++        }
++    };
+     let mut prefix = seal.filter(|seal| seal.edits == 0).map(|_| writer.pending_chain_hash());
+     let (mut sealed_transitions, mut sealed_others) = (Vec::new(), Vec::new());
+ 
+     let mut ordinals: HashMap<&str, u64> = HashMap::new();
+     for (index, edit) in log.edits.iter().enumerate() {
++        if index < done {
++            ordinals.insert(edit.id.as_str(), index as u64);
++            continue;
++        }
+         let payload = if options.write_backwards_section {
+             encode_edit(edit, &mut dict, |id| ordinals.get(id).copied()).await?
+         } else {
+@@ -688,6 +740,10 @@
+         if seal.is_some_and(|seal| seal.edits == index + 1) {
+             prefix = Some(writer.pending_chain_hash());
+         }
++    }
++    if let Some(cache) = cache {
++        cache.reused = done;
++        cache.kept = Some(KeptEdits { doc_id: log.doc_id.clone(), schema: log.schema.clone(), canonical: options.canonical, backwards: options.write_backwards_section, edits: log.edits.iter().cloned().collect(), writer: writer.clone(), dict: dict.clone(), dict_base });
+     }
+     for transition in &log.transitions {
+         let payload = encode_transition(transition, &mut dict).await?;
+diff -ruN a46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs b46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs
+--- a46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 19:01:44
++++ b46b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🦀️.rs	2026-12-25 19:01:54
+@@ -131,3 +131,30 @@
+   assert_eq!((born,released),(0,0));assert_eq!(failure.primary().unwrap().message.as_ptr(),pointer);assert_eq!(failure.receipt_refusal().is_some(),row["receiptRefused"].as_bool().unwrap());assert_eq!(failure.retained_progress(),progress);
+  }
+ }
++
++/// ⚖️ LAW: an export that takes the earlier edits over from the cache is byte for byte the export without one: after a new
++/// edit, an undo or redo behind the edits, a removed or changed edit, and for another document.
++#[semio_framework_async_macros::async_test]
++async fn a_cached_export_is_byte_for_byte_the_fresh_one() {
++    let options = EncodeOptions { write_backwards_section: true, ..EncodeOptions::default() };
++    let mut cache = HistoryEncodeCache::default();
++    let mut log = sample_log().await;
++    let mut check = async |log: &HistoryLog, cache: &mut HistoryEncodeCache, reused: usize, step: &str| {
++        assert_eq!(encode_history_cached(log, cache, &options).await.unwrap(), encode_history(log, &options).await.unwrap(), "{step}");
++        assert_eq!(cache.reused(), reused, "{step}");
++    };
++    check(&log, &mut cache, 0, "first export").await;
++    check(&log, &mut cache, 2, "unchanged").await;
++    let edits: Vec<HistoryEdit> = log.edits.iter().cloned().collect();
++    let added = HistoryEdit { id: "edit-3".to_string(), ..edits[0].clone() };
++    log.edits = edits.iter().cloned().chain([added.clone()]).collect();
++    check(&log, &mut cache, 2, "one edit more").await;
++    log.transitions.push(transition_record("doc-1", "bob", commit("ck-2", None, "change-2", &["edit-3#0"]), (1, 1_700_000_002_000, 0)));
++    check(&log, &mut cache, 3, "a transition behind the edits").await;
++    log.edits = edits.iter().cloned().collect();
++    check(&log, &mut cache, 0, "an edit removed").await;
++    log.edits = [edits[0].clone(), HistoryEdit { actor: Some("carol".into()), ..edits[1].clone() }].into_iter().collect();
++    check(&log, &mut cache, 0, "an edit changed").await;
++    log.doc_id = "doc-2".to_string();
++    check(&log, &mut cache, 0, "another document").await;
++}

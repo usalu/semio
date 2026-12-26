@@ -32,6 +32,7 @@ export type UiMapLabels = {
   readonly undoVertex: UiLabelValue;
   readonly cancelDraft: UiLabelValue;
   readonly deleteVertex: UiLabelValue;
+  readonly splitRoute: UiLabelValue;
   readonly placeSearch: UiLabelValue;
   readonly placeMatches: UiLabelValue;
   readonly noPlaceMatches: UiLabelValue;
@@ -69,6 +70,7 @@ export const mapDe = {
   undoVertex: { label: { normal: "Letzten Punkt entfernen", beginner: "Letzten Punkt entfernen" } },
   cancelDraft: { label: { normal: "Abbrechen", beginner: "Abbrechen" } },
   deleteVertex: { label: { normal: "Stützpunkt löschen", beginner: "Stützpunkt löschen" } },
+  splitRoute: { label: { normal: "Route hier teilen", beginner: "Route hier teilen" } },
   placeSearch: { label: { normal: "Ort suchen", beginner: "Ort suchen" } },
   placeMatches: { label: { normal: "Treffer: {{count}}", beginner: "Treffer: {{count}}" } },
   noPlaceMatches: { label: { normal: "Kein passender Ort", beginner: "Kein passender Ort" } },
@@ -106,6 +108,7 @@ export const mapEn = {
   undoVertex: { label: { normal: "Remove last vertex", beginner: "Remove last vertex" } },
   cancelDraft: { label: { normal: "Cancel", beginner: "Cancel" } },
   deleteVertex: { label: { normal: "Delete vertex", beginner: "Delete vertex" } },
+  splitRoute: { label: { normal: "Split route here", beginner: "Split route here" } },
   placeSearch: { label: { normal: "Search places", beginner: "Search places" } },
   placeMatches: { label: { normal: "Matches: {{count}}", beginner: "Matches: {{count}}" } },
   noPlaceMatches: { label: { normal: "No matching place", beginner: "No matching place" } },

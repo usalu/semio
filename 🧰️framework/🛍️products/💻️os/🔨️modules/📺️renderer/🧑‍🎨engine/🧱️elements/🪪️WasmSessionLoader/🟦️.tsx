@@ -90,17 +90,15 @@ export async function createGraphSession(): Promise<NodeGraphSessionV1> {
 //#endregion GraphSession
 
 //#region FlowSession
-let flowSessionPromise: Promise<FlowBrowserRuntimeV1> | null = null;
+const loadFlowRuntime = createWasmModuleLoader<FlowBrowserRuntimeV1>(async () => {
+  const { core, browser } = await requireWasmBindingsV1().flow();
+  const exports = await core.default();
+  await installPageRuntimeAssets(core);
+  return browser.createFlowBrowserRuntime({ source: exports, bindings: core });
+});
 
 export async function createFlowSession(): Promise<FlowWasmSession> {
-  if (!flowSessionPromise) {
-    flowSessionPromise = requireWasmBindingsV1().flow().then(async ({ core, browser }) => {
-      const exports = await core.default();
-      await installPageRuntimeAssets(core);
-      return browser.createFlowBrowserRuntime({ source: exports, bindings: core });
-    });
-  }
-  const runtime = await flowSessionPromise;
+  const runtime = await loadFlowRuntime();
   return runtime.openSession();
 }
 //#endregion FlowSession
@@ -205,6 +203,7 @@ export type MapWasmSession = {
   setSize(width: number, height: number, dpr: number): void;
   renderFrame(): void;
   setCamera(x: number, y: number, zoom: number): void;
+  frameCamera(cameraJson: string): boolean;
   cameraJson(): string;
   cameraLimitsJson(): string;
   fitWorldCamera(): void;

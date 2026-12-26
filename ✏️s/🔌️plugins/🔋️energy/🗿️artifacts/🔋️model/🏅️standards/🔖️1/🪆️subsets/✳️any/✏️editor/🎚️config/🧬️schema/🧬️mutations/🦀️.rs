@@ -11,6 +11,10 @@ pub use change_simulation_settings::ChangeSimulationSettings;
 mod change_result_field;
 pub use change_result_field::ChangeResultField;
 
+#[path = "📐️change-unit-system/🦀️.rs"]
+mod change_unit_system;
+pub use change_unit_system::ChangeUnitSystem;
+
 /// 🧬️ `EnergyModelEditor::ConfigMutation`.
 #[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslEnum, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::NativeReceive, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -21,6 +25,7 @@ pub use change_result_field::ChangeResultField;
 pub enum EnergyModelConfigMutation {
     ChangeSimulationSettings(ChangeSimulationSettings),
     ChangeResultField(ChangeResultField),
+    ChangeUnitSystem(ChangeUnitSystem),
 }
 
 impl store::snapshot_clone_preparation::ConfigApplyMutation<EnergyModelConfig> for EnergyModelConfigMutation {
@@ -32,6 +37,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<EnergyModelConfig> f
                 warmup_days: std::mem::replace(&mut post.warmup_days, warmup_days),
             }),
             Self::ChangeResultField(ChangeResultField { field }) => Self::ChangeResultField(ChangeResultField { field: std::mem::replace(&mut post.result_field, field) }),
+            Self::ChangeUnitSystem(ChangeUnitSystem { system }) => Self::ChangeUnitSystem(ChangeUnitSystem { system: std::mem::replace(&mut post.unit_system, system) }),
         })
     }
 
@@ -39,6 +45,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<EnergyModelConfig> f
         match self {
             Self::ChangeSimulationSettings(change) => (1..=60).contains(&change.zone_timestep_minutes) && (1..=60).contains(&change.system_timestep_minutes) && change.warmup_days <= 365,
             Self::ChangeResultField(ChangeResultField { field }) => crate::ResultField::from_id(field).is_some(),
+            Self::ChangeUnitSystem(change) => crate::display_units::UnitSystem::from_id(&change.system).is_some(),
         }
     }
 
@@ -46,6 +53,7 @@ impl store::snapshot_clone_preparation::ConfigApplyMutation<EnergyModelConfig> f
         match self {
             Self::ChangeSimulationSettings(_) => 0,
             Self::ChangeResultField(ChangeResultField { field }) => field.len(),
+            Self::ChangeUnitSystem(change) => change.system.len(),
         }
     }
 }

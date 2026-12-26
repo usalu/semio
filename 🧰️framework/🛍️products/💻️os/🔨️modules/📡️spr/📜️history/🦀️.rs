@@ -173,6 +173,10 @@ fn polled(poll:RetainedWorkPoll<RetainedCloneStep,OriginalRetirementFailure>,wor
 fn quoted(demand:RetirementDemand,grant:RetainedCloneGrant)->RetirementDemand{RetirementDemand{copy_bytes:grant.maximum_copy_bytes.max(demand.copy_bytes),release_bytes:grant.maximum_release_bytes.max(demand.release_bytes),depth:grant.maximum_depth.max(demand.depth),..demand}}
 
 /// 🧰️ Runs one funded decoder turn: the closure's children record their performed work in the turn effect and only the owed remainder of the claimed work is added, once.
+/// 🧺️ The most decoder actions, and the most work, one control scope repeats before it returns: each action keeps its own
+/// funded effect, and a turn of its own for every one of millions of actions kept a long history opening for seconds.
+const HISTORY_BATCH_STEPS:usize=256;
+const HISTORY_BATCH_WORK:u128=4096;
 fn funded<T>(control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,last_work:&mut u128,run:impl FnOnce(&mut NativeDecodeControl<'_>,&mut RetainedAllocationEffect<'_>,&mut u128)->T)->Result<Option<T>,ValueError>{
  let ran=control.with_allocated_effect_reported(quoted(demand,grant),RetainedHistorySourceDecode::work_demand(grant),|control,effect|{
   let start=effect.performed_work();
@@ -427,50 +431,67 @@ impl RetainedHistoryDecode {
                 };
                 return (raw.map(|_| RetainedHistorySourceStep::Progress).map_err(RetainedHistoryOpMetaFault::from), Some((grant, progress)));
             }
-            let funded = funded(control, demand, grant, last_work, |control, effect, last_work| {
-                let result = if !*admitted {
-                    *last_work=1;
-                    match RetainedHistorySourceDecode::admit(source, range, limits, persisted_document, control, effect) {
-                        Ok(Some(owner)) => {
-                            **decoder = Some(owner);
-                            *admitted = true;
-                            Ok(RetainedHistorySourceStep::Progress)
-                        }
-                        Ok(None) => { *block = "admit-none"; Ok(RetainedHistorySourceStep::Blocked) }
-                        Err(error) => Err(error),
-                    }
-                } else if let Some(owner) = decoder.as_mut() {
-                    if owner.terminal_is_empty() {
-                        decoder.take();
-                        *last_work=1;
-                        Ok(RetainedHistorySourceStep::Closed)
-                    } else if owner.is_ready() {
-                        let ready=owner.take_ready_into(history, effect);
-                        *last_work=owner.last_turn_work();
-                        ready.map(|ready| if ready { RetainedHistorySourceStep::Ready } else { *block = "take-ready-pending"; RetainedHistorySourceStep::Blocked })
-                    } else {
-                        let step=owner.step(source, control, effect);
-                        *last_work=owner.last_turn_work();
-                        if matches!(step, Ok(RetainedHistorySourceStep::Blocked)) { *block = "owner-blocked"; }
-                        step
-                    }
-                } else {
-                    *last_work=1;
-                    Ok(RetainedHistorySourceStep::Ready)
-                };
-                let issued = supplied(decoder.as_mut().and_then(|owner| owner.take_receipt()), effect, grant);
-                if let Some(owner) = decoder.as_ref() {
-                    if let Ok(next) = owner.demands(source, control, grant.maximum_copy_bytes) {
-                        *quote = next;
-                    }
+            let (mut total, mut received, mut spent_work, mut left, mut next) = (RetainedCloneProgress::default(), false, 0u128, grant, demand);
+            let mut outcome: Result<RetainedHistorySourceStep, RetainedHistoryOpMetaFault> = Ok(RetainedHistorySourceStep::Blocked);
+            for step in 0..HISTORY_BATCH_STEPS {
+                if step > 0 {
+                    if turn.should_yield() || turn.is_cancelled() || spent_work >= HISTORY_BATCH_WORK || control.has_retirement_pending_close() { break; }
+                    let Some(owner) = decoder.as_ref().filter(|owner| !owner.is_ready() && !owner.terminal_is_empty()) else { break };
+                    match owner.demands(source, control, left.maximum_copy_bytes) { Ok(demand) if left.maximum_items > 0 && permits(left, demand) => next = demand, _ => break }
                 }
-                (result, issued)
-            });
-            match funded {
-                Ok(Some(pair)) => pair,
-                Ok(None) => { *block = "funded-none"; (Ok(RetainedHistorySourceStep::Blocked), None) }
-                Err(error) => (Err(error.into()), None),
+                *last_work = 0;
+                let ran = funded(control, next, left, last_work, |control, effect, last_work| {
+                    let result = if !*admitted {
+                        *last_work=1;
+                        match RetainedHistorySourceDecode::admit(source, range, limits, persisted_document, control, effect) {
+                            Ok(Some(owner)) => {
+                                **decoder = Some(owner);
+                                *admitted = true;
+                                Ok(RetainedHistorySourceStep::Progress)
+                            }
+                            Ok(None) => { *block = "admit-none"; Ok(RetainedHistorySourceStep::Blocked) }
+                            Err(error) => Err(error),
+                        }
+                    } else if let Some(owner) = decoder.as_mut() {
+                        if owner.terminal_is_empty() {
+                            decoder.take();
+                            *last_work=1;
+                            Ok(RetainedHistorySourceStep::Closed)
+                        } else if owner.is_ready() {
+                            let ready=owner.take_ready_into(history, effect);
+                            *last_work=owner.last_turn_work();
+                            ready.map(|ready| if ready { RetainedHistorySourceStep::Ready } else { *block = "take-ready-pending"; RetainedHistorySourceStep::Blocked })
+                        } else {
+                            let step=owner.step(source, control, effect);
+                            *last_work=owner.last_turn_work();
+                            if matches!(step, Ok(RetainedHistorySourceStep::Blocked)) { *block = "owner-blocked"; }
+                            step
+                        }
+                    } else {
+                        *last_work=1;
+                        Ok(RetainedHistorySourceStep::Ready)
+                    };
+                    (result, supplied(decoder.as_mut().and_then(|owner| owner.take_receipt()), effect, left))
+                });
+                spent_work = spent_work.saturating_add(*last_work);
+                let (result, progress) = match ran {
+                    Ok(Some((result, issued))) => { received |= issued.is_some(); (result, issued.map(|(_, progress)| progress).unwrap_or_default()) }
+                    Ok(None) => { if step == 0 { *block = "funded-none"; } break }
+                    Err(error) => { outcome = Err(error.into()); break }
+                };
+                total = total.saturating_add(progress);
+                left = RetainedCloneGrant { maximum_items: grant.maximum_items.saturating_sub(total.copied_items), maximum_copy_bytes: grant.maximum_copy_bytes.saturating_sub(total.copied_bytes), maximum_capacity_bytes: grant.maximum_capacity_bytes.saturating_sub(total.retained_capacity_bytes), maximum_release_bytes: grant.maximum_release_bytes.saturating_sub(total.released_bytes), ..grant };
+                let more = matches!(result, Ok(RetainedHistorySourceStep::Progress)) && progress != RetainedCloneProgress::default();
+                outcome = if matches!(result, Ok(RetainedHistorySourceStep::Blocked)) && step > 0 { Ok(RetainedHistorySourceStep::Progress) } else { result };
+                if !more { break; }
             }
+            *last_work = spent_work;
+            if let Some(owner) = decoder.as_ref() {
+                if let Ok(demand) = owner.demands(source, control, grant.maximum_copy_bytes) {
+                    *quote = demand;
+                }
+            }
+            (outcome, received.then_some((grant, total)))
         })?;
         if self.last_block == "close-blocked" { self.last_quote = Some((demand, grant)); }
         let step = match result {

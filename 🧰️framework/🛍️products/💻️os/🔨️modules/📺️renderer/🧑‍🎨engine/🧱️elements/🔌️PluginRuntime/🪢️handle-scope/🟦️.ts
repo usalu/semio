@@ -56,6 +56,8 @@ export type PluginHandleScope = Readonly<{
   originalReads: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void };
   /** 🫙️ Serves a guest's `blob-write` or `blob-load`; set once the completion door of the handle exists. */
   guestBlobs: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void };
+  /** 🔗️ Serves a guest's `link-resolve` and drops an instance's requests when it closes; set once the completion door of the handle exists. */
+  linkedReads: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void; retire?: (instanceId: number) => void };
   state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; requestActor: Promise<string> | null; extensionRequestSeq: bigint };
   actorIdByInstance: Map<number, string>;
   appIdByInstance: Map<number,string>;
@@ -106,6 +108,7 @@ export function createPluginHandleScope(pluginId: string, manifest: KernelPlugin
     unsolicitedHostEffects: createUnsolicitedHostEffectsV1(),
     originalReads: {},
     guestBlobs: {},
+    linkedReads: {},
     state,
     actorIdByInstance,
     appIdByInstance,

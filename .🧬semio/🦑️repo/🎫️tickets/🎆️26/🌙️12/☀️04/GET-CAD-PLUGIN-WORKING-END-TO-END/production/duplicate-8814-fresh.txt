@@ -1,0 +1,3 @@
+28.4 debug [TRACE] typed-operation slots instance=1 live=1/64 peak=1
+28.7 debug [TRACE] typed-operation slots instance=1 live=0/64 peak=1
+--- duplicate now, 500 selected

@@ -135,6 +135,32 @@ fn the_colour_section_offers_the_picker_the_palette_and_the_document_colours() {
     assert!(window_body(&snapshot, &config, Vec::new()).contains("#123456"));
 }
 
+/// 🎨️ Only textures with contributing paint need a composite for the palette.
+#[test]
+fn the_palette_does_not_composite_empty_hidden_or_fully_transparent_stacks() {
+    use semio_s_artifact_lowpoly_lowpoly_engine::{clear_render_cache, render_cache_stats};
+
+    let (mut snapshot, config) = oversized(1);
+    let mut hidden = snapshot.objects[0].clone();
+    hidden.id = "hidden".into();
+    hidden.texture_size = Some(16);
+    hidden.paint_layers[0].pixels = [18, 52, 86, 255].repeat(256);
+    hidden.paint_layers[0].visible = false;
+    let mut transparent = hidden.clone();
+    transparent.id = "transparent".into();
+    transparent.paint_layers[0].visible = true;
+    transparent.paint_layers[0].opacity = 0.0;
+    let mut painted = hidden.clone();
+    painted.id = "painted".into();
+    painted.paint_layers[0].visible = true;
+    snapshot.objects.extend([hidden, transparent, painted]);
+
+    clear_render_cache();
+    let body = window_body(&snapshot, &config, Vec::new());
+    assert!(body.contains("#123456"));
+    assert_eq!(render_cache_stats().texture_composites, 1);
+}
+
 /// 🔲️ The texture section offers every size and the PNG exchange.
 #[test]
 fn the_texture_section_offers_sizes_and_png_exchange() {

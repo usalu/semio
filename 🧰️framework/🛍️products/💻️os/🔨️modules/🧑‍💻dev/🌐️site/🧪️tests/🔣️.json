@@ -21,6 +21,12 @@
     "🛡️favicon.svg": "<svg/>",
     "🔤️fonts/anta/latin/regular.woff2": "font"
   },
+  "packingRewrite": {
+    "path": "🧶️bundles/boot.js",
+    "contents": "console.log('packed');"
+  },
+  "foreignTemporaryName": { "path": "index.html.semio-part", "contents": "Unmanaged file" },
+  "publicationRetry": { "path": "🧶️bundles/boot.js", "contents": "export const revision = 2;\n" },
   "destination": { "CNAME": "studio.example\n", "README.md": "# studio\n", ".git/HEAD": "ref: refs/heads/main\n", "notes.txt": "kept\n" },
   "published": [
     ".nojekyll", "404.html", "alpha/index.html", "beta-2d/index.html", "index.html", "site/alpha.svg", "site/beta-2d.svg", "site/icon.svg",

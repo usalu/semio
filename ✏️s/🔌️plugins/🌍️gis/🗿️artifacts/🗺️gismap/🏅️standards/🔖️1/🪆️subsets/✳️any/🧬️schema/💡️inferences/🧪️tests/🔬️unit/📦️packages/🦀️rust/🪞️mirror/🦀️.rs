@@ -249,6 +249,8 @@ pub mod editor {
                             pub mod lod_mode;
                             #[path = "../../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/☑️options/🖼️render-mode/🦀️.rs"]
                             pub mod render_mode;
+                            #[path = "../../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/☑️options/🧲️snapping/🦀️.rs"]
+                            pub mod snapping;
                             #[path = "../../../../../../../✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/☑️options/🎨️vector-style/🦀️.rs"]
                             pub mod vector_style;
 

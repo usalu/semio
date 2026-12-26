@@ -4,6 +4,9 @@
 use crate::schema::definition::FormsDefinition;
 use crate::schema::response::FormsAnswer;
 use semio_framework_value::DslValue;
+use crate::standards::v1::subsets::any::schema::value::number_order;
+use semio_framework_value::Number;
+use std::collections::HashMap;
 
 /// 🏅️ What one response reached.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
@@ -29,7 +32,7 @@ fn folded(text: &str) -> String {
 
 fn equal(left: &DslValue, right: &DslValue) -> bool {
     match (left, right) {
-        (DslValue::Number(_), DslValue::Number(_)) => left.as_f64() == right.as_f64(),
+        (DslValue::Number(left), DslValue::Number(right)) => !matches!(left, Number::Float(value) if value.is_nan()) && !matches!(right, Number::Float(value) if value.is_nan()) && number_order(*left, *right).is_eq(),
         (DslValue::Array(left), DslValue::Array(right)) => left.len() == right.len() && left.iter().zip(right).all(|(left, right)| equal(left, right)),
         (DslValue::Object(left), DslValue::Object(right)) => left.len() == right.len() && left.iter().all(|(name, value)| right.iter().any(|(other, expected)| name == other && equal(value, expected))),
         _ => left == right,
@@ -46,12 +49,20 @@ pub fn is_correct(kind: &str, correct: &DslValue, value: &DslValue) -> bool {
     }
 }
 
+fn answer_index(answers: &[FormsAnswer]) -> HashMap<&str, &FormsAnswer> {
+    let mut index = HashMap::with_capacity(answers.len());
+    for answer in answers { index.entry(answer.question_id.as_str()).or_insert(answer); }
+    index
+}
+
 /// 🏅️ The score of one response against the current definition; `None` when no question it answers or was shown is scored.
 pub fn score(definition: &FormsDefinition, answers: &[FormsAnswer]) -> Option<FormsScore> {
+    let answers = answer_index(answers);
     let (mut points, mut maximum, mut scored) = (0u32, 0u32, false);
     for question in definition.steps.iter().flat_map(|step| &step.blocks) {
         let Some(rule) = &question.score else { continue };
-        let Some(answer) = answers.iter().find(|answer| answer.question_id == question.id) else { continue };
+        if rule.correct == DslValue::Null { continue; }
+        let Some(answer) = answers.get(question.id.as_str()) else { continue };
         scored = true;
         maximum = maximum.saturating_add(rule.points);
         if is_correct(&question.kind, &rule.correct, &answer.value) { points = points.saturating_add(rule.points); }
@@ -63,13 +74,14 @@ pub fn score(definition: &FormsDefinition, answers: &[FormsAnswer]) -> Option<Fo
 /// 📋️ Right or wrong per scored question the response answers or was shown, in form order; a question without a correct answer
 /// yet is left out.
 pub fn question_results(definition: &FormsDefinition, answers: &[FormsAnswer]) -> Vec<FormsQuestionResult> {
+    let answers = answer_index(answers);
     definition
         .steps
         .iter()
         .flat_map(|step| &step.blocks)
         .filter_map(|question| {
             let rule = question.score.as_ref().filter(|rule| rule.correct != DslValue::Null)?;
-            let answer = answers.iter().find(|answer| answer.question_id == question.id)?;
+            let answer = answers.get(question.id.as_str())?;
             Some(FormsQuestionResult { question_id: question.id.clone(), correct: is_correct(&question.kind, &rule.correct, &answer.value) })
         })
         .collect()

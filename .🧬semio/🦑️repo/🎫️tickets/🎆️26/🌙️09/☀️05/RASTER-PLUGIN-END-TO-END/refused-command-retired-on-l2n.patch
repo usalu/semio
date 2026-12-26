@@ -1,0 +1,142 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-24 22:10:24
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-24 22:10:24
+@@ -306,6 +306,13 @@
+             .command(raster_internal_command("cancelTextEdit", LocalizedLabel::native("Discard Typing", "Texteingabe verwerfen"), "painting", ActionKind::View))
+             .action_describe("cancelTextEdit", LocalizedLabel::native("Closes the text editor on the canvas and keeps the layer as it was.", "Schließt die Texteingabe auf der Arbeitsfläche; die Ebene bleibt wie zuvor."))
+             .action_interactive_job("cancelTextEdit", InteractiveJobClassification::Migrated)
++            .command_args("setActiveExample", vec![
++                ActionArgDef::select("example_id", LocalizedLabel::native("Example", "Beispiel"), vec![
++                    ActionArgOption::new("demo", LocalizedLabel::native("Demo", "Demo")),
++                    ActionArgOption::new("emblem-study", LocalizedLabel::native("Emblem Study", "Emblemstudie")),
++                    ActionArgOption::new("sunset", LocalizedLabel::native("Sunset", "Sonnenuntergang")),
++                ]),
++            ])
+             .command_args("addLayer", vec![
+                 ActionArgDef::select("kind", LocalizedLabel::native("Layer Kind", "Ebenenart"), vec![
+                     ActionArgOption::new("pixel", LocalizedLabel::native("Pixel", "Pixel")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 22:09:41
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	2026-12-24 22:10:24
+@@ -549,3 +549,35 @@
+     for _ in 0..100000 {if app.close_terminal_is_empty(){break;}app.0.close_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).unwrap();semio_framework_async::yield_once().await;}
+     assert!(app.close_terminal_is_empty(),"registered AddLayer closure must release all owners");
+ }
++
++/// 🚷️ A refused action leaves nothing behind, whatever it was refused for: the next one runs and the instance lives,
++/// also after two refusals in a row.
++#[semio_framework_async_macros::async_test]
++async fn a_refused_action_leaves_nothing_for_the_next_one() {
++    use semio_framework_value::DslValue;
++    let mut app = mounted::mounted_app();
++    let window = "raster-composite";
++    let mut meta = semio_plugin::artifact_app_laws::meta("local");
++    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
++    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
++    let args = |value: serde_json::Value| Some(DslValue::from(&value));
++    let refusals = [
++        ("a missing argument", "setActiveExample", None),
++        ("a wrong argument type", "addLayer", args(serde_json::json!({ "kind": 7 }))),
++        ("an unknown action", "noSuchAction", None),
++    ];
++    let mut layers = app.snapshot().expect("snapshot").layers.len();
++    for first in &refusals {
++        for second in [None, Some(&refusals[0])] {
++            for (kind, action, given) in [Some(first), second].into_iter().flatten() {
++                let refused = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, given.clone(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
++                assert!(refused.is_err(), "{kind} is refused");
++            }
++            semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", args(serde_json::json!({ "kind": "pixel" })), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap_or_else(|failure| panic!("the action after {} runs: {failure:?}", first.0));
++            semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the layer is added");
++            layers += 1;
++            assert_eq!(app.snapshot().expect("snapshot").layers.len(), layers, "after {}", first.0);
++        }
++    }
++}
++
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs	2026-12-24 22:09:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs	2026-12-24 22:09:41
+@@ -20,13 +20,14 @@
+ use std::mem::{ManuallyDrop,size_of};
+ /// 🧺️ The route retains every original input until its exact pending command receives custody.
+ pub struct OriginalTypedCommandSource<A:ArtifactApp>{
++ abandoned:bool,
+  qualification:ManuallyDrop<Option<Box<OriginalToolQualification>>>,registration:ManuallyDrop<Option<semio_plugin_job::original_declared_tools::DeclaredToolRegistrationAlias>>,admitting:ManuallyDrop<Option<Box<OriginalCommandAdmission>>>,
+  producer:ManuallyDrop<Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactOriginalCommandProducer<A::Command>>>>,pub wire:ManuallyDrop<Option<semio_framework::action_bus::RetainedToolWireInput>>,action:Option<(usize,usize,usize)>,argument:Option<u8>,catalog:Option<usize>,qualified_action:Option<(usize,usize)>,
+  pub runtime_input:ManuallyDrop<Option<Box<A::Command>>>,pub runtime_ignored:bool,pub host_event:bool,pub command:ManuallyDrop<Option<Box<A::Command>>>,pub admission:ManuallyDrop<Option<AdmittedToolCommand>>,preview_admission:ManuallyDrop<Option<PreviewAdmissionMetadata>>,
+  pub metadata:ManuallyDrop<Option<ActionMeta>>,pub caller:ManuallyDrop<Option<OriginalCallerSourceLoan>>,pub operation:Option<semio_framework_job::Operation>,pub mounted_origin:Option<Option<semio_framework::kernel::MountedUiActionOrigin>>,pub picker_custody:Option<bool>,pub window_selection:Option<bool>,pub original_typing_ready:bool,pub tool_tag_ready:bool,pub tool_tag_dispatch:Option<bool>,pub receipt:Option<semio_plugin_job::original_emission::OriginalEmissionReceipt>,result:ManuallyDrop<Option<semio_framework::kernel::InvocationResult>>,
+  body:Option<usize>,binding:Option<OriginalSourceBinding>,decoder:Option<(NativeAllocationIdentity,u64)>,retirement:RetainedCloneClose,construction:OriginalConstructionAdmission,
+ }
+-impl<A:ArtifactApp> Default for OriginalTypedCommandSource<A>{fn default()->Self{Self{qualification:ManuallyDrop::new(None),registration:ManuallyDrop::new(None),admitting:ManuallyDrop::new(None),producer:ManuallyDrop::new(None),wire:ManuallyDrop::new(None),action:None,argument:None,catalog:None,qualified_action:None,runtime_input:ManuallyDrop::new(None),runtime_ignored:false,host_event:false,command:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),preview_admission:ManuallyDrop::new(None),metadata:ManuallyDrop::new(None),caller:ManuallyDrop::new(None),operation:None,mounted_origin:None,picker_custody:None,window_selection:None,original_typing_ready:false,tool_tag_ready:false,tool_tag_dispatch:None,receipt:None,result:ManuallyDrop::new(None),body:None,binding:None,decoder:None,retirement:Default::default(),construction:Default::default()}}}
++impl<A:ArtifactApp> Default for OriginalTypedCommandSource<A>{fn default()->Self{Self{abandoned:false,qualification:ManuallyDrop::new(None),registration:ManuallyDrop::new(None),admitting:ManuallyDrop::new(None),producer:ManuallyDrop::new(None),wire:ManuallyDrop::new(None),action:None,argument:None,catalog:None,qualified_action:None,runtime_input:ManuallyDrop::new(None),runtime_ignored:false,host_event:false,command:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),preview_admission:ManuallyDrop::new(None),metadata:ManuallyDrop::new(None),caller:ManuallyDrop::new(None),operation:None,mounted_origin:None,picker_custody:None,window_selection:None,original_typing_ready:false,tool_tag_ready:false,tool_tag_dispatch:None,receipt:None,result:ManuallyDrop::new(None),body:None,binding:None,decoder:None,retirement:Default::default(),construction:Default::default()}}}
+ fn refused()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"typed command requires its complete original source and receiving recipient")}
+ impl<A:ArtifactApp> OriginalTypedCommandSource<A>{
+  pub fn pending(&self)->bool{self.has_command_custody()||!self.construction.terminal_is_empty()}
+@@ -37,6 +38,10 @@
+         ||self.metadata.is_some()||self.caller.is_some()||self.receipt.is_some()
+         ||self.result.is_some()||!self.retirement.is_empty()
+  }
++ /// 🚷️ Gives up a command that was refused on the way: everything it holds is returned before the next command is
++ /// admitted, which would otherwise continue on the refused one's action, producer and arguments.
++ pub fn abandon(&mut self){self.abandoned=self.has_command_custody();}
++ pub fn abandoned(&self)->bool{self.abandoned}
+  pub fn production_pending(&self)->bool{self.action.is_some()||self.argument.is_some()}
+  pub fn argument_kind(&self)->Option<u8>{self.argument}
+  pub fn select_argument(&mut self,assembled:bool,prepared:bool,cx:&mut StepContext<'_>)->Result<Option<u8>,OriginalTurnFailure>{self.validate(cx)?;if self.argument.is_some(){return Ok(self.argument)}let d=fixed::<Option<u8>>();stepped(cx,self,|s|&mut s.construction,d,|s|{s.argument=Some(if assembled{0}else if prepared{1}else{2});Ok(receipt(d))})?;if self.argument.is_none(){cx.note_silent_gate("typed-source#select-argument-unpaid",None);}Ok(None)}
+@@ -59,6 +64,7 @@
+  pub fn validate(&self,cx:&StepContext<'_>)->Result<(),OriginalTurnFailure>{if !self.binding.is_some_and(|source|source.matches(cx))||self.decoder!=cx.native_receiving_identity(){return Err(refused().into())}if let Some(caller)=self.caller.as_ref(){caller.validate_context(cx)?}Ok(())}
+  /// 📥️ The fixed source is funded before its producer attaches any command or wire owner.
+  pub fn admit(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++  if self.abandoned{if self.close_step(cx)?{self.abandoned=false;}cx.note_silent_gate("typed-source#refused-command-closing",None);return Ok(false)}
+   if self.body.is_some(){self.validate(cx)?;return Ok(true)}
+   let body=cx.retained_grant().maximum_copy_bytes;let binding=OriginalSourceBinding::borrow(cx);let d=fixed::<Self>();let mut admission=std::mem::take(&mut self.construction);let mut done=None;
+   let settled=built_with(cx,&mut admission,&mut done,construction(d),|control|{self.body=Some(body);self.binding=Some(binding);self.decoder=Some((control.ledger_identity(),control.retirement_recipient_identity().ok_or_else(refused)?));Ok(((),receipt(d)))});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs	2026-12-24 22:09:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs	2026-12-24 22:10:24
+@@ -156,6 +156,12 @@
+ 
+     /// 🎯️ The declared original producer and authentic catalog lease prepare one exact typed command across retries.
+     pub async fn prepare_original_typed_action(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++        let prepared=self.advance_original_typed_action(action,args,fault,cx).await;
++        if prepared.is_err(){self.original_typed_command.abandon();}
++        prepared
++    }
++
++    async fn advance_original_typed_action(&mut self,action:&str,args:&mut Option<DslValue>,fault:&mut Option<Fault>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if !self.original_typed_command.admit(cx)?{cx.note_silent_gate("typed-action#admit-pending",None);return Ok(false)}
+         if !self.original_typed_command.command_ready(){let factory=A::original_action_command_producer().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"application has no declared original native action command producer"))?;if !self.original_typed_command.produce_action(factory,action,args,fault,cx)?{cx.note_silent_gate("typed-action#produce-pending",None);return Ok(false)}}
+         self.prepare_original_typed_admission(cx).await
+@@ -191,6 +197,7 @@
+         let Some(slot)=self.ingress.stage_action_source(action, source_args, original_fault, cx)?else{cx.note_silent_gate("action-route#stage-source-pending",None);return Ok(None)};
+         let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{cx.note_silent_gate("action-route#loan-source-pending",None);return Ok(None)};
+         let result=Box::pin(self.dispatch_action_received(action,&mut source,commit_witness,window_selection,picker_custody,mounted_origin,meta,identity,cx)).await;
++        if result.is_err(){self.original_typed_command.abandon();}
+         let terminal=!matches!(&result,Ok(None));
+         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
+         if terminal{self.ingress.pending_action_ingress_identity=None;}
+@@ -229,6 +236,7 @@
+         }
+         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(action,source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("action-received#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(action,source,source_meta,identity,cx).await?{cx.note_silent_gate("action-received#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(action,source_meta,cx)?;cx.note_silent_gate("action-received#typing-tool-dispatch-settled",None);return Ok(None)}}
+         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
++        if self.original_typed_command.abandoned(){self.original_typed_command.admit(cx)?;return Ok(None)}
+         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}
+         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}
+         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original action metadata source is absent"))?;
+@@ -342,6 +350,7 @@
+         }
+         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(command_id,&mut source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("command-route#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(command_id,&mut source,source_meta,identity,cx).await?{cx.note_silent_gate("command-route#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(command_id,source_meta,cx)?;cx.note_silent_gate("command-route#typing-tool-dispatch-settled",None);return Ok(None)}}
+         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
++        if self.original_typed_command.abandoned(){self.original_typed_command.admit(cx)?;return Ok(None)}
+         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,false,false,None,identity,cx).await}
+         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(command_id,&mut source,cx).await?{cx.note_silent_gate("command-route#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,false,false,None,identity,cx).await}
+         if source_meta.is_none() { return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original command metadata source is absent").into()); }
+@@ -403,6 +412,7 @@
+         self.host_events.invocation_kind=previous_kind;
+         result
+         }.await;
++        if result.is_err(){self.original_typed_command.abandon();}
+         let terminal=!matches!(&result,Ok(None));
+         self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
+         if terminal{self.ingress.pending_action_ingress_identity=None;}

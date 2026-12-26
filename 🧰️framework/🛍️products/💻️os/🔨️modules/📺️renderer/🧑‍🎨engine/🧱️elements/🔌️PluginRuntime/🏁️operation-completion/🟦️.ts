@@ -172,9 +172,9 @@ export const PLUGIN_OPERATION_WAKE_MAX_MS = 1_000;
 export async function drainTypedOperationTurns(
   budget: number,
   live: () => boolean,
-  settle: () => Promise<{ readonly status: unknown; readonly nextWake: number | null }>,
+  settle: () => Promise<{ readonly status: unknown; readonly nextWake: bigint | null }>,
   yieldTurn: () => Promise<void> = yieldPluginUiContinuation,
-): Promise<{ readonly polls: number; readonly stopped: "idle" | "closed" | "budget"; readonly nextWake: number | null }> {
+): Promise<{ readonly polls: number; readonly stopped: "idle" | "closed" | "budget"; readonly nextWake: bigint | null }> {
   return driveTypedOperationDrain(budget, live, settle, yieldTurn);
 }
 //#endregion 🔖️ActorAdapter

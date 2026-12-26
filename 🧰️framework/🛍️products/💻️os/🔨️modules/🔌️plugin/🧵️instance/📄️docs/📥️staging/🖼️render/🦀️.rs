@@ -155,7 +155,15 @@ impl<A: ArtifactApp> MediaTransfers<A> {
 
         if original.published{
             self.snapshot_retirements.get(original.key.operation_id.0).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"published media lost its original supplier"))?.validate(cx)?;
-            let Some(receiver)=receiver.as_deref_mut()else{return Ok(true)};
+            let Some(receiver)=receiver.as_deref_mut()else{
+                let carrier=MediaExportPreparation::<A>::carrier_release_demand();
+                let released_bytes=carrier.release_bytes+original.handle.as_ref().map_or(0,|handle|handle.parent_document_id.capacity());
+                let progress=RetainedCloneProgress{copied_items:1,copied_bytes:carrier.copy_bytes,released_bytes,..Default::default()};
+                if grant.maximum_depth==0||!progress.fits(grant){return Ok(false)}
+                drop(original.handle.take());
+                self.media_export_preparation.take();
+                cx.consume_retained(progress)?;cx.consume_fuel(1);return Ok(true)
+            };
             if original.handle.is_some(){let _=ArtifactMediaExportHandle::receive_original(&mut original.handle,receiver,cx)?;return Ok(false)}
             if receiver.is_none(){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"published media lost its retained receiving handle").into())}
             let release=MediaExportPreparation::<A>::carrier_release_demand();

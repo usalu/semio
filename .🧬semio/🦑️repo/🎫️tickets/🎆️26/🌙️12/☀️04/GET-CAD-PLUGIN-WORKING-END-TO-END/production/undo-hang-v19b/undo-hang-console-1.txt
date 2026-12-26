@@ -1,0 +1,1 @@
+5.18 warning [os-shell] command stalled: cad interaction has held cad#1's lane for 5000 ms (operation: LocalInteractionQuery, stage: continuation 20950/16 (guest status more-work, ingress command-pending, 0 acknowledgements pending))

@@ -21,14 +21,15 @@ issueRepositoryScriptProvidersV1(process.env);
 
 const catalog = process.env.SITE_PLUGIN_CATALOG ? { SEMIO_PLUGIN_CATALOG: process.env.SITE_PLUGIN_CATALOG } : {};
 
-/** 📏️ Declared to the queue: the bundling process tree peaked at 2,442 MB on 2026-12-25 (2,365 modules, 53 s); 0 only for a run that measures it. */
-const VITE_ENTRY_MEGABYTES = 2560;
+/** 📏️ Declared to the queue: the bundling process tree peaked at 2,442 MB on 2026-12-25 (2,365 modules, 53 s); other admitted stages can supply their own measured reservation. */
+const requested = process.env.SEMIO_RASTER_SITE_TASK_MEGABYTES;
+const memoryMegabytes = requested === undefined ? 2560 : Number(requested);
+if (!Number.isSafeInteger(memoryMegabytes) || memoryMegabytes < 512) throw new Error("Specify a valid release task memory reservation");
 
 class LaunchScript extends BundleScript {
   async run(): Promise<void> {
     const bundle = (admitted: Readonly<Record<string, string>>) => runOwnedCommand(process.execPath, [script, ...args], workspace, "site:launch", 0, { env: { ...scriptInvocationEnvironment(this.invocation, { ...process.env, ...catalog }), ...admitted }, signal: this.invocation.control.signal });
-    if (VITE_ENTRY_MEGABYTES === 0) await bundle({});
-    else await withRootCommandCapacityV1("vite:entry", bundle, { megabytes: VITE_ENTRY_MEGABYTES, environment: ownGrantEnvironmentV1(process.env), signal: this.invocation.control.signal });
+    await withRootCommandCapacityV1("site:launch", bundle, { megabytes: memoryMegabytes, environment: ownGrantEnvironmentV1(process.env), signal: this.invocation.control.signal });
   }
 }
 

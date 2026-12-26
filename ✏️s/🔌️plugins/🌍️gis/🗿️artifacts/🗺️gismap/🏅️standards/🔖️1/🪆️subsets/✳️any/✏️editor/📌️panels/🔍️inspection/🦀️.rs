@@ -1,10 +1,10 @@
 //! 🔍️ GIS 2D play app panel — the inspector: document statistics plus the selected layer or features.
 
 use crate::editor::gis2d::modes::edit::windows::map::config::{layer_visible, MapWindowConfig};
-use crate::editor::gis2d::commands::features::{property_text, GIS_MAP_STRUCTURAL_KEYS};
+use crate::editor::gis2d::commands::features::{property_text, GIS_MAP_PROPERTY_KEY_BYTES, GIS_MAP_STRUCTURAL_KEYS};
 use crate::editor::gis2d::geometry::{collection_members, document_measures, feature_measures, format_area, format_length, summed_measures};
 use crate::editor::gis2d::terminology::{gis2d_layer_label, Gis2dPlayLabels};
-use crate::editor::gis2d::{gis2d_action, ui_label, ui_value_map, ui_value_text, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS_MAP_LAYER_IDS};
+use crate::editor::gis2d::{gis2d_action, ui_label, ui_value_map, ui_value_text, Gis2dInteractionSnapshot, GIS2D_FEATURE_GRANULARITY, GIS2D_PLAY_APP_ID, GIS_MAP_LAYER_IDS};
 use crate::{GisMapSnapshot, MapFeature, GIS_MAP_SCHEMA};
 use semio_framework_value::{DslValue, Number};
 use semio_ui_contract::{BuiltNode, UiText};
@@ -12,21 +12,19 @@ use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{Buildable, HasBase, HasChildren};
 use semio_plugin::tree_item_desc;
 use semio_plugin::tree_item_with_action;
+use semio_plugin::plugin_app_close_prelude::RowActionPlacement;
+use semio_plugin::{row_action, row_target};
 use semio_plugin::ui_node_list;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
 use semio_plugin::PanelTabDefinition;
 use semio_plugin::PanelTabKind;
-use semio_plugin::PanelTreeBuilder;
+use semio_plugin::{PanelTreeBuilder, TreeWindows};
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_ID;
 use semio_plugin::FRAMEWORK_PANEL_TAB_INSPECTION_LABEL;
 
 //#region 🔖️Constants
 pub const GIS2D_PLAY_BODY_INSPECTION: &str = "gis2d.play.inspection";
-/// 🎛️ The most properties of one feature the inspector offers for editing.
-const EDITABLE_PROPERTY_ROWS: usize = 16;
-/// 🔑️ The longest property key that still names its own row.
-const PROPERTY_KEY_BYTES: usize = 64;
 /// 🎨️ The drawing styles of a feature: inspector row, payload key and `setFeatureStyle` key.
 const STYLE_ROWS: [(&str, &str, &str); 3] = [("gis2d-play-inspector.feature.color", "color", "color"), ("gis2d-play-inspector.feature.width", "stroke_width", "width"), ("gis2d-play-inspector.feature.opacity", "opacity", "opacity")];
 //#endregion 🔖️Constants
@@ -48,7 +46,7 @@ pub fn definition() -> PanelTabDefinition {
 /// selection size — plus the detail of the live `"features"` selection: a layer pick adds the layer's name and
 /// visibility, one feature pick its editable label and properties, geometry summary and delete verb, several feature
 /// picks their counts, measures and bulk delete.
-pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gis2dInteractionSnapshot, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gis2dInteractionSnapshot, labels: &Gis2dPlayLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let visible_count = GIS_MAP_LAYER_IDS.iter().filter(|(id, _, _)| layer_visible(cfg, id)).count();
     let measures = document_measures(document);
     let decimal = labels.decimal_separator.as_str();
@@ -85,7 +83,14 @@ pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gi
         return builder.section("gis2d-play-inspector.selection", Some(ui_label(labels.selection.as_str())?), true, ui_node_list(rows.into_iter().map(Ok))?)?.build();
     }
     let rows = feature_rows(document, &interaction.ids[0], labels)?;
-    builder.section("gis2d-play-inspector.feature", Some(ui_label(labels.feature.as_str())?), true, ui_node_list(rows.into_iter().map(Ok))?)?.build()
+    let builder = builder.section("gis2d-play-inspector.feature", Some(ui_label(labels.feature.as_str())?), true, ui_node_list(rows.into_iter().map(Ok))?)?;
+    let id = &interaction.ids[0];
+    let Some((collection, feature)) = collection_members(document).find(|(_, feature)| feature.id == *id) else { return builder.build() };
+    let editable = editable_properties(feature, labels);
+    builder.window_section(windows, "gis2d-play-inspector.properties", None, true, &editable, |(key, value)| {
+        let address = || ui_value_map([("collection", ui_value_text(collection)?), ("featureId", ui_value_text(id)?), ("key", ui_value_text(key)?) ]);
+        attribute_row(key, &shown_property(value, labels).expect("eligible property"), id, address()?, address()?, labels)
+    })?.build()
 }
 
 fn admission() -> semio_plugin::PluginAssemblyError {
@@ -102,8 +107,35 @@ fn row(id: &str, label: &str, value: String) -> semio_plugin::UiAssemblyResult<B
 
 /// ✍️ One text field that commits its value through `action` on blur or Enter; the draft is kept per feature.
 fn input_row(id: &str, label: &str, value: &str, feature: &str, action: &str, args: semio_plugin::UiValue) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    semio_ui_contract::tree_item(ui_label(label)?)
+        .try_id(id)
+        .map_err(|_| admission())?
+        .try_child(input_control(id, label, value, feature, action, args)?)
+        .map_err(|_| admission())?
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🏷️ The text field of one attribute with the row action that removes it.
+fn attribute_row(key: &str, value: &str, feature: &str, args: semio_plugin::UiValue, target: semio_plugin::UiValue, labels: &Gis2dPlayLabels) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let id = format!("gis2d-play-inspector.feature.property.{key}");
+    let control = input_control(&id, key, value, feature, "setFeatureProperty", args)?;
+    semio_ui_contract::tree_item(ui_label(key)?)
+        .try_id(&id)
+        .map_err(|_| admission())?
+        .try_child(control)
+        .map_err(|_| admission())?
+        .target(row_target(GIS2D_PLAY_APP_ID, Some(target), None)?)
+        .try_row_action(row_action("trash-2", labels.remove_attribute.as_str(), "removeFeatureProperty", RowActionPlacement::Row)?)
+        .map_err(|(_, _)| admission())?
+        .try_build()
+        .map_err(|_| admission())
+}
+
+/// 🖊️ The text field itself.
+fn input_control(id: &str, label: &str, value: &str, feature: &str, action: &str, args: semio_plugin::UiValue) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let (action, args) = gis2d_action(action, Some(args))?;
-    let control = semio_ui_contract::input(InputKind::Text)
+    semio_ui_contract::input(InputKind::Text)
         .value(text(value)?)
         .commit(text("blur")?)
         .draft_target(text(&format!("{id}:{feature}"))?)
@@ -112,13 +144,6 @@ fn input_row(id: &str, label: &str, value: &str, feature: &str, action: &str, ar
         .try_id(format!("{id}.input"))
         .map_err(|_| admission())?
         .try_on_with(Trigger::Commit, action, args.ok_or_else(admission)?)
-        .map_err(|_| admission())?
-        .try_build()
-        .map_err(|_| admission())?;
-    semio_ui_contract::tree_item(ui_label(label)?)
-        .try_id(id)
-        .map_err(|_| admission())?
-        .try_child(control)
         .map_err(|_| admission())?
         .try_build()
         .map_err(|_| admission())
@@ -195,17 +220,29 @@ fn feature_rows(document: &GisMapSnapshot, id: &str, labels: &Gis2dPlayLabels) -
             rows.push(input_row(row_id, label, &value, id, "setFeatureStyle", address(Some(style_key))?)?);
         }
     }
-    let editable = properties
-        .into_iter()
-        .flatten()
-        .filter(|(key, _)| !GIS_MAP_STRUCTURAL_KEYS.contains(&key.as_str()) && !STYLE_ROWS.iter().any(|(_, styled, _)| *styled == key.as_str()) && key.len() <= PROPERTY_KEY_BYTES)
-        .filter_map(|(key, value)| property_text(value).filter(|value| UiText::try_from_str(value).is_some()).map(|value| (key, value)))
-        .take(EDITABLE_PROPERTY_ROWS);
-    for (key, value) in editable {
-        rows.push(input_row(&format!("gis2d-play-inspector.feature.property.{key}"), key, &value, id, "setFeatureProperty", address(Some(key))?)?);
+    if let Some(entries) = properties {
+        let draft = format!("{id}:{}", entries.len());
+        rows.push(input_row("gis2d-play-inspector.feature.attribute", labels.new_attribute.as_str(), "", &draft, "addFeatureProperty", address(None)?)?);
     }
     rows.push(tree_item_with_action("gis2d-play-inspector.feature.delete", ui_label(labels.delete_feature.as_str())?, None, gis2d_action("deleteFeature", Some(address(None)?))?)?);
     Ok(rows)
+}
+
+fn shown_property(value: &DslValue, labels: &Gis2dPlayLabels) -> Option<String> {
+    match value {
+        DslValue::Bool(flag) => Some(if *flag { labels.yes.as_str() } else { labels.no.as_str() }.to_string()),
+        value => property_text(value),
+    }
+}
+
+fn editable_properties<'a>(feature: &'a MapFeature, labels: &Gis2dPlayLabels) -> Vec<(&'a str, &'a DslValue)> {
+    feature.data.as_object().into_iter().flatten()
+        .filter(|(key, _)| !GIS_MAP_STRUCTURAL_KEYS.contains(&key.as_str()) && !STYLE_ROWS.iter().any(|(_, styled, _)| *styled == key.as_str()) && key.len() <= GIS_MAP_PROPERTY_KEY_BYTES)
+        .filter(|(_, value)| match value {
+            DslValue::String(text) => UiText::try_from_str(text).is_some(),
+            value => shown_property(value, labels).is_some_and(|text| UiText::try_from_str(&text).is_some()),
+        })
+        .map(|(key, value)| (key.as_str(), value)).collect()
 }
 
 /// 🔢️ Formats coordinates without widening integers to floating point.

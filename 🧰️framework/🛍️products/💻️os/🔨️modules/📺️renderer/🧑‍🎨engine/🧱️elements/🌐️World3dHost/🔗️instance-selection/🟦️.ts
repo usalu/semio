@@ -365,9 +365,12 @@ function worldIdsCoverInstanceV1(instances: readonly WorldInstanceRecord[], ids:
 /** 🧹️ The overlay a pane may still lay over its guest selection lane. The overlay's selection half (`ids`, `selectionCleared`, gumball) is a cover for ONE gap: the dispatch is made and the guest's lane has not answered yet. The moment the lane answers with another id set than it held when the overlay was published, the guest is authoritative again and the cover is retired. Without that a `selectionCleared` overlay (Escape) hid every later selection written by another surface (a Pool row pick) from this pane while the document-level interaction state, and with it every other surface, already had it. Hover and the armed utility stay: they are window state, not selection.
  * @see ../../🏛️ShellHost/🧩️shell-core-state/🟦️.ts */
 export function leftoverWorldOverlayCoveringSelectionV1(overlay: LeftoverWorldSelectionOverlayV1 | null, coveredGuestIds: readonly string[], guestIds: readonly string[]): LeftoverWorldSelectionOverlayV1 | null {
+  return worldSameIdsV1(coveredGuestIds, guestIds) ? overlay : leftoverWorldOverlayWithoutSelectionV1(overlay);
+}
+
+function leftoverWorldOverlayWithoutSelectionV1(overlay: LeftoverWorldSelectionOverlayV1 | null): LeftoverWorldSelectionOverlayV1 | null {
   if (!overlay || (overlay.ids.length === 0 && !overlay.selectionCleared)) return overlay;
-  const answered = coveredGuestIds.length !== guestIds.length || coveredGuestIds.some((id, index) => id !== guestIds[index]);
-  return answered ? { ...overlay, ids: [], selectionCleared: false, gumballActive: false, gumballAnchorId: null } : overlay;
+  return { ...overlay, ids: [], selectionCleared: false, gumballActive: false, gumballAnchorId: null };
 }
 
 /** 🎯️ Where the transform handles sit: the document's own point as soon as it answers for the picked ids, until then the local pose. */
@@ -375,6 +378,40 @@ export function worldGumballTargetV1(base: Pick<WorldSelectionRecord, "ids" | "g
   const ids = base.ids ?? [];
   const answered = base.gumballTarget != null && ids.length === picked.length && picked.every((id) => ids.includes(id));
   return answered ? base.gumballTarget : local ?? base.gumballTarget;
+}
+
+/** ⏳️ How long a pick may cover a guest lane that does not answer it: a refused pick or a stopped guest. */
+export const WORLD_OVERLAY_COVER_TIMEOUT_MS = 5000;
+
+/** 🧷️ One pane's cover bookkeeping: the overlay it covers for, the guest ids it was published over, and whether its
+ * selection half has been answered. */
+export type WorldOverlayCoverV1 = { readonly overlay: LeftoverWorldSelectionOverlayV1 | null; readonly guestIds: readonly string[]; readonly retired: boolean };
+
+/** 🔁️ The cover after a render. A new overlay starts a new cover over the guest ids of this moment. Once the lane has held
+ * another id set, or the cover `expired`, its selection half stays retired, also when the lane returns to the old ids. */
+export function advanceWorldOverlayCoverV1(cover: WorldOverlayCoverV1 | null, overlay: LeftoverWorldSelectionOverlayV1 | null, guestIds: readonly string[], expired = false): { readonly cover: WorldOverlayCoverV1; readonly covering: LeftoverWorldSelectionOverlayV1 | null } {
+  const held = cover && cover.overlay === overlay ? cover : { overlay, guestIds, retired: false };
+  const retired = held.retired || expired || !worldSameIdsV1(held.guestIds, guestIds);
+  const next = retired === held.retired ? held : { ...held, retired };
+  return { cover: next, covering: retired ? leftoverWorldOverlayWithoutSelectionV1(overlay) : overlay };
+}
+
+/** 🎯️ The selection a command may name. A cover is for drawing only: while the pane shows ids the guest does not hold yet,
+ * the command names none and the guest acts on its own selection. */
+export function worldCommandSelectionV1<T extends WorldSelectionRecord>(shown: T, guestIds: readonly string[]): T {
+  return worldSameIdsV1(shown.ids ?? [], guestIds) ? shown : { ...shown, ids: [], gumballSelectionIds: undefined };
+}
+
+function worldSameIdsV1(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+/** 🗑️ Once the guest has held a picked object and dropped its selection, the stored pick forgets the ids, or the next
+ * hover publication would carry them back over the emptied lane. */
+export function forgetDroppedWorldPickV1(windowId: string, previousGuestIds: readonly string[], guestIds: readonly string[]): void {
+  const overlay = leftoverWorldWindowOverlayV1(windowId);
+  if (!overlay || guestIds.length > 0 || !previousGuestIds.some((id) => overlay.ids.includes(id))) return;
+  publishLeftoverWorldSelectionV1({ ...overlay, ids: [], gumballActive: false, gumballAnchorId: null }, { kind: "window", windowId });
 }
 
 export function mergeWorldSelectionWithLeftoverV1(base: WorldSelectionRecord, leftover: LeftoverWorldSelectionOverlayV1 | null, instances: readonly WorldInstanceRecord[] = [], meshes: readonly WorldMeshRecord[] = []): WorldSelectionRecord {
@@ -531,11 +568,12 @@ export function worldInstancePickBlocked(activeUtility: string | undefined): boo
   return activeUtility === "brush" || activeUtility === "volumeBrush" || activeUtility === "surfaceBrush";
 }
 
-/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), a paint-mode press on the model (`paintOnModel`, so one on empty space still orbits) or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. */
-export function world3dLeftPressOrbits(press: { readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly paintOnModel?: boolean; readonly engagementSessionActive?: boolean }): boolean {
+/** 🖱️ Whether a plain left press on empty space orbits the camera; `activeUtility` is the window's EXPLICITLY armed utility (`undefined` when none is armed, which is not the `select` fallback other consumers read). A held Shift/Ctrl/Meta merge modifier, an armed utility that owns the left button (`select` marquee, brushes, fill, relocate), a paint-mode press on the model (`paintOnModel`, so one on empty space still orbits) or a live engagement session claim it for a marquee or tool gesture instead (Alt hands an engaged press back to orbit); `transform` leaves it to orbit because its gumball handles take their own presses first. A finger has no second button, so it orbits under `select` too and selects with a tap; `selectMarquee` and `selectLasso` still draw. */
+export function world3dLeftPressOrbits(press: { readonly pointerType?: string; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey?: boolean }, state: { readonly activeUtility?: string | null; readonly paintMode?: boolean; readonly paintOnModel?: boolean; readonly engagementSessionActive?: boolean }): boolean {
   if (press.shiftKey || press.ctrlKey || press.metaKey) return false;
   if (state.paintMode) return state.paintOnModel === false;
   if (state.engagementSessionActive) return press.altKey === true;
+  if (press.pointerType === "touch" && state.activeUtility === "select") return true;
   return !(world3dSelectionUtility(state.activeUtility) || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
 }
 

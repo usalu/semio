@@ -1,0 +1,198 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -5,8 +5,9 @@
+ use semio_s_artifact_raster_raster_model::{RasterLayerNode, SemioImageSnapshot, find_layer, flatten_raster_layers};
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
+-/// 🗄️ Encoded pixel bytes one document may hold: seven eighths of the folder archive, which carries snapshot and history.
+-pub const IMAGE_BYTES_BUDGET: usize = semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 8 * 7;
++/// 🗄️ Encoded pixel bytes the images of one document may take: three eighths of the folder archive, which carries every
++/// image in the snapshot and again in the history.
++pub const IMAGE_BYTES_BUDGET: usize = semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 8 * 3;
+ /// ✍️ Encoded pixel bytes one edit may add: the edit maximum less its envelope and the store's reserve.
+ pub const IMAGE_EDIT_BYTES: usize = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES - 131_072;
+ /// ✉️ Bytes of one synced operation kept for everything that is not pixels.
+@@ -34,16 +35,16 @@
+ }
+ 
+ /// 🚪️ Judges `raw` pixel bytes entering a document that holds `held` stored bytes and lets go of `released` of them. It
+-/// refuses only a document that would end up both over the budget and larger than before. The editor is not told whether
++/// refuses a new image above [`IMPORT_FIT_PIXELS`] and a document that would end up both over the budget and larger than before. The editor is not told whether
+ /// the document is shared, so an image too large to sync is admitted and the person is told so by the returned notice.
+ pub fn admit_exchange(held: usize, released: usize, raw: usize, width: u32, height: u32, locale: &str) -> Result<Option<String>, Fault> {
+     let german = locale.starts_with("de");
+     let stored = stored_bytes(raw);
+     let kept = held.saturating_sub(released);
+     let after = kept.saturating_add(stored);
+-    if after > IMAGE_BYTES_BUDGET && after > held || stored > IMAGE_EDIT_BYTES {
++    if after > IMAGE_BYTES_BUDGET && after > held || stored > IMAGE_EDIT_BYTES || u64::from(width) * u64::from(height) > IMPORT_FIT_PIXELS {
+         let free = IMAGE_BYTES_BUDGET.saturating_sub(kept);
+-        let pixels = free.min(IMAGE_EDIT_BYTES) / 4 * 3 / 4;
++        let pixels = (free.min(IMAGE_EDIT_BYTES) / 4 * 3 / 4).min(IMPORT_FIT_PIXELS as usize);
+         let message = if german {
+             format!("Bild mit {width} × {height} Pixeln abgelehnt: Alle Bilder im Dokument zusammen: {IMAGE_BYTES_BUDGET} Bytes, frei {free}. Auf höchstens {pixels} Pixel verkleinern oder ein neues Dokument nehmen.")
+         } else {
+@@ -183,7 +184,7 @@
+ }
+ 
+ /// 🔬️ Most pixels an imported image keeps; a larger one is scaled down on import and the person is told.
+-pub const IMPORT_FIT_PIXELS: u64 = 11_796_480;
++pub const IMPORT_FIT_PIXELS: u64 = 4_194_304;
+ 
+ /// 📐️ The extent an imported `width × height` image keeps: itself, or the same shape within [`IMPORT_FIT_PIXELS`].
+ pub fn fitted_extent(width: u32, height: u32) -> (u32, u32) {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
+@@ -1,37 +1,37 @@
+ {
+   "archiveBytes": 83886080,
+   "syncOperationBytes": 262144,
+-  "imageBytesBudget": 73400320,
++  "imageBytesBudget": 31457280,
+   "imageEditBytes": 66977792,
+   "syncableImageBytes": 258048,
+   "cases": [
+-    { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 64000008, "admitted": false, "noticed": true },
+-    { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 50233344, "heldBytes": 0, "admitted": true, "noticed": true },
+-    { "entry": "file-import-png", "width": 3072, "height": 3840, "rawBytes": 50233345, "heldBytes": 0, "admitted": false, "noticed": true },
+-    { "entry": "file-import-jpeg", "width": 3072, "height": 3840, "rawBytes": 50233344, "heldBytes": 0, "admitted": true, "noticed": true },
+-    { "entry": "file-import-jpeg", "width": 3072, "height": 3840, "rawBytes": 50233345, "heldBytes": 0, "admitted": false, "noticed": true },
++    { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 20000000, "admitted": false, "noticed": true },
++    { "entry": "file-import-png", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "file-import-png", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
++    { "entry": "file-import-jpeg", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "file-import-jpeg", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258048, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": true },
+-    { "entry": "system-paste", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 41943040, "admitted": true, "noticed": true },
+-    { "entry": "system-paste", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 41943040, "admitted": false, "noticed": true },
+-    { "entry": "layer-paste", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 41943040, "admitted": true, "noticed": true },
+-    { "entry": "layer-paste", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 41943040, "admitted": false, "noticed": true },
+-    { "entry": "layer-resize", "width": 3072, "height": 3840, "rawBytes": 50233344, "heldBytes": 0, "admitted": true, "noticed": true },
+-    { "entry": "layer-resize", "width": 3072, "height": 3840, "rawBytes": 50233345, "heldBytes": 0, "admitted": false, "noticed": true },
+-    { "entry": "merge-down", "width": 1536, "height": 3840, "rawBytes": 23592960, "heldBytes": 73400320, "releasedBytes": 31457280, "admitted": true, "noticed": true },
+-    { "entry": "merge-down", "width": 1536, "height": 3840, "rawBytes": 23592961, "heldBytes": 73400320, "releasedBytes": 31457280, "admitted": false, "noticed": true },
+-    { "entry": "flatten-shrinking-an-overfull-document", "width": 2500, "height": 1500, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": true },
+-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 72351744, "admitted": true, "noticed": true },
+-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 72351744, "admitted": false, "noticed": true }
++    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": true },
++    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
++    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": true },
++    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
++    { "entry": "layer-resize", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "layer-resize", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
++    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": true, "noticed": true },
++    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": false, "noticed": true },
++    { "entry": "flatten-shrinking-an-overfull-document", "width": 2000, "height": 1875, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": true },
++    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 30408704, "admitted": true, "noticed": true },
++    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 30408704, "admitted": false, "noticed": true }
+   ],
+   "resize": {
+     "from": { "width": 1024, "height": 1024 },
+-    "to": { "width": 3072, "height": 3840 },
+-    "filler": { "width": 1536, "height": 1280 },
++    "to": { "width": 2048, "height": 1536 },
++    "filler": { "width": 2048, "height": 1344 },
+     "cases": [
+-      {"name": "the replaced image leaves room for the larger one", "onePixelImages": 0, "twin": false, "heldBytes": 16078168, "admitted": true},
+-      {"name": "another image still counts", "onePixelImages": 1, "twin": false, "heldBytes": 16078176, "admitted": false},
+-      {"name": "an image a second layer shows stays counted", "onePixelImages": 0, "twin": true, "heldBytes": 16078168, "admitted": false}
++      {"name": "the replaced image leaves room for the larger one", "onePixelImages": 0, "twin": false, "heldBytes": 20272472, "admitted": true},
++      {"name": "another image still counts", "onePixelImages": 1, "twin": false, "heldBytes": 20272480, "admitted": false},
++      {"name": "an image a second layer shows stays counted", "onePixelImages": 0, "twin": true, "heldBytes": 20272472, "admitted": false}
+     ]
+   }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.json
+@@ -1 +1 @@
+-{"fitPixels": 11796480, "cases": [{"from": [1000, 1000], "to": [1000, 1000]}, {"from": [3900, 3000], "to": [3900, 3000]}, {"from": [4000, 3000], "to": [3965, 2974]}, {"from": [3000, 4000], "to": [2974, 3965]}, {"from": [4032, 3024], "to": [3965, 2974]}, {"from": [4096, 4096], "to": [3434, 3434]}, {"from": [16384, 1024], "to": [13738, 858]}]}
++{"fitPixels": 4194304, "cases": [{"from": [1000, 1000], "to": [1000, 1000]}, {"from": [3900, 3000], "to": [2335, 1796]}, {"from": [4000, 3000], "to": [2364, 1773]}, {"from": [3000, 4000], "to": [1773, 2364]}, {"from": [4032, 3024], "to": [2364, 1773]}, {"from": [4096, 4096], "to": [2048, 2048]}, {"from": [16384, 1024], "to": [8192, 512]}]}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+@@ -102,12 +102,12 @@
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+-            ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 73,400,320 bytes, about 13.8 million pixels, and one image at most about 12.5 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 73.400.320 Bytes belegen, etwa 13,8 Millionen Pixel, und ein Bild höchstens etwa 12,5 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
++            ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 31,457,280 bytes, about 5.9 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 31.457.280 Bytes belegen, etwa 5,9 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
+             ("raster.import.base64", LocalizedLabel::native("The file arrived damaged. Choose the file again.", "Die Datei ist beschädigt angekommen. Die Datei erneut wählen.")),
+             ("raster.import.png", LocalizedLabel::native("The image cannot be read. It is damaged, or it is not a supported PNG, JPEG, GIF, BMP, TIFF or WebP file. Save it again with at most 16384 pixels per side and 16,777,216 pixels in total.", "Das Bild kann nicht gelesen werden. Es ist beschädigt oder keine unterstützte PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei. Erneut mit höchstens 16384 Pixeln je Seite und insgesamt 16.777.216 Pixeln speichern.")),
+             ("raster.import.json", LocalizedLabel::native("This JSON file cannot be opened: it is damaged, or it is not an image document exported as JSON. Export the image as JSON again and choose that file.", "Diese JSON-Datei kann nicht geöffnet werden: Sie ist beschädigt oder kein als JSON exportiertes Bilddokument. Das Bild erneut als JSON exportieren und diese Datei wählen.")),
+             ("raster.import.json-too-many-layers", LocalizedLabel::native("This JSON document brings more than 512 changes, too many to add in one step. Merge or delete layers in the source document, export it again and import that file.", "Dieses JSON-Dokument bringt mehr als 512 Änderungen mit, zu viele für einen Schritt. Im Quelldokument Ebenen vereinen oder löschen, erneut exportieren und diese Datei importieren.")),
+-            ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 73,400,320 bytes (70 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 73.400.320 Bytes (70 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
++            ("raster.import.image-too-large", LocalizedLabel::native("The images of this JSON document do not fit: together with the images already in the document they may take 31,457,280 bytes (30 MiB). Delete or shrink layers here or in the source document, then import again.", "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 31.457.280 Bytes (30 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren.")),
+             ("raster.import.bmp-header", LocalizedLabel::native("This BMP header version is not supported.", "Diese BMP-Kopfversion wird nicht unterstützt.")),
+             ("raster.import.bmp-depth", LocalizedLabel::native("Only BMP with 1, 4, 8, 16, 24 or 32 bits per pixel is supported.", "Nur BMP mit 1, 4, 8, 16, 24 oder 32 Bit je Pixel wird unterstützt.")),
+             ("raster.import.bmp-compression", LocalizedLabel::native("BMP with embedded JPEG or PNG data or Huffman compression is not supported.", "BMP mit eingebetteten JPEG- oder PNG-Daten oder Huffman-Kompression wird nicht unterstützt.")),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
+@@ -18,7 +18,7 @@
+     const archive = constant("🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs", "DOCUMENT_ARCHIVE_MAXIMUM_BYTES");
+     const operation = constant("🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs", "DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES");
+     expect(constant("🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs", "EDIT_MAXIMUM_BYTES") - 131_072).toBe(fixture.imageEditBytes);
+-    expect([archive, operation, (archive / 8) * 7, operation - 4096]).toEqual([fixture.archiveBytes, fixture.syncOperationBytes, fixture.imageBytesBudget, fixture.syncableImageBytes]);
++    expect([archive, operation, (archive / 8) * 3, operation - 4096]).toEqual([fixture.archiveBytes, fixture.syncOperationBytes, fixture.imageBytesBudget, fixture.syncableImageBytes]);
+   });
+ 
+   test("the refused import's PNG really is one over-budget image", async () => {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts
+@@ -4,6 +4,7 @@
+ import { resolve } from "node:path";
+ import sharp from "sharp";
+ import fixture from "./fixture.json";
++import fit from "./fit.json";
+ import overBudget from "./over-budget-png.json";
+ 
+ const root = resolve(import.meta.dir, "../../../../../../../../../../../../../..");
+@@ -42,7 +43,7 @@
+   test("every case follows the real base64 length", () => {
+     for (const row of fixture.cases) {
+       const after = row.heldBytes - ((row as { releasedBytes?: number }).releasedBytes ?? 0) + Buffer.alloc(row.rawBytes).toString("base64").length;
+-      const admitted = (after <= fixture.imageBytesBudget || after <= row.heldBytes) && Buffer.alloc(row.rawBytes).toString("base64").length <= fixture.imageEditBytes;
++      const admitted = (after <= fixture.imageBytesBudget || after <= row.heldBytes) && Buffer.alloc(row.rawBytes).toString("base64").length <= fixture.imageEditBytes && row.width * row.height <= fit.fitPixels;
+       expect([admitted, !admitted || row.rawBytes > fixture.syncableImageBytes], `${row.entry} ${row.rawBytes}`).toEqual([row.admitted, row.noticed]);
+     }
+   });
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json
+@@ -1,27 +1,27 @@
+ {
+   "archiveBytes": 83886080,
+-  "syncOperationBytes": 262144,
++  "syncOperationBytes": 67108864,
+   "imageBytesBudget": 31457280,
+   "imageEditBytes": 66977792,
+-  "syncableImageBytes": 258048,
++  "syncableImageBytes": 67104768,
+   "cases": [
+     { "entry": "file-import-json-onto-images", "width": 1500, "height": 1500, "rawBytes": 9000000, "heldBytes": 20000000, "admitted": false, "noticed": true },
+-    { "entry": "file-import-png", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "file-import-png", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-png", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+-    { "entry": "file-import-jpeg", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "file-import-jpeg", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "file-import-jpeg", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+     { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258048, "heldBytes": 0, "admitted": true, "noticed": false },
+-    { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": true },
+-    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": true },
++    { "entry": "file-import-gif", "width": 252, "height": 256, "rawBytes": 258049, "heldBytes": 0, "admitted": true, "noticed": false },
++    { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": false },
+     { "entry": "system-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
+-    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": true },
++    { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 23457280, "admitted": true, "noticed": false },
+     { "entry": "layer-paste", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 23457280, "admitted": false, "noticed": true },
+-    { "entry": "layer-resize", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": true },
++    { "entry": "layer-resize", "width": 2048, "height": 2048, "rawBytes": 16777216, "heldBytes": 0, "admitted": true, "noticed": false },
+     { "entry": "layer-resize", "width": 2049, "height": 2048, "rawBytes": 16785408, "heldBytes": 0, "admitted": false, "noticed": true },
+-    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": true, "noticed": true },
++    { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000000, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": true, "noticed": false },
+     { "entry": "merge-down", "width": 1000, "height": 1500, "rawBytes": 6000001, "heldBytes": 31457280, "releasedBytes": 8000000, "admitted": false, "noticed": true },
+-    { "entry": "flatten-shrinking-an-overfull-document", "width": 2000, "height": 1875, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": true },
+-    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 30408704, "admitted": true, "noticed": true },
++    { "entry": "flatten-shrinking-an-overfull-document", "width": 2000, "height": 1875, "rawBytes": 15000000, "heldBytes": 100000000, "releasedBytes": 30000000, "admitted": true, "noticed": false },
++    { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786432, "heldBytes": 30408704, "admitted": true, "noticed": false },
+     { "entry": "mask-from-selection", "width": 512, "height": 384, "rawBytes": 786433, "heldBytes": 30408704, "admitted": false, "noticed": true }
+   ],
+   "resize": {

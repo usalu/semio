@@ -1,0 +1,17 @@
+{
+  "beforeLastRelease": [
+    "first:begin",
+    "second:begin"
+  ],
+  "whileShortcutRuns": [
+    "first:begin",
+    "second:begin",
+    "shortcut"
+  ],
+  "afterShortcut": [
+    "first:begin",
+    "second:begin",
+    "shortcut",
+    "first:end"
+  ]
+}

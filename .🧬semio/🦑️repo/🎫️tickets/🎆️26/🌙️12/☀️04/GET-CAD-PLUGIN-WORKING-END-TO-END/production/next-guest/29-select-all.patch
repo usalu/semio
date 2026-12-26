@@ -1,0 +1,162 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -617,9 +617,10 @@
+     fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
+         None
+     }
+-    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+-    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+-    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
++    /// ✅️ What `selectAll` reaches in one domain of the addressed `view` when not every topology node is selectable;
++    /// `selected` is that domain's current selection. `None` keeps the framework rule: every node of the active granularity.
++    /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
++    fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+         None
+     }
+     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -324,8 +324,8 @@
+     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
+         E::interaction_topology(doc, cfg)
+     }
+-    fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+-        E::interaction_select_all(snapshot, domain_id, selected)
++    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
++        E::interaction_select_all(doc, view, domain_id, selected)
+     }
+     fn interaction_closed_groups(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str) -> std::collections::BTreeMap<String, String> {
+         E::interaction_closed_groups(doc, domain_id)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -458,9 +458,10 @@
+     fn interaction_live_ids(_doc: &ArtifactView<'_, Self::Snapshot>, _domain_id: &str, _ids: &[String]) -> Option<Vec<String>> {
+         None
+     }
+-    /// ✅️ What `selectAll` reaches in one domain when not every topology node is selectable; `selected` is that
+-    /// domain's current selection. `None` keeps the framework rule: every node of the active granularity.
+-    fn interaction_select_all(_snapshot: &Self::Snapshot, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
++    /// ✅️ What `selectAll` reaches in one domain of the addressed `view` when not every topology node is selectable;
++    /// `selected` is that domain's current selection. `None` keeps the framework rule: every node of the active granularity.
++    /// An empty answer is refused as `app.selection.nothing-to-select` when the app declares a notice of that code.
++    fn interaction_select_all(_doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, _domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
+         None
+     }
+     /// 🗺️ Supplies topology directly from the current snapshot when the app has one.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs
+@@ -242,6 +242,16 @@
+         Ok(A::interaction_live_ids(&doc, domain_id, ids))
+     }
+ 
++    /// ✅️ `A::interaction_select_all` for the live document.
++    async fn app_select_all(&mut self, view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Result<Option<Vec<String>>, Fault> {
++        self.refresh_cache().await?;
++        let render_operation = self.tools.live_render_operation(&self.mounted_policy, &*self.stores);
++        let parent_document_id = self.stores.store.envelope().id.clone();
++        let (_, snapshot, _, history) = self.history.cache.as_ref().expect("cache refreshed above");
++        let doc = ArtifactView::with_render_context(snapshot.as_ref(), history.as_ref(), ChildContentView::clone(&self.child_composition.child_content_root), render_operation, &parent_document_id, None).await.with_instance(self.tools.instance_operation_owner.clone());
++        Ok(A::interaction_select_all(&doc, view, domain_id, selected))
++    }
++
+     /// 🧹 Builds the `InteractionTopology` `validate_state`'s PRUNING (existence-check) use needs —
+     /// deliberately DIFFERENT from `resolve_domain_topology`'s closure/range use: a `Flat` domain is
+     /// OMITTED from the map entirely (not inserted as an empty topology), because `validate_state`
+@@ -595,7 +605,10 @@
+                     let scoped: Vec<String> = scope.iter().filter(|id| def.granularities.iter().any(|granularity| &granularity.id == *id)).cloned().collect();
+                     let mode = if def.selection.modes.contains(&protocol::SelectionMode::Multiple) { protocol::SelectionMode::Multiple } else { state.active_mode.get(&def.id).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple)) };
+                     let current = state.selection.get(&def.id).cloned().unwrap_or_default();
+-                    if let Some(ids) = A::interaction_select_all(self.stores.store.snapshot_owner().as_ref(), &def.id, &current.ids) {
++                    if let Some(ids) = self.app_select_all(meta.view_state.as_deref(), &def.id, &current.ids).await? {
++                        if ids.is_empty() && A::fault_notices().iter().any(|(code, _)| *code == "app.selection.nothing-to-select") {
++                            return Err(Fault::new(FaultOrigin::App, FaultCode::new("app.selection.nothing-to-select"), "there is nothing to select"));
++                        }
+                         if ids.is_empty() || mode != protocol::SelectionMode::Multiple {
+                             state.selection.remove(&def.id);
+                         } else {
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️flow-play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️flow-play-app/🦀️.rs
+@@ -522,7 +522,8 @@
+ }
+ 
+     /// ✅️ `selectAll` reaches the level the selection sits in, the document's own graph when nothing inside a cluster is selected.
+-    fn interaction_select_all(snapshot: &FlowSnapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
++    fn interaction_select_all(doc: &ArtifactView<'_, FlowSnapshot>, _view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
++        let snapshot = doc.snapshot;
+         if domain_id != FLOW_INTERACTION_GRAPH {
+             return None;
+         }
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️play-app/🦀️.rs
+@@ -151,7 +151,8 @@
+ }
+ 
+     /// ✅️ Select all reaches the visible, unlocked top-level layers, and while path points are selected every point of their paths.
+-    fn interaction_select_all(snapshot: &Self::Snapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
++    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, _view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
++        let snapshot = doc.snapshot;
+         match domain_id {
+             DRAWING_INTERACTION_DOMAIN => Some(semio_s_artifact_draw_drawing_editor_commands::edit_selection::reach::select_all(snapshot)),
+             DRAWING_POINT_DOMAIN => Some(semio_s_artifact_draw_drawing_editor_interaction::drawing_point_select_all(snapshot, selected)),
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -561,13 +561,23 @@
+         return Err(Fault::new(semio_framework::FaultOrigin::App, semio_framework::FaultCode::new("cad.edit.nothing-selected"), "no object is named or selected"));
+     }
+     Ok(ids)
++}
++
++/// 🖱️ Whether a click in a window can take `object`: it is shown and on no hidden layer. A lock does not matter.
++fn cad_selectable(snapshot: &CadSnapshot, object: &CadObject) -> bool {
++    object.visible && !snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))
++}
++
++/// ✅️ Every object a click could take in `pane`, or in any pane without one.
++pub fn cad_select_all(snapshot: &CadSnapshot, models: &CadPaneModels, pane: Option<CadPaneId>) -> Vec<String> {
++    models.0.iter().filter(|(held, _, _)| pane.is_none_or(|pane| *held == pane)).flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| cad_selectable(snapshot, object)).map(|object| object.id).collect()
+ }
+ 
+ /// 👥️ The shown members of every group of the model tree (object id → node id), across all panes; hidden objects and those
+ /// on a hidden layer are left out, locked ones stay.
+ pub fn cad_group_members(snapshot: &CadSnapshot, models: &CadPaneModels) -> std::collections::BTreeMap<String, String> {
+     let groups: std::collections::HashSet<&str> = snapshot.nodes.iter().filter(|node| node.kind == "group").map(|node| node.id.as_str()).collect();
+-    models.0.iter().flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| object.visible && !snapshot.layers.iter().any(|layer| layer.hidden && object.styling.layer.as_ref() == Some(&layer.id))).filter_map(|object| Some((object.id, object.styling.node.filter(|node| groups.contains(node.as_str()))?))).collect()
++    models.0.iter().flat_map(|(_, _, model)| &model.elements).map(cad_object_from_model_element).filter(|object| cad_selectable(snapshot, object)).filter_map(|object| Some((object.id, object.styling.node.filter(|node| groups.contains(node.as_str()))?))).collect()
+ }
+ /// 🫂️ The groups of the model tree a copy of `ids` takes whole: every member of each is among them.
+ pub fn cad_whole_groups(nodes: &[CadNode], models: &CadPaneModels, ids: &[String]) -> Vec<CadNode> {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️editor-and-interaction-scope/🦀️.rs
+@@ -5,6 +5,7 @@
+ use semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN;
+ use semio_s_artifact_cad_cad_kit::cad_group_members;
+ use semio_s_artifact_cad_cad_kit::cad_live_ids;
++use semio_s_artifact_cad_cad_kit::cad_select_all;
+ use semio_s_artifact_cad_cad_kit::cad_io;
+ use semio_s_artifact_cad_cad_kit::reset_document_effect;
+ use semio_s_artifact_cad_cad_kit::export_solid_modelspace;
+@@ -434,6 +435,11 @@
+ 
+     fn interaction_live_ids(doc: &ArtifactView<'_, Self::Snapshot>, domain_id: &str, ids: &[String]) -> Option<Vec<String>> {
+         cad_live_ids(&cad_pane_models(doc.snapshot, &doc.children), ids).filter(|_| domain_id == CAD_INTERACTION_DOMAIN)
++    }
++
++    fn interaction_select_all(doc: &ArtifactView<'_, Self::Snapshot>, view: Option<&semio_framework::ViewModel>, domain_id: &str, _selected: &[String]) -> Option<Vec<String>> {
++        let pane = view.and_then(|view| semio_s_artifact_cad_cad_modes::windows::config::cad_pane_from_view(view).ok());
++        (domain_id == CAD_INTERACTION_DOMAIN).then(|| cad_select_all(doc.snapshot, &cad_pane_models(doc.snapshot, &doc.children), pane))
+     }
+ 
+     /// ✂️ The fragment of exactly what [`Self::cut_emit`] removes; it refuses before anything is removed.
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -7,8 +7,9 @@
+ use std::sync::LazyLock;
+ 
+ /// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 40] = [
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 41] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
++    ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+     ("app.history.nothing-to-redo", "Nothing to redo.", "Es gibt nichts wiederherzustellen."),
+     ("app.command.rejected", "This change was refused, and nothing was changed.", "Diese Änderung wurde abgelehnt, und nichts wurde geändert."),

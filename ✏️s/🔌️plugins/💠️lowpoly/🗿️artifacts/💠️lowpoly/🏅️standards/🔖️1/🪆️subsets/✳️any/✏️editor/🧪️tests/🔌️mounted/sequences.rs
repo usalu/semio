@@ -145,8 +145,13 @@ async fn a_stroke_in_the_model_view_is_one_edit() {
         run(&mut app, "paintAt", json!({ "objectId": "obj-1", "u": 0.3 + f64::from(step) * 0.02, "v": 0.5, "phase": "stream" }), &brush).await;
     }
     run(&mut app, "paintAt", json!({ "phase": "commit" }), &brush).await;
-    assert_ne!(pixels(&app), before);
+    let painted = pixels(&app);
+    assert_ne!(painted, before);
     assert_eq!(committed_edits(&mut app).await, edits + 1);
+    history(&mut app, "undo").await;
+    assert_eq!(pixels(&app), before);
+    history(&mut app, "redo").await;
+    assert_eq!(pixels(&app), painted);
 }
 
 /// 🎨️ The committed colour of the first layer of `obj-1` at the texture coordinate `[u, v]`.

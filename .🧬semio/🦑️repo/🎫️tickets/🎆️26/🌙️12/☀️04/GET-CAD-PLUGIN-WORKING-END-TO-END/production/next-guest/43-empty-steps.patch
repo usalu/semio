@@ -1,0 +1,114 @@
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🦀️.rs
+@@ -777,9 +777,87 @@
+         apply_event_generic(session, "start", None, depth + 1);
+     }
+     true
++}
++
++/// 🚧️ The context field holding why the last step was not taken.
++const STEP_REFUSAL: &str = "stepRefusal";
++
++/// 🚫️ Why the last click or value of this session was refused.
++pub fn step_refusal(session: &CadEngagementScratch) -> Option<CommitRefusal> {
++    session.context.0.get(STEP_REFUSAL).and_then(DslValue::as_str).and_then(CommitRefusal::parse)
++}
++
++/// 🕳️ What makes the step an event just took empty: nothing could ever be built from the values the session holds now.
++fn empty_step(session: &CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> Option<RefusalReason> {
++    const NONE: f64 = 1e-9;
++    let context = &session.context.0;
++    if context.get("warn").and_then(DslValue::as_bool) == Some(true) {
++        return Some(RefusalReason::EmptyStep);
++    }
++    let point = |key: &str| context.get(key).and_then(as_point);
++    if session.interaction_id == "primitive.box" && (session.state == "first_corner_height" || event_kind == "pointer.move" && session.state == "first_corner_other_or_length") {
++        if let (Some(origin), Some(corner)) = (point("origin"), point("corner")) {
++            if (corner[0] - origin[0]).abs() <= NONE || (corner[1] - origin[1]).abs() <= NONE {
++                return Some(RefusalReason::FlatBase);
++            }
++        }
++    }
++    if event_kind == "pointer.down" || event_kind == "set.length" {
++        if let Some([.., before, last]) = context.get("points").and_then(DslValue::as_array) {
++            if as_point(before).zip(as_point(last)).is_some_and(|(before, last)| (0..3).all(|axis| (before[axis] - last[axis]).abs() <= NONE)) {
++                return Some(RefusalReason::SamePoint);
++            }
++        }
++    }
++    let finished = compiled_by_id(&session.interaction_id).is_some_and(|compiled| compiled.spec.commit.when.is_some() && compiled.state(&session.state).is_some_and(|state| state.r#final));
++    if event_kind == "pointer.down" && finished && !can_commit(session) {
++        return Some(RefusalReason::EmptyStep);
++    }
++    let sized = matches!(event_kind, "set.length" | "set.width" | "set.breadth" | "set.height" | "set.radius" | "set.diameter" | "set.thickness");
++    let typed = payload.and_then(|payload| payload.as_f64().or_else(|| payload.get("value").and_then(DslValue::as_f64)));
++    (sized && typed.is_some_and(|value| value.abs() <= NONE)).then_some(RefusalReason::ZeroValue)
++}
++
++/// 🖱️ Whether the step the session is in listens for `event_kind` at all.
++fn takes_event(session: &CadEngagementScratch, event_kind: &str) -> bool {
++    compiled_by_id(&session.interaction_id).and_then(|compiled| compiled.state(&session.state)).is_some_and(|state| state.on.iter().any(|handler| handler.event == event_kind))
+ }
+ 
++/// 🧲️ Applies one event and keeps a step from ending up empty. A snapped point that would empty it gives way to the free
++/// point under the pointer; a click or value that still does is refused at its step, which stays open, and says why. A
++/// pointer move keeps its preview.
+ pub fn apply_event(session: &mut CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> bool {
++    if event_kind != "pointer.move" {
++        session.context.0.remove(STEP_REFUSAL);
++    }
++    let before = session.clone();
++    let applied = apply_event_unchecked(session, event_kind, payload);
++    let ignored = !applied && event_kind == "pointer.down" && takes_event(session, event_kind);
++    let empty = applied.then(|| empty_step(session, event_kind, payload)).flatten();
++    let Some(mut reason) = empty.or_else(|| ignored.then_some(RefusalReason::EmptyStep)) else { return applied };
++    let free = payload.filter(|_| event_kind.starts_with("pointer.")).and_then(DslValue::as_object).map(|fields| {
++        DslValue::object(fields.iter().filter(|(key, _)| key != "alt").cloned().chain([("alt".to_string(), DslValue::Bool(true))]).collect::<Vec<_>>())
++    });
++    if let Some(free) = free {
++        let preview = std::mem::replace(session, before.clone());
++        session.context.0.remove("snap");
++        if apply_event_unchecked(session, event_kind, Some(&free)) {
++            match empty_step(session, event_kind, Some(&free)) {
++                None => return true,
++                Some(still) => reason = still,
++            }
++        }
++        if event_kind == "pointer.move" {
++            *session = preview;
++            return true;
++        }
++    }
++    *session = before;
++    session.context.0.insert(STEP_REFUSAL.into(), DslValue::String(reason.code().into()));
++    true
++}
++
++fn apply_event_unchecked(session: &mut CadEngagementScratch, event_kind: &str, payload: Option<&DslValue>) -> bool {
+     let compiled = compiled_by_id(&session.interaction_id);
+     let axis = compiled.filter(|_| event_kind.starts_with("pointer.")).map(|compiled| pointer_axis_of(compiled, session));
+     if axis.flatten().is_some() {
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🚫️refusal/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🕹️interaction/🚫️refusal/🦀️.rs
+@@ -32,6 +32,10 @@
+ }
+ 
+ refusals! {
++    FlatBase => "flat-base", "the base has no area: click away from both lines of the first corner", "die Grundfläche ist leer: klicke abseits beider Linien der ersten Ecke";
++    SamePoint => "same-point", "the same point twice spans nothing: pick another point", "derselbe Punkt zweimal ergibt nichts: wähle einen anderen Punkt";
++    ZeroValue => "zero-value", "the value must be more than zero", "der Wert muss größer als null sein";
++    EmptyStep => "empty-step", "this leaves nothing to build: give another point or value", "daraus entsteht nichts: wähle einen anderen Punkt oder Wert";
+     DegenerateAnnotation => "degenerate-annotation", "the picked points span nothing to dimension", "die gewählten Punkte spannen nichts zum Bemaßen auf";
+     DegenerateWorkPlane => "degenerate-work-plane", "the picked points define no plane", "die gewählten Punkte bestimmen keine Ebene";
+     NoteNeedsText => "note-needs-text", "type the text of the note", "gib den Text der Notiz ein";
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -770,7 +770,7 @@
+             action: Some(cad_action("engagementPossibleSelect", Some(DslValue::object([("pane".to_string(), DslValue::String(cad_pane_suffix(pane).to_string())), ("possibleId".to_string(), DslValue::String(format!("value.mark:{}", value.event)))])))),
+         })
+         .collect();
+-    let report = CadStep::parse(&runtime.engagement_step).filter(|step| *step != CadStep::Idle);
++    let report = pane_session.and_then(semio_s_artifact_cad_cad_interaction::step_refusal).map(CadStep::Refused).or_else(|| CadStep::parse(&runtime.engagement_step).filter(|step| *step != CadStep::Idle));
+     let words = report.as_ref().map(|step| step.words(labels, terminology, locale));
+     let complaint = report.as_ref().filter(|step| step.is_complaint()).and(words.as_ref()).map(|words| format!("✗ {words}"));
+     let response = words.map(|words| WindowEngagementStatus { id: if complaint.is_some() { "engagement-result" } else { "cad-response" }.into(), text: complaint.clone().unwrap_or(words) });

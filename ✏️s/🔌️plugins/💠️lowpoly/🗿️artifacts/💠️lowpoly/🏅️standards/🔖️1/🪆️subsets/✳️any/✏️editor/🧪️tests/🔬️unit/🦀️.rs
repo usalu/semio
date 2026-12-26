@@ -90,6 +90,18 @@ use semio_plugin::InteractionRef;
 use crate::{context::app, context::app_with_registry, context::dispatch, context::lowpoly_manifest_for_tests, context::LowpolyApp};
 use semio_plugin::{artifact_app_laws, EditorApp, PluginApp};
 
+/// 🌱️ A new document has no objects or groups, while named examples keep their authored content.
+#[test]
+fn the_empty_catalogue_choice_is_blank() {
+    use semio_plugin::ArtifactApp;
+    use semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::parse_dsl;
+
+    let blank = EditorApp::<LowpolyPlayApp>::catalogue_example_document("").unwrap().unwrap();
+    assert_eq!(parse_dsl(&blank).unwrap(), LowpolySnapshot::default());
+    let house = EditorApp::<LowpolyPlayApp>::catalogue_example_document("house").unwrap().unwrap();
+    assert!(!parse_dsl(&house).unwrap().objects.is_empty());
+}
+
 //#region 🔖️CommandSurface
 /// 🏷️ Every declared manifest action id must be reachable as exactly one command row, and every row's
 /// wire keyword must be distinct — the cross-cutting invariant `app_commands!` is there to hold.

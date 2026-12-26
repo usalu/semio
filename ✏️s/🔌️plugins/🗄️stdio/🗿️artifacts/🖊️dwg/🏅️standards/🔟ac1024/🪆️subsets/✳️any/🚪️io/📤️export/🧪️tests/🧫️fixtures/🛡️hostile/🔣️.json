@@ -1,0 +1,16 @@
+{
+  "comment": "Variable-length values at and beyond their bounds (null: a typed error), and texts and records the format cannot or must hold.",
+  "modularShorts": [
+    { "bytes": [1, 0], "value": 1 },
+    { "bytes": [0, 128, 0, 128, 3, 0], "value": 3221225472 },
+    { "bytes": [0, 128, 0, 128, 4, 0], "value": null },
+    { "bytes": [0, 128, 0, 128, 0, 128, 1, 0], "value": null }
+  ],
+  "handles": [
+    { "bytes": [1, 5], "value": 5 },
+    { "bytes": [8, 1, 0, 0, 0, 0, 0, 0, 2], "value": 72057594037927938 },
+    { "bytes": [9, 1, 1, 1, 1, 1, 1, 1, 1, 1], "value": null }
+  ],
+  "overlongExtendedBinaryBytes": 256,
+  "longSummaryTitleLength": 600
+}

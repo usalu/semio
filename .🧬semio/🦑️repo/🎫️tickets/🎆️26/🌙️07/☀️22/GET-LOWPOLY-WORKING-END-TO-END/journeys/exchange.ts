@@ -257,7 +257,7 @@ export default (kit: Kit): Record<string, Journey> => {
     await importFile(seat, file, "replace", `import ${format}${binary ? " binary" : ""}`, () => shows(seat, `the imported ${format}`, surface));
   }
 
-  async function exportFile(seat: Seat, format: Format, variant: string): Promise<File> {
+  async function exportFile(seat: Seat, format: Format | "json", variant: string): Promise<File> {
     await stage(seat, "exportMesh", { format: variant });
     const waiting = seat.page.waitForEvent("download", { timeout: 90_000 });
     waiting.catch(() => undefined);
@@ -301,6 +301,38 @@ export default (kit: Kit): Record<string, Journey> => {
       seat.notes.push(`${variant}: ${file.name}, ${file.bytes.length} bytes, ${found.surface.triangles} triangles`);
     }
     await shot(seat, `io-export-${format}`);
+  };
+
+  const exportVisibility: Journey = async seat => {
+    await boot(seat);
+    await importReference(seat, "obj");
+    const hidden = (await instances(seat)).find(instance => instance.label === "tetra");
+    assert(hidden, "the imported tetrahedron is present");
+    const key = await seat.page.evaluate(id => CSS.escape(`lowpoly-document.${id}`), hidden.id);
+    const row = seat.page.locator(`[data-slot="tree-item-row"][data-ui-node-key=${key}]`).first();
+    const openOutline = async () => {
+      if (!(await row.isVisible())) await kit.press(seat, '[id="framework.panel.artifact"]');
+      await row.waitFor({ timeout: 30_000 });
+      await row.hover();
+    };
+
+    await openOutline();
+    await row.getByRole("button", { name: /^(Hide|Ausblenden)$/iu }).click();
+    const visibleSurface = surfaceOf(soup(reference().filter(part => part.name === "box")));
+    await shows(seat, "only the visible box", visibleSurface);
+    await closePanels(seat);
+
+    const geometry = await read("obj", (await exportFile(seat, "obj", "obj")).bytes);
+    assert.deepEqual(geometry.surface, visibleSurface, "OBJ contains only visible geometry");
+    assert.deepEqual(geometry.names, ["box"]);
+
+    const file = await exportFile(seat, "json", "json");
+    const snapshot = JSON.parse(file.bytes.toString("utf8")) as { objects: { name: string }[] };
+    assert.deepEqual(snapshot.objects.map(object => object.name).sort(), ["box", "tetra"], "JSON retains the whole document");
+
+    await openOutline();
+    await row.getByRole("button", { name: /^(Show|Einblenden)$/iu }).click();
+    await shows(seat, "the original two-object model", surfaceOf(soup(reference())));
   };
 
   const roundTrip = (format: Format): Journey => async seat => {
@@ -434,6 +466,7 @@ export default (kit: Kit): Record<string, Journey> => {
 
   const formats: Format[] = ["glb", "obj", "ply", "stl"];
   return {
+    "io-export-visibility": exportVisibility,
     ...Object.fromEntries(formats.flatMap(format => [[`io-import-${format}`, importJourney(format)], [`io-export-${format}`, exportJourney(format)], [`io-roundtrip-${format}`, roundTrip(format)]])),
     "io-import-undo-redo": undoRedo,
     "io-import-reload": reloadAfterImport,

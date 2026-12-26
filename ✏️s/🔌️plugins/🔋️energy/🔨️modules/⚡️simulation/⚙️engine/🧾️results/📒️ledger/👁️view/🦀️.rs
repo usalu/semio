@@ -76,6 +76,10 @@ pub struct ZoneFigures {
     pub unmet_cooling_hours: u32,
     pub hours_above_32c: u32,
     pub hours_below_10c: u32,
+    pub below_heating_setpoint_hours: u32,
+    pub above_cooling_setpoint_hours: u32,
+    /// 📐️ `None` until the run has sized this zone.
+    pub sizing: Option<ZoneSizing>,
 }
 
 impl ZoneFigures {
@@ -107,6 +111,9 @@ pub struct LedgerFigures {
     pub series: Vec<SeriesFigures>,
     pub ignored_outputs: Vec<String>,
     pub approximations: Vec<Approximation>,
+    pub sizing_basis: Option<SizingBasis>,
+    /// 🚰️ Water drawn per calendar month.
+    pub water_monthly_m3: [f64; 12],
     column_data: usize,
 }
 
@@ -177,6 +184,12 @@ impl LedgerFigures {
         if [zone_count, series_count, note_count].into_iter().any(|count| count > source.len()) {
             return None;
         }
+        cursor.offset = SIZED_AT;
+        let sized = cursor.u32()? as usize;
+        let faces = cursor.u32()? as usize;
+        if faces > source.len() {
+            return None;
+        }
         cursor.offset = LEDGER_HEADER_BYTES;
         let location = cursor.text()?;
         let mut zones = Vec::with_capacity(zone_count);
@@ -204,6 +217,7 @@ impl LedgerFigures {
             let entities = (0..count).map(|_| cursor.text()).collect::<Option<Vec<_>>>()?;
             approximations.push(Approximation { end_uses, ignored, code, entities });
         }
+        let sizing_basis = decode_sizing_basis(source, &mut cursor.offset)?;
         cursor.offset = cursor.u32()? as usize;
         let mut meters = Vec::new();
         for carrier in Carrier::ALL {
@@ -217,6 +231,10 @@ impl LedgerFigures {
                 }
             }
         }
+        let mut water_monthly_m3 = [0.0; 12];
+        for month in &mut water_monthly_m3 {
+            *month = cursor.f64()?;
+        }
         let mut columns = Vec::with_capacity(LEDGER_COLUMNS);
         for _ in 0..LEDGER_COLUMNS {
             let peak = cursor.peak()?;
@@ -228,7 +246,8 @@ impl LedgerFigures {
         }
         let zones = zones
             .into_iter()
-            .map(|spec| {
+            .enumerate()
+            .map(|(index, spec)| {
                 let heating_peak = cursor.peak()?;
                 let cooling_peak = cursor.peak()?;
                 let minimum_temperature_c = cursor.f64()?;
@@ -240,7 +259,7 @@ impl LedgerFigures {
                 let surface_loss_kwh = cursor.f64()?;
                 let surface_gain_kwh = cursor.f64()?;
                 let solar_kwh = cursor.f64()?;
-                Some(ZoneFigures {
+                let mut figures = ZoneFigures {
                     spec,
                     heating_peak,
                     cooling_peak,
@@ -260,7 +279,13 @@ impl LedgerFigures {
                     unmet_cooling_hours: cursor.u32()?,
                     hours_above_32c: cursor.u32()?,
                     hours_below_10c: cursor.u32()?,
-                })
+                    below_heating_setpoint_hours: cursor.u32()?,
+                    above_cooling_setpoint_hours: cursor.u32()?,
+                    sizing: None,
+                };
+                let loads = ZoneSizing::from_bytes(cursor.array()?);
+                figures.sizing = (index < sized).then_some(loads);
+                Some(figures)
             })
             .collect::<Option<Vec<_>>>()?;
         let column_data = cursor.offset;
@@ -270,7 +295,7 @@ impl LedgerFigures {
             series.push(SeriesFigures { spec, offset, capacity });
             offset = offset.checked_add((capacity as usize).checked_mul(4)?)?;
         }
-        (offset == source.len()).then_some(Self { location, synthetic_weather, start, hours, hours_filled, zones, meters, columns, series, ignored_outputs, approximations, column_data })
+        (offset.checked_add(face_block_bytes(faces))? == source.len()).then_some(Self { location, synthetic_weather, start, hours, hours_filled, zones, meters, columns, series, ignored_outputs, approximations, sizing_basis, water_monthly_m3, column_data })
     }
 
     /// 📈️ Samples of one column, read in bounded chunks.
@@ -415,5 +440,61 @@ impl LedgerFigures {
     pub fn is_approximate(&self, end_use: EndUse) -> bool {
         let bit = 1u16.checked_shl(u32::from(end_use_code(end_use))).unwrap_or(0);
         self.approximations.iter().any(|note| note.end_uses & bit != 0)
+    }
+}
+
+/// 🗓️ The monthly per-face figures of an image, read without the directory.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FaceMonths {
+    pub faces: usize,
+    /// 🗓️ The closed months as `(year, month)`.
+    pub periods: Vec<(u16, u8)>,
+    /// 📏️ `[minimum, maximum]` per field over all faces and closed months, in kWh.
+    pub bounds: [[f64; 2]; 4],
+    records: usize,
+}
+
+impl FaceMonths {
+    /// 🗓️ `None` for anything that is not a complete ledger image.
+    pub fn read<S: LedgerSource>(source: &S) -> Option<Self> {
+        let mut header = [0; LEDGER_HEADER_BYTES];
+        source.read(0, &mut header).then_some(())?;
+        let word = |at: usize| u32::from_le_bytes([header[at], header[at + 1], header[at + 2], header[at + 3]]);
+        let (hours, filled, faces, block) = (word(8), word(12), word(FACES_AT) as usize, word(FACES_AT + 4) as usize);
+        if header[..4] != LEDGER_MAGIC || faces > source.len() || block.checked_add(face_block_bytes(faces))? != source.len() {
+            return None;
+        }
+        let mut scales = [0; FACE_BOUNDS_BYTES];
+        source.read(block, &mut scales).then_some(())?;
+        let mut bounds = [[0.0; 2]; 4];
+        for (end, value) in bounds.iter_mut().flatten().zip(scales.chunks_exact(8)) {
+            *end = f64::from_le_bytes(value.try_into().ok()?);
+        }
+        let start = (word(16) as u16, word(20) as u8, word(24) as u8);
+        let (mut periods, mut hour) = (Vec::new(), 0);
+        while hour < hours && periods.len() < FACE_MONTH_SLOTS {
+            let (year, month, day) = date_of(start, hour);
+            let end = hours.min(hour + u32::from(days_in_month(year, month) - day + 1) * 24);
+            if end > filled {
+                break;
+            }
+            periods.push((year, month));
+            hour = end;
+        }
+        Some(Self { faces, periods, bounds, records: block + FACE_BOUNDS_BYTES })
+    }
+
+    /// 🧱️ One face's four kWh of one closed month, two bounded reads.
+    pub fn kwh<S: LedgerSource>(&self, source: &S, face: usize, month: usize) -> Option<[f64; 4]> {
+        if face >= self.faces || month >= self.periods.len() {
+            return None;
+        }
+        let total = |slot: usize| {
+            let mut bytes = [0; FACE_SLOT_BYTES];
+            source.read(self.records + (face * FACE_MONTH_SLOTS + slot) * FACE_SLOT_BYTES, &mut bytes).then(|| [0, 4, 8, 12].map(|at| f64::from(f32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]))))
+        };
+        let now = total(month)?;
+        let before = if month == 0 { [0.0; 4] } else { total(month - 1)? };
+        Some([0, 1, 2, 3].map(|field| now[field] - before[field]))
     }
 }

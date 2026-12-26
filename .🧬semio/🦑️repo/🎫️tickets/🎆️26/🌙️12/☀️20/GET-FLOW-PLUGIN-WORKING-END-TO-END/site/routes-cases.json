@@ -1,0 +1,8 @@
+{
+  "uri": "file:///example",
+  "documentId": "studio",
+  "aggregateSha256": "example",
+  "readFailure": "Injected read failure",
+  "failureStatus": 500,
+  "reservations": 2
+}

@@ -1,0 +1,275 @@
+diff -ruN a/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx b/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx	2026-12-24 18:53:53
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx	2026-12-24 19:23:41
+@@ -76,18 +76,36 @@
+ /** 🙈️ Frame period used while no animation clock is running. */
+ export const HIDDEN_DEMAND_FRAME_MS = 32;
+ 
++/** 🐢️ How long a visible page may owe an animation frame before the timer clock runs it. */
++export const STALLED_DEMAND_FRAME_MS = 100;
++
+ /** 🎞️ Schedules one canvas frame. A hidden/background tab — and any DOM host without an
+  * animation clock, e.g. a jsdom test — never runs a frame callback, so an `requestAnimationFrame`-only
+  * loop silently stops repainting there; that is the class of defect a blank node-graph window in a
+- * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden. Shared by
++ * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden; a page that
++ * reports itself visible but is served a frame only about once a second (a covered or embedded pane)
++ * is caught by the same clock. Shared by
+  * every wasm surface loop so the fallback lives in exactly one place. */
+ export function scheduleDemandFrame(tick: () => void): { readonly cancel: () => void } {
+   if (globalThis.document?.hidden === true || typeof globalThis.requestAnimationFrame !== "function") {
+     const timer = setTimeout(tick, HIDDEN_DEMAND_FRAME_MS);
+     return { cancel: () => clearTimeout(timer) };
+   }
+-  const frame = requestAnimationFrame(tick);
+-  return { cancel: () => cancelAnimationFrame(frame) };
++  let frame = 0;
++  const timer = setTimeout(() => {
++    cancelAnimationFrame(frame);
++    tick();
++  }, STALLED_DEMAND_FRAME_MS);
++  frame = requestAnimationFrame(() => {
++    clearTimeout(timer);
++    tick();
++  });
++  return {
++    cancel: () => {
++      clearTimeout(timer);
++      cancelAnimationFrame(frame);
++    },
++  };
+ }
+ 
+ /** ⏱️ A render-on-demand frame clock for one canvas. `invalidate` marks the canvas dirty and paints it at the next
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts	2026-12-24 18:53:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts	2026-12-24 19:23:41
+@@ -1,6 +1,8 @@
+ /** 📡️ The operation completion, diagnostic and progress subscriptions of the host effects hook.
+  *
+  * 🧱️ Child hook module of {@link ../🟦️.ts | useApplyHostEffects}: runs the original `useEffect` statements in order. */
++import { createProgressRefreshPacerV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts";
++import { mergeUiDirtyScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+ import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
+ import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
+ import { useEffect } from "../../../⚛️react-port/🟦️.ts";
+@@ -179,12 +181,13 @@
+     const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
+     if (!plugin) return;
+     const target = session;
++    const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: (scope) => applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed")) });
+     try {
+       const unsubscribeOperations = plugin.subscribeOperationProgress(target.instanceId, (progress: OperationProgressV1) => {
+         const { scope, historyPatch } = operationProgressPartsV1(progress);
+         applyHistoryPatch(historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         if (scope.kind === "none") return;
+-        void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed"));
++        paced.request(scope);
+       });
+       const unsubscribeJobs = plugin.subscribeSpawnedJobProgress?.(target.instanceId, () => {
+         void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
+@@ -199,6 +202,7 @@
+         unsubscribeOperations();
+         unsubscribeJobs?.();
+         unsubscribeEffects?.();
++        paced.dispose();
+       };
+     } catch (error) {
+       return;
+@@ -216,13 +220,15 @@
+         const workspace = spawnedWorkspacesRef.current.read(spawned);
+         return workspace ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) } : null;
+       };
++      const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: async (scope) => {
++        const target = liveTarget();
++        if (target) await applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
++      } });
+       try {
+         const unsubscribeOperations = entry.handle.subscribeOperationProgress(spawned.instanceId, (progress: OperationProgressV1) => {
+           const { scope, historyPatch } = operationProgressPartsV1(progress);
+           applyHistoryPatch(historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
+-          const target = liveTarget();
+-          if (scope.kind === "none" || !target) return;
+-          void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
++          if (scope.kind !== "none") paced.request(scope);
+         });
+         const unsubscribeJobs = entry.handle.subscribeSpawnedJobProgress?.(spawned.instanceId, () => {
+           const target = liveTarget();
+@@ -241,6 +247,7 @@
+           unsubscribeOperations();
+           unsubscribeJobs?.();
+           unsubscribeEffects?.();
++          paced.dispose();
+         });
+       } catch (error) {
+         console.warn(`[os-shell] spawned operation-progress subscription refused for ${spawned.pluginId}#${spawned.instanceId}`, error);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx	2026-12-24 18:53:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx	2026-12-24 19:23:41
+@@ -49,6 +49,9 @@
+ import { useMapContextMenuSpecs, useShellContextMenuFallback, openSurfaceContextMenu, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+ import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ 
++/** ⏳️ How much of one frame the retained compositing may use before it yields to input and paint. */
++const PAINT2D_RENDER_BUDGET_MILLISECONDS = 8;
++
+ /** 🕹️ Raster's framework-owned layer interaction domain and its one granularity (`✏️editor/🦀️.rs`
+  * `.interaction(InteractionDefinition { id: "layers", granularities: [layer] })`). */
+ const PAINT2D_INTERACTION_DOMAIN = "layers";
+@@ -917,7 +920,9 @@
+     const session = sessionFactory();
+     const scheduler = createDemandFrameScheduler(() => {
+       try {
+-        const pending=session.renderFrame();
++        const started=performance.now();
++        let pending=session.renderFrame();
++        while(pending&&performance.now()-started<PAINT2D_RENDER_BUDGET_MILLISECONDS)pending=session.renderFrame();
+         setProgress(JSON.parse(session.renderProgressJson()));
+         if(pending)scheduler.invalidate();
+       }catch(error){setProgress({pending:false,completed:0,total:0,error:String(error)});}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts	2026-12-24 19:23:41
+@@ -0,0 +1,66 @@
++/** ⏱️ What one paced progress refresh needs from its owner: how to apply a scope, how to join two owed scopes, and a clock. */
++export type ProgressRefreshPacerPortsV1<Scope> = Readonly<{
++  apply: (scope: Scope) => Promise<unknown>;
++  merge: (owed: Scope, next: Scope) => Scope;
++  now?: () => number;
++  setTimer?: (run: () => void, milliseconds: number) => unknown;
++  clearTimer?: (timer: unknown) => void;
++}>;
++
++/** 🚦️ The shortest time between the starts of two progress refreshes. */
++export const PROGRESS_REFRESH_GAP_MS = 100;
++
++/** ⚖️ How many times its own duration a progress refresh waits before the next one may start. */
++export const PROGRESS_REFRESH_REST_FACTOR = 4;
++
++/** 🪫️ Paces the refreshes a running operation asks for, so that drawing its progress never takes the main thread from the
++ * turns that do the work: the first request runs at once, later ones join into one owed scope that runs when the gap and
++ * the rest after the last refresh have passed. The last owed scope is always applied, also on disposal. A time clock, never
++ * an animation frame: a background page keeps its pace. */
++export function createProgressRefreshPacerV1<Scope>(ports: ProgressRefreshPacerPortsV1<Scope>): Readonly<{ request: (scope: Scope) => void; dispose: () => void }> {
++  const now = ports.now ?? (() => performance.now());
++  const setTimer = ports.setTimer ?? ((run: () => void, milliseconds: number) => setTimeout(run, milliseconds));
++  const clearTimer = ports.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
++  let owed: { scope: Scope } | null = null;
++  let timer: { handle: unknown } | null = null;
++  let running = false;
++  let disposed = false;
++  let notBefore = 0;
++
++  const run = (): void => {
++    timer = null;
++    if (!owed || running) return;
++    const { scope } = owed;
++    owed = null;
++    running = true;
++    const started = now();
++    const settled = (): void => {
++      running = false;
++      notBefore = started + Math.max(PROGRESS_REFRESH_GAP_MS, (now() - started) * (1 + PROGRESS_REFRESH_REST_FACTOR));
++      schedule();
++    };
++    void ports.apply(scope).then(settled, settled);
++  };
++  const schedule = (): void => {
++    if (disposed || running || timer || !owed) return;
++    const wait = notBefore - now();
++    if (wait <= 0) run();
++    else timer = { handle: setTimer(run, wait) };
++  };
++
++  return {
++    request(scope) {
++      if (disposed) return;
++      owed = { scope: owed ? ports.merge(owed.scope, scope) : scope };
++      schedule();
++    },
++    dispose() {
++      disposed = true;
++      if (timer) clearTimer(timer.handle);
++      timer = null;
++      const last = owed;
++      owed = null;
++      if (last) void ports.apply(last.scope).catch(() => undefined);
++    },
++  };
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts	2026-12-24 19:23:41
+@@ -0,0 +1,60 @@
++// @vitest-environment node
++import throttle from "lodash/throttle";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
++import { createProgressRefreshPacerV1 } from "../🟦️.ts";
++
++const merge = (owed: string[], next: string[]): string[] => [...new Set([...owed, ...next])];
++
++/** 🎬️ Plays one fixture case on fake time and returns what was applied and when. */
++async function play(item: (typeof fixture.cases)[number]): Promise<unknown[]> {
++  vi.useFakeTimers({ now: 0 });
++  const applied: unknown[] = [];
++  const pacer = createProgressRefreshPacerV1<string[]>({
++    apply: (scope) => (applied.push([Date.now(), scope]), new Promise((resolve) => setTimeout(resolve, item.duration))),
++    merge,
++    now: () => Date.now(),
++  });
++  let at = 0;
++  for (const [time, scope] of item.requests as [number, string[]][]) {
++    await vi.advanceTimersByTimeAsync(time - at);
++    at = time;
++    pacer.request(scope);
++  }
++  await vi.advanceTimersByTimeAsync(2000);
++  return applied;
++}
++
++describe("progress refresh pacer", () => {
++  afterEach(() => void vi.useRealTimers());
++
++  it.each(fixture.cases)("$name", async (item) => expect(await play(item)).toEqual(item.applied));
++
++  it("keeps the same leading and trailing edges as lodash throttle when refreshes are quick", async () => {
++    const burst = fixture.cases[1]!;
++    vi.useFakeTimers({ now: 0 });
++    const times: number[] = [];
++    const reference = throttle(() => times.push(Date.now()), 100);
++    let at = 0;
++    for (const [time] of burst.requests as [number, string[]][]) {
++      await vi.advanceTimersByTimeAsync(time - at);
++      at = time;
++      reference();
++    }
++    await vi.advanceTimersByTimeAsync(2000);
++    expect((await play(burst)).map((row) => (row as [number])[0])).toEqual(times);
++  });
++
++  it("applies the owed scope on disposal and nothing after it", async () => {
++    vi.useFakeTimers({ now: 0 });
++    const applied: string[][] = [];
++    const pacer = createProgressRefreshPacerV1<string[]>({ apply: async (scope) => void applied.push(scope), merge, now: () => Date.now() });
++    pacer.request(["a"]);
++    await vi.advanceTimersByTimeAsync(1);
++    pacer.request(["b"]);
++    pacer.dispose();
++    pacer.request(["c"]);
++    await vi.advanceTimersByTimeAsync(2000);
++    expect(applied).toEqual([["a"], ["b"]]);
++  });
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json	2026-12-24 19:23:41
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "name": "a single request runs at once", "duration": 10, "requests": [[0, ["a"]]], "applied": [[0, ["a"]]] },
++    { "name": "a burst is one leading refresh and one trailing refresh with everything owed", "duration": 10, "requests": [[0, ["a"]], [2, ["b"]], [4, ["c"]], [6, ["b"]]], "applied": [[0, ["a"]], [100, ["b", "c"]]] },
++    { "name": "a slow refresh rests four times its duration", "duration": 40, "requests": [[0, ["a"]], [50, ["b"]]], "applied": [[0, ["a"]], [200, ["b"]]] },
++    { "name": "a steady stream keeps the pace and the last one is applied", "duration": 10, "requests": [[0, ["a"]], [44, ["b"]], [88, ["c"]], [132, ["d"]], [176, ["e"]], [220, ["f"]]], "applied": [[0, ["a"]], [100, ["b", "c"]], [200, ["d", "e"]], [300, ["f"]]] }
++  ]
++}

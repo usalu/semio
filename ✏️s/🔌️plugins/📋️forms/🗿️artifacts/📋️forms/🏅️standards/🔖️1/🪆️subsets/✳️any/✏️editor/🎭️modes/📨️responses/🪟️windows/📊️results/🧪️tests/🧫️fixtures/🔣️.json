@@ -1,14 +1,117 @@
 {
   "responses": 3,
+  "surfaceKind": "table",
+  "reportInvalidation": {
+    "count": 10000,
+    "answersPerResponse": 3,
+    "editedResponse": 5000,
+    "editedAnswer": "Revised answer",
+    "query": "Revised answer",
+    "expectedMatches": [
+      5000
+    ]
+  },
   "changes": [
-    { "field": "view", "value": "table", "expect": { "view": "table" } },
-    { "field": "view", "value": "nonsense", "expect": { "view": "" } },
-    { "field": "search", "value": "grace", "expect": { "search": "grace", "index": 0 } },
-    { "field": "sort", "value": "submitted", "expect": { "sort": "" } },
-    { "field": "sort", "value": "name", "expect": { "sort": "name" } },
-    { "field": "oldestFirst", "value": "true", "expect": { "oldestFirst": true } },
-    { "field": "index", "value": "2", "expect": { "index": 2 } },
-    { "field": "open", "id": "response-0", "expect": { "view": "single", "index": 2 } },
-    { "field": "open", "id": "response-2", "expect": { "view": "single", "index": 0 } }
-  ]
+    {
+      "field": "view",
+      "value": "table",
+      "expect": {
+        "view": "table"
+      }
+    },
+    {
+      "field": "view",
+      "value": "nonsense",
+      "expect": {
+        "view": ""
+      }
+    },
+    {
+      "field": "search",
+      "value": "grace",
+      "expect": {
+        "search": "grace",
+        "index": 0
+      }
+    },
+    {
+      "field": "sort",
+      "value": "submitted",
+      "expect": {
+        "sort": ""
+      }
+    },
+    {
+      "field": "sort",
+      "value": "name",
+      "expect": {
+        "sort": "name"
+      }
+    },
+    {
+      "field": "oldestFirst",
+      "value": "true",
+      "expect": {
+        "oldestFirst": true
+      }
+    },
+    {
+      "field": "index",
+      "value": "2",
+      "expect": {
+        "index": 2
+      }
+    },
+    {
+      "field": "open",
+      "id": "response-0",
+      "expect": {
+        "view": "single",
+        "index": 2
+      }
+    },
+    {
+      "field": "open",
+      "id": "response-2",
+      "expect": {
+        "view": "single",
+        "index": 0
+      }
+    }
+  ],
+  "timestampOrder": {
+    "timestamps": [
+      3000,
+      1000,
+      2000,
+      2000
+    ],
+    "ascending": [
+      1,
+      2,
+      3,
+      0
+    ],
+    "descending": [
+      0,
+      2,
+      3,
+      1
+    ],
+    "exactTimestamps": [
+      "9007199254740993",
+      "9007199254740992",
+      "9007199254740994"
+    ],
+    "exactAscending": [
+      1,
+      0,
+      2
+    ],
+    "exactDescending": [
+      2,
+      0,
+      1
+    ]
+  }
 }

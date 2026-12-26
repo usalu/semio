@@ -1,0 +1,12 @@
+{
+  "grant": { "items": 64, "copyBytes": 4096, "capacityBytes": 8192, "releaseBytes": 0 },
+  "cases": [
+    { "name": "nothing spent", "spent": [0, 0, 0, 0], "fresh": true },
+    { "name": "exactly an eighth on every axis", "spent": [8, 512, 1024, 0], "fresh": true },
+    { "name": "one item too many", "spent": [9, 0, 0, 0], "fresh": false },
+    { "name": "one copied byte too many", "spent": [0, 513, 0, 0], "fresh": false },
+    { "name": "one allocated byte too many", "spent": [0, 0, 1025, 0], "fresh": false },
+    { "name": "a release without any allowance", "spent": [0, 0, 0, 1], "fresh": false },
+    { "name": "everything spent", "spent": [64, 4096, 8192, 0], "fresh": false }
+  ]
+}

@@ -38,11 +38,11 @@ semio-s-artifact-stdio-semio-image = { workspace = true }
 semio-s-artifact-stdio-bmp = { workspace = true, optional = true }
 semio-s-artifact-stdio-gif = { workspace = true, optional = true }
 semio-s-artifact-stdio-jpg = { workspace = true, optional = true }
-semio-s-artifact-stdio-pdf = { workspace = true, optional = true }
 semio-s-artifact-stdio-png = { workspace = true }
-semio-s-artifact-stdio-svg = { workspace = true, optional = true }
 semio-s-artifact-stdio-tiff = { workspace = true, optional = true }
 # /🧩️ Capability Dependencies
+semio-s-artifact-stdio-pdf = { workspace = true, optional = true }
+semio-s-artifact-stdio-svg = { workspace = true, optional = true }
 semio-s-artifact-stdio-semio-document = { workspace = true }
 semio-s-artifact-stdio-semio-video-model = { workspace = true }
 

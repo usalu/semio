@@ -43,3 +43,25 @@ it("admits drawing controls through the shared preview and export request using 
     restore();
   }
 });
+
+it("refuses a shot above the shared pixel budget before rendering it", async () => {
+  const validate = new Ajv({ strict: false }).compile(schema);
+  const rendered: IconRenderRequest[] = [];
+  const restore = configureHostPorts({ iconRender: { render: async (request) => {
+    rendered.push(request);
+    return { dataUrl: "data:image/svg+xml,%3Csvg/%3E" };
+  } } });
+  try {
+    for (const { width, height, accept } of fixture.extentCases) {
+      const request: IconRenderRequest = {
+        assetUrl: fixture.cases[0]!.url, format: "svg", width, height,
+        camera: { position: [0, -10, 0], target: [0, 0, 0], zoom: 1 },
+        lights: { ambientIntensity: 1, ambientColor: "#fff", sunAzimuth: 0, sunElevation: 45, sunIntensity: 1, sunColor: "#fff" },
+      };
+      expect(validate(request)).toBe(true);
+      if (accept) await expect(renderIconRequest(request)).resolves.toHaveProperty("dataUrl");
+      else await expect(renderIconRequest(request)).rejects.toThrow("pixel budget");
+    }
+    expect(rendered.map(({ width, height }) => [width, height])).toEqual(fixture.extentCases.filter(({ accept }) => accept).map(({ width, height }) => [width, height]));
+  } finally { restore(); }
+});

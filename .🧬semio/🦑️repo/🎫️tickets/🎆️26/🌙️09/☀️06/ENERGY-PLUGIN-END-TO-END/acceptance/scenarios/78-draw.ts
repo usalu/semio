@@ -1,5 +1,5 @@
 import {example, shows, until, MOD, type Context, type Scenario} from "../lib.ts";
-import {action, add, apart, camera, command, control, cross, deselect, dot, families, host, listed, mean, pick, preview, project, redo, sub, undo, unproject, type Row, type V} from "../model.ts";
+import {action, add, apart, camera, closeEditingPanels, command, control, cross, deselect, dot, families, host, listed, mean, pick, preview, project, redo, sub, undo, unproject, type Row, type V} from "../model.ts";
 
 const SELF = /crosses or touches itself|kreuzt oder berührt sich selbst/u;
 const OVERLAP = /Zones must not overlap|Zonen dürfen sich nicht überschneiden/u;
@@ -36,7 +36,7 @@ const arm = async (context: Context, key: "v" | "z" | "w") => {
 const hover = async (context: Context, point: V) => {
   const [x, y] = await screen(context, point);
   await context.page.mouse.move(x, y, {steps: 4});
-  await context.page.waitForTimeout(400);
+  await context.page.waitForTimeout(700);
 };
 const tap = async (context: Context, point: V) => {
   await hover(context, point);
@@ -56,10 +56,14 @@ const drag = async (context: Context, from: [number, number], to: [number, numbe
   await context.page.waitForTimeout(600);
 };
 const outline = async (context: Context, surface: string): Promise<V[]> => {
-  await pick(context, surface);
-  const field = await control(context, "surface.vertices.input");
-  if (!field) return [];
-  return (await field.inputValue()).split(";").map((point: string) => point.split(",").map(Number) as V);
+  if (!await pick(context, surface)) return [];
+  const ready = await until(async () => {
+    const field = await control(context, "surface.vertices.input");
+    if (!field) return null;
+    const ring = (await field.inputValue()).split(";").map((point: string) => point.split(",").map(Number) as V);
+    return ring.length >= 3 && ring.every(point => point.length === 3 && point.every(Number.isFinite)) ? ring : null;
+  }, 6000, 100);
+  return ready?.value ?? [];
 };
 const facing = async (context: Context, walls: Row[]): Promise<{row: Row; ring: V[]} | null> => {
   const view = await camera(context);
@@ -82,6 +86,7 @@ const walls = (rows: Row[]) => rows.filter(row => /ExteriorWall|exteriorWall/u.t
 
 export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in the 3d window, typed twins, refusals and undo", async run(context) {
   if (!context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null)) return;
+  await context.page.waitForTimeout(5000);
   await deselect(context);
   if (!context.check("camera fits the drawing area", await fit(context, [[10, 0, 0], [13, 3, 3], [18, 3, 0]]))) return;
   const startZones = await zones(context), startSurfaces = await surfaces(context);
@@ -98,8 +103,9 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
   if (!context.check("drag draws a zone", drawn)) return;
   context.measure("draw zone to tree", performance.now() - began);
   const zone = fresh(drawn!.value!, startZones)[0]!;
-  const own = fresh(await surfaces(context), startSurfaces);
-  context.check("zone has four walls, floor and roof", own.length === 6, own.map(row => row.text).join(", "));
+  const faces = await reaches(() => surfaces(context), startSurfaces.length + 6);
+  const own = fresh(faces?.value ?? await surfaces(context), startSurfaces);
+  if (!context.check("zone has four walls, floor and roof", own.length === 6 && walls(own).length === 4 && own.some(row => /floor/iu.test(row.text)) && own.some(row => /roof/iu.test(row.text)), own.map(row => row.text).join(", "))) return;
   await undo(context);
   context.check("one undo removes the drawn zone", await reaches(() => zones(context), startZones.length) && await reaches(() => surfaces(context), startSurfaces.length));
   await redo(context);
@@ -165,10 +171,10 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
   const top = Math.max(...before.map(point => point[2])), bottom = Math.min(...before.map(point => point[2]));
   const roof = own.find(row => /Roof|roof/u.test(row.text))!;
   const roofRing = await outline(context, roof.key);
+  if (!context.check("grab point is above the floor", top > bottom && roofRing.length >= 3)) return;
   await pick(context, zone.key);
   const press = await screen(context, mean(roofRing));
   const grounded = unproject(await camera(context), await host(context).boundingBox(), press, bottom);
-  context.check("grab point is above the floor", top > bottom);
   await drag(context, press, await screen(context, add(grounded, [1, -2, 0])), "move");
   const shifted = await moved(context, wall!.row.key, before);
   if (context.check("dragging the selected zone moves it", shifted)) {
@@ -223,6 +229,7 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
 
   await deselect(context);
   const lastZones = await zones(context), lastSurfaces = await surfaces(context);
+  if (!context.check("model controls are clear", await closeEditingPanels(context))) return;
   await arm(context, "z");
   context.check("typed set-draw-height", await action(context, "set-draw-height", {height: "4"}));
   for (const [x, y] of [["30", "0"], ["32", "0"], ["32", "2"]]) await action(context, "gesture-point", {x: x!, y: y!});
@@ -230,6 +237,7 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
   const tall = walls(fresh(await surfaces(context), lastSurfaces))[0];
   const ring = tall ? await outline(context, tall.key) : [];
   context.check("typed height is used", ring.length && Math.abs(Math.max(...ring.map(point => point[2])) - 4) < 0.001, JSON.stringify(ring));
+  if (!context.check("model controls are clear after inspection", await closeEditingPanels(context))) return;
   await arm(context, "z");
   await action(context, "gesture-point", {x: "40", y: "0"});
   context.check("typed cancel", await action(context, "gesture-cancel") && (await preview(context)).filter(mark => mark.kind === "point").length <= 1);

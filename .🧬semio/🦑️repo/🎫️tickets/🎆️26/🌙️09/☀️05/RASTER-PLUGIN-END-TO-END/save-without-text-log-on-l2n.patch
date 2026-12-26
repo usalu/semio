@@ -1,0 +1,85 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
+@@ -394,6 +394,17 @@
+     print_document_pack_sealed(envelope, None).await
+ }
+ 
++/// 💾️ What a save stores, the snapshot pack and the `.spr`: [`print_document_pack_sealed`] without the textual op log,
++/// which names every image of the history as text and is as large as all of them in one buffer.
++pub async fn print_document_save<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<ArtifactPackFiles, VcsError>
++where
++    Mutation: OpText + OpBinary,
++{
++    let pack = envelope.vcs.genesis.pack().to_vec();
++    let spr = print_document_spr_sealed(envelope, head).await?;
++    Ok(ArtifactPackFiles { pack, spr, ops: String::new() })
++}
++
+ /// 📇️ [`print_document_pack`] whose `.spr` closes with the head state of exactly this envelope, when the caller has one.
+ pub async fn print_document_pack_sealed<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<ArtifactPackFiles, VcsError>
+ where
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+@@ -62,7 +62,7 @@
+ pub use document_spr_pack_and_history_composition::{
+     append_history_events_to_spr, apply_history_composition, empty_document_spr,
+     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
+-    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
++    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_document_save, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
+ };
+ 
+ #[path = "📇️head/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+@@ -457,7 +457,7 @@
+     pub fn snapshot_pack(&self) -> impl std::future::Future<Output = Result<ArtifactPackFiles, VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {
+         let seal = self.history_head_seal();
+         let envelope = self.log.envelope();
+-        async move { semio_os_store_text_io::text_format::print_document_pack_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
++        async move { semio_os_store_text_io::text_format::print_document_save(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
+     }
+ 
+     /// 📇️ The head state of exactly this store's history when it still holds `edits` edits and `transitions` transitions,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+@@ -23,7 +23,7 @@
+     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
+         let parent_generation = stores.store.generation_now();
+         let child_generation = self.child_content_generation;
+-        let parent = store::os_store::text_format::print_document_pack(stores.store.envelope()).await.map_err(|error| error.into_fault())?;
++        let parent = store::os_store::text_format::print_document_save(stores.store.envelope(), None).await.map_err(|error| error.into_fault())?;
+         let members = self.archive_member_entries().await?;
+         if stores.store.generation_now() != parent_generation || self.child_content_generation != child_generation {
+             return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1019,7 +1019,7 @@
+                 format!("[{}]", rows.into_iter().map(|(slot, child_id, value)| format!("{{\"slot\":{},\"childId\":{},\"value\":{value}}}", semio_framework_pack_json::to_json_string(&slot), semio_framework_pack_json::to_json_string(&child_id))).collect::<Vec<_>>().join(",")).into_bytes()
+             }
+             "files" => {
+-                let files = store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?;
++                let files = store::os_store::text_format::print_document_save(self.stores.store.envelope(), None).await.map_err(|error| error.into_fault())?;
+                 protocol::encode_document_files(&files.pack, &files.spr)
+             }
+             "ops" => Vec::from(store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())?.ops),
+@@ -1226,7 +1226,7 @@
+     }
+ 
+     async fn document_pack(&self) -> Result<ArtifactPackFiles, Fault> {
+-        store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())
++        store::os_store::text_format::print_document_save(self.stores.store.envelope(), None).await.map_err(|error| error.into_fault())
+     }
+ 
+     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs
+@@ -264,6 +264,9 @@
+             let headed = source.stores.test_store().await.snapshot_pack().await.expect("the pair saves with its head");
+             let plain = store::os_store::text_format::print_document_pack(source.stores.test_store().await.envelope()).await.expect("the pair saves without a head");
+             assert_ne!(headed.spr, plain.spr, "{count} edits: the saved pair carries a head");
++            let saved = store::os_store::text_format::print_document_save(source.stores.test_store().await.envelope(), None).await.expect("a save prints");
++            assert_eq!((&saved.pack, &saved.spr, saved.ops.len()), (&plain.pack, &plain.spr, 0), "{count} edits: a save stores the same binary pair and builds no text log");
++            assert!(!plain.ops.is_empty(), "{count} edits: the document pack still names its log");
+             artifact_app_laws::close_registered_fixture_app(&mut source.0,source.1,cx).expect("source fixture paid terminal close");
+             let mut opened = Vec::new();
+             for files in [headed, plain] {

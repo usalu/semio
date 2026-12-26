@@ -93,6 +93,31 @@ fn refused(failure:NativeReceivingFailure)->ValueError{let progress=failure.reta
  NativeReceivingFailure::RetirementEffect(effect)=>effect.child.map(OriginalRetirementFailure::into_value_error).or(effect.producer_refusal).or(effect.work_refusal).unwrap_or_else(||primary(effect.receiving)),
  NativeReceivingFailure::ReceivingEffect(effect)=>effect.child.map(primary).or(effect.producer_refusal).or(effect.work_refusal).unwrap_or_else(||primary(effect.receiving))
 }.with_retained_progress(progress)}
+/// 🪆️ Runs one nested receiving action under its own original turn, issued exactly what it quoted.
+fn nested_receiving(cx:&mut StepContext<'_>,issued:RetainedCloneGrant,work:u64,run:impl FnOnce(&mut NativeDecodeControl<'_>,RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>)->Result<(),OriginalTurnFailure>{
+ let mut scope:Option<semio_framework_job::OriginalNativeDecodeSource>=None;
+ if !cx.with_native_receiving_exact_value(&mut scope,(issued,work+semio_framework_value::ORIGINAL_INVOCATION_WORK),|native,offered|Ok(run(native,offered).map(RetainedCloneStep::Progress).map_err(NativeReceivingFailure::Primary).into()))?{return Ok(())}
+ nested_settled(cx,issued,scope)
+}
+/// 🚑️ Recovers one refused callback of a nested receiving action before its owner closes.
+fn nested_recovery(cx:&mut StepContext<'_>,run:impl FnOnce(&mut Native<'_,'_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>)->Result<(),OriginalTurnFailure>{
+ let issued=cx.retained_grant();let work=cx.fuel_remaining().saturating_sub(semio_framework_value::ORIGINAL_INVOCATION_WORK);
+ if cx.retirement_should_yield()||work==0{return Ok(())}
+ let mut scope:Option<semio_framework_job::OriginalNativeDecodeSource>=None;
+ if !cx.with_native_retirement_receiving_value(&mut scope,(issued,work),|native,_,_|Ok(run(native).map(RetainedCloneStep::Progress).map_err(NativeReceivingFailure::Primary).into()))?{return Ok(())}
+ nested_settled(cx,issued,scope)
+}
+/// 📬️ Posts the receipt and work of one nested turn, or returns its retained refusal.
+fn nested_settled(cx:&mut StepContext<'_>,issued:RetainedCloneGrant,scope:Option<semio_framework_job::OriginalNativeDecodeSource>)->Result<(),OriginalTurnFailure>{
+ let scope=scope.ok_or_else(||invalid("original Window nested receiving lost its Source outcome"))?;
+ let progress=scope.retained_output().map_or_else(Default::default,|poll|poll.retained_progress());
+ if scope.is_refused(){return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoderSource(scope),receipt_refusal:None,context_refusal:None,work_refusal:None})}
+ let Ok(call)=scope.call else{return Err(invalid("original Window nested receiving lost its call").into())};
+ match call.into_poll(){
+  RetainedWorkPoll::Pending{work}=>{cx.consume_work(work);Ok(())},
+  RetainedWorkPoll::Complete(turn)=>{let receipt=cx.consume_receiving_retained(issued,progress);cx.consume_work(turn.work);if let Err(failure)=turn.result{return Err(OriginalTurnFailure{effects:progress,primary:OriginalTurnPrimary::NativeDecoder(failure),receipt_refusal:receipt.err(),context_refusal:None,work_refusal:None})}Ok(receipt?)}
+ }
+}
 /// ♻️ Moves one owner into its controlled retirement, closes it and drops its empty frame.
 fn close_owned<T:RetireOwned>(cx:&mut StepContext<'_>,slot:&mut Option<T>,owner:&mut Option<ControlledRetirement<T>>)->Result<(),OriginalTurnFailure>{
  if owner.as_ref().is_some_and(ControlledRetirement::terminal_is_empty){retire_unit(cx,header::<Option<ControlledRetirement<T>>>(),||{*owner=None;Ok(())})}
@@ -393,7 +418,11 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
   match self.stage{
    0=>{let mut d=O::native_pair_demands()?;d.copy_bytes=d.copy_bytes.checked_add(pair_failure_demand().copy_bytes).ok_or_else(||invalid("pair failure capture quote overflow"))?;if !fits(cx,d){return Ok(self.pending())}let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=&mut self.pair;let fault=&mut sources.failure;let bytes=u32::try_from(spr.len()).map_err(|_|invalid("saved Window SPR exceeds original file policy"))?;let mut limits=protocol::PackLimits::default();limits.max_file_len=O::MAXIMUM_PUBLICATION_BYTES as u64;receive(cx,d,|native,grant|O::admit_native_pair(pack,spr,limits,window_config_history_limits(bytes),native,pair_child_grant(grant),pair).map_err(|error|pair_error(fault,error)))?;if self.pair.is_some(){self.stage=1;self.phase=WindowConfigPackLoadPhase::PackReplay;}}
    1=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let fault=&mut sources.failure;let Some(body)=pair_body(cx)else{self.stall_note=1;return Ok(self.pending())};let Some(d)=pair_demand(cx,fault,|native|pair.demands(pack,spr,native,body))?else{self.stall_note=2|(pair_failure_demand().copy_bytes as u64)<<8|u64::from(cx.retirement_should_yield())<<60|u64::from(fault.is_some())<<61;return Ok(self.pending())};self.stall_note=3|(d.copy_bytes as u64)<<8|(d.capacity_bytes as u64)<<32;
-    let ran=effected_posted(cx,d,|native,effect|pair.step(pack,spr,native,body,effect).result.map_err(|error|pair_error(fault,error)));captured(cx,&sources.failure,ran)?;
+    if let Some((work,items))=pair.nested_work(pack,body,cx.fuel_remaining()).map_err(|error|pair_error(fault,error))?{
+     if !semio_framework_value::retained_clone::retained_clone_grant_admits(cx.retained_grant(),d)||cx.fuel_remaining()<work+semio_framework_value::ORIGINAL_INVOCATION_WORK{return Ok(self.pending())}
+     let issued=RetainedCloneGrant{maximum_items:items.max(1),maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};
+     nested_receiving(cx,issued,work,|native,offered|pair.step_nested(pack,native,body,work,offered))?;
+    }else{let ran=effected_posted(cx,d,|native,effect|pair.step(pack,spr,native,body,effect).result.map_err(|error|pair_error(fault,error)));captured(cx,&sources.failure,ran)?;}
     if pair.is_ready(){self.digest=pair.pack_digest();self.stage=2;self.completed_bytes=pack.len()as u64+spr.len()as u64;self.phase=WindowConfigPackLoadPhase::HistoryReplay;}}
    2=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let source=&mut self.history_source;native_step(cx,|native,_|pair.admit_history_source(pack,spr,source,native))?;if self.history_source.is_some(){self.stage=3;}}
    3=>{let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let pair=self.pair.as_mut().unwrap();let initial=&mut sources.initial;receive(cx,header::<O::State>(),|native,grant|pair.take_genesis_into(pack,spr,initial,&*native,grant))?;if self.sources.initial.is_some(){self.stage=4;}}
@@ -470,6 +499,7 @@ impl<O:WindowConfigOwner> TypedWindowConfigPackLoad<O>{
   if self.sources.failure.is_some()||self.pair_failure_close.is_some(){return Ok(false)}
   let Some(pair)=self.pair.as_mut()else{return Ok(true)};
   if pair.terminal_is_empty(){let d=RetirementDemand{release_bytes:pair.allocation_bytes(),..header::<Option<Box<dyn WindowConfigNativePairReceiving<O::State>>>>()};self.paid(cx,d,|this|{this.pair=None;Ok(())})?;return Ok(self.pair.is_none())}
+  if pair.recovery_pending(){nested_recovery(cx,|native|pair.recover_pending(native))?;return Ok(false)}
   let sources=&mut*self.sources;let(pack,spr)=sources.wire.as_ref().unwrap().pair()?;let fault=&mut sources.failure;
   let Some(body)=pair_body(cx)else{return Ok(false)};let Some(d)=pair_demand(cx,fault,|native|pair.close_demands(pack,spr,native,body))?else{return Ok(false)};
   let ran=retire_native(cx,d,|native,effect|pair.close_step(pack,spr,native,effect).map_err(|error|OriginalRetirementFailure::from(pair_error(fault,error))));captured(cx,&sources.failure,ran)?;Ok(false)

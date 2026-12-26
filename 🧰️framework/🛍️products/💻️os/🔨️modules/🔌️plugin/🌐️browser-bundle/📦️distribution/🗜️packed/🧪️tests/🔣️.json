@@ -12,6 +12,9 @@
     { "damage": "truncated", "code": "incomplete" }
   ],
   "resume": { "brokenPart": 1, "deliveredBytes": 400, "parallelParts": 3 },
+  "cacheFaults": ["match", "read", "delete"],
+  "manifestFailureStatus": 503,
+  "scopes": ["page-a", "page-b"],
   "unsupported": {
     "en": "This browser cannot run the editors. They work in Chrome and Edge 137, Firefox 153, Safari and iOS 27, or newer.",
     "de": "Dieser Browser kann die Editoren nicht ausführen. Sie laufen in Chrome und Edge 137, Firefox 153, Safari und iOS 27 oder neuer."

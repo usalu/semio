@@ -1,4 +1,4 @@
-"""🔒️ Checks that every manifest of one Cargo workspace under ROOT loads, and writes the path-crate corrections of its Cargo.lock as a patch. usage: python3 -I workspace-lock.py ROOT PATCH [workspace-folder]"""
+"""🔒️ Checks that every manifest of one Cargo workspace under ROOT loads, and writes the path-crate corrections of its Cargo.lock as a patch. A row keeps an optional dependency only when a feature enabled in that workspace names it, as `cargo --locked` demands. usage: python3 -I workspace-lock.py ROOT PATCH [workspace-folder]"""
 import os,sys,glob,collections
 from pip._vendor import tomli
 ROOT=sys.argv[1]; WS=sys.argv[3] if len(sys.argv)>3 else ""; HUB=os.path.normpath(os.path.join(ROOT,WS))
@@ -96,8 +96,7 @@ for n,m in byname.items():
     if n not in local:
         new[n]=(version(m),sorted(ref(a,d) for a,d in need.items())); continue
     have=local[n].get("dependencies",[]); hn={h.split()[0] for h in have}
-    declared={d["name"] for d in deps(m) if m in ms or d["kind"]!="dev-dependencies"}
-    out=sorted([h for h in have if h.split()[0] in declared]+[ref(a,d) for a,d in need.items() if a not in hn])
+    out=sorted([h for h in have if h.split()[0] in need]+[ref(a,d) for a,d in need.items() if a not in hn])
     if out!=sorted(have): new[n]=(local[n]["version"],out)
 head,*blocks=src.split("\n[[package]]\n")
 tail=""

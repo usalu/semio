@@ -1,0 +1,128 @@
+/** 🪟️ The window configs of a document as the engine packs them (layers, style, display and whatever else a window keeps), stored on this device and handed back when the document is opened again. A tab keeps its own; the last tab to change wins the next opening. */
+import type { WindowConfigPackEntry } from "@semio-tech/framework/wire-contracts";
+import { documentOpeningV1 } from "../../🏛️ShellHost/🛟️browser-recovery/🟦️.ts";
+import { KEPT_VIEW_DOCUMENTS } from "../🟦️.ts";
+
+export const KEPT_CONFIG_SETTLE_MS = 500;
+
+/** 🗄️ Where the packs are kept, by key. */
+export type KeptConfigShelfV1 = Readonly<{ get(key: string): Promise<unknown>; put(key: string, value: unknown): Promise<void>; delete(key: string): Promise<void> }>;
+
+/** 🔌️ The engine's own export and restore of one program instance. */
+export type KeptConfigProgramV1 = Readonly<{
+  readWindowConfigPacks(instanceId: number): Promise<readonly WindowConfigPackEntry[]>;
+  loadWindowConfigPack(instanceId: number, entry: WindowConfigPackEntry): Promise<void>;
+}>;
+
+const INDEX = "documents";
+const keyOf = (document: string): string => `document/${document}`;
+const STORE = "configs";
+
+/** 🗃️ The shelf in its own database, `null` where the page may not keep one. */
+export function indexedDbKeptConfigShelfV1(factory: IDBFactory | undefined = globalThis.indexedDB): KeptConfigShelfV1 | null {
+  if (!factory) return null;
+  const run = async (mode: IDBTransactionMode, body: (store: IDBObjectStore) => IDBRequest): Promise<unknown> => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const opening = factory.open("semio-window-configs", 1);
+      opening.onupgradeneeded = () => void opening.result.createObjectStore(STORE);
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction(STORE, mode);
+        const pending = body(transaction.objectStore(STORE));
+        transaction.oncomplete = () => resolve(pending.result);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } finally {
+      database.close();
+    }
+  };
+  return {
+    get: (key) => run("readonly", (store) => store.get(key)),
+    put: async (key, value) => void (await run("readwrite", (store) => store.put(value, key))),
+    delete: async (key) => void (await run("readwrite", (store) => store.delete(key))),
+  };
+}
+
+const isEntry = (value: unknown): value is WindowConfigPackEntry => {
+  const entry = value as Partial<WindowConfigPackEntry> | null;
+  return typeof entry === "object" && entry !== null && typeof entry.window_id === "string" && typeof entry.window_kind_id === "string" && ArrayBuffer.isView(entry.envelope_pack);
+};
+
+/** 📦️ Keeps and restores the packs. `documentOf` names the document an instance shows now; a document without an identity is captured once it gets one. Every failure is silent for the person. */
+export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = indexedDbKeptConfigShelfV1(), opening: Pick<typeof documentOpeningV1, "get"> = documentOpeningV1, settleMs = KEPT_CONFIG_SETTLE_MS) {
+  const held = new Map<string, readonly WindowConfigPackEntry[]>();
+  const timers = new WeakMap<KeptConfigProgramV1, Map<number, ReturnType<typeof setTimeout>>>();
+  const unnamed = new WeakMap<KeptConfigProgramV1, Set<number>>();
+  let lane: Promise<unknown> = Promise.resolve();
+  const quietly = <T>(work: () => Promise<T>): Promise<T | undefined> => {
+    const next = lane.then(work).catch((error: unknown) => void console.debug("[os-shell] window settings not kept", error));
+    lane = next;
+    return next;
+  };
+  const listed = async (): Promise<string[]> => {
+    const index = await shelf!.get(INDEX);
+    return Array.isArray(index) ? index.filter((entry): entry is string => typeof entry === "string") : [];
+  };
+  const store = async (document: string, entries: readonly WindowConfigPackEntry[]): Promise<void> => {
+    held.set(document, entries);
+    await shelf!.put(keyOf(document), entries);
+    const index = await listed();
+    if (index[0] === document) return;
+    const next = [document, ...index.filter((entry) => entry !== document)];
+    for (const evicted of next.slice(KEPT_VIEW_DOCUMENTS)) await shelf!.delete(keyOf(evicted));
+    await shelf!.put(INDEX, next.slice(0, KEPT_VIEW_DOCUMENTS));
+  };
+  const cancel = (program: KeptConfigProgramV1, instanceId: number): void => clearTimeout(timers.get(program)?.get(instanceId));
+  const touch = (program: KeptConfigProgramV1, instanceId: number, documentOf: () => string | null): void => {
+    if (shelf === null || opening.get() !== null) return;
+    const document = documentOf();
+    if (document === null) return void (unnamed.get(program) ?? unnamed.set(program, new Set()).get(program)!).add(instanceId);
+    cancel(program, instanceId);
+    const current = (): boolean => opening.get() === null && documentOf() === document;
+    const capture = () => quietly(async () => {
+      if (!current()) return;
+      const entries = await program.readWindowConfigPacks(instanceId);
+      if (current()) await store(document, entries.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] })));
+    });
+    (timers.get(program) ?? timers.set(program, new Map()).get(program)!).set(instanceId, setTimeout(() => void capture(), settleMs));
+  };
+  return {
+    touch,
+    named(program: KeptConfigProgramV1, instanceId: number, documentOf: () => string | null): void {
+      if (opening.get() === null && documentOf() !== null && unnamed.get(program)?.delete(instanceId)) touch(program, instanceId, documentOf);
+    },
+    async restore(program: KeptConfigProgramV1, instanceId: number, document: string): Promise<void> {
+      if (shelf === null) return;
+      cancel(program, instanceId);
+      unnamed.get(program)?.delete(instanceId);
+      await quietly(async () => {
+        const kept = held.get(document) ?? (await shelf.get(keyOf(document)));
+        const entries = Array.isArray(kept) ? kept.filter(isEntry) : [];
+        const taken: WindowConfigPackEntry[] = [];
+        for (const entry of entries) {
+          try {
+            await program.loadWindowConfigPack(instanceId, entry);
+            taken.push(entry);
+          } catch (error) {
+            console.warn("[os-shell] a kept window setting was not taken", entry.window_kind_id, error);
+          }
+        }
+        if (taken.length < entries.length) await store(document, taken);
+        else held.set(document, taken);
+      });
+    },
+    async forget(document: string): Promise<void> {
+      held.delete(document);
+      if (shelf === null) return;
+      await quietly(async () => {
+        await shelf.delete(keyOf(document));
+        await shelf.put(INDEX, (await listed()).filter((entry) => entry !== document));
+      });
+    },
+  };
+}
+
+export const keptWindowConfigsV1 = createKeptWindowConfigsV1();

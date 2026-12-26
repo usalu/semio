@@ -52,3 +52,16 @@ fn every_seeded_text_follows_the_authors_language() {
         assert_eq!(question.label, fixture["german"][english.as_str()].as_str().unwrap(), "{kind}");
     }
 }
+
+#[test]
+fn numeric_default_text_is_preserved_through_authoring() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️numeric-default.json")).unwrap();
+    let question = default_question_for_kind("number", "q".into());
+    for row in rows.as_array().unwrap() {
+        let input = row["input"].as_str().unwrap();
+        let result = patch_question(&question, "default", &Value::from(input.to_string()));
+        if let Some(error) = row["error"].as_str() { assert_eq!(result.unwrap_err(), error, "{input}"); continue; }
+        let actual = result.unwrap().default.map(|value| semio_framework_pack_json::to_json_string(&value)).unwrap_or_else(|| "null".into());
+        assert_eq!(actual, row["expected"].as_str().unwrap(), "{input}");
+    }
+}

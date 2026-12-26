@@ -191,6 +191,7 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
   let mut scope = None;
   let mut reply = None;
   let mut issued = None;
+  let mut held = None;
   let pending = self.pending;
   let Some((opened, performed)) = cx.with_original_source_effect(grant, |cx, effect| {
    cx.with_native_receiving_work(&mut scope, demand, |native, offered, work| {
@@ -207,7 +208,14 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
      });
     } else {
      let mut child = effect.reborrow(selected, units)?;
-     reply = Some(self.receiver.as_mut().unwrap().step_local_poll(&source, native, body, &mut child));
+     let receiver = self.receiver.as_mut().unwrap();
+     reply = Some(if pending.is_some() {
+      receiver.step_local_poll(&source, native, body, &mut child)
+     } else {
+      let (poll, resume) = receiver.step_local_batch(&source, native, body, &mut child);
+      held = resume;
+      poll
+     });
     }
     Ok(())
    })
@@ -229,6 +237,7 @@ impl<S:LocalMemberSnapshot> OriginalOwnedRecordMemberSnapshotOpen<S>{
     RetainedWorkOutcome { result: turn.result.map(RetainedCloneStep::Progress).map_err(OriginalTurnPrimary::Receiving), work: turn.work.max(performed) }
    },
   };
+  if held.is_some() { self.pending = held; }
   let source_failed = scope.is_refused();
   let result = semio_framework_job::receive_original_receiving_work(cx, turn);
   if source_failed {

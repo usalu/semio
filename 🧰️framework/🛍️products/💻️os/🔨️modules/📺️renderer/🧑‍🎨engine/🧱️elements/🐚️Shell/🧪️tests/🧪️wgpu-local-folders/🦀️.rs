@@ -149,6 +149,26 @@ fn program_archive() -> protocol::DocumentArchivePack {
     protocol::DocumentArchivePack { parent_pack: vec![7, 7, 7], parent_spr: vec![8], members: Vec::new() }
 }
 
+#[test]
+fn a_background_instance_can_be_kept_without_replacing_the_current_session() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    TEST_BACKBONE_FOLDER_HOST.with(|host| *host.borrow_mut() = Default::default());
+    let mut shell = booted_shell(Some("current"));
+    let session = shell.docs.session.clone().unwrap();
+    let program = shell.plugins.plugins.iter_mut().find(|entry| entry.plugin_id == session.plugin_id).unwrap();
+    let mut fixture = restored_program();
+    fixture.archive = |instance| Ok(protocol::DocumentArchivePack { parent_pack: instance.to_le_bytes().to_vec(), parent_spr: vec![8], members: Vec::new() });
+    program.install_fixture_document(fixture);
+    let background = session.instance_id + 1;
+    semio_framework_async::block_on(semio_renderer_wgpu_shell_docs::write_instance_host_route_archive(program, background, "folder:///background", "other", FOLDER_TEST_SCHEMA)).unwrap();
+    let bytes = TEST_BACKBONE_FOLDER_HOST.with(|host| host.borrow().0.get(&("folder:///background".into(), "other".into())).cloned()).unwrap();
+    let archive = semio_framework_async::block_on(protocol::decode_document_archive_bytes(&bytes)).unwrap();
+    assert_eq!(archive.parent_pack, background.to_le_bytes());
+    assert_eq!(shell.docs.session.as_ref().unwrap().instance_id, session.instance_id);
+    assert!(shell.sync.sync_backbone_uri.is_none());
+    retire_shell_documents(&mut shell);
+}
+
 /// 🎬️ A program whose document doors answer from the archive the law restored: it records each loaded archive, hands
 /// out its own archive `[7, 7, 7] / [8]`, and answers the history the archive holds — two rows, head `cp-2`.
 fn restored_program() -> semio_renderer_wgpu_program_bridge::ProgramFixtureDocument {

@@ -1,3 +1,4 @@
+import { linkedOpenV1, openLinkedArtifactV1 } from "../../📥️open-and-bind/🟦️.ts";
 import { prepareWorkflowPluginV1 } from "./🔁️workflow/🟦️.ts";
 /** 🎯️ The `replayShellCommand` host effect: directory administration, space artifact creation and shell command replay.
  *
@@ -190,10 +191,23 @@ export async function applyReplayShellCommandEffect({ showTransientNoticeRef, ui
         refuseReplay("view-only-access", "a read-only member asked to edit", args);
         return;
       }
-      await replayOpenArtifactV1({
+      const openOther = () => replayOpenArtifactV1({
         resolve: () => resolveArtifactOpeningWithActivationRef.current(actionId, accessRole === "viewer" && actionId === "os.open-artifact" ? { ...openingArgs, role: "viewer" } : openingArgs),
         open: (opening) => openResolvedArtifactRef.current(opening, () => isCurrentEffectOwner(effectOwner)),
         refuse: (reason, cause) => refuseReplay(reason, reason === "router-not-ready" ? "artifact router is not ready" : "artifact opening rejected", ...(cause === undefined ? [args] : [cause, args])),
+      });
+      const linked = actionId === "os.open-artifact" ? linkedOpenV1(argsRecord) : null;
+      if (linked === null) await openOther();
+      else await openLinkedArtifactV1(linked, {
+        hasTabs: core.hostMode,
+        isKept: (documentId) => core.localCatalogRef.current.documents.some((entry) => entry.documentId === documentId),
+        openKept: (documentId, show) => core.documentTransferRef.current!.openKeptFile(core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId)!, new AbortController().signal, show),
+        openOther,
+        returnToInvoker: () => core.documentTransferRef.current!.returnToProgram(baseSession),
+        dispatch: async (action) => {
+          const plugin = core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+          if (plugin) await makeEffectDispatchOne(plugin, baseSession, applyDeferredResponse, () => true, core.resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null })(action, {});
+        },
       });
     } catch (openingError) {
       refuseReplay("open-rejected", "artifact opening rejected", openingError, args);

@@ -2,7 +2,7 @@
  * @see ../🟦️.ts */
 import { describe, expect, it } from "vitest";
 import type { NodeGraphNodeRecord } from "@semio-tech/framework";
-import { openingGraphCameraV1 } from "../🟦️.ts";
+import { followingGraphCameraV1, openingGraphCameraV1 } from "../🟦️.ts";
 
 const node = (id: string, x: number, y: number) => ({ id, x, y, width: 160, height: 60, inputs: [], outputs: [] }) as unknown as NodeGraphNodeRecord;
 const unset = { x: 0, y: 0, zoom: 1 };
@@ -25,5 +25,27 @@ describe("🚪️ the opening camera of a node graph", () => {
     expect(openingGraphCameraV1({ x: 5, y: 0, zoom: 1 }, wide, 600, 400)).toBeNull();
     expect(openingGraphCameraV1(unset, [], 600, 400)).toBeNull();
     expect(openingGraphCameraV1(unset, wide, 1, 1)).toBeNull();
+  });
+});
+
+describe("🎥️ the view of a graph nobody moved", () => {
+  const small = [node("a", 0, 0), node("b", 200, 100)];
+  const framed = openingGraphCameraV1(unset, small, 600, 400)!;
+
+  it("frames a graph again that grew out of sight", () => {
+    expect(followingGraphCameraV1(framed, framed, [...small, node("c", 200, -400)], 600, 400)).toEqual(openingGraphCameraV1(unset, [...small, node("c", 200, -400)], 600, 400));
+  });
+
+  it("frames a graph again whose window became too small", () => {
+    expect(followingGraphCameraV1(framed, framed, small, 600, 120)!.zoom).toBeLessThan(1);
+  });
+
+  it("rests while everything is visible", () => {
+    expect(followingGraphCameraV1(framed, framed, [...small, node("c", 100, 0)], 600, 400)).toBeNull();
+  });
+
+  it("leaves a view alone that the user moved or that was never framed", () => {
+    expect(followingGraphCameraV1(framed, { ...framed, x: framed.x + 40 }, [...small, node("c", 200, -400)], 600, 400)).toBeNull();
+    expect(followingGraphCameraV1(null, framed, [...small, node("c", 200, -400)], 600, 400)).toBeNull();
   });
 });

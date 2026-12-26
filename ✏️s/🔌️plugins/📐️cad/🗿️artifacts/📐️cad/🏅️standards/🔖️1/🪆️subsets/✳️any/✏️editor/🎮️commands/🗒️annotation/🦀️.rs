@@ -18,6 +18,10 @@ use semio_plugin::kernel::UiDirtyScope;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, InteractionWrite};
 use semio_framework_value_derive::{FromValue, ToValue};
 
+fn layer_is_locked(document: &CadSnapshot, layer_id: &str) -> bool {
+    document.layers.iter().any(|layer| layer.locked && layer.id == layer_id)
+}
+
 //#region 🔖️DragAnnotation
 pub mod drag_annotation {
     use super::*;
@@ -44,6 +48,10 @@ pub mod drag_annotation {
             CadPaneId::StructureClassic => structure_classic::BODY_KEY,
         };
         let redraw = UiDirtyScope::Partial { window_bodies: vec![body.to_string()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false };
+        if matches!(payload.phase.as_str(), "stream" | "commit") && doc.snapshot.annotations.iter().find(|row| row.id == id).is_some_and(|row| layer_is_locked(doc.snapshot, &row.layer)) {
+            annotations::preview_offset(id, None);
+            return Ok(Emit { ui_scope: redraw, ..Default::default() });
+        }
         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
         let delta = payload.s - payload.origin;
         match payload.phase.as_str() {
@@ -94,6 +102,9 @@ pub mod patch_annotation {
 
     pub fn handle(payload: &PatchAnnotation, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let Some(current) = doc.snapshot.annotations.iter().find(|row| row.id == payload.annotation_id) else { return Ok(Emit::default()) };
+        if layer_is_locked(doc.snapshot, &current.layer) {
+            return Ok(Emit::default());
+        }
         let mut next = current.clone();
         if payload.field == "text" {
             let Some(text) = payload.value.clone() else { return Ok(Emit::default()) };
@@ -128,7 +139,7 @@ pub mod delete_annotation {
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
         let named = if payload.annotation_id.is_empty() { runtime.selected_node_ids.first().cloned().unwrap_or_default() } else { payload.annotation_id.clone() };
         let Some(row) = doc.snapshot.annotations.iter().find(|row| row.id == named) else { return Ok(Emit::default()) };
-        if doc.snapshot.layers.iter().any(|layer| layer.locked && layer.id == row.layer) {
+        if layer_is_locked(doc.snapshot, &row.layer) {
             return Ok(Emit::default());
         }
         runtime.selected_node_ids.retain(|id| *id != named);
@@ -193,6 +204,9 @@ pub mod rename_construction_plane {
 
     pub fn handle(payload: &RenameConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let Some((index, plane)) = doc.snapshot.construction_planes.iter().enumerate().find(|(_, plane)| plane.id == payload.plane_id) else { return Ok(Emit::default()) };
+        if layer_is_locked(doc.snapshot, &plane.layer) {
+            return Ok(Emit::default());
+        }
         let mut renamed = plane.clone();
         match payload.field.as_deref() {
             Some("layer") => renamed.layer = assigned(&payload.value).unwrap_or_default(),
@@ -221,7 +235,7 @@ pub mod delete_construction_plane {
     }
 
     pub fn handle(payload: &DeleteConstructionPlane, doc: &ArtifactView<'_, CadSnapshot>, _cfg: &ConfigView<'_, CadConfig>, _ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
-        Ok(if doc.snapshot.construction_planes.iter().any(|plane| plane.id == payload.plane_id && !doc.snapshot.layers.iter().any(|layer| layer.locked && layer.id == plane.layer)) { Emit::mutations(vec![CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id: payload.plane_id.clone() })]) } else { Emit::default() })
+        Ok(if doc.snapshot.construction_planes.iter().any(|plane| plane.id == payload.plane_id && !layer_is_locked(doc.snapshot, &plane.layer)) { Emit::mutations(vec![CadMutation::DeleteConstructionPlane(DeleteConstructionPlaneMutation { plane_id: payload.plane_id.clone() })]) } else { Emit::default() })
     }
 }
 //#endregion 🔖️DeleteConstructionPlane

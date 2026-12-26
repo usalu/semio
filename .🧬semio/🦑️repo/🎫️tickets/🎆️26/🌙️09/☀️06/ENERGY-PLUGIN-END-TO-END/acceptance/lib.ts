@@ -105,6 +105,8 @@ export async function select(context: Context, kind: string, pattern: RegExp): P
     await panel(context, "inspection");
     const form = () => until(async () => await context.page.locator(`[id*="/${INSPECTOR}.${kind}."]`).count(), 5000, 200);
     if (await form()) return candidate.text;
+    await context.shot("select-without-form");
+    console.log("[select] inspection tabs", JSON.stringify(await context.page.evaluate(() => [...document.querySelectorAll('[id^="framework.panelTab.framework.panel."], [id="framework.category.details"]')].map(element => `${element.id.split(".").pop()} ${element.getAttribute("data-state")} ${element.getAttribute("aria-selected") ?? element.getAttribute("aria-pressed")}`))));
     console.log("[select]", candidate.text, "no form after one click; selected:", await row.getAttribute("aria-selected"), "inspector rows:", (await rows(context, INSPECTION)).slice(0, 4).map(entry => entry.id.split("/").pop()).join());
     await panel(context, "artifact");
     await click(context, candidate.id);

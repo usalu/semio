@@ -1,0 +1,1348 @@
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+@@ -10305,6 +10305,7 @@
+  "semio-s-artifact-bim-model-diff",
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",
+  "semio-s-artifact-bim-model-kit",
+@@ -10767,6 +10768,7 @@
+  "semio-s-artifact-bim-model-entities",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures-snap",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️chrome/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🎛️ BIM window chrome: the status line of every window and the measures that set its view parameters (the plan's and the section's view, the world's projection, storey isolation
+ //! and section plane). Both are keyed by the window instance the view addresses, read that window's own config, and dispatch `setView`.
+ 
++use semio_s_artifact_bim_model_hatch::standards::v1::subsets::any::schema::inferences::hatch::{Language as HatchLanguage, LIBRARY as HATCHES};
+ use crate::editor::bim::gestures::snap::SnapKind;
+ use crate::editor::bim::tool_options::{self, ToolGroup};
+ use semio_s_artifact_bim_model_tests::editor::bim::config::BimConfig;
+@@ -13,7 +14,7 @@
+ use semio_s_artifact_bim_model_components::standards::v1::subsets::any::schema::inferences::diagnostics::SeverityCounts;
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::naming::{label, Language};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ProjectUnits;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{FamilyCategory, ProjectUnits};
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::{format, in_unit, Quantity};
+ use semio_s_artifact_bim_model_units::standards::v1::subsets::any::schema::inferences::units::line::{parse_in, readings, refusal, Entry, AMBIGUOUS, UNFINISHED};
+ use semio_plugin::ConfigView;
+@@ -454,11 +455,54 @@
+     measure
+ }
+ 
++/// 🖊️ The options of the drafting tools: the segments a line or region draws with, what a region drawing does and its hatch pattern, the width of insulation, the zigzag of a break line and the family of a detail component.
++fn drafting_options(snapshot: &ModelSnapshot, labels: &BimLabels, tool: &str, entries: &[(String, String)]) -> WindowMeasure {
++    let units = &snapshot.project.units;
++    let action = |option: &str| bim_window_action("setToolOption", Some(DslValue::object([("tool".to_string(), DslValue::String(tool.to_string())), ("option".to_string(), DslValue::String(option.to_string()))])));
++    let select = |option: &str, label: &str, fallback: &str, items: Vec<(String, String)>| {
++        let value = tool_options::chosen(entries, tool, option).unwrap_or(fallback).to_string();
++        WindowMeasure::Select { id: format!("bim.option.{tool}.{option}"), label: Some(label.to_string()), value, items: items.into_iter().map(|(value, label)| MeasureSelectItem { id: value.clone(), value, label }).collect(), on_change: action(option) }
++    };
++    let length = |option: &str, label: &str, fallback: f64| {
++        let metres = tool_options::chosen(entries, tool, option).and_then(|value| value.parse().ok()).unwrap_or(fallback);
++        let (label, value, step) = measured(label, metres, 0.05, Quantity::Length, units);
++        WindowMeasure::Number { id: format!("bim.option.{tool}.{option}"), label: Some(label), value, min: None, max: None, step: Some(step), ready: None, loading: None, waiting: None, disabled: None, on_change: action(option) }
++    };
++    let pair = |first: (&str, &str), second: (&str, &str)| vec![(first.0.to_string(), first.1.to_string()), (second.0.to_string(), second.1.to_string())];
++    let segments = || select("mode", labels.option_segments.as_str(), "line", pair(("line", labels.choice_segment_line.as_str()), ("arc", labels.choice_segment_arc.as_str())));
++    let children = match tool {
++        "detail-line" => vec![segments()],
++        "detail-region" => {
++            let tongue = if labels.locale() == semio_ui_locale::Locale::De { HatchLanguage::De } else { HatchLanguage::En };
++            let patterns = HATCHES.iter().map(|pattern| (pattern.id.to_string(), pattern.name(tongue).to_string())).chain(std::iter::once(("none".to_string(), labels.choice_no_pattern.as_str().to_string()))).collect();
++            vec![
++                select("pattern", labels.field_pattern.as_str(), "diagonal", patterns),
++                segments(),
++                select("target", labels.option_region_target.as_str(), "new", pair(("new", labels.choice_target_new.as_str()), ("hole", labels.choice_target_hole.as_str()))),
++            ]
++        }
++        "detail-component" => {
++            let held = tool_options::Family::Component.types(snapshot, language(labels)).into_iter().filter(|(id, _)| snapshot.families.get(id).is_some_and(|family| family.category == FamilyCategory::Detail));
++            vec![select("family", labels.kind_family.as_str(), "", std::iter::once((String::new(), labels.option_automatic.as_str().to_string())).chain(held).collect())]
++        }
++        "insulation" => vec![length("width", labels.option_insulation_width.as_str(), 0.2)],
++        _ => vec![length("size", labels.option_break_size.as_str(), 0.3)],
++    };
++    let mut measure = WindowMeasure::measure_group(format!("bim.option.{tool}"), labels.option_group.as_str(), children);
++    if let WindowMeasure::Group { active_utility_id, .. } = &mut measure {
++        *active_utility_id = Some(tool.to_string());
++    }
++    measure
++}
++
+ /// 🧰️ The options of the armed tool for the framework's Utility Options rail: the type (or the offer to create one when the library has none) and, for walls, the location line, the height
+ /// and the base offset.
+ pub fn tool_option_measures(snapshot: &ModelSnapshot, labels: &BimLabels, utility: &str, entries: &[(String, String)]) -> Option<WindowMeasure> {
+     if matches!(utility, "fillet" | "stair" | "terrain-point") {
+         return Some(shaping_options(labels, utility, entries, &snapshot.project.units));
++    }
++    if matches!(utility, "detail-line" | "detail-region" | "insulation" | "break-line" | "detail-component") {
++        return Some(drafting_options(snapshot, labels, utility, entries));
+     }
+     let group = tool_options::group_of(utility)?;
+     let types = group.family.types(snapshot, language(labels));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🧰️ `setToolOption`: stores the choice of one option of one drawing tool (type, location line, height, base offset) in the app config, so that it holds in every window of the person who
+-//! chose it. An empty value, or a height of zero, forgets the choice. The fillet tool stores its radius, the stair tool the shape, side, split, well and landing of its flights. A length or an
++//! chose it. An empty value, or a height of zero, forgets the choice. The fillet tool stores its radius, the stair tool the shape, side, split, well and landing of its flights, the drafting tools their segments, hole target, pattern, width, zigzag and component family. A length or an
+ //! angle is typed in the units of the project and stored in metres or degrees, so a choice keeps its size when the project changes its units. It never touches the document.
+ 
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::dispatch_context::BimDispatchCtx;
+@@ -37,6 +37,11 @@
+         ("stair", "shape") => return matches!(value, "" | "straight" | "l-turn" | "u-turn").then(|| value.to_string()),
+         ("stair", "turn") => return matches!(value, "" | "left" | "right").then(|| value.to_string()),
+         ("stair", "winders") => return if value.is_empty() { Some(String::new()) } else { value.parse::<u32>().ok().filter(|count| *count <= 8).map(|count| count.to_string()) },
++        ("detail-line" | "detail-region", "mode") => return matches!(value, "" | "line" | "arc").then(|| value.to_string()),
++        ("detail-region", "target") => return matches!(value, "" | "new" | "hole").then(|| value.to_string()),
++        ("detail-region", "pattern") => return (matches!(value, "" | "none") || semio_s_artifact_bim_model_hatch::standards::v1::subsets::any::schema::inferences::hatch::find(value).is_some()).then(|| value.to_string()),
++        ("insulation", "width") | ("break-line", "size") => return number(metres(), |metres| metres > 0.0),
++        ("detail-component", "family") => return Some(value.to_string()),
+         ("terrain-point", "z") => return number(metres(), |_| true),
+         ("roof", "shape") => return matches!(value, "" | "gable" | "flat" | "shed" | "hip" | "mansard" | "barrel" | "butterfly" | "gambrel" | "per-edge").then(|| value.to_string()),
+         ("roof", "pitch") => return number(degrees(), |degrees| degrees > 0.0 && degrees < 90.0),
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🧪️tests/🗂️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧰️set-tool-option/🧪️tests/🗂️fixtures/🔣️.json
+@@ -1,5 +1,16 @@
+ {
+   "cases": [
++    {"tool": "detail-component", "option": "family", "value": "fam-bolt", "stored": "fam-bolt"},
++    {"tool": "detail-line", "option": "mode", "value": "arc", "stored": "arc"},
++    {"tool": "detail-line", "option": "mode", "value": "curve", "stored": null},
++    {"tool": "detail-region", "option": "target", "value": "hole", "stored": "hole"},
++    {"tool": "detail-region", "option": "pattern", "value": "diagonal", "stored": "diagonal"},
++    {"tool": "detail-region", "option": "pattern", "value": "none", "stored": "none"},
++    {"tool": "detail-region", "option": "pattern", "value": "plaid", "stored": null},
++    {"tool": "insulation", "option": "width", "value": "0.16", "stored": "0.16"},
++    {"tool": "insulation", "option": "width", "value": "0", "stored": null},
++    {"tool": "break-line", "option": "size", "value": "0.4", "stored": "0.4"},
++    {"tool": "break-line", "option": "size", "value": "", "stored": ""},
+     {"tool": "stair", "option": "winders", "value": "3", "stored": "3"},
+     {"tool": "stair", "option": "winders", "value": "9", "stored": null},
+     {"tool": "stair", "option": "winders", "value": "", "stored": ""},
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️core/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧱️core/📦️packages/🦀️rust/Cargo.toml
+@@ -54,6 +54,7 @@
+ semio-s-artifact-bim-model-diff = { path = "../../../../../🧬️schema/🔺️diff/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-dispatch-context = { path = "../../../../📮️dispatch-context/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-entities = { path = "../../../../🧩️entities/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-hatch = { path = "../../../../../🧬️schema/💡️inferences/🏁️hatch/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-inferences = { path = "../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-interaction = { path = "../../../../🕹️interaction/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-kit = { path = "../../../../🧰️kit/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🗂️picks/🎛️choices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🗂️picks/🎛️choices/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::world::PROJECTION_KINDS;
+ use semio_s_artifact_bim_model_ramp_runs::editor::bim::modes::edit::windows::schedule::edit as schedule_edit;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::holds_data;
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DetailLevel, ElementClass, LocationLine, MaterialCategory, ParameterKind, Phase, PropertyKind, ScheduleCategory, ScheduleField, ScheduleKey, ScheduleOp, UnderlayContent, ViewCategory};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DetailLevel, ElementClass, FamilyCategory, LocationLine, MaterialCategory, ParameterKind, Phase, PropertyKind, ScheduleCategory, ScheduleField, ScheduleKey, ScheduleOp, UnderlayContent, ViewCategory};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use semio_s_artifact_bim_model_tests::editor::bim::terminology::BimLabels;
+ use semio_s_artifact_bim_model_viewer::editor::bim::entities::row_types::FieldRow;
+@@ -39,6 +39,11 @@
+     ("fillet", &["radius"]),
+     ("stair", &["shape", "turn", "split", "gap", "landing", "winders"]),
+     ("terrain-point", &["z"]),
++    ("detail-line", &["mode"]),
++    ("detail-region", &["pattern", "mode", "target"]),
++    ("insulation", &["width"]),
++    ("break-line", &["size"]),
++    ("detail-component", &["family"]),
+ ];
+ 
+ const CLASSES: [ElementClass; 16] = [
+@@ -238,6 +243,11 @@
+         "foundation" => labels.utility_foundation,
+         "fillet" => labels.utility_fillet,
+         "stair" => labels.utility_stair,
++        "detail-line" => labels.utility_detail_line,
++        "detail-region" => labels.utility_detail_region,
++        "insulation" => labels.utility_insulation,
++        "break-line" => labels.utility_break_line,
++        "detail-component" => labels.utility_detail_component,
+         _ => labels.utility_terrain_point,
+     })
+ }
+@@ -256,6 +266,12 @@
+         "gap" => labels.field_flight_gap,
+         "landing" => labels.field_landing_depth,
+         "winders" => labels.field_winders,
++        "mode" => labels.option_segments,
++        "target" => labels.option_region_target,
++        "pattern" => labels.field_pattern,
++        "width" => labels.option_insulation_width,
++        "size" => labels.option_break_size,
++        "family" => labels.kind_family,
+         _ => labels.field_elevation,
+     })
+ }
+@@ -270,6 +286,10 @@
+         ("stair", "shape") => list([("straight", labels.choice_straight), ("l-turn", labels.choice_l_turn), ("u-turn", labels.choice_u_turn)]),
+         ("stair", "turn") => list([("left", labels.choice_left), ("right", labels.choice_right)]),
+         ("stair", "winders") => data(0..=8),
++        ("detail-line" | "detail-region", "mode") => list([("line", labels.choice_segment_line), ("arc", labels.choice_segment_arc)]),
++        ("detail-component", "family") => entities(snapshot, "family", german).into_iter().filter(|(id, _)| snapshot.families.get(id).is_some_and(|family| family.category == FamilyCategory::Detail)).collect(),
++        ("detail-region", "target") => list([("new", labels.choice_target_new), ("hole", labels.choice_target_hole)]),
++        ("detail-region", "pattern") => LIBRARY.iter().map(|pattern| (pattern.id.to_string(), pattern.name(if german { HatchLanguage::De } else { HatchLanguage::En }).to_string())).chain(std::iter::once(("none".to_string(), word(labels.choice_no_pattern)))).collect(),
+         ("roof", "shape") => list([("gable", labels.choice_gable), ("flat", labels.choice_flat), ("shed", labels.choice_shed), ("hip", labels.choice_hip), ("mansard", labels.choice_mansard), ("barrel", labels.choice_barrel), ("butterfly", labels.choice_butterfly), ("gambrel", labels.choice_gambrel), ("per-edge", labels.choice_per_edge)]),
+         _ => return None,
+     })
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📮️dispatch-context/📦️packages/🦀️rust/Cargo.toml
+@@ -55,6 +55,7 @@
+ semio-s-artifact-bim-model-entities = { path = "../../../🧩️entities/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-formula = { path = "../../../../🧬️schema/📏️authored/📝️formula/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-incremental-tests = { path = "../../../../🧬️schema/💡️inferences/🕸️model-graph/🧪️tests/📈️incremental/📦️packages/🦀️rust" }
++semio-s-artifact-bim-model-hatch = { path = "../../../../🧬️schema/💡️inferences/🏁️hatch/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-inferences = { path = "../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-interaction = { path = "../../../🕹️interaction/📦️packages/🦀️rust" }
+ semio-s-artifact-bim-model-kit = { path = "../../../🧰️kit/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/⚠️fault-and-utility-labels/🦀️.rs
+@@ -199,6 +199,15 @@
+     option_height: "Height (0 = storey top)", "Höhe (0 = bis Geschossdecke)";
+     option_offset: "Base offset", "Basisversatz";
+     option_radius: "Fillet radius", "Ausrundungsradius";
++    option_segments: "Segments (Space)", "Segmente (Leertaste)";
++    choice_segment_line: "Straight", "Gerade";
++    choice_segment_arc: "Arc", "Bogen";
++    option_region_target: "Drawing makes (Alt+T)", "Zeichnen erzeugt (Alt+T)";
++    choice_target_new: "A new region", "Einen neuen Bereich";
++    choice_target_hole: "A hole in a region", "Ein Loch in einem Bereich";
++    choice_no_pattern: "No pattern", "Ohne Schraffur";
++    option_insulation_width: "Insulation width", "Dämmstärke";
++    option_break_size: "Zigzag size", "Zackengröße";
+     option_location: "Location line", "Bezugslinie";
+     option_location_center: "Centre line", "Mittellinie";
+     option_location_interior: "Interior face", "Innenseite";
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🖊️drafting/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️entities/🖊️drafting/🦀️.rs
+@@ -42,7 +42,12 @@
+ fn reshape(snapshot: &ModelSnapshot, id: &str, edit: impl FnOnce(&mut DetailShape) -> Option<()>) -> Option<ModelMutation> {
+     let mut shape = shape_of(snapshot, id)?.clone();
+     edit(&mut shape)?;
+-    partial::<set_detail::SetDetail, _>(id, "shape", &shape).map(ModelMutation::SetDetail)
++    set_shape(id, &shape)
++}
++
++/// ✏️ The mutation that gives the detail item `id` the geometry `shape`.
++pub fn set_shape(id: &str, shape: &DetailShape) -> Option<ModelMutation> {
++    partial::<set_detail::SetDetail, _>(id, "shape", shape).map(ModelMutation::SetDetail)
+ }
+ 
+ fn positive(text: &str) -> Option<f64> {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎛️choices/🦀️.rs
+@@ -92,11 +92,11 @@
+     for (tool, options) in TOOL_OPTIONS {
+         assert_eq!(offered(&snapshot, &format!("tool-option:{tool}")), *options);
+         for option in &every {
+-            assert_eq!(set_tool_option::stored(tool, option, "", units).is_some(), options.contains(option), "{tool}.{option}");
++            assert_eq!(set_tool_option::stored(tool, option, "", units, None).is_some(), options.contains(option), "{tool}.{option}");
+         }
+         for option in *options {
+             for (value, _) in of(&snapshot, &format!("tool-value:{tool}:{option}"), false).into_iter().flatten() {
+-                assert!(set_tool_option::stored(tool, option, &value, units).is_some(), "{tool}.{option} = {value}");
++                assert!(set_tool_option::stored(tool, option, &value, units, None).is_some(), "{tool}.{option} = {value}");
+             }
+         }
+     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️fixture/🏗️model/🦀️.rs
+@@ -105,6 +105,7 @@
+     pub surface: Surface,
+     pub selected: Vec<String>,
+     pub library: Vec<String>,
++    pub options: Vec<(String, String)>,
+     pub hidden: Vec<String>,
+     pub isolated: Vec<String>,
+     pub on_view: Option<String>,
+@@ -129,7 +130,7 @@
+             Surface::Section { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::section::WINDOW_KIND_ID,
+             Surface::Sheet { .. } => semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet::WINDOW_KIND_ID,
+         };
+-        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), labels: &BimLabels::NATIVE_EN, operations: 0 }
++        Self { snapshot, session: ToolSession::new(utility, kind), surface, selected: Vec::new(), library: Vec::new(), options: Vec::new(), hidden: Vec::new(), isolated: Vec::new(), on_view: None, entered: String::new(), eye: None, preview: Preview::default(), labels: &BimLabels::NATIVE_EN, operations: 0 }
+     }
+ 
+     pub fn pointer(&self, x: f64, y: f64, modifiers: Modifiers) -> Pointer {
+@@ -164,6 +165,7 @@
+         let mut context = ToolContext::new(&snapshot, &inference, self.surface.clone(), &format!("op{}", self.operations));
+         context.selected = &self.selected;
+         context.library = &self.library;
++        context.options = &self.options;
+         context.hidden = &self.hidden;
+         context.isolated = &self.isolated;
+         context.entered = &self.entered;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🖊️detail-grips/🦀️.rs
+@@ -0,0 +1,116 @@
++//! 🖊️ The grips of a selected detail item: every corner of a detail line or of the boundary and holes of a filled region, the middle of every segment (dragging it bends the segment into an arc; with ctrl,
++//! meta or alt held it places a new corner there) and the two ends of insulation and of a break line. A still ctrl, meta or alt press on a corner takes it out, and with it a hole of three corners.
++
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, DetailShape, Vertex};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
++use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{bent, from_point2, holes_fit, oriented, point2, same, segment_middle, P};
++
++/// 🤏️ One grip of a detail item: ring 0 is the path or the boundary, ring `n` the hole `n - 1`.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Grip {
++    Corner { ring: usize, index: usize },
++    Middle { ring: usize, index: usize },
++    End(usize),
++}
++
++/// ➰️ The vertex lists of a shape that has them, each with whether it closes.
++pub fn rings(shape: &DetailShape) -> Vec<(&[Vertex], bool)> {
++    match shape {
++        DetailShape::Line { path, closed } => vec![(path.as_slice(), *closed)],
++        DetailShape::Region { boundary, holes, .. } => std::iter::once(boundary).chain(holes).map(|ring| (ring.as_slice(), true)).collect(),
++        _ => Vec::new(),
++    }
++}
++
++/// 🤏️ The grips of a shape and where they stand, in the drawing coordinates of its host.
++pub fn grips_of(shape: &DetailShape) -> Vec<(Grip, P)> {
++    if let DetailShape::Insulation { start, end, .. } | DetailShape::Break { start, end, .. } = shape {
++        return vec![(Grip::End(0), from_point2(*start)), (Grip::End(1), from_point2(*end))];
++    }
++    let mut out = Vec::new();
++    for (ring, (vertices, closed)) in rings(shape).into_iter().enumerate() {
++        out.extend(vertices.iter().enumerate().map(|(index, vertex)| (Grip::Corner { ring, index }, from_point2(vertex.point))));
++        let spans = if closed { vertices.len() } else { vertices.len().saturating_sub(1) };
++        out.extend((0..spans).map(|index| {
++            let (from, to) = (&vertices[index], &vertices[(index + 1) % vertices.len()]);
++            (Grip::Middle { ring, index }, segment_middle(from_point2(from.point), from_point2(to.point), from.bulge))
++        }));
++    }
++    out
++}
++
++/// 🤏️ The grips of the one selected detail item when it is drawn on `on`.
++pub fn of(snapshot: &ModelSnapshot, selected: &[String], on: Option<&AnnotationHost>) -> Option<(String, Vec<(Grip, P)>)> {
++    let [only] = selected else { return None };
++    let item = snapshot.details.get(only).filter(|item| Some(&item.on) == on)?;
++    Some((only.clone(), grips_of(&item.shape))).filter(|(_, grips)| !grips.is_empty())
++}
++
++fn ring_mut(shape: &mut DetailShape, ring: usize) -> Option<&mut Vec<Vertex>> {
++    match shape {
++        DetailShape::Line { path, .. } if ring == 0 => Some(path),
++        DetailShape::Region { boundary, .. } if ring == 0 => Some(boundary),
++        DetailShape::Region { holes, .. } => holes.get_mut(ring - 1),
++        _ => None,
++    }
++}
++
++/// ✅️ A region with its rings counter-clockwise again, none when a hole no longer lies inside it.
++fn settled(mut shape: DetailShape) -> Option<DetailShape> {
++    if let DetailShape::Region { boundary, holes, .. } = &mut shape {
++        *boundary = oriented(std::mem::take(boundary));
++        holes.iter_mut().for_each(|hole| *hole = oriented(std::mem::take(hole)));
++        if !holes_fit(boundary, holes) {
++            return None;
++        }
++    }
++    Some(shape)
++}
++
++/// ✋️ The shape with `grip` moved to `to`; with `insert` a middle grip places a new corner instead of bending. None when nothing changes or the result cannot be drawn.
++pub fn moved(shape: &DetailShape, grip: Grip, to: P, insert: bool) -> Option<DetailShape> {
++    let mut next = shape.clone();
++    match grip {
++        Grip::End(end) => {
++            let (DetailShape::Insulation { start, end: finish, .. } | DetailShape::Break { start, end: finish, .. }) = &mut next else { return None };
++            *(if end == 0 { &mut *start } else { &mut *finish }) = point2(to);
++            if same(from_point2(*start), from_point2(*finish)) {
++                return None;
++            }
++        }
++        Grip::Corner { ring, index } => {
++            ring_mut(&mut next, ring)?.get_mut(index)?.point = point2(to);
++        }
++        Grip::Middle { ring, index } => {
++            let vertices = ring_mut(&mut next, ring)?;
++            let (from, end) = (from_point2(vertices.get(index)?.point), from_point2(vertices[(index + 1) % vertices.len()].point));
++            if insert {
++                vertices[index].bulge = 0.0;
++                vertices.insert(index + 1, Vertex { point: point2(to), bulge: 0.0 });
++            } else {
++                vertices[index].bulge = bent(from, to, end);
++            }
++        }
++    }
++    settled(next).filter(|next| next != shape)
++}
++
++/// ➖️ The shape without the corner `grip`: a hole of three corners goes as a whole; none when the line or boundary would vanish.
++pub fn removed(shape: &DetailShape, grip: Grip) -> Option<DetailShape> {
++    let Grip::Corner { ring, index } = grip else { return None };
++    let mut next = shape.clone();
++    let least = if matches!(shape, DetailShape::Line { .. }) { 2 } else { 3 };
++    let count = ring_mut(&mut next, ring)?.len();
++    if count <= least {
++        let DetailShape::Region { holes, .. } = &mut next else { return None };
++        if ring == 0 {
++            return None;
++        }
++        holes.remove(ring - 1);
++    } else {
++        let vertices = ring_mut(&mut next, ring)?;
++        vertices.remove(index);
++        vertices[(index + count - 2) % (count - 1)].bulge = 0.0;
++    }
++    settled(next)
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🎯️select/🦀️.rs
+@@ -18,10 +18,11 @@
+ use semio_s_artifact_bim_model_coordination::editor::bim::gestures::transform::{ghost, move_step, reshape_marks, reshape_refusal, stretch_marks};
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::elements::placement;
+ use crate::editor::bim::gestures::duplicate::minted_targets;
+-use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{axis_ends, axis_length, axis_of, axis_point_at, axis_tangent_at, bulge_through, dist, flatten, from_point2, point2, same, translate, P};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{flattened, axis_ends, axis_length, axis_of, axis_point_at, axis_tangent_at, bulge_through, dist, flatten, from_point2, point2, same, translate, P};
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{length_label, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS};
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Shape, Style};
+ use semio_s_artifact_bim_model_entities::editor::bim::entities::kind_holding;
++use semio_s_artifact_bim_model_entities::editor::bim::entities::drafting::set_shape;
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::mutations::placement::{placement_issue, width_of};
+ use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::PlanLinework;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, TopConstraint, Vertex};
+@@ -47,6 +48,8 @@
+ 
+ #[path = "🤏️grips/🦀️.rs"]
+ pub mod grips;
++#[path = "🖊️detail-grips/🦀️.rs"]
++pub mod detail_grips;
+ 
+ /// 🔧️ Which handle of a wall is dragged.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -68,6 +71,7 @@
+     Route { id: String, index: usize, from: P, current: P, turn: bool },
+     Sliding { id: String, from: (String, f64), origin: P, current: P, lift: P, along: f64, reach: f64, release: Option<Pick> },
+     Height { storey: String, value: f64, origin: f64, release: Option<Pick> },
++    Detail { id: String, grip: detail_grips::Grip, origin: P, current: P, alter: bool },
+ }
+ 
+ /// 🎯️ The select tool: its mode, which distance of the selected opening is typed (`true` the one to the host end) the temporary dimension that is typed (bound to the element it was chosen on) and the element an idle pointer is over in a plan, section or elevation.
+@@ -76,11 +80,12 @@
+     focus: Option<bool>,
+     dimension: Option<(String, usize)>,
+     hover: Option<String>,
++    grip: Option<(String, usize)>,
+ }
+ 
+ impl Default for Select {
+     fn default() -> Self {
+-        Self { mode: Mode::Idle, focus: None, dimension: None, hover: None }
++        Self { mode: Mode::Idle, focus: None, dimension: None, hover: None, grip: None }
+     }
+ }
+ 
+@@ -597,6 +602,16 @@
+         if self.dimension.as_ref().is_some_and(|(id, _)| ctx.selected != std::slice::from_ref(id)) {
+             self.dimension = None;
+         }
++        if self.grip.as_ref().is_some_and(|(id, _)| ctx.selected != std::slice::from_ref(id)) {
++            self.grip = None;
++        }
++    }
++
++    /// 🖊️ The focused grip of the selected detail item and where it stands.
++    fn focused(&self, ctx: &ToolContext<'_>) -> Option<(String, detail_grips::Grip, P)> {
++        let (_, index) = self.grip.as_ref()?;
++        let (id, grips) = detail_grips::of(ctx.snapshot, ctx.selected, ctx.host().as_ref())?;
++        grips.get(*index).map(|(grip, at)| (id, *grip, *at))
+     }
+ 
+     fn down(&mut self, ctx: &mut ToolContext<'_>, pointer: &Pointer) -> Step {
+@@ -656,6 +671,13 @@
+                 return Step::default();
+             }
+         }
++        if let Some((id, held)) = detail_grips::of(ctx.snapshot, ctx.selected, ctx.host().as_ref()).filter(|_| !matches!(ctx.surface, Surface::World { .. })) {
++            let points: Vec<P> = held.iter().map(|(_, at)| *at).collect();
++            if let Some(index) = corner_at(&points, pointer.at, reach * 1.5) {
++                self.mode = Mode::Detail { id, grip: held[index].0, origin: points[index], current: points[index], alter: pointer.modifiers.copies() };
++                return Step::default();
++            }
++        }
+         if let Some((id, points, _)) = grips::of(ctx.snapshot, ctx.selected, ctx.storey()).filter(|_| !matches!(ctx.surface, Surface::World { .. })) {
+             if let Some(index) = corner_at(&points, pointer.at, reach * 1.5) {
+                 self.mode = Mode::Route { from: points[index], current: points[index], turn: false, id, index };
+@@ -794,6 +816,18 @@
+                 let boundary = outline_of(ctx.snapshot, &id).and_then(|(_, vertices)| if insert { inserted_corner(vertices, index, to) } else { shifted_edge(vertices, index, [to[0] - from[0], to[1] - from[1]]) });
+                 boundary.and_then(|boundary| set_outline(ctx.snapshot, &id, boundary)).map_or_else(Step::default, |mutation| Step::write(ctx, mutation))
+             }
++            Mode::Detail { id, grip, origin, .. } => {
++                let still = dist(origin, pointer.at) <= DRAG_PIXELS * pointer.tolerance;
++                if still && !pointer.modifiers.copies() {
++                    return Step::default();
++                }
++                let to = match grip {
++                    _ if still => origin,
++                    detail_grips::Grip::Middle { .. } if !pointer.modifiers.copies() => pointer.at,
++                    _ => ctx.snapped(pointer, None, std::slice::from_ref(&id), &[]).point,
++                };
++                reshaped_detail(ctx, &id, grip, to, pointer.modifiers.copies(), still)
++            }
+             Mode::ColumnEnd { id, upper, .. } => level_of(ctx, &id, pointer.at).and_then(|to| dragged_column(ctx.snapshot, ctx.inference, &id, upper, to)).map_or_else(Step::default, |mutation| Step::write(ctx, mutation)),
+             Mode::Route { id, index, .. } => {
+                 let to = ctx.snapped(pointer, None, &[], &[]).point;
+@@ -845,6 +879,7 @@
+                 self.focus = None;
+                 self.dimension = None;
+                 self.hover = None;
++                self.grip = None;
+                 self.down(ctx, pointer)
+             }
+             ToolEvent::Move(pointer) => {
+@@ -866,6 +901,10 @@
+                     Mode::ColumnEnd { id, value, .. } => *value = level_of(ctx, id, pointer.at).unwrap_or(*value),
+                     Mode::Route { current, .. } => *current = ctx.snapped(pointer, None, &[], &[]).point,
+                     Mode::Height { value, .. } => *value = pointer.at[1],
++                    Mode::Detail { id, grip, current, alter, .. } => {
++                        *alter = pointer.modifiers.copies();
++                        *current = if matches!(grip, detail_grips::Grip::Middle { .. }) && !*alter { pointer.at } else { ctx.snapped(pointer, None, std::slice::from_ref(id), &[]).point };
++                    }
+                     Mode::Idle => self.hover = matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. }).then(|| ctx.pick_shown(pointer.at, pointer.tolerance * PICK_PIXELS).or_else(|| under(ctx, pointer.at, pointer.modifiers.merge()))).flatten(),
+                 }
+                 Step::default()
+@@ -878,7 +917,8 @@
+                 Step { enter: Some(String::new()), ..Step::select(targets, "replace") }
+             }
+             ToolEvent::Escape | ToolEvent::Lost => {
+-                let deselect = matches!(event, ToolEvent::Escape) && self.mode == Mode::Idle && self.dimension.is_none() && !ctx.selected.is_empty();
++                let deselect = matches!(event, ToolEvent::Escape) && self.mode == Mode::Idle && self.dimension.is_none() && self.grip.is_none() && !ctx.selected.is_empty();
++                self.grip = None;
+                 self.mode = Mode::Idle;
+                 self.focus = None;
+                 self.dimension = None;
+@@ -908,6 +948,7 @@
+         match &self.mode {
+             Mode::Drag { base, dragging: true, .. } => Some(*base),
+             Mode::Route { from, .. } => Some(*from),
++            Mode::Detail { origin, .. } => Some(*origin),
+             _ => None,
+         }
+     }
+@@ -921,7 +962,7 @@
+     }
+ 
+     fn dragging(&self) -> bool {
+-        matches!(self.mode, Mode::Route { .. } | Mode::Drag { dragging: true, .. })
++        matches!(self.mode, Mode::Route { .. } | Mode::Detail { .. } | Mode::Drag { dragging: true, .. })
+     }
+ 
+     fn busy(&self) -> bool {
+@@ -934,8 +975,22 @@
+ 
+     fn key(&mut self, ctx: &mut ToolContext<'_>, key: GestureKey) -> Option<Step> {
+         self.settle(ctx);
++        if key == GestureKey::Back && self.mode == Mode::Idle {
++            let (id, grip, at) = self.focused(ctx)?;
++            if !matches!(grip, detail_grips::Grip::Corner { .. }) {
++                return Some(Step::default());
++            }
++            self.grip = None;
++            return Some(reshaped_detail(ctx, &id, grip, at, true, true));
++        }
+         if !matches!(key, GestureKey::Next | GestureKey::Previous) {
+             return None;
++        }
++        if let Some((id, grips)) = detail_grips::of(ctx.snapshot, ctx.selected, ctx.host().as_ref()).filter(|_| self.mode == Mode::Idle) {
++            let (count, back) = (grips.len(), key == GestureKey::Previous);
++            let index = self.grip.as_ref().map_or(if back { count - 1 } else { 0 }, |(_, index)| (index + if back { count - 1 } else { 1 }) % count);
++            self.grip = Some((id, index));
++            return Some(Step::default());
+         }
+         if selected_opening(ctx.snapshot, ctx.selected).is_some() {
+             self.focus = Some(self.focus.is_some_and(|far| !far));
+@@ -950,6 +1005,12 @@
+ 
+     fn line(&mut self, ctx: &mut ToolContext<'_>, line: &str) -> Option<Step> {
+         self.settle(ctx);
++        if let Some((id, grip, at)) = self.focused(ctx).filter(|_| self.mode == Mode::Idle) {
++            let entry = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::parse_in(line, &ctx.snapshot.project.units, semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::locale_of(ctx));
++            if let Some(to) = entry.and_then(|entry| semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::resolve(&entry, Some(at), None)) {
++                return Some(reshaped_detail(ctx, &id, grip, to, false, false));
++            }
++        }
+         let distance = semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::length_in(line, &ctx.snapshot.project.units, semio_s_artifact_bim_model_coordination::editor::bim::gestures::typed::locale_of(ctx))?;
+         if let Mode::ColumnEnd { id, upper, .. } = &self.mode {
+             let (base, top) = column_span(ctx.snapshot, ctx.inference, id)?;
+@@ -995,6 +1056,10 @@
+             Mode::Idle => {
+                 if let Some((_, points, _)) = grips::of(ctx.snapshot, ctx.selected, ctx.storey()).filter(|_| matches!(ctx.surface, Surface::Plan { .. })) {
+                     marks.extend(points.into_iter().map(|at| Mark::dot(at, Style::Handle)));
++                }
++                if let Some((_, held)) = detail_grips::of(ctx.snapshot, ctx.selected, ctx.host().as_ref()).filter(|_| matches!(ctx.surface, Surface::Plan { .. } | Surface::Section { .. })) {
++                    let focused = self.grip.as_ref().map(|(_, index)| *index);
++                    marks.extend(held.into_iter().enumerate().map(|(index, (_, at))| Mark::dot(at, if focused == Some(index) { Style::Selection } else { Style::Handle })));
+                 }
+                 if let Some(id) = self.hover.as_deref().filter(|id| !ctx.selected.iter().any(|selected| selected == id)) {
+                     marks.extend(hover_marks(ctx, id));
+@@ -1082,6 +1147,19 @@
+                     marks.push(Mark::dot(*current, Style::Handle));
+                 }
+             }
++            Mode::Detail { id, grip, current, alter, .. } => {
++                if let Some(item) = ctx.snapshot.details.get(id) {
++                    let next = detail_grips::moved(&item.shape, *grip, *current, *alter);
++                    let shape = next.as_ref().unwrap_or(&item.shape);
++                    let style = if next.is_some() { Style::Ghost } else { Style::Warning };
++                    marks.extend(detail_grips::rings(shape).into_iter().map(|(ring, closed)| Mark::path(&flattened(ring, closed, FLATTEN_TOLERANCE), closed, style)));
++                    if detail_grips::rings(shape).is_empty() {
++                        let ends: Vec<P> = detail_grips::grips_of(shape).into_iter().map(|(_, at)| at).collect();
++                        marks.push(Mark::path(&ends, false, style));
++                    }
++                    marks.push(Mark::dot(*current, Style::Handle));
++                }
++            }
+             Mode::Sliding { id, from, current, along, reach, .. } => {
+                 if let Some((host, offset, _, fits)) = self.slide(ctx, id, from, *current, *along, *reach) {
+                     let width = ctx.snapshot.openings.get(id).and_then(|opening| width_of(ctx.snapshot, opening)).unwrap_or_default();
+@@ -1101,6 +1179,18 @@
+     }
+ }
+ 
++/// 🖊️ The one mutation that gives the detail item `id` the shape after `grip` went to `to`; `remove` takes a corner out on a still press.
++fn reshaped_detail(ctx: &mut ToolContext<'_>, id: &str, grip: detail_grips::Grip, to: P, alter: bool, still: bool) -> Step {
++    let Some(item) = ctx.snapshot.details.get(id) else { return Step::default() };
++    let remove = alter && still && matches!(grip, detail_grips::Grip::Corner { .. });
++    let next = if remove { detail_grips::removed(&item.shape, grip) } else { detail_grips::moved(&item.shape, grip, to, alter) };
++    match next.and_then(|shape| set_shape(id, &shape)).filter(|make| ctx.accepts(make)) {
++        Some(make) => Step::write(ctx, make),
++        None if remove => Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::CORNER_MINIMUM),
++        None => Step::refuse(semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::REJECTED),
++    }
++}
++
+ fn ring_points(ring: &[Vertex]) -> Vec<P> {
+     ring.iter().map(|vertex| from_point2(vertex.point)).collect()
+ }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🦀️.rs
+@@ -1,10 +1,13 @@
+-//! 🖊️ The drafting tools: a detail line and a filled region (click the corners, Enter or a click on the first one finishes; Back takes the last one back), insulation and a break line (click both ends) and a
++//! 🖊️ The drafting tools: a detail line and a filled region (click the corners, Enter or a click on the first one finishes; Back takes the last one back; Space switches between straight and arc segments, an arc being
++//! its end and then a point it passes through; Alt+T makes the drawn ring a hole of the selected region, else of the region under its first corner), insulation and a break line (click both ends) and a
+ //! callout (click two corners of the area: with a view selected it refers to that view, else it creates a detail view cropped to the area) and a detail component (click to place). The preview shows the linework as it will print.
+ 
+ use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::{snap_mark, GestureKey, Pointer, Step, Tool, ToolContext, ToolEvent, PICK_PIXELS, REJECTED, STOREY_MISSING};
+-use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{dist, point2, P};
++use semio_s_artifact_bim_model_storey_levels::editor::bim::gestures::plane::{bent, dist, flattened, holes_fit, on_face, oriented, point2, P};
++use semio_s_artifact_bim_model_entities::editor::bim::entities::drafting::set_shape;
+ use semio_s_artifact_bim_model_storey_levels::editor::bim::marks::{Mark, Preview, Style};
+ use semio_s_artifact_bim_model_detailing::standards::v1::subsets::any::schema::inferences::detailing::{break_line, insulation};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::outline_problem;
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, CalloutMark, DetailShape, DetailLevel, FamilyCategory, Point2, Vertex, ViewCrop, ViewKind};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::{DetailItem, View};
+ use semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation;
+@@ -13,6 +16,12 @@
+ pub const INSULATION_WIDTH: f64 = 0.2;
+ /// ⚡️ The zigzag of a new break line.
+ pub const BREAK_SIZE: f64 = 0.3;
++
++/// 🏁️ The pattern of a new filled region; the option value `none` leaves it unpatterned.
++pub const REGION_PATTERN: &str = "diagonal";
++
++/// 🫧️ How closely the preview follows an arc, in metres.
++const PREVIEW_TOLERANCE: f64 = 0.005;
+ 
+ /// 🔍️ The scale of a detail view a callout creates.
+ pub const CALLOUT_SCALE: u32 = 20;
+@@ -32,32 +41,123 @@
+     fn path(self) -> bool {
+         matches!(self, Self::Line | Self::Region)
+     }
+-}
+-
+-/// 🖊️ The points placed so far and the point under the pointer.
++
++    /// 🆔️ The tool whose options this kind reads.
++    fn tool(self) -> &'static str {
++        match self {
++            Self::Line => "detail-line",
++            Self::Region => "detail-region",
++            Self::Insulation => "insulation",
++            Self::Break => "break-line",
++            Self::Callout => "callout",
++            Self::Component => "detail-component",
++        }
++    }
++}
++
++/// 🌙️ The end of an arc waiting for the point it passes through; `closing` when it ends on the first corner.
++#[derive(Clone, Copy, Debug)]
++struct Pending {
++    end: P,
++    closing: bool,
++}
++
++/// 🖊️ The corners placed so far, the bulge of the segment leaving each, and the point under the pointer.
+ pub struct Drafted {
+     kind: Kind,
+     points: Vec<P>,
++    bulges: Vec<f64>,
++    pending: Option<Pending>,
++    arc: Option<bool>,
++    hole: Option<bool>,
+     hover: Option<P>,
+     snap: Option<Mark>,
+ }
+ 
+-fn area(points: &[P]) -> f64 {
+-    let Some(&o) = points.first() else { return 0.0 };
+-    points.iter().zip(points.iter().cycle().skip(1)).map(|(a, b)| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])).sum::<f64>() / 2.0
+-}
+-
+-fn vertices(points: &[P]) -> Vec<Vertex> {
+-    points.iter().map(|at| Vertex { point: point2(*at), bulge: 0.0 }).collect()
++fn vertices(points: &[P], bulges: &[f64]) -> Vec<Vertex> {
++    points.iter().enumerate().map(|(index, at)| Vertex { point: point2(*at), bulge: bulges.get(index).copied().unwrap_or(0.0) }).collect()
+ }
+ 
+ impl Drafted {
+     pub fn new(kind: Kind) -> Self {
+-        Self { kind, points: Vec::new(), hover: None, snap: None }
++        Self { kind, points: Vec::new(), bulges: Vec::new(), pending: None, arc: None, hole: None, hover: None, snap: None }
+     }
+ 
+     fn reset(&mut self) {
+-        *self = Self { hover: self.hover, ..Self::new(self.kind) };
++        *self = Self { hover: self.hover, arc: self.arc, hole: self.hole, ..Self::new(self.kind) };
++    }
++
++    fn option<'a>(&self, ctx: &ToolContext<'a>, name: &str) -> Option<&'a str> {
++        let key = format!("{}.{name}", self.kind.tool());
++        ctx.options.iter().find(|(held, value)| *held == key && !value.is_empty()).map(|(_, value)| value.as_str())
++    }
++
++    fn arcs(&self, ctx: &ToolContext<'_>) -> bool {
++        self.kind.path() && self.arc.unwrap_or_else(|| self.option(ctx, "mode") == Some("arc"))
++    }
++
++    fn holing(&self, ctx: &ToolContext<'_>) -> bool {
++        self.kind == Kind::Region && self.hole.unwrap_or_else(|| self.option(ctx, "target") == Some("hole"))
++    }
++
++    fn push(&mut self, at: P) {
++        self.points.push(at);
++        self.bulges.push(0.0);
++    }
++
++    /// 🌙️ Bends the segment leaving the last corner through `through` and places the waiting end.
++    fn bend(&mut self, through: Option<P>) -> bool {
++        let Some(Pending { end, closing }) = self.pending.take() else { return false };
++        if let (Some(through), Some(&from), Some(bulge)) = (through, self.points.last(), self.bulges.last_mut()) {
++            *bulge = bent(from, through, end);
++        }
++        if !closing {
++            self.push(end);
++        }
++        closing
++    }
++
++    /// 🫧️ The corners and bulges as the next click would leave them.
++    fn tentative(&self) -> (Vec<P>, Vec<f64>) {
++        let (mut points, mut bulges) = (self.points.clone(), self.bulges.clone());
++        match (self.pending, self.hover) {
++            (Some(Pending { end, closing }), hover) => {
++                if let (Some(through), Some(&from), Some(bulge)) = (hover, points.last(), bulges.last_mut()) {
++                    *bulge = bent(from, through, end);
++                }
++                if !closing {
++                    points.push(end);
++                    bulges.push(0.0);
++                }
++            }
++            (None, Some(at)) => {
++                points.push(at);
++                bulges.push(0.0);
++            }
++            (None, None) => {}
++        }
++        (points, bulges)
++    }
++
++    /// 🕳️ The region a ring starting at `first` cuts its hole into: a selected region of this host, else the last drawn one under `first`.
++    fn target<'a>(ctx: &ToolContext<'a>, first: P) -> Option<(&'a String, &'a DetailItem)> {
++        let on = ctx.host()?;
++        let snapshot = ctx.snapshot;
++        let region = |item: &DetailItem| item.on == on && matches!(&item.shape, DetailShape::Region { boundary, holes, .. } if on_face(boundary, holes, first));
++        let selected = ctx.selected.iter().find_map(|id| snapshot.details.iter().find(|(held, item)| *held == id && region(item)));
++        selected.or_else(|| snapshot.details.iter().filter(|(_, item)| region(item)).max_by(|a, b| a.1.order.cmp(&b.1.order).then(a.0.cmp(b.0))))
++    }
++
++    /// 🕳️ The shape of the target region with the drawn ring as one more hole; none when no region takes it.
++    fn holed(&self, ctx: &ToolContext<'_>, points: &[P], bulges: &[f64]) -> Option<(String, DetailShape)> {
++        if points.len() < 3 {
++            return None;
++        }
++        let (id, item) = Self::target(ctx, points[0])?;
++        let DetailShape::Region { boundary, holes, pattern, colour } = &item.shape else { return None };
++        let mut holes = holes.clone();
++        holes.push(oriented(vertices(points, bulges)));
++        holes_fit(boundary, &holes).then(|| (id.clone(), DetailShape::Region { boundary: boundary.clone(), holes, pattern: pattern.clone(), colour: *colour }))
+     }
+ 
+     fn view_referred(ctx: &ToolContext<'_>) -> Option<String> {
+@@ -73,9 +173,9 @@
+         }
+     }
+ 
+-    fn family(ctx: &ToolContext<'_>) -> Option<String> {
++    fn family(&self, ctx: &ToolContext<'_>) -> Option<String> {
+         let held = |id: &str| ctx.snapshot.families.get(id).is_some_and(|family| family.category == FamilyCategory::Detail);
+-        ctx.option("family").filter(|id| held(id)).map(str::to_string).or_else(|| ctx.library.iter().find(|id| held(id)).cloned()).or_else(|| ctx.snapshot.families.keys().find(|id| held(id)).cloned())
++        self.option(ctx, "family").filter(|id| held(id)).map(str::to_string).or_else(|| ctx.library.iter().find(|id| held(id)).cloned()).or_else(|| ctx.snapshot.families.keys().find(|id| held(id)).cloned())
+     }
+ 
+     /// 🔍️ A detail view of the parent view, cropped to the clicked area, marked by a callout bubble.
+@@ -95,21 +195,18 @@
+         Step::mutate(vec![make])
+     }
+ 
+-    fn shape(&self, ctx: &ToolContext<'_>, points: &[P], closed: bool) -> Option<DetailShape> {
+-        let number = |key: &str, standard: f64| ctx.option(key).and_then(|value| value.parse::<f64>().ok()).filter(|value| *value > 0.0).unwrap_or(standard);
++    fn shape(&self, ctx: &ToolContext<'_>, points: &[P], bulges: &[f64], closed: bool) -> Option<DetailShape> {
++        let number = |name: &str, standard: f64| self.option(ctx, name).and_then(|value| value.parse::<f64>().ok()).filter(|value| value.is_finite() && *value > 0.0).unwrap_or(standard);
+         match (self.kind, points) {
+-            (Kind::Line, [_, _, ..]) => Some(DetailShape::Line { path: vertices(points), closed }),
++            (Kind::Line, [_, _, ..]) => Some(DetailShape::Line { path: vertices(points, bulges), closed }),
+             (Kind::Region, [_, _, _, ..]) => {
+-                let mut boundary = points.to_vec();
+-                if area(&boundary) < 0.0 {
+-                    boundary.reverse();
+-                }
+-                Some(DetailShape::Region { boundary: vertices(&boundary), holes: Vec::new(), pattern: Some(ctx.option("pattern").unwrap_or("diagonal").to_string()), colour: None })
++                let pattern = Some(self.option(ctx, "pattern").unwrap_or(REGION_PATTERN)).filter(|pattern| *pattern != "none").map(str::to_string);
++                Some(DetailShape::Region { boundary: oriented(vertices(points, bulges)), holes: Vec::new(), pattern, colour: None })
+             }
+             (Kind::Insulation, [start, end, ..]) => Some(DetailShape::Insulation { start: point2(*start), end: point2(*end), width: number("width", INSULATION_WIDTH) }),
+             (Kind::Break, [start, end, ..]) => Some(DetailShape::Break { start: point2(*start), end: point2(*end), size: number("size", BREAK_SIZE) }),
+             (Kind::Callout, [first, second, ..]) => Some(DetailShape::Callout { min: point2([first[0].min(second[0]), first[1].min(second[1])]), max: point2([first[0].max(second[0]), first[1].max(second[1])]), view: Self::view_referred(ctx)? }),
+-            (Kind::Component, [at, ..]) => Some(DetailShape::Component { family: Self::family(ctx)?, position: point2(*at), rotation: 0.0, mirrored: false, parameters: Vec::new() }),
++            (Kind::Component, [at, ..]) => Some(DetailShape::Component { family: self.family(ctx)?, position: point2(*at), rotation: 0.0, mirrored: false, parameters: Vec::new() }),
+             _ => None,
+         }
+     }
+@@ -119,7 +216,12 @@
+         if self.kind == Kind::Callout && Self::view_referred(ctx).is_none() {
+             return self.detail_view(ctx, &on);
+         }
+-        let Some(shape) = self.shape(ctx, &self.points, closed) else { return Step::refuse(REJECTED) };
++        if self.holing(ctx) {
++            let Some(make) = self.holed(ctx, &self.points, &self.bulges).and_then(|(id, shape)| set_shape(&id, &shape)).filter(|make| ctx.accepts(make)) else { return Step::refuse(REJECTED) };
++            self.reset();
++            return Step::mutate(vec![make]);
++        }
++        let Some(shape) = self.shape(ctx, &self.points, &self.bulges, closed) else { return Step::refuse(REJECTED) };
+         let order = ctx.snapshot.details.values().filter(|item| item.on == on).map(|item| item.order + 1).max().unwrap_or(1);
+         let id = ctx.mint("detail");
+         let detail = DetailItem { on, shape, line_style: None, order };
+@@ -135,15 +237,27 @@
+         if ctx.host().is_none() {
+             return Step::refuse(STOREY_MISSING);
+         }
++        if self.pending.is_some() {
++            return if self.bend(Some(pointer.at)) { self.commit(ctx, true) } else { Step::default() };
++        }
+         let at = ctx.snapped(pointer, self.points.last().copied(), &[], &self.points).point;
+         let reach = pointer.tolerance * PICK_PIXELS;
++        let arcs = self.arcs(ctx) && !self.points.is_empty();
+         if self.kind.path() && self.points.len() >= 3 && self.points.first().is_some_and(|first| dist(*first, at) <= reach) {
++            if arcs {
++                self.pending = Some(Pending { end: self.points[0], closing: true });
++                return Step::default();
++            }
+             return self.commit(ctx, true);
+         }
+         if self.points.last().is_some_and(|last| dist(*last, at) <= 1e-6) {
+             return Step::default();
+         }
+-        self.points.push(at);
++        if arcs {
++            self.pending = Some(Pending { end: at, closing: false });
++            return Step::default();
++        }
++        self.push(at);
+         if self.kind == Kind::Component || (!self.kind.path() && self.points.len() == 2) {
+             return self.commit(ctx, false);
+         }
+@@ -157,15 +271,43 @@
+     }
+ 
+     fn stage(&self) -> u8 {
+-        u8::from(!self.points.is_empty())
+-    }
+-
+-    fn key(&mut self, _ctx: &mut ToolContext<'_>, key: GestureKey) -> Option<Step> {
+-        (key == GestureKey::Back && self.points.pop().is_some()).then(Step::default)
++        if self.pending.is_some() {
++            2
++        } else {
++            u8::from(!self.points.is_empty())
++        }
++    }
++
++    fn key(&mut self, ctx: &mut ToolContext<'_>, key: GestureKey) -> Option<Step> {
++        match key {
++            GestureKey::Back if self.pending.take().is_some() => Some(Step::default()),
++            GestureKey::Back => self.points.pop().map(|_| {
++                self.bulges.pop();
++                if let Some(bulge) = self.bulges.last_mut() {
++                    *bulge = 0.0;
++                }
++                Step::default()
++            }),
++            GestureKey::Mirror if self.kind.path() => {
++                self.arc = Some(!self.arcs(ctx));
++                self.pending = None;
++                Some(Step::default())
++            }
++            GestureKey::System if self.kind == Kind::Region => {
++                self.hole = Some(!self.holing(ctx));
++                Some(Step::default())
++            }
++            _ => None,
++        }
+     }
+ 
+     fn event(&mut self, ctx: &mut ToolContext<'_>, event: &ToolEvent) -> Step {
+         match event {
++            ToolEvent::Move(pointer) if self.pending.is_some() => {
++                self.hover = Some(pointer.at);
++                self.snap = None;
++                Step::default()
++            }
+             ToolEvent::Move(pointer) => {
+                 let hit = ctx.snapped(pointer, self.points.last().copied(), &[], &self.points);
+                 self.hover = Some(hit.point);
+@@ -173,7 +315,10 @@
+                 Step::default()
+             }
+             ToolEvent::Down(pointer) => self.down(ctx, pointer),
+-            ToolEvent::Finish | ToolEvent::Double(_) if self.kind.path() && !self.points.is_empty() => self.commit(ctx, false),
++            ToolEvent::Finish | ToolEvent::Double(_) if self.kind.path() && !self.points.is_empty() => {
++                let closing = self.bend(None);
++                self.commit(ctx, closing)
++            }
+             ToolEvent::Finish | ToolEvent::Double(_) | ToolEvent::Up(_) => Step::default(),
+             ToolEvent::Escape | ToolEvent::Lost => {
+                 self.reset();
+@@ -184,22 +329,34 @@
+ 
+     fn preview(&self, ctx: &ToolContext<'_>) -> Preview {
+         let mut marks: Vec<Mark> = self.points.iter().map(|at| Mark::dot(*at, Style::Handle)).collect();
+-        let mut points = self.points.clone();
+-        points.extend(self.hover);
++        let (points, bulges) = self.tentative();
+         let coordinates = |path: Vec<semio_s_artifact_bim_model_detailing::standards::v1::subsets::any::schema::inferences::detailing::Corner>| path.into_iter().map(|corner| [corner.x, corner.y]).collect::<Vec<P>>();
+-        match self.shape(ctx, &points, false) {
+-            Some(DetailShape::Insulation { start, end, width }) => marks.push(Mark::path(&coordinates(insulation(start, end, width)), false, Style::Ghost)),
+-            Some(DetailShape::Break { start, end, size }) => marks.push(Mark::path(&coordinates(break_line(start, end, size)), false, Style::Ghost)),
+-            Some(DetailShape::Callout { min, max, .. }) => marks.push(Mark::path(&[[min.x, min.y], [max.x, min.y], [max.x, max.y], [min.x, max.y]], true, Style::Ghost)),
+-            Some(DetailShape::Region { .. }) => marks.push(Mark::path(&points, true, Style::Ghost)),
+-            None if self.kind == Kind::Callout => {
+-                if let [first, second, ..] = points[..] {
+-                    marks.push(Mark::path(&[first, [second[0], first[1]], second, [first[0], second[1]]], true, Style::Ghost));
++        let outline = |ring: &[Vertex], closed: bool, style: Style| Mark::path(&flattened(ring, closed, PREVIEW_TOLERANCE), closed, style);
++        if self.holing(ctx) {
++            let first = points.first().copied().and_then(|first| Self::target(ctx, first));
++            if let Some(DetailShape::Region { boundary, holes, .. }) = first.map(|(_, item)| &item.shape) {
++                marks.push(outline(boundary, true, Style::Guide));
++                marks.extend(holes.iter().map(|hole| outline(hole, true, Style::Guide)));
++            }
++            if points.len() >= 2 {
++                let fits = points.len() < 3 || self.holed(ctx, &points, &bulges).is_some();
++                marks.push(outline(&vertices(&points, &bulges), points.len() >= 3, if fits { Style::Ghost } else { Style::Warning }));
++            }
++        } else {
++            match self.shape(ctx, &points, &bulges, false) {
++                Some(DetailShape::Insulation { start, end, width }) => marks.push(Mark::path(&coordinates(insulation(start, end, width)), false, Style::Ghost)),
++                Some(DetailShape::Break { start, end, size }) => marks.push(Mark::path(&coordinates(break_line(start, end, size)), false, Style::Ghost)),
++                Some(DetailShape::Callout { min, max, .. }) => marks.push(Mark::path(&[[min.x, min.y], [max.x, min.y], [max.x, max.y], [min.x, max.y]], true, Style::Ghost)),
++                Some(DetailShape::Region { boundary, .. }) => marks.push(outline(&boundary, true, if outline_problem(&boundary).is_some() { Style::Warning } else { Style::Ghost })),
++                None if self.kind == Kind::Callout => {
++                    if let [first, second, ..] = points[..] {
++                        marks.push(Mark::path(&[first, [second[0], first[1]], second, [first[0], second[1]]], true, Style::Ghost));
++                    }
+                 }
+-            }
+-            Some(DetailShape::Component { .. }) => marks.extend(self.hover.map(|at| Mark::dot(at, Style::Handle))),
+-            _ if points.len() >= 2 => marks.push(Mark::path(&points, false, Style::Ghost)),
+-            _ => {}
++                Some(DetailShape::Component { .. }) => marks.extend(self.hover.map(|at| Mark::dot(at, Style::Handle))),
++                _ if points.len() >= 2 => marks.push(outline(&vertices(&points, &bulges), false, Style::Ghost)),
++                _ => {}
++            }
+         }
+         marks.extend(self.snap.clone());
+         Preview::of(marks)
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,112 @@
++//! 🧪️ Drawing a region with an arc and a hole, then editing its grips, follows the language-neutral fixture whose areas `🧫️fixtures/🐍️.py` checks independently.
++
++use semio_s_artifact_bim_model_bim::editor::bim::fixture::{room, Rig};
++use semio_s_artifact_bim_model_dispatch_context::editor::bim::gestures::session::GestureKey;
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{DetailShape, FamilyCategory, Vertex};
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::signed_loop_area;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::Family;
++use serde_json::Value;
++
++const FIXTURE: &str = include_str!("../🧫️fixtures/🔣️.json");
++
++fn fixture() -> Value {
++    serde_json::from_str(FIXTURE).expect("fixture")
++}
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().expect("number")
++}
++
++fn clicks(rig: &mut Rig, steps: &Value) {
++    let mut arc = false;
++    for step in steps.as_array().expect("clicks") {
++        match step.as_str() {
++            Some(mode) => {
++                assert_eq!(mode == "arc", !arc, "the fixture switches the segment kind");
++                arc = !arc;
++                assert!(rig.key(GestureKey::Mirror).0);
++            }
++            None => {
++                rig.down(number(&step[0]), number(&step[1]));
++            }
++        }
++    }
++}
++
++fn region(rig: &Rig) -> (&Vec<Vertex>, &Vec<Vec<Vertex>>) {
++    let item = rig.snapshot.details.values().next().expect("one detail item");
++    let DetailShape::Region { boundary, holes, .. } = &item.shape else { panic!("a region expected") };
++    (boundary, holes)
++}
++
++fn drawn() -> Rig {
++    let mut rig = Rig::plan("detail-region", room());
++    clicks(&mut rig, &fixture()["drawn"]["boundaryClicks"]);
++    assert!(rig.key(GestureKey::System).0);
++    clicks(&mut rig, &fixture()["drawn"]["holeClicks"]);
++    rig
++}
++
++fn assert_vertex(got: &Vertex, want: &Value) {
++    assert!((got.point.x - number(&want[0])).abs() < 1e-9 && (got.point.y - number(&want[1])).abs() < 1e-9 && (got.bulge - number(&want[2])).abs() < 1e-9, "{got:?} {want}");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_region_with_an_arc_and_a_hole_has_the_areas_of_the_fixture() {
++    let rig = drawn();
++    let want = fixture();
++    let (boundary, holes) = region(&rig);
++    assert_eq!(rig.snapshot.details.len(), 1, "the hole goes into the region, not into a second one");
++    assert_eq!(boundary.len(), want["boundary"].as_array().unwrap().len());
++    boundary.iter().zip(want["boundary"].as_array().unwrap()).for_each(|(got, want)| assert_vertex(got, want));
++    assert_eq!(holes.len(), 1);
++    assert!((signed_loop_area(boundary) - number(&want["boundaryArea"])).abs() < 1e-9);
++    assert!((signed_loop_area(&holes[0]) - number(&want["holeAreas"][0])).abs() < 1e-9, "a hole drawn clockwise is stored counter-clockwise");
++    assert!((signed_loop_area(boundary) - signed_loop_area(&holes[0]) - number(&want["netArea"])).abs() < 1e-9);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn grips_move_corners_and_bend_segments_in_one_step_each() {
++    for edit in fixture()["edits"].as_array().unwrap() {
++        let drawing = drawn();
++        let mut rig = Rig::plan("select", drawing.snapshot.clone());
++        rig.selected = rig.snapshot.details.keys().cloned().collect();
++        rig.down(number(&edit["press"][0]), number(&edit["press"][1]));
++        let step = rig.up(number(&edit["release"][0]), number(&edit["release"][1]));
++        assert_eq!(step.mutations.len(), 1, "{}", edit["name"]);
++        let at = edit["vertex"].as_u64().unwrap() as usize;
++        assert_vertex(&region(&rig).0[at], &edit["expected"]);
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_grip_is_reachable_and_movable_by_keyboard() {
++    let drawing = drawn();
++    let mut rig = Rig::plan("select", drawing.snapshot.clone());
++    rig.selected = rig.snapshot.details.keys().cloned().collect();
++    assert!(rig.key(GestureKey::Next).0);
++    assert_eq!(rig.typed("9, 9").mutations.len(), 1);
++    assert_vertex(&region(&rig).0[0], &serde_json::json!([9, 9, 0]));
++    (0..8).for_each(|_| assert!(rig.key(GestureKey::Next).0));
++    assert_eq!(rig.key(GestureKey::Back).1.mutations.len(), 1, "the first corner of the hole, after the eight grips of the boundary");
++    assert_eq!(region(&rig).1[0].len(), 3);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_detail_component_tool_places_the_family_its_option_names() {
++    let mut snapshot = room();
++    for id in ["fam-bolt", "fam-anchor"] {
++        snapshot.families.cold_insert(id.into(), Family { name: id.into(), category: FamilyCategory::Detail });
++    }
++    let chosen = |options: Vec<(String, String)>| {
++        let mut rig = Rig::plan("detail-component", snapshot.clone());
++        rig.options = options;
++        rig.down(10.0, 10.0);
++        match &rig.snapshot.details.values().next().expect("one detail item").shape {
++            DetailShape::Component { family, .. } => family.clone(),
++            other => panic!("a detail component expected, got {other:?}"),
++        }
++    };
++    assert_eq!(chosen(Vec::new()), "fam-anchor", "without a choice the first detail family");
++    assert_eq!(chosen(vec![("detail-component.family".into(), "fam-bolt".into())]), "fam-bolt");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🧪️tests/🧫️fixtures/🐍️.py
+@@ -0,0 +1,36 @@
++"""🔮️ Independent oracle of the region areas in 🔣️.json: each arc is sampled from its own centre and the shoelace sum of the samples, holes subtracted, must match the closed form in the fixture."""
++
++import json
++import math
++from pathlib import Path
++
++STEPS = 20000
++
++
++def samples(ring):
++    points = []
++    for index, (x, y, bulge) in enumerate(ring):
++        u, v, _ = ring[(index + 1) % len(ring)]
++        points.append((x, y))
++        if bulge:
++            chord = math.hypot(u - x, v - y)
++            sweep = 4 * math.atan(bulge)
++            offset = chord / 2 / math.tan(sweep / 2)
++            cx = (x + u) / 2 - (v - y) / chord * offset
++            cy = (y + v) / 2 + (u - x) / chord * offset
++            radius, start = math.hypot(x - cx, y - cy), math.atan2(y - cy, x - cx)
++            points += [(cx + radius * math.cos(start + sweep * k / STEPS), cy + radius * math.sin(start + sweep * k / STEPS)) for k in range(1, STEPS)]
++    return points
++
++
++def area(ring):
++    points = samples(ring)
++    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(points, points[1:] + points[:1])) / 2
++
++
++fixture = json.loads((Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++outer, holes = area(fixture["boundary"]), [area(hole) for hole in fixture["holes"]]
++assert math.isclose(outer, fixture["boundaryArea"], abs_tol=1e-6), outer
++assert all(math.isclose(got, want, abs_tol=1e-6) for got, want in zip(holes, fixture["holeAreas"], strict=True)), holes
++assert math.isclose(outer - sum(holes), fixture["netArea"], abs_tol=1e-6), outer - sum(holes)
++print(f"ok: net area {outer - sum(holes):.9f}")
+--- /dev/null
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📏️annotate/🖊️drafted/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,16 @@
++{
++  "note": "Vertices are [x, y, bulge]: bulge is tan(sweep / 4) of the segment leaving the vertex, positive to the right of travel. Areas are square metres by the shoelace sum plus the circular segments.",
++  "boundary": [[10, 10, 0], [14, 10, 1], [14, 13, 0], [10, 13, 0]],
++  "holes": [[[11, 11, 0], [12, 11, 0], [12, 12, 0], [11, 12, 0]]],
++  "boundaryArea": 15.534291735288518,
++  "holeAreas": [1.0],
++  "netArea": 14.534291735288518,
++  "drawn": {
++    "boundaryClicks": [[10, 10], [14, 10], "arc", [14, 13], [15.5, 11.5], "line", [10, 13], [10, 10]],
++    "holeClicks": [[11, 11], [11, 12], [12, 12], [12, 11], [11, 11]]
++  },
++  "edits": [
++    {"name": "corner", "press": [10, 10], "release": [9, 9], "vertex": 0, "expected": [9, 9, 0]},
++    {"name": "bend", "press": [12, 10], "release": [12, 9], "vertex": 0, "expected": [10, 10, 0.5]}
++  ]
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/📐️plane/🦀️.rs
+@@ -5,6 +5,7 @@
+ use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{Axis, Point2, Vertex};
+ use semio_framework_geometry::bulge::BulgeSeg;
+ use semio_framework_geometry::Point;
++use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::signed_loop_area;
+ 
+ /// 📍️ A point of the plan in metres.
+ pub type P = [f64; 2];
+@@ -162,3 +163,72 @@
+ }
+ 
+ 
++
++/// 🌙️ A bulge below this is a straight segment.
++pub const STRAIGHT: f64 = 1e-3;
++
++/// ➰️ The flattened points of a ring or path of bulged vertices; a closed one repeats no closing point.
++pub fn flattened(vertices: &[Vertex], closed: bool, tolerance: f64) -> Vec<P> {
++    let Some(first) = vertices.first() else { return Vec::new() };
++    let mut points = vec![from_point2(first.point)];
++    let spans = if closed { vertices.len() } else { vertices.len() - 1 };
++    for index in 0..spans {
++        let (from, to) = (&vertices[index], &vertices[(index + 1) % vertices.len()]);
++        points.extend(flatten(from_point2(from.point), from_point2(to.point), from.bulge, tolerance).into_iter().skip(1));
++    }
++    if closed && points.len() > 1 {
++        points.pop();
++    }
++    points
++}
++
++/// 🔃️ The ring running the other way: the same arcs, each with its bulge negated.
++pub fn reversed(ring: &[Vertex]) -> Vec<Vertex> {
++    let count = ring.len();
++    (0..count).map(|index| Vertex { point: ring[count - 1 - index].point, bulge: 0.0 - ring[(2 * count - 2 - index) % count].bulge }).collect()
++}
++
++/// 🧭️ The ring of bulged vertices running counter-clockwise, as every stored outline does.
++pub fn oriented(ring: Vec<Vertex>) -> Vec<Vertex> {
++    if signed_loop_area(&ring) < 0.0 {
++        reversed(&ring)
++    } else {
++        ring
++    }
++}
++
++/// 📍️ The middle of the segment from `from` to `to`: of the chord, or of the arc its bulge states.
++pub fn segment_middle(from: P, to: P, bulge: f64) -> P {
++    let [x, y] = mid(from, to);
++    [x + (to[1] - from[1]) * bulge / 2.0, y - (to[0] - from[0]) * bulge / 2.0]
++}
++
++/// 🌙️ The bulge of the segment from `from` to `to` bent through `through`: zero when the three are nearly collinear.
++pub fn bent(from: P, through: P, to: P) -> f64 {
++    bulge_through(from, through, to).filter(|bulge| bulge.abs() >= STRAIGHT).unwrap_or(0.0)
++}
++
++fn inside(ring: &[P], p: P) -> bool {
++    ring.iter().zip(ring.iter().cycle().skip(1)).filter(|(a, b)| (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).count() % 2 == 1
++}
++
++fn crosses(first: &[P], second: &[P]) -> bool {
++    let side = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
++    let edges = |ring: &[P]| (0..ring.len()).map(|index| (ring[index], ring[(index + 1) % ring.len()])).collect::<Vec<_>>();
++    let others = edges(second);
++    edges(first).into_iter().any(|(a, b)| others.iter().any(|&(c, d)| side(c, d, a) * side(c, d, b) < 0.0 && side(a, b, c) * side(a, b, d) < 0.0))
++}
++
++/// 🕳️ Whether every hole lies inside the boundary and apart from the other holes, arcs taken as chords within a millimetre.
++pub fn holes_fit(boundary: &[Vertex], holes: &[Vec<Vertex>]) -> bool {
++    let outer = flattened(boundary, true, 0.001);
++    let rings: Vec<Vec<P>> = holes.iter().map(|hole| flattened(hole, true, 0.001)).collect();
++    rings.iter().enumerate().all(|(index, ring)| {
++        ring.iter().all(|p| inside(&outer, *p)) && !crosses(ring, &outer) && rings.iter().enumerate().all(|(other, second)| other == index || (!crosses(ring, second) && ring.iter().all(|p| !inside(second, *p))))
++    })
++}
++
++/// 🎯️ Whether `p` lies on the face of the region: inside its boundary and outside its holes.
++pub fn on_face(boundary: &[Vertex], holes: &[Vec<Vertex>], p: P) -> bool {
++    inside(&flattened(boundary, true, 0.001), p) && !holes.iter().any(|hole| inside(&flattened(hole, true, 0.001), p))
++}
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -11,6 +11,12 @@
+             pub mod annotate {
+                 #[cfg(test)]
+                 #[path = "../../../../../📏️annotate/🧪️tests/🔬️unit/🦀️.rs"]
++                pub mod tests;
++            }
++            #[path = "."]
++            pub mod drafted {
++                #[cfg(test)]
++                #[path = "../../../../../📏️annotate/🖊️drafted/🧪️tests/🔬️unit/🦀️.rs"]
+                 pub mod tests;
+             }
+             #[path = "."]
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖋️dxf/🦀️.rs
+@@ -174,6 +174,7 @@
+                 if let Some(fill) = region.fill {
+                     for entity in self.entities.iter_mut().skip(first) {
+                         if let DxfEntity::Polyline(line) = entity {
++                            line.unknown_group_codes.retain(|(code, _)| *code != 62);
+                             line.unknown_group_codes.push((62, int(aci([fill.r, fill.g, fill.b]))));
+                         }
+                     }
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖊️detailing/🦀️.rs
+@@ -5,7 +5,7 @@
+ 
+ use semio_s_artifact_bim_model_ramp_runs::standards::v1::subsets::any::schema::inferences::families;
+ use semio_s_artifact_bim_model_hatch::standards::v1::subsets::any::schema::inferences::hatch::{self, HatchFill, Placement, Status};
+-use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, DetailShape, Point2, Vertex};
++use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::{AnnotationHost, DetailShape, Point2, Rgb, Vertex};
+ use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+ use std::f64::consts::{PI, TAU};
+ 
+@@ -44,6 +44,7 @@
+ pub struct Fill {
+     pub element: String,
+     pub solid: bool,
++    pub colour: Option<Rgb>,
+     pub outer: Vec<Corner>,
+     pub holes: Vec<Vec<Corner>>,
+ }
+@@ -184,7 +185,7 @@
+             DetailShape::Region { boundary, holes, pattern, colour } => {
+                 let outer = corners(boundary);
+                 let inner: Vec<Vec<Corner>> = holes.iter().map(|hole| corners(hole)).collect();
+-                self.fills.push(Fill { element: element.to_string(), solid: colour.is_some() || pattern.as_deref().and_then(hatch::find).is_some_and(|row| row.solid), outer: outer.clone(), holes: inner.clone() });
++                self.fills.push(Fill { element: element.to_string(), solid: colour.is_some() || pattern.as_deref().and_then(hatch::find).is_some_and(|row| row.solid), colour: *colour, outer: outer.clone(), holes: inner.clone() });
+                 if let Some(pattern) = pattern {
+                     let rings: Vec<Vec<[f64; 2]>> = std::iter::once(&outer).chain(inner.iter()).map(|ring| polygon(ring)).collect();
+                     for [from, to] in hatched(pattern, &rings, scale) {
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🖌️graphics/🦀️.rs
+@@ -152,7 +152,8 @@
+ 
+ /// 🖊️ The pen `element` is drawn with in the view, none when it equals the default strokes. A `line_weight` override weighs projection and cut alike; a line style override brings its weight, dash and colour unless stated beside it.
+ pub fn pen(snapshot: &ModelSnapshot, view: &str, element: &str, category: Option<ViewCategory>) -> Option<ElementPen> {
+-    let merged = overrides(snapshot, view, element, category);
++    let mut merged = overrides(snapshot, view, element, category);
++    merged.line_style = merged.line_style.or_else(|| snapshot.details.get(element).and_then(|item| item.line_style.clone()));
+     let object = category.map(|category| snapshot.object_styles.get(category.name()).cloned().unwrap_or_else(|| ObjectStyle::standard(category)));
+     let style = merged.line_style.as_ref().or_else(|| object.as_ref().and_then(|row| row.line_style.as_ref())).and_then(|id| snapshot.line_styles.get(id));
+     let overriding = merged.line_style.is_some().then_some(style).flatten();
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🖊️drafting/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🗺️plan-linework/🖊️drafting/🦀️.rs
+@@ -34,7 +34,11 @@
+ pub fn draw(sheet: &mut Sheet, drafting: &Drafting, scale: u32) {
+     for fill in &drafting.fills {
+         if fill.solid {
++            let count = sheet.regions.len();
+             sheet.region(&fill.element, PlanKind::DetailRegion, PlanStyle::Cut, path(&fill.outer), fill.holes.iter().map(|hole| path(hole)).collect());
++            for region in &mut sheet.regions[count..] {
++                region.fill = fill.colour;
++            }
+         }
+     }
+     for stroke in &drafting.strokes {
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -27720,6 +27720,7 @@
+  "semio-s-artifact-bim-model-diff",
+  "semio-s-artifact-bim-model-dispatch-context",
+  "semio-s-artifact-bim-model-entities",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",
+  "semio-s-artifact-bim-model-kit",
+@@ -28132,6 +28133,7 @@
+  "semio-s-artifact-bim-model-entities",
+  "semio-s-artifact-bim-model-formula",
+  "semio-s-artifact-bim-model-gestures-snap",
++ "semio-s-artifact-bim-model-hatch",
+  "semio-s-artifact-bim-model-incremental-tests",
+  "semio-s-artifact-bim-model-inferences",
+  "semio-s-artifact-bim-model-interaction",

@@ -1,0 +1,360 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🟦️.ts
+@@ -0,0 +1,83 @@
++/** 📥️ The imports on their way: each from the moment its file is chosen or dropped until the program shows what came of it. */
++
++export type ImportRunningV1 = Readonly<{ id: number; name: string; startedAtMs: number }>;
++
++export function createImportsRunningV1(now: () => number = Date.now) {
++  let running: readonly ImportRunningV1[] = [];
++  let next = 0;
++  const listeners = new Set<() => void>();
++  const publish = (imports: readonly ImportRunningV1[]): void => {
++    running = imports;
++    for (const listener of [...listeners]) listener();
++  };
++  return {
++    get: (): readonly ImportRunningV1[] => running,
++    subscribe: (listener: () => void): (() => void) => {
++      listeners.add(listener);
++      return () => void listeners.delete(listener);
++    },
++    begin: (name: string): number => {
++      publish([...running, { id: ++next, name, startedAtMs: now() }]);
++      return next;
++    },
++    end: (id: number): void => {
++      if (running.some((held) => held.id === id)) publish(running.filter((held) => held.id !== id));
++    },
++  };
++}
++
++export const importsRunningV1 = createImportsRunningV1();
++
++export type ImportArrivalPortsV1 = Readonly<{
++  /** 🧾️ The names of the steps in the program's history; an import adds one. */
++  steps: () => readonly string[];
++  /** 🧊️ How often what the windows draw has changed, `null` when no window draws the document. */
++  drawn: () => number | null;
++  /** 📦️ How much the windows draw of the objects: it grows when imported objects arrive. */
++  size: () => number;
++  /** 👤️ Whether the program instance that took the file still stands. */
++  current: () => boolean;
++  /** 👂️ Calls `changed` whenever steps, drawings or the program may have changed. */
++  watch: (changed: () => void) => () => void;
++  /** 🧯️ Calls `failed` when the program reports that an operation of this instance faulted or it stops. */
++  faults: (failed: () => void) => () => void;
++}>;
++
++/** 🎬️ One import: `taken` once the program has the whole file, `refused` when it took none of it. The program accepts a file before it
++ * has built what is in it, so after `taken` the import stays until the windows draw more than before or a new history step stands drawn,
++ * a fault is reported or the program is gone. */
++export function trackImportRunningV1(name: string, ports: ImportArrivalPortsV1, imports: ReturnType<typeof createImportsRunningV1> = importsRunningV1) {
++  const id = imports.begin(name);
++  const known = new Set(ports.steps());
++  const before = ports.drawn();
++  const sized = ports.size();
++  const release: (() => void)[] = [];
++  let taken = false;
++  let over = false;
++  const end = (): void => {
++    if (over) return;
++    over = true;
++    for (const stop of release.splice(0)) stop();
++    imports.end(id);
++  };
++  const judge = (): void => {
++    if (!ports.current()) return end();
++    if (taken && (ports.size() > sized || (ports.steps().some((step) => !known.has(step)) && (before === null || ports.drawn() !== before)))) end();
++  };
++  release.push(ports.faults(end), ports.watch(judge));
++  return {
++    taken: (): void => {
++      taken = true;
++      judge();
++    },
++    refused: end,
++  };
++}
++
++export const IMPORT_RUNNING_SLOW_MS = 10_000;
++
++export const IMPORT_RUNNING_TEXT_V1 = {
++  importing: { en: "Importing “{name}”…", de: "„{name}“ wird importiert …" },
++  seconds: { en: "({seconds} s)", de: "({seconds} s)" },
++  slow: { en: "Large files can take a few minutes.", de: "Große Dateien können einige Minuten dauern." },
++} as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🟦️.tsx
+@@ -0,0 +1,36 @@
++/** 📥️ The calm band of the imports on their way: announced once, the seconds shown but not read out, no cancel while the program cannot cancel. */
++import * as React from "../../⚛️react-port/🟦️.ts";
++import { pluginActorTraps } from "../../🔌️PluginRuntime/🟦️.tsx";
++import { NoticeCell, NoticeStack } from "../🧱️notice-bands/🟦️.tsx";
++import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
++import { IMPORT_RUNNING_SLOW_MS, IMPORT_RUNNING_TEXT_V1, importsRunningV1 } from "./🟦️.ts";
++
++export function ImportRunningBandV1({ locale, imports = importsRunningV1 }: Readonly<{ locale: string; imports?: typeof importsRunningV1 }>): React.ReactElement | null {
++  const running = React.useSyncExternalStore(imports.subscribe, imports.get, imports.get);
++  const [now, setNow] = React.useState(() => Date.now());
++  React.useEffect(() => pluginActorTraps.subscribe(() => imports.get().forEach((held) => imports.end(held.id))), [imports]);
++  React.useEffect(() => {
++    if (running.length === 0) return undefined;
++    setNow(Date.now());
++    const timer = setInterval(() => setNow(Date.now()), 1_000);
++    return () => clearInterval(timer);
++  }, [running.length]);
++  if (running.length === 0) return null;
++  const text = (label: Readonly<Record<string, string>>) => localizedLabelTextV1(label, locale);
++  return (
++    <NoticeStack data-semio-notice-stack="import" className="top-[var(--navbar-band-height)] left-1/2 z-[46] max-w-[90vw] -translate-x-1/2">
++      {running.map((held) => (
++        <NoticeCell key={held.id} className="flex-row items-center gap-single">
++          <span data-semio-import-running="" className="flex items-center gap-single">
++            <span aria-hidden="true" className="inline-block size-3 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" />
++            <span role="status" aria-live="polite">
++              {text(IMPORT_RUNNING_TEXT_V1.importing).replace("{name}", () => held.name)}
++              {now - held.startedAtMs < IMPORT_RUNNING_SLOW_MS ? null : ` ${text(IMPORT_RUNNING_TEXT_V1.slow)}`}
++            </span>
++            <span aria-hidden="true">{text(IMPORT_RUNNING_TEXT_V1.seconds).replace("{seconds}", String(Math.max(0, Math.floor((now - held.startedAtMs) / 1_000))))}</span>
++          </span>
++        </NoticeCell>
++      ))}
++    </NoticeStack>
++  );
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📥️import-running/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,104 @@
++/** 📥️ Law: an import is shown from the chosen file until a new history step stands drawn, a fault or the loss of the program, never by a timer. */
++// @vitest-environment jsdom
++import { act, cleanup, render } from "@testing-library/react";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { createImportsRunningV1, trackImportRunningV1, type ImportArrivalPortsV1 } from "../🟦️.ts";
++import { ImportRunningBandV1 } from "../🟦️.tsx";
++
++afterEach(() => {
++  cleanup();
++  vi.useRealTimers();
++});
++
++function program() {
++  const state = { steps: ["start"], drawn: 1 as number | null, size: 10, current: true };
++  const changes = new Set<() => void>();
++  const faults = new Set<() => void>();
++  const ports: ImportArrivalPortsV1 = {
++    steps: () => state.steps,
++    drawn: () => state.drawn,
++    size: () => state.size,
++    current: () => state.current,
++    watch: (changed) => (changes.add(changed), () => void changes.delete(changed)),
++    faults: (failed) => (faults.add(failed), () => void faults.delete(failed)),
++  };
++  return { state, ports, change: () => [...changes].forEach((one) => one()), fault: () => [...faults].forEach((one) => one()), watching: () => changes.size + faults.size };
++}
++
++describe("running import", () => {
++  it("stays after the program took the file until the new step is drawn", () => {
++    const imports = createImportsRunningV1();
++    const guest = program();
++    const running = trackImportRunningV1("boxes.obj", guest.ports, imports);
++    running.taken();
++    expect(imports.get().map((held) => held.name)).toEqual(["boxes.obj"]);
++    guest.state.steps = ["start", "import"];
++    guest.change();
++    expect(imports.get()).toHaveLength(1);
++    guest.state.drawn = 2;
++    guest.change();
++    expect(imports.get()).toHaveLength(0);
++    expect(guest.watching()).toBe(0);
++  });
++
++  it("ends when the windows draw more, even before the history says so", () => {
++    const imports = createImportsRunningV1();
++    const guest = program();
++    trackImportRunningV1("a.obj", guest.ports, imports).taken();
++    guest.state.size = 200;
++    guest.change();
++    expect(imports.get()).toHaveLength(0);
++  });
++
++  it("ends at once when the step is already drawn, or where nothing draws", () => {
++    for (const drawn of [1, null]) {
++      const imports = createImportsRunningV1();
++      const guest = program();
++      guest.state.drawn = drawn;
++      const running = trackImportRunningV1("a.obj", guest.ports, imports);
++      guest.state.steps = ["start", "import"];
++      guest.state.drawn = drawn === null ? null : 2;
++      guest.change();
++      expect(imports.get()).toHaveLength(1);
++      running.taken();
++      expect(imports.get()).toHaveLength(0);
++    }
++  });
++
++  it("ends on refusal, fault and a program that is gone, and keeps two apart", () => {
++    const imports = createImportsRunningV1();
++    const guest = program();
++    const first = trackImportRunningV1("a.obj", guest.ports, imports);
++    trackImportRunningV1("b.obj", guest.ports, imports);
++    first.refused();
++    expect(imports.get().map((held) => held.name)).toEqual(["b.obj"]);
++    guest.fault();
++    expect(imports.get()).toHaveLength(0);
++    trackImportRunningV1("c.obj", guest.ports, imports);
++    guest.state.current = false;
++    guest.change();
++    expect(imports.get()).toHaveLength(0);
++  });
++
++  it("is announced once in English and German, counts seconds beside it and has no button", () => {
++    vi.useFakeTimers();
++    for (const [locale, said, slow] of [["en", "Importing “boxes.obj”…", "Large files can take a few minutes."], ["de", "„boxes.obj“ wird importiert …", "Große Dateien können einige Minuten dauern."]] as const) {
++      const imports = createImportsRunningV1();
++      const view = render(<ImportRunningBandV1 locale={locale} imports={imports} />);
++      expect(view.container.querySelector("[data-semio-import-running]")).toBeNull();
++      act(() => void imports.begin("boxes.obj"));
++      const status = () => view.getByRole("status").textContent;
++      expect(status()).toBe(said);
++      act(() => vi.advanceTimersByTime(9_000));
++      expect(status()).toBe(said);
++      expect(view.container.querySelector("[data-semio-import-running]")!.textContent).toContain("(9 s)");
++      act(() => vi.advanceTimersByTime(2_000));
++      expect(status()).toBe(`${said} ${slow}`);
++      expect(view.container.querySelector("button")).toBeNull();
++      expect(view.container.querySelector(".motion-reduce\\:animate-none")).not.toBeNull();
++      act(() => imports.end(imports.get()[0]!.id));
++      expect(view.container.querySelector("[data-semio-import-running]")).toBeNull();
++      cleanup();
++    }
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -58,6 +58,7 @@
+ import { BrowserRecoveryKeeperV1, CommandRestartOfferV1, browserRecoveryV1, DocumentOpeningGateV1 } from "./🛟️browser-recovery/🟦️.tsx";
+ import { noteRecoveryRestartV1 } from "./🛟️browser-recovery/🟦️.ts";
+ import { useShellHeldControlsV1 } from "./🚦️held-controls/🟦️.ts";
++import { ImportRunningBandV1 } from "./📥️import-running/🟦️.tsx";
+ import { windowLayoutSignatureV1 } from "../🌐️World3dHost/🪟️window-view-store/💾️persisted/🗺️layout/🟦️.ts";
+ import { resolveFrameworkLayoutSeed } from "../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { seededActiveWindowId } from "./🎚️shell-model/🟦️.tsx";
+@@ -378,6 +379,7 @@
+           )}
+           {closePrompt === null ? null : <DocumentCloseDialog name={closePrompt.name} locale={uiLocale} failure={closePrompt.failure} saving={closePrompt.phase === "saving"} onKeep={closePrompt.onKeep} onDiscard={closePrompt.onDiscard} />}
+           {transientNotice ? <TransientNotice notice={transientNotice} closeLabel={shellLabel("ui.common.close")} onClose={() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null })} /> : null}
++          <ImportRunningBandV1 locale={uiLocale} />
+           {installingPluginIds.length > 0 || commandStalls.length > 0 ? (
+             <NoticeStack data-semio-notice-stack="install" className="top-[var(--navbar-band-height)] left-1/2 max-w-[90vw] -translate-x-1/2">
+               {installingPluginIds.length === 0 ? null : (
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -25,6 +25,10 @@
+ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { coerceWireBytes } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
++import { trackImportRunningV1 } from "../../📥️import-running/🟦️.ts";
++import { world3dShownV1 } from "../../../🌐️World3dHost/🖼️last-picture/🪞️shown/🟦️.ts";
++import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { programHistoryProjectionV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+ import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+@@ -161,6 +165,27 @@
+ }) {
+   const { accept, readAs, importAction, multiple, args, maxFileBytes } = effect.requestFileOpen;
+   const filter = accept || ".spk,.dsl,.ops,application/octet-stream";
++  const importRunning = (name: string) => {
++    const handle = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;
++    return trackImportRunningV1(name, {
++      steps: () => (core.historyStore === undefined ? [] : Object.keys(programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(baseSession), EMPTY_SHELL_HISTORY_PROJECTION_V1).entries)),
++      drawn: () => (world3dShownV1.all().length === 0 ? null : world3dShownV1.revision()),
++      size: () => world3dShownV1.all().reduce((total, window) => total + window.scene.instancesJson.length, 0),
++      current: () => isCurrentEffectOwner(effectOwner),
++      watch: (changed) => {
++        const stops = [core.historyStore?.subscribe(changed), world3dShownV1.subscribe(changed)];
++        const alive = setInterval(changed, 1_000);
++        return () => {
++          clearInterval(alive);
++          for (const stop of stops) stop?.();
++        };
++      },
++      faults: (failed) => {
++        const stop = handle?.subscribeOperationFaults?.(baseSession.instanceId, failed);
++        return () => void stop?.();
++      },
++    });
++  };
+   const actor = effectOwner.browserActor === undefined ? null : core.directBrowserActorForSession(baseSession);
+   if (effectOwner.browserActor !== undefined && (actor === null || !isCurrentEffectOwner(effectOwner))) return;
+   if (typeof args === "object" && args !== null && "originalMedia" in args) {
+@@ -182,6 +207,7 @@
+     })();
+     const transfers = core.documentTransferRef.current;
+     let pickedName = "";
++    let running: ReturnType<typeof importRunning> | undefined;
+     let published: unknown;
+     const unsubscribe = host?.subscribeOperationFaults?.(baseSession.instanceId, (error) => { published = error; });
+     try {
+@@ -191,10 +217,14 @@
+       };
+       const status = await pickOriginalMedia(request, exchange, select, current, (file) => {
+         pickedName = file.name;
++        running = importRunning(file.name);
+         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+       });
++      if (status === "cancelled") running?.refused();
++      else running?.taken();
+       if (status === "cancelled" && pickedName) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
+     } catch (error) {
++      running?.refused();
+       if (!pickedName) throw error;
+       const message = error instanceof Error ? error.message : "";
+       const code = message === ORIGINAL_MEDIA_EMPTY ? "import-empty" : message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
+@@ -218,11 +248,23 @@
+       for (const file of files) transfers.notifyDocumentTransfer("action-file-failed", file.name, "error");
+       return;
+     }
++    let running: ReturnType<typeof importRunning> | undefined;
+     await sendNaturalFilesToActionV1({
+       spec: fileAction, actionId: importAction || "importSnapshot", args: encodePackValue(args ?? {}), instanceId: baseSession.instanceId,
+-      send, files, word: (told) => settledFaultNoticeV1(told, baseSession.app, uiTerminologyRef.current), show: (words) => showTransientNoticeRef.current(words.text, words.kind, words.code),
++      send: async (...sent) => {
++        try {
++          await send(...sent);
++          running?.taken();
++        } catch (error) {
++          running?.refused();
++          throw error;
++        }
++      }, files, word: (told) => settledFaultNoticeV1(told, baseSession.app, uiTerminologyRef.current), show: (words) => showTransientNoticeRef.current(words.text, words.kind, words.code),
+       notify: (notice, name, options) => transfers.notifyDocumentTransfer(notice, name, notice === "import-cancelled" ? "info" : "error", options),
+-      track: (name) => transfers.trackDocumentTransfer(name, baseSession.pluginId),
++      track: (name) => {
++        running = importRunning(name);
++        return transfers.trackDocumentTransfer(name, baseSession.pluginId);
++      },
+       current: () => isCurrentEffectOwner(effectOwner) && (actor === null
+         ? effectOwner.plugin === local && effectOwner.session.instanceId === baseSession.instanceId
+         : effectOwner.browserActor?.current() === true),
+@@ -240,6 +282,7 @@
+   const current = () => isCurrentEffectOwner(effectOwner);
+   const title = picked.map((file) => file.name).join(", ");
+   const task = transfers.trackDocumentTransfer(title, baseSession.pluginId);
++  const running = importRunning(title);
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+@@ -258,8 +301,11 @@
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+     const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
++    if (status === "cancelled") running.refused();
++    else running.taken();
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+   } catch (error) {
++    running.refused();
+     if (selected === undefined) throw error;
+     if (error instanceof FileOpenSizeRefusalV1) {
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });

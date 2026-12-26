@@ -1,0 +1,13 @@
+✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/Cargo.lock
+✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/Cargo.lock
+✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/Cargo.lock
+✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/Cargo.lock
+✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock
+✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🪆️graph-query/📦️packages/🦀️rust/Cargo.lock
+✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock
+✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧪️tests/🔬️codec/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/🚪️io/🧮️byte-primitives-and-text/🦀️.rs
+✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🕸️graph/👥️member/🧪️tests/🔬️unit/🦀️.rs
+🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧪️tests/⚖️declared-arguments/🧫️fixtures/🔣️.json

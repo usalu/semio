@@ -1,6 +1,6 @@
 #!/usr/bin/env repo
 import {writeOwnedCommandOutputV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
-import {distributionArtifactInputsV1} from "./🧩️engines/🟦️.ts";
+import {distributionArtifactInputsV1, siteEngineEnvironmentV1} from "./🧩️engines/🟦️.ts";
 import {linkDistributionEntry} from "./🔗️linkage/🟦️.ts";
 import { repositoryCachePartitionRootV1 } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
@@ -43,7 +43,10 @@ class BuildScript extends Script {
     const playground = catalog.find((row) => row.variant === variant);
     const contribution = playground ? loadDevContribution(workspace, playground) : undefined;
     if (!playground) throw new Error(`Unknown production playground: ${variant}`);
+    const site = contribution?.site ? JSON.parse(readFileSync(resolveDevContributionFile(workspace, contribution.site, contribution.ownerRoot), "utf8")) : undefined;
+    const environment = siteEngineEnvironmentV1(site, process.env);
     const mode = readBuildMode(profile);
+    const factories = contribution === undefined ? undefined : contribution.browserSessionFactories ?? [];
     const controller = new AbortController();
     let cancelled: NodeJS.Signals | undefined;
     const stop = (signal: NodeJS.Signals): void => { cancelled ??= signal; controller.abort(); };
@@ -55,7 +58,7 @@ class BuildScript extends Script {
         if (problems.length) throw new Error(`The browser entry does not link (${problems.length}) / Der Browser-Einstieg lässt sich nicht binden:\n${problems.join("\n")}`);
         console.log(`Linked ${modules} modules`);
       }
-      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: distributionArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), mode, process.env), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...process.env, SEMIO_BRAND: undefined }), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+      await buildViteArtifact({control:scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs: distributionArtifactInputsV1(repositoryCachePartitionRootV1(workspace, "products"), mode, environment, factories), root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...environment, SEMIO_BRAND: undefined }), SEMIO_SITE_ENGINES: environment.SEMIO_SITE_ENGINES, SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
     } catch (error) { if (!cancelled) throw error; process.exitCode = cancelled === "SIGINT" ? 130 : 143; }
     finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); }
   }

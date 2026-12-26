@@ -46,6 +46,23 @@ async fn outline_projects_id_granularity_ids_and_selection_only() {
     assert_eq!(outline.selection, def.selection);
 }
 
+/// 🫂️ A pick over closed groups takes, adds, removes and inverts whole groups; a member pick takes one.
+#[semio_framework_async_macros::async_test]
+async fn closed_groups_are_picked_whole() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫂️closed-groups.json")).expect("closed-groups fixture");
+    let words = |value: &serde_json::Value| -> Vec<String> { value.as_array().expect("id list").iter().map(|id| id.as_str().expect("id").to_string()).collect() };
+    let groups = fixture["groups"].as_object().expect("groups").iter().map(|(id, key)| (id.clone(), key.as_str().expect("key").to_string())).collect();
+    let spec = SelectionSpec { modes: vec![SelectionMode::Multiple], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: true };
+    for case in fixture["cases"].as_array().expect("cases") {
+        let granularity = case["granularity"].as_str().unwrap_or("object");
+        let current = DomainSelection { granularity: "object".into(), ids: words(&case["seed"]), anchor_id: None };
+        let mut input = SelectionInput { targets: words(&case["picked"]).into_iter().map(|id| InteractionTarget { granularity: granularity.into(), id }).collect(), merge: MergeMode::from_wire_label(case["merge"].as_str().expect("merge")).expect("merge word"), mode: SelectionMode::Multiple };
+        input.targets = closed_group_targets(&groups, &current.ids, &input);
+        let next = next_selection(&spec, &current, &DomainTopology::default(), &input).await;
+        assert_eq!(next.ids, words(&case["selected"]), "{}", case["id"]);
+    }
+}
+
 //#region 🔖️MergeVocabularyLaws
 /// 🎯️ The ONE selection merge vocabulary, read from `🧫️fixtures/🎯️merge-modes.json` — the same file the
 /// language-neutral Node twin (`selectionMergeVocabularyOracle`, the renderer react target's

@@ -91,12 +91,6 @@
   --chip-row-height: var(--layout-touch-min);
 }
 
-/* 🛬️ The window or canvas that receives the files being dragged over it. */
-[data-file-drop-target] {
-  outline: var(--stroke-default) dashed var(--accent);
-  outline-offset: calc(-2 * var(--stroke-default));
-}
-
 /* 🧱️ A chip row inside a shell band is exactly as high as the band: the touch spacing of a tablet grows the chip row of a card past the theme-owned band height, and chips taller than their band would draw their top line one pixel above the band's own line. */
 [data-slot="navbar"] {
   --chip-row-height: var(--navbar-band-height);
@@ -7472,6 +7466,10 @@
 [data-slot="panel-content"] > [data-slot="scroll-area"],
 [data-slot="panel-content"] > [data-slot="panel-body-stack"] > [data-slot="scroll-area"] {
   scroll-padding-block-end: var(--window-frame-bottom-clearance, 0px);
+}
+/* 🏷️ A caption or legend stacked above a full-bleed scene starts below the window's own rows; the scene keeps the whole frame. */
+[data-slot="window-dead-line-scroll"][data-window-content-layout="edgeless"] > [data-ui-node-key] > :first-child:not(:last-child):not([data-surface-id]):not(:has([data-surface-id])) {
+  margin-block-start: calc(var(--window-frame-top-clearance, 0px) + var(--window-content-dead-line, 0px));
 }
 /* #endregion 🌊️FrameContentFlow */
 

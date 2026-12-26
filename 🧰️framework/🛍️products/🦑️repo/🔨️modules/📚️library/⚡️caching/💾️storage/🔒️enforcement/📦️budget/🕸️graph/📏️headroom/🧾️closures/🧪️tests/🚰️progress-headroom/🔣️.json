@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "id": "enough",
+      "available": 100,
+      "target": 100,
+      "groupBytes": 3,
+      "progressBytes": 9,
+      "selectionBytes": 4,
+      "expectedBytes": 3,
+      "expectedCalls": [
+        "groups"
+      ]
+    },
+    {
+      "id": "progress-funds",
+      "available": 60,
+      "target": 100,
+      "groupBytes": 3,
+      "progressBytes": 40,
+      "selectionBytes": 4,
+      "expectedBytes": 43,
+      "expectedCalls": [
+        "groups",
+        "progress"
+      ]
+    },
+    {
+      "id": "needs-selections",
+      "available": 60,
+      "target": 100,
+      "groupBytes": 3,
+      "progressBytes": 5,
+      "selectionBytes": 4,
+      "expectedBytes": 12,
+      "expectedCalls": [
+        "groups",
+        "progress",
+        "selections"
+      ]
+    }
+  ]
+}

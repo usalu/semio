@@ -1,6 +1,38 @@
 /** 🌐️ Static build of the CAD editor: the working serve configuration turned into a Pages bundle with plain ASCII output names. */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 const root = process.env.BOOT_LIVE_ROOT!;
 const { existsSync } = await import("node:fs");
+
+const overlayPaths = (process.env.SITE_SOURCE_OVERLAY ?? "").split("\n").filter(Boolean);
+const overlayRoot = process.env.SITE_OVERLAY_ROOT;
+if (overlayPaths.length && !overlayRoot) throw Error("SITE_SOURCE_OVERLAY needs SITE_OVERLAY_ROOT");
+const overlayFiles = new Map(overlayPaths.map(relative => {
+  if (relative.split("/").some(part => !part || part === "." || part === "..") || /[\\:]/u.test(relative) || !/\.(?:[cm]?ts|tsx|css)$/u.test(relative)) {
+    throw Error("Invalid source overlay: " + relative);
+  }
+  const original = join(root, relative), replacement = join(overlayRoot!, relative);
+  if (!existsSync(original) || !existsSync(replacement)) throw Error("Missing source for overlay: " + relative);
+  return [original.replaceAll("\\", "/"), replacement] as const;
+}));
+const overlaid = new Set<string>();
+const overlay = {
+  name: "semio-site-source-overlay",
+  enforce: "pre" as const,
+  load(id: string) {
+    const source = overlayFiles.get(id.replaceAll("\\", "/"));
+    if (!source) return;
+    overlaid.add(source);
+    return readFile(source, "utf8");
+  },
+  buildEnd(error?: Error) {
+    if (error) return;
+    const omitted = [...overlayFiles.values()].filter(path => !overlaid.has(path));
+    if (omitted.length) throw Error("Source overlays were not loaded: " + omitted.join(", "));
+  },
+};
+
 const base = (await import(root + "/✏️s/🧑‍💻dev/🎭️variants/📐️cad/🏗️builder/🌐️vite/🟦️.ts")).default;
 const { bootProgressVitePlugin } = await import(root + "/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🚥️boot-progress/🟦️.ts");
 const dropped = /freshness|activation|refresh-coherence|agent|local-hub|hub-session|serve-receipt|extension-store|serve-close|react-refresh|vite:react|stream|descriptor-route|service-worker-scope/iu;
@@ -30,12 +62,12 @@ export default async ({ mode }: { mode: string }) => {
   console.log("[site] plugins: " + plugins.map((plugin: any) => plugin.name).join(", "));
   return {
     ...config,
-    plugins: [engines, ...plugins, ...(plugins.some((plugin: any) => plugin.name === "semio-boot-progress") ? [] : [bootProgressVitePlugin({ requirements: ["webassembly", "jspi", "workers", "decompression", "webgl2", "secure-context"], ready: "#root [data-ui-node-id]" })])],
+    plugins: [...(overlayFiles.size ? [overlay] : []), engines, ...plugins, ...(plugins.some((plugin: any) => plugin.name === "semio-boot-progress") ? [] : [bootProgressVitePlugin({ requirements: ["webassembly", "jspi", "workers", "decompression", "secure-context"], ready: "#root [data-ui-node-id]" })])],
     resolve: { ...config.resolve, alias: config.resolve.alias.map((row: any) => typeof row.find === "string" && sessions[row.find] ? { find: row.find, replacement: session + "/" + sessions[row.find] } : row) },
     base: "/",
     server: undefined,
     worker: { ...config.worker, rollupOptions: { output: names } },
-    build: { ...config.build, outDir: process.env.SITE_STAGE, emptyOutDir: true, sourcemap: false, minify: "esbuild", reportCompressedSize: false, rollupOptions: { output: names, maxParallelFileOps: 8 } },
+    build: { ...config.build, outDir: process.env.SITE_STAGE, emptyOutDir: true, sourcemap: false, minify: process.env.SITE_MINIFY === "0" ? false : "esbuild", reportCompressedSize: false, rollupOptions: { output: names, maxParallelFileOps: 8 } },
     define: { ...config.define, "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(""), "import.meta.env.VITE_S_HUB_URL": JSON.stringify(""), "import.meta.env.VITE_S_DATA_DIR": JSON.stringify("") },
   };
 };

@@ -88,11 +88,13 @@ fn text(value: &str) -> UiAssemblyResult<UiText> {
 }
 
 /// 🔗️ `builder` dispatching `action` with `args` when its value changes; the host merges that value under `value`.
-fn bound<B: HasBase>(builder: B, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<B> {
+/// 🔗️ `builder` bound to `action` on the trigger its control fires: a text, number or colour field fires `Commit` when its draft is
+/// accepted, a switch or picker fires `Change`.
+fn bound<B: HasBase>(builder: B, trigger: Trigger, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<B> {
     let (action, args) = semio_s_artifact_cad_cad_kit::cad_action(action, Some(ui_value_map(args)?))?;
     match args {
-        Some(args) => builder.try_on_with(Trigger::Change, action, args).map_err(|_| control_error()),
-        None => builder.try_on(Trigger::Change, action).map_err(|_| control_error()),
+        Some(args) => builder.try_on_with(trigger, action, args).map_err(|_| control_error()),
+        None => builder.try_on(trigger, action).map_err(|_| control_error()),
     }
 }
 
@@ -106,7 +108,7 @@ fn control_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, mut c
 
 fn input_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, kind: InputKind, value: &str, action: &str, args: Vec<(&'static str, UiValue)>) -> UiAssemblyResult<()> {
     let control = ui::input(kind).value(text(value)?).commit(text("blur")?).try_id(format!("{ROOT}.{id}.input")).map_err(|_| control_error())?;
-    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
+    let control = bound(control, Trigger::Commit, action, args)?.try_build().map_err(|_| control_error())?;
     control_row(fields, id, label, control)
 }
 
@@ -115,7 +117,7 @@ fn select_row(fields: &mut UiFixedList<BuiltNode>, id: &str, label: &str, value:
     for (option, option_label) in options {
         control = control.try_item(text(&option)?, ui_label(option_label)?).map_err(|_| control_error())?;
     }
-    let control = bound(control, action, args)?.try_build().map_err(|_| control_error())?;
+    let control = bound(control, Trigger::Change, action, args)?.try_build().map_err(|_| control_error())?;
     control_row(fields, id, label, control)
 }
 
@@ -141,7 +143,7 @@ fn number_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str,
     if shown.is_none() {
         control = control.placeholder(ui_label(labels.mixed.as_str())?);
     }
-    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+    let control = bound(control, Trigger::Commit, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
     control_row(fields, id, name, control)
 }
 
@@ -149,7 +151,7 @@ fn number_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str,
 fn switch_row(fields: &mut UiFixedList<BuiltNode>, labels: &CadLabels, id: &str, name: &str, shown: Option<bool>, field: &str) -> UiAssemblyResult<()> {
     let name = if shown.is_some() { name.to_string() } else { format!("{name} ({})", labels.mixed.as_str()) };
     let control = ui::toggle(shown.unwrap_or(false)).try_id(format!("{ROOT}.{id}.toggle")).map_err(|_| control_error())?;
-    let control = bound(control, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
+    let control = bound(control, Trigger::Change, "patchSelection", vec![("field", ui_value_text(field)?)])?.try_build().map_err(|_| control_error())?;
     control_row(fields, id, &name, control)
 }
 
@@ -503,14 +505,23 @@ fn selected_annotation_section(envelope: &CadPlayView, labels: &CadLabels) -> Op
         let mut fields = UiFixedList::default();
         let id = || -> UiAssemblyResult<(&'static str, UiValue)> { Ok(("annotationId", ui_value_text(&annotation.id)?)) };
         let locale = envelope.axes.map_or(semio_ui_locale::Locale::En, |(_, locale)| locale);
+        let locked = envelope.document.layers.iter().any(|layer| layer.locked && layer.id == annotation.layer);
         read_only(&mut fields, "annotation.measured", labels.annotation_measured.as_str(), annotation_caption(envelope, &semio_s_artifact_cad_cad_model::snapshot::CadAnnotation { text: String::new(), ..annotation.clone() }, locale))?;
-        input_row(&mut fields, "annotation.text", labels.annotation_text.as_str(), InputKind::Text, &annotation.text, "patchAnnotation", vec![id()?, ("field", ui_value_text("text")?)])?;
-        for (axis, field, label) in [(0, "offset.x", labels.annotation_offset_x), (1, "offset.y", labels.annotation_offset_y), (2, "offset.z", labels.annotation_offset_z)] {
-            input_row(&mut fields, &format!("annotation.{field}"), label.as_str(), InputKind::Number, &annotation.offset[axis].to_string(), "patchAnnotation", vec![id()?, ("field", ui_value_text(field)?)])?;
+        if locked {
+            read_only(&mut fields, "annotation.text", labels.annotation_text.as_str(), &annotation.text)?;
+            for (axis, field, label) in [(0, "offset.x", labels.annotation_offset_x), (1, "offset.y", labels.annotation_offset_y), (2, "offset.z", labels.annotation_offset_z)] {
+                read_only(&mut fields, &format!("annotation.{field}"), label.as_str(), annotation.offset[axis])?;
+            }
+            read_only(&mut fields, "annotation.layer", labels.layer.as_str(), if annotation.layer.is_empty() { labels.unassigned.as_str() } else { &annotation.layer })?;
+        } else {
+            input_row(&mut fields, "annotation.text", labels.annotation_text.as_str(), InputKind::Text, &annotation.text, "patchAnnotation", vec![id()?, ("field", ui_value_text("text")?)])?;
+            for (axis, field, label) in [(0, "offset.x", labels.annotation_offset_x), (1, "offset.y", labels.annotation_offset_y), (2, "offset.z", labels.annotation_offset_z)] {
+                input_row(&mut fields, &format!("annotation.{field}"), label.as_str(), InputKind::Number, &annotation.offset[axis].to_string(), "patchAnnotation", vec![id()?, ("field", ui_value_text(field)?)])?;
+            }
+            let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+            select_row(&mut fields, "annotation.layer", labels.layer.as_str(), if annotation.layer.is_empty() { NONE } else { &annotation.layer }, layers, "patchAnnotation", vec![id()?, ("field", ui_value_text("layer")?)])?;
+            action_row(&mut fields, "annotation.delete", labels.remove_entry.as_str(), "deleteAnnotation", vec![id()?])?;
         }
-        let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
-        select_row(&mut fields, "annotation.layer", labels.layer.as_str(), if annotation.layer.is_empty() { NONE } else { &annotation.layer }, layers, "patchAnnotation", vec![id()?, ("field", ui_value_text("layer")?)])?;
-        action_row(&mut fields, "annotation.delete", labels.remove_entry.as_str(), "deleteAnnotation", vec![id()?])?;
         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.annotation"), Some(ui_label(annotation_kind_label(&annotation.kind, labels))?), true, fields)?.build()
     };
     Some(build())
@@ -523,11 +534,17 @@ fn selected_plane_section(envelope: &CadPlayView, labels: &CadLabels) -> Option<
     let build = || -> UiAssemblyResult<BuiltNode> {
         let mut fields = UiFixedList::default();
         let id = || -> UiAssemblyResult<(&'static str, UiValue)> { Ok(("planeId", ui_value_text(&plane.id)?)) };
-        input_row(&mut fields, "plane.label", labels.plane_label.as_str(), InputKind::Text, &plane.label, "renameConstructionPlane", vec![id()?])?;
+        let locked = envelope.document.layers.iter().any(|layer| layer.locked && layer.id == plane.layer);
+        if locked {
+            read_only(&mut fields, "plane.label", labels.plane_label.as_str(), &plane.label)?;
+            read_only(&mut fields, "plane.layer", labels.layer.as_str(), if plane.layer.is_empty() { labels.unassigned.as_str() } else { &plane.layer })?;
+        } else {
+            input_row(&mut fields, "plane.label", labels.plane_label.as_str(), InputKind::Text, &plane.label, "renameConstructionPlane", vec![id()?])?;
+            let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
+            select_row(&mut fields, "plane.layer", labels.layer.as_str(), if plane.layer.is_empty() { NONE } else { &plane.layer }, layers, "renameConstructionPlane", vec![("field", ui_value_text("layer")?), id()?])?;
+            action_row(&mut fields, "plane.delete", labels.remove_entry.as_str(), "deleteConstructionPlane", vec![id()?])?;
+        }
         read_only(&mut fields, "plane.origin", labels.plane_origin.as_str(), vec3(plane.origin))?;
-        let layers = std::iter::once((NONE.to_string(), labels.unassigned.as_str().to_string())).chain(envelope.document.layers.iter().map(|layer| (layer.id.clone(), layer_name(layer, labels)))).collect();
-        select_row(&mut fields, "plane.layer", labels.layer.as_str(), if plane.layer.is_empty() { NONE } else { &plane.layer }, layers, "renameConstructionPlane", vec![("field", ui_value_text("layer")?), id()?])?;
-        action_row(&mut fields, "plane.delete", labels.remove_entry.as_str(), "deleteConstructionPlane", vec![id()?])?;
         PanelTreeBuilder::new(ROOT)?.section(format!("{ROOT}.plane"), Some(ui_label(labels.construction_plane.as_str())?), true, fields)?.build()
     };
     Some(build())

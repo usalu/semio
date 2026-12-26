@@ -7,6 +7,7 @@ use semio_os_kernel::store_schema::ArtifactCommand;
 use semio_plugin_decl_tool_contract::EmptyArtifactInstanceOperationOwner;
 use semio_plugin_store_lifecycle::store_lifecycle::bounded_config_store_disposer;
 use semio_plugin_store_lifecycle::store_lifecycle::bounded_document_store_owners;
+use semio_plugin_store_lifecycle::store_lifecycle::{cold_replay_document_store_owners, cold_replay_document_store_owners_source_demands};
 use semio_plugin_decl_emission::ArtifactMutationOutcome;
 use semio_framework_value::ValueError;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
@@ -92,6 +93,10 @@ macro_rules! toy_job_step {
 #[cfg(test)]
 #[path = "🪝️boxed-work/🦀️.rs"]
 mod boxed_work;
+
+#[path = "📌️commit-command/🦀️.rs"]
+mod commit_command;
+pub use commit_command::ToyCommand;
 
 #[doc(hidden)]
 #[path="🌱️operation/🦀️.rs"]
@@ -223,7 +228,11 @@ impl ToyRunJob {
 
     pub fn metadata(cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,ValueError>{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth==0{return Ok(false)}cx.consume_retained(RetainedCloneProgress{copied_items:1,..Default::default()})?;Ok(true)}
     pub fn receive(cx:&mut semio_framework_job::StepContext<'_>,result:Result<semio_framework_value::RetainedCloneStep,ValueError>)->Result<bool,semio_framework_job::OriginalTurnFailure>{match result{Ok(step)=>{cx.consume_retained(step.progress())?;Ok(matches!(step,semio_framework_value::RetainedCloneStep::Complete(_)))},Err(original)=>{Err(semio_framework_job::OriginalTurnFailure::debit_original(original,cx))}}}
-    pub fn run<'a>(&'a mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure>{if cx.is_cancelled(){return semio_framework_job::JobOutcomeBorrow::admit_cancelled(cx).map_err(semio_framework_job::OriginalTurnFailure::from)}self.run_step(cx).map_err(semio_framework_job::OriginalTurnFailure::from)}
+    pub fn run<'a>(&'a mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure>{if cx.is_cancelled(){return semio_framework_job::JobOutcomeBorrow::admit_cancelled(cx).map_err(semio_framework_job::OriginalTurnFailure::from)}
+     while self.is_silent()&&!cx.should_yield(){let before=(cx.fuel_remaining(),cx.retained_progress(),self.phase,self.unit.phase);let _=self.run_step(cx)?;if before==(cx.fuel_remaining(),cx.retained_progress(),self.phase,self.unit.phase){return Ok(None)}}
+     if cx.should_yield(){return Ok(None)}self.run_step(cx)}
+    /// 🤫️ Whether the next step only works and hands nothing to the host: such steps share one call, as every real job spends its turn.
+    fn is_silent(&self)->bool{!(matches!(self.phase,5|10|12)||self.phase==0&&self.purpose!=ToolRunJobPurpose::Revalidate&&!self.restate&&self.done==self.target&&self.original.writer.is_empty())}
     pub fn run_step<'a>(&'a mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<semio_framework_job::JobOutcomeBorrow<'a>>,semio_framework_job::OriginalTurnFailure>{
      let grant=cx.retained_grant();match self.phase{
       0=>{if self.purpose==ToolRunJobPurpose::Revalidate{if self.scan==self.original.provisional_counts.len(){if Self::metadata(cx)?{self.finished=true;self.phase=12;}return Ok(None)}let valid=self.original.provisional_counts[self.scan]==self.base_count.checked_add(self.scan as i32+1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original revalidation count overflow"))?;if Self::metadata(cx)?{if valid{self.scan+=1;}else{self.retraction=Some((self.scan as u32).checked_mul(2).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"original revalidation index overflow"))?);self.phase=13;}}return Ok(None)}
@@ -486,6 +495,7 @@ impl WindowConfigOwner for ToyWorldWindowConfig {
     type Mutation = TestConfigMutation;
     type Edit=semio_plugin_testing_fixtures::test_app_mutation_fixture::config::preparation::SelectionRetainedEdit;
     const MAXIMUM_PREPARATION_DEPTH:usize=64;
+    fn store_disposer_birth()->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_plugin_window_config::bounded_window_config_store_disposer_birth::<Self>()}
     fn build_retained_edit()->std::sync::Arc<Self::Edit>{std::sync::Arc::new(semio_plugin_testing_fixtures::test_app_mutation_fixture::config::preparation::SelectionRetainedEdit)}
 
     fn preparation_source_birth()->semio_framework_value::retained_clone::RetainedCloneBirthDemand{semio_plugin_window_config::bounded_window_config_preparation_source_birth::<Self>()}
@@ -520,7 +530,23 @@ impl ArtifactApp for ToyRunApp {
     type PresenceMutation = NoPresenceMutation;
     type Transient = NoTransient;
     type TransientMutation = NoTransientMutation;
-    type Command = TestMutation;
+    type Command = ToyCommand;
+
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin_decl_app::tool_contract::ArtifactBoundedFirstStepProof> {
+        commit_command::proofs()
+    }
+
+    fn register_tool_job_factories(registry: &mut semio_plugin_decl_app::tool_contract::ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
+        commit_command::register(registry)
+    }
+
+    fn build_tool_job(request: &mut Option<semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobRequest<Self>>, output: &mut Option<semio_framework::ErasedToolJob>, _construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        commit_command::build(request, output, cx)
+    }
+
+    async fn command_id(command: &ToyCommand) -> &'static str {
+        commit_command::toy_command_id(command)
+    }
 
     fn register_window_config_owners(registry: &mut WindowConfigOwnerRegistry) -> Result<(), Fault> {
         registry.register::<ToyWorldWindowConfig>()
@@ -554,7 +580,7 @@ impl ArtifactApp for ToyRunApp {
     })}
 
     async fn handle(
-        command: &TestMutation,
+        command: &ToyCommand,
         _doc: &ArtifactView<'_, TestSnapshot>,
         _cfg: &ConfigView<'_, TestConfig>,
         _interaction: &InteractionView<'_>,
@@ -562,7 +588,7 @@ impl ArtifactApp for ToyRunApp {
         _draft: &DraftView<'_, NoDraft>,
         _engines: &semio_framework_2d_compute::EngineHandles,
     ) -> ArtifactMutationOutcome<TestMutation, TestConfigMutation, NoDraftMutation> {
-        Ok(Emit { artifact_mutations: vec![command.clone()], ..Default::default() })
+        Ok(Emit { artifact_mutations: vec![command.0.clone()], ..Default::default() })
     }
 
     async fn render(body_key: &str, doc: &ArtifactView<'_, TestSnapshot>, _cfg: &ConfigView<'_, TestConfig>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
@@ -580,11 +606,11 @@ impl ArtifactApp for ToyRunApp {
         }
         if body_key != text(&fixture()["traceLane"]["bodyKey"]) {
             let run = doc
-                .tool_run()
-                .map_or_else(String::new, |run| format!(" completed={} steps={} payload={}", run.progress.completed, run.progress.steps.len(), run.payload.as_deref().and_then(|payload| <[u8; 4]>::try_from(payload.as_slice()).ok()).map_or(0, u32::from_le_bytes)));
+                .original_tool_run()
+                .map_or_else(String::new, |run| format!(" completed={} steps={} payload={}", run.progress.completed, run.progress.steps.len(), run.payload.and_then(|payload| { let mut bytes = [0u8; 4]; std::io::Read::read_exact(&mut payload.reader()?, &mut bytes).ok()?; Some(u32::from_le_bytes(bytes)) }).unwrap_or(0)));
             return built_text_to_component_tree(semio_ui_locale::Label::data(format!("count={}{run}", doc.snapshot.count)));
         }
-        let provisional = |unit: i32| doc.tool_run().is_some_and(|run| run.provisional_entities.contains(&(unit as u64)));
+        let provisional = |unit: i32| doc.original_tool_run().is_some_and(|run| run.provisional_entities.contains_key(&(unit as u64)));
         let instances: Vec<Value> = (1..=doc.snapshot.count).map(|unit| serde_json::json!({ "id": format!("unit-{unit}"), "meshId": "unit", "provisional": provisional(unit) })).collect();
         let scene = World3dScene::base("{}".into(), "[]".into(), Value::Array(instances).to_string(), semio_ui_scene::world3d_default_selection_json());
         let surface = scene_surface(text(&fixture()["traceLane"]["surfaceId"]), SurfaceKind::World3d, &scene, semio_plugin_window_transient::surface_name(view_state.locale, "3D view", "3D-Ansicht"), None)?;
@@ -598,8 +624,15 @@ impl ArtifactApp for ToyRunApp {
             .map_err(|_| PluginAssemblyError::new("toy", "world build"))
     }
 
+    fn document_store_owners_source_demands() -> Result<RetirementDemand, ValueError> {
+        cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+    }
+
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
-        Some(bounded_document_store_owners::<Self::Snapshot, Self::Mutation>(grant))
+        Some(cold_replay_document_store_owners::<Self::Snapshot, Self::Mutation>(grant).map(|(mut owners, progress)| {
+            owners.operation_wire = store::os_store::original_edit::with_original_edit_message(owners.operation_wire);
+            (owners, progress)
+        }))
     }
 
     fn build_config_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Config, Self::ConfigMutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Config, Self::ConfigMutation>>> {
@@ -671,6 +704,10 @@ pub async fn toy_manifest() -> App {
         .window_kind(text(&fixture["traceLane"]["windowId"]), LocalizedLabel::data("World"), text(&fixture["traceLane"]["bodyKey"]), SurfaceKind::World3d, IconName::AppWindow)
         .await
         .window_kind(text(&fixture["boardLane"]["windowId"]), LocalizedLabel::data("Board"), text(&fixture["boardLane"]["bodyKey"]), SurfaceKind::Board2d, IconName::AppWindow)
+        .await
+        .app_command("setCount", LocalizedLabel::native("Set count", "Anzahl setzen"), "fixture", semio_framework::ActionKind::Mutation)
+        .await
+        .interactive_jobs(semio_framework::InteractiveJobClassification::Migrated)
         .await;
     let mut tools = Vec::new();
     for (id, rebase) in [
@@ -739,9 +776,15 @@ pub async fn toy_manifest() -> App {
     App::from_builder(builder.mode_tools("edit", tools).await).await
 }
 
-/// 🎟️ Captures the unchanged explicit neutral caller policy before any app admission.
+/// 🎟️ The mounted owner policy every host runs an instance under, and the fixture's identity page budget.
 #[doc(hidden)]
-pub fn toy_fixture_caller_policy()->(semio_plugin_mounted_owner::MountedOwnerPolicyV1,usize){let law:serde_json::Value=serde_json::from_str(include_str!("../🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🧾️fixture-caller/🔣️.json")).unwrap();let g=&law["native"]["grant"];let grant=RetainedCloneGrant{maximum_items:number(&g[0])as usize,maximum_copy_bytes:number(&g[1])as usize,maximum_capacity_bytes:number(&g[2])as usize,maximum_release_bytes:number(&g[3])as usize,maximum_depth:number(&g[4])as usize};(semio_plugin_mounted_owner::MountedOwnerPolicyV1{preparation:grant,maintenance:grant,close:grant}.validate().unwrap(),number(&law["native"]["maximumIdentityBytes"])as usize)}
+pub fn toy_fixture_caller_policy()->(semio_plugin_mounted_owner::MountedOwnerPolicyV1,usize){(artifact_app_laws::fixture_mounted_policy(),number(&caller_law()["native"]["maximumIdentityBytes"])as usize)}
+
+/// 🤏️ The one-item grant of the fixture caller law, for the laws that close one job's owners a single item at a time.
+#[doc(hidden)]
+pub fn toy_fixture_unit_grant()->RetainedCloneGrant{let law=caller_law();let g=&law["native"]["grant"];RetainedCloneGrant{maximum_items:number(&g[0])as usize,maximum_copy_bytes:number(&g[1])as usize,maximum_capacity_bytes:number(&g[2])as usize,maximum_release_bytes:number(&g[3])as usize,maximum_depth:number(&g[4])as usize}}
+
+fn caller_law()->Value{serde_json::from_str(include_str!("../🔬️plugin-runtime-runtime-close-budget/🧫️fixtures/🧾️fixture-caller/🔣️.json")).expect("fixture caller law")}
 
 #[doc(hidden)]
 pub struct ToyFixtureCaller<'a,'context,'original>{pub context:&'context mut semio_framework_job::StepContext<'original>,pub policy:semio_plugin_mounted_owner::MountedOwnerPolicyV1,pub identity:semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'a>,pub receipts:Vec<artifact_app_laws::TypedOperationFixtureOwnershipReceipt>}
@@ -752,16 +795,37 @@ impl ToyFixtureCaller<'_,'_,'_>{
         self.context.with_retained_loan(preparation, |_same| { out = Some(run(identity)); Ok(()) }).expect("original caller loan");
         out.expect("loan ran")
     }
+    /// 🎟️ Whether a receipt's grant is the turn's own opening quote or a narrowing of it: extensions run against what the turn opened with.
+    fn opened(&self,grant:RetainedCloneGrant)->bool{grant.restricted_by(self.context.original_turn_ceiling().0)==grant}
     pub fn retain_original_receipts<P:PluginApp>(&mut self,app:&mut P){
         if let Some((kind,phase,grant,progress))=app.take_constructor_receipt(){let expected=match phase{semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase::Preparation=>self.policy.preparation,semio_plugin_operation::original_catalog_constructor::ArtifactStoreConstructorPhase::Close=>self.policy.close};assert_eq!(grant,expected);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Constructor{kind,phase,grant,progress});}
         if let Some((operation,grant,progress,_))=app.take_typed_operation_preparation_receipt(){assert_eq!(grant,self.policy.preparation);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Preparation{operation,grant,progress});}
         if let Some((operation,grant,progress))=app.take_typed_operation_retirement_receipt(){assert_eq!(grant,self.policy.close);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::Retirement{operation,grant,progress});}
-        if let Some((grant,progress))=app.take_history_command_receipt(){assert_eq!(grant,self.policy.maintenance);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::History{grant,progress});}
-        if let Some((grant,progress))=app.take_tool_run_receipt(){assert_eq!(grant,self.policy.maintenance);assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::ToolRun{grant,progress});}
+        if let Some((grant,progress))=app.take_history_command_receipt(){assert!(self.opened(grant));assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::History{grant,progress});}
+        if let Some((grant,progress))=app.take_tool_run_receipt(){assert!(self.opened(grant));assert!(progress.fits(grant));assert!(grant.maximum_depth>0||progress==Default::default());self.receipts.push(artifact_app_laws::TypedOperationFixtureOwnershipReceipt::ToolRun{grant,progress});}
     }
 }
 #[doc(hidden)]
-pub async fn advance_toy<P:PluginApp>(app:&mut P,caller:&mut ToyFixtureCaller<'_,'_,'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{caller.retain_original_receipts(app);let result=app.advance_typed_operation_publication(&mut caller.identity,caller.context).await;caller.retain_original_receipts(app);result}
+pub async fn advance_toy<P:PluginApp>(app:&mut P,caller:&mut ToyFixtureCaller<'_,'_,'_>)->Result<(),semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{caller.retain_original_receipts(app);artifact_app_laws::fixture_next_event_turn(caller.context).expect("the next host turn");let result=app.advance_typed_operation_publication(&mut caller.identity,caller.context).await;caller.retain_original_receipts(app);result}
+
+/// 🖥️ One whole turn of a host: it finishes a pending overlay retirement, drives the run and acknowledges every result page.
+#[doc(hidden)]
+pub async fn host_turn(app: &mut ToyApp, caller: &mut ToyFixtureCaller<'_, '_, '_>) {
+    while app.render_ref().tool_overlay_retirement_pending() {
+        let (grant, _) = caller.context.original_turn_ceiling();
+        artifact_app_laws::fixture_renew_turn(caller.context, semio_plugin_testing_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("a renewed host turn");
+        artifact_app_laws::ensure_fixture_cancellation_issuer(app, caller.context).expect("the program's cancellation issuer");
+        caller.context.consume_fuel(1);
+        let loan = caller.context.retained_grant();
+        PluginApp::maintenance_step(app, caller.context, loan).expect("a maintenance turn");
+    }
+    advance_toy(app, caller).await.expect("a driver turn");
+    let receiver = artifact_app_laws::meta(text(&fixture()["actor"])).instance_id;
+    while let Some(mut page) = artifact_app_laws::take_fixture_result_page(app, receiver, caller.policy.preparation, caller.context).expect("a result page presents") {
+        let token = artifact_app_laws::close_fixture_result_page(&mut page, caller.policy.close, caller.context).expect("a result page closes");
+        assert!(app.acknowledge_typed_operation_result(token).expect("the host acknowledges its exact result page"));
+    }
+}
 
 #[doc(hidden)]
 pub async fn toy_app(target: u64, caller:&mut ToyFixtureCaller<'_,'_,'_>) -> ToyApp {
@@ -789,6 +853,7 @@ pub async fn tool_run_action(app: &mut ToyApp, action: &str, arguments: Vec<(Str
         let mut outcome=None;let identity=&mut caller.identity;
         caller.context.with_retained_loan(maintenance,|same|{outcome=Some(semio_framework_async::poll::resolve_ready(app.handle_action(action,&mut source,&mut meta,identity,same)));Ok(())}).unwrap_or_else(|failure|panic!("{action} maintenance loan: {failure:?}"));
         if let Some(result)=outcome.unwrap().unwrap_or_else(|fault|panic!("{action} dispatch: {fault:?}")){return result.output}
+        host_turn(app,caller).await;
     }
     panic!("{action} did not settle under the original fixture caller")
 }
@@ -818,9 +883,21 @@ pub async fn pump_until(app: &mut ToyApp, what: &str, done: impl Fn(&ToyApp) -> 
         if done(app) {
             return;
         }
-        advance_toy(app, caller).await.unwrap_or_else(|fault| panic!("{what}: driver turn faulted: {fault:?}"));
+        host_turn(app, caller).await;
     }
     panic!("{what} never settled; state {:?}", app.tool_runs.state());
+}
+
+/// 🧮️ The encoded ops the run has computed so far; they become typed provisional edits only once an accept needs them.
+#[doc(hidden)]
+pub fn computed_ops(app: &ToyApp) -> u64 {
+    app.tool_runs.entries.iter().map(|entry| entry.operations.len() as u64).sum()
+}
+
+/// 🏷️ The provisional entities of the run the primary windows present, in their ascending order.
+#[doc(hidden)]
+pub fn presented_entities(app: &ToyApp) -> Vec<u64> {
+    app.tool_runs.original_view_for(None).map_or_else(Vec::new, |run| (0..run.provisional_entities.len()).map(|index| *run.provisional_entities.get_index(index).expect("presented entity").0).collect())
 }
 
 #[doc(hidden)]

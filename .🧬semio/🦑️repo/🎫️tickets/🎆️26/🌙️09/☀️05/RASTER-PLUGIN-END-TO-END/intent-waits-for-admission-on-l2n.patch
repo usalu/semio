@@ -1,0 +1,107 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs	2026-12-24 22:20:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs	2026-12-24 22:21:14
+@@ -21,13 +21,14 @@
+ /// 🧺️ The route retains every original input until its exact pending command receives custody.
+ pub struct OriginalTypedCommandSource<A:ArtifactApp>{
+  abandoned:bool,
++ held_by_intent:bool,
+  qualification:ManuallyDrop<Option<Box<OriginalToolQualification>>>,registration:ManuallyDrop<Option<semio_plugin_job::original_declared_tools::DeclaredToolRegistrationAlias>>,admitting:ManuallyDrop<Option<Box<OriginalCommandAdmission>>>,
+  producer:ManuallyDrop<Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactOriginalCommandProducer<A::Command>>>>,pub wire:ManuallyDrop<Option<semio_framework::action_bus::RetainedToolWireInput>>,action:Option<(usize,usize,usize)>,argument:Option<u8>,catalog:Option<usize>,qualified_action:Option<(usize,usize)>,
+  pub runtime_input:ManuallyDrop<Option<Box<A::Command>>>,pub runtime_ignored:bool,pub host_event:bool,pub command:ManuallyDrop<Option<Box<A::Command>>>,pub admission:ManuallyDrop<Option<AdmittedToolCommand>>,preview_admission:ManuallyDrop<Option<PreviewAdmissionMetadata>>,
+  pub metadata:ManuallyDrop<Option<ActionMeta>>,pub caller:ManuallyDrop<Option<OriginalCallerSourceLoan>>,pub operation:Option<semio_framework_job::Operation>,pub mounted_origin:Option<Option<semio_framework::kernel::MountedUiActionOrigin>>,pub picker_custody:Option<bool>,pub window_selection:Option<bool>,pub original_typing_ready:bool,pub tool_tag_ready:bool,pub tool_tag_dispatch:Option<bool>,pub receipt:Option<semio_plugin_job::original_emission::OriginalEmissionReceipt>,result:ManuallyDrop<Option<semio_framework::kernel::InvocationResult>>,
+  body:Option<usize>,binding:Option<OriginalSourceBinding>,decoder:Option<(NativeAllocationIdentity,u64)>,retirement:RetainedCloneClose,construction:OriginalConstructionAdmission,
+ }
+-impl<A:ArtifactApp> Default for OriginalTypedCommandSource<A>{fn default()->Self{Self{abandoned:false,qualification:ManuallyDrop::new(None),registration:ManuallyDrop::new(None),admitting:ManuallyDrop::new(None),producer:ManuallyDrop::new(None),wire:ManuallyDrop::new(None),action:None,argument:None,catalog:None,qualified_action:None,runtime_input:ManuallyDrop::new(None),runtime_ignored:false,host_event:false,command:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),preview_admission:ManuallyDrop::new(None),metadata:ManuallyDrop::new(None),caller:ManuallyDrop::new(None),operation:None,mounted_origin:None,picker_custody:None,window_selection:None,original_typing_ready:false,tool_tag_ready:false,tool_tag_dispatch:None,receipt:None,result:ManuallyDrop::new(None),body:None,binding:None,decoder:None,retirement:Default::default(),construction:Default::default()}}}
++impl<A:ArtifactApp> Default for OriginalTypedCommandSource<A>{fn default()->Self{Self{abandoned:false,held_by_intent:false,qualification:ManuallyDrop::new(None),registration:ManuallyDrop::new(None),admitting:ManuallyDrop::new(None),producer:ManuallyDrop::new(None),wire:ManuallyDrop::new(None),action:None,argument:None,catalog:None,qualified_action:None,runtime_input:ManuallyDrop::new(None),runtime_ignored:false,host_event:false,command:ManuallyDrop::new(None),admission:ManuallyDrop::new(None),preview_admission:ManuallyDrop::new(None),metadata:ManuallyDrop::new(None),caller:ManuallyDrop::new(None),operation:None,mounted_origin:None,picker_custody:None,window_selection:None,original_typing_ready:false,tool_tag_ready:false,tool_tag_dispatch:None,receipt:None,result:ManuallyDrop::new(None),body:None,binding:None,decoder:None,retirement:Default::default(),construction:Default::default()}}}
+ fn refused()->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,"typed command requires its complete original source and receiving recipient")}
+ impl<A:ArtifactApp> OriginalTypedCommandSource<A>{
+  pub fn pending(&self)->bool{self.has_command_custody()||!self.construction.terminal_is_empty()}
+@@ -43,6 +44,10 @@
+  /// action in the source gives that one up the same way, whatever ended it.
+  pub fn abandon(&mut self){self.abandoned=self.has_command_custody();}
+  pub fn abandoned(&self)->bool{self.abandoned}
++ /// 🚦️ Marks the command in admission as an intent's or a response's: an action waits for it, as they wait for an
++ /// action's, so both take effect in the order they came.
++ pub fn hold_by_intent(&mut self){self.held_by_intent=true;}
++ pub fn held_by_intent(&self)->bool{self.held_by_intent}
+  pub fn production_pending(&self)->bool{self.action.is_some()||self.argument.is_some()}
+  pub fn argument_kind(&self)->Option<u8>{self.argument}
+  pub fn select_argument(&mut self,assembled:bool,prepared:bool,cx:&mut StepContext<'_>)->Result<Option<u8>,OriginalTurnFailure>{self.validate(cx)?;if self.argument.is_some(){return Ok(self.argument)}let d=fixed::<Option<u8>>();stepped(cx,self,|s|&mut s.construction,d,|s|{s.argument=Some(if assembled{0}else if prepared{1}else{2});Ok(receipt(d))})?;if self.argument.is_none(){cx.note_silent_gate("typed-source#select-argument-unpaid",None);}Ok(None)}
+@@ -132,7 +137,7 @@
+    self.tool_tag_ready=false;
+    self.tool_tag_dispatch=None;
+    self.receipt=None;
+-   self.action=None;
++   self.action=None;self.held_by_intent=false;
+    self.argument=None;
+    self.catalog=None;
+    self.qualified_action=None;
+@@ -158,7 +163,7 @@
+    if self.preview_admission.is_some(){return Ok(self.retirement.begin_granted(&mut self.preview_admission,effect).result?.unwrap_or(idle))}
+     if self.wire.is_some(){return Ok(self.retirement.begin_granted(&mut self.wire,effect).result?.unwrap_or(idle))}
+    if self.registration.is_some(){return Ok(self.retirement.begin_granted(&mut self.registration,effect).result?.unwrap_or(idle))}
+-   paid(effect,||{self.runtime_ignored=false;self.host_event=false;self.operation=None;self.mounted_origin=None;self.original_typing_ready=false;self.tool_tag_ready=false;self.tool_tag_dispatch=None;self.receipt=None;self.action=None;self.argument=None;self.catalog=None;self.qualified_action=None;self.body=None;self.binding=None;self.decoder=None;RetainedCloneStep::Complete(receipt(d))})
++   paid(effect,||{self.runtime_ignored=false;self.host_event=false;self.operation=None;self.mounted_origin=None;self.original_typing_ready=false;self.tool_tag_ready=false;self.tool_tag_dispatch=None;self.receipt=None;self.action=None;self.held_by_intent=false;self.argument=None;self.catalog=None;self.qualified_action=None;self.body=None;self.binding=None;self.decoder=None;RetainedCloneStep::Complete(receipt(d))})
+   })?;Ok(!self.pending())}
+ }
+ impl<A:ArtifactApp> Drop for OriginalTypedCommandSource<A>{fn drop(&mut self){assert!(std::thread::panicking()||!self.pending(),"typed command source reached Drop before original custody returned")}}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs	2026-12-24 22:20:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs	2026-12-24 22:21:14
+@@ -30,6 +30,9 @@
+         let intent = source.find("async fn handle_intent_frame(&mut self,intent:&UiIntent").expect("intent route");
+         let intent_end = source[intent..].find("async fn resume_task_emit").map(|offset| intent + offset).expect("intent route end");
+         let intent_route = &source[intent..intent_end];
++        let waits = intent_route.find("self.ingress.action_source_pending()&&!self.original_typed_command.held_by_intent()").expect("an intent waits for an action in admission");
++        assert!(waits < intent_route.find("prepare_original_typed_action(").expect("intent route admission"), "the intent waits before it reaches the command source");
++        assert!(source.contains("self.original_typed_command.held_by_intent()&&self.original_typed_command.pending()"), "an action waits for an intent in admission");
+         for forbidden in ["serde_json::to_value", "serde_json::to_vec", "A::command_from_intent"] {
+             assert!(!intent_route.contains(forbidden), "intent route performed pre-admission work: {forbidden}");
+         }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-24 22:20:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-24 22:21:14
+@@ -714,6 +714,7 @@
+     }
+ 
+     async fn handle_response_action(&mut self, action: &str, args: &mut Option<DslValue>, original_fault: &mut Option<Fault>, meta:&mut Option<ActionMeta>, identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>) -> Result<Option<InvocationResult>, OriginalTurnFailure> {
++        if self.ingress.action_source_pending()&&!self.original_typed_command.held_by_intent(){cx.note_silent_gate("handle-response-action#action-in-admission",None);return Ok(None)}
+         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
+         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{cx.note_silent_gate(self.lifecycle_ref().shared_command_source_pending_reason().unwrap_or("handle-response-action#host-event-route-pending"),None);return Ok(None)}
+         if self.original_typing.pending(){match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>{cx.note_silent_gate("handle-response-action#pending-typing-direct-tag-pending",None);return Ok(None)},Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#pending-typing-tag-settled",None);return Ok(None)},Some(false)=>{}}}
+@@ -728,6 +729,7 @@
+         let kind = definition.kind;
+         match self.command_ctx().capture_original_direct_tool_tag(action,args.as_ref(),meta,identity,cx).await?{None=>{cx.note_silent_gate("handle-response-action#direct-tag-pending",None);return Ok(None)},Some(true)=>{self.command_ctx().original_emission.admit_empty(action,meta,cx)?;cx.note_silent_gate("handle-response-action#direct-tag-settled",None);return Ok(None)},Some(false)=>{}}
+ 
++        self.original_typed_command.hold_by_intent();
+         if !self.command_ctx().prepare_original_typed_action(action,args,original_fault,cx).await?{cx.note_silent_gate("handle-response-action#typed-action-pending",None);return Ok(None)}
+         self.media.require_complete_tool_operation_pipeline(self.original_typed_command.admission.as_ref().unwrap())?;
+         let log_generation_before = self.history.log_generation;
+@@ -784,6 +786,7 @@
+ 
+     /// 🎯️ The retained intent source donates its original converted arguments and selected metadata to the same declared native command ingress.
+     async fn handle_intent_frame(&mut self,intent:&UiIntent,args:&mut Option<DslValue>,original_fault:&mut Option<Fault>,meta:&mut Option<ActionMeta>,origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<InvocationResult>,OriginalTurnFailure>{
++        if self.ingress.action_source_pending()&&!self.original_typed_command.held_by_intent(){cx.note_silent_gate("handle-intent-frame#action-in-admission",None);return Ok(None)}
+         let outcome:Result<Option<InvocationResult>,OriginalTurnFailure>=async{
+         if !self.capture_command_host_event_route(meta.as_ref(),cx)?{return Ok(None)}
+         if intent.action.version!=1{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"intent action version must match the declared native command producer").into())}
+@@ -800,6 +803,7 @@
+             match context.capture_original_direct_tool_tag(intent.action.name.as_str(),args.as_ref(),meta,identity,cx).await?{None=>return Ok(None),Some(true)=>{context.original_emission.admit_empty(intent.action.name.as_str(),meta,cx)?;return Ok(None)},Some(false)=>{}}
+ 
+         }
++        context.original_typed_command.hold_by_intent();
+         if !context.prepare_original_typed_action(intent.action.name.as_str(),args,original_fault,cx).await?{return Ok(None)}
+         if !context.original_typed_command.bind_mounted_origin(origin,cx)?{return Ok(None)}
+         context.drive_original_direct_typed_command(meta,identity,cx).await
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs	2026-12-24 22:20:53
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs	2026-12-24 22:21:14
+@@ -236,6 +236,7 @@
+         }
+         if self.original_typing.pending(){if self.original_typing.control_pass(){if self.prepare_action_tool_dispatch(action,source,source_meta,identity,cx).await?.is_none(){cx.note_silent_gate("action-received#control-pass-tool-dispatch-pending",None);return Ok(None)}}else if !self.prepare_action_typing_before(action,source,source_meta,identity,cx).await?{cx.note_silent_gate("action-received#typing-before-pending",None);return Ok(None)}if source.original_tool_dispatch==Some(true){self.original_emission.admit_empty(action,source_meta,cx)?;cx.note_silent_gate("action-received#typing-tool-dispatch-settled",None);return Ok(None)}}
+         if self.original_emission.input.is_some()||self.tools.original_emission_admission.is_some()||self.tools.original_emission_receipt.is_some(){return self.drive_original_emission(cx).await}
++        if self.original_typed_command.held_by_intent()&&self.original_typed_command.pending(){cx.note_silent_gate("action-received#intent-in-admission",None);return Ok(None)}
+         if self.original_typed_command.abandoned(){self.original_typed_command.admit(cx)?;return Ok(None)}
+         if self.original_typed_command.input_ready()||self.original_typed_command.receipt.is_some()||self.original_typed_command.metadata.is_some(){return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}
+         if self.original_typed_command.production_pending(){if !self.prepare_original_action_source(action,source,cx).await?{cx.note_silent_gate("action-received#production-source-pending",None);return Ok(None)}return self.drive_original_typed_command(&mut source.original_tool_tag,source_meta,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await}

@@ -1,6 +1,6 @@
 /** 🌦️ Wave A row 1: an imported EPW is bound to the weather link and its station is summarised. Also holds the helpers the wave A scenarios 90–97 share. */
 import {join, resolve} from "node:path";
-import {boot, click, example, panel, rows, shows, until, MOD, type Context, type Scenario, ARTIFACT, INSPECTION} from "../lib.ts";
+import {boot, click, example, panel, rows, shows, tabs, until, MOD, type Context, type Scenario, ARTIFACT, INSPECTION} from "../lib.ts";
 
 const EPW = resolve(import.meta.dirname, "../../../../../../../../..", "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌦️denver-tmy/🌦️.epw");
 const IMPORT = '[id$="energy-weather-import"]';
@@ -12,11 +12,9 @@ export const EXAMPLE = /bestest[ -]?600\b/iu;
 
 /** 🗣️ Switches the interface language through the settings panel. */
 export async function language(context: Context, locale: "en" | "de"): Promise<boolean> {
-  if (!await context.page.locator('[id="framework.settings.language"]').count()) {
-    await click(context, "framework.settings");
-    await click(context, "framework.settings.general");
-  }
-  if (!await click(context, "framework.settings.language")) return false;
+  const select = context.page.locator('[role="combobox"][id="framework.settings.language"]').first();
+  if (!await select.count()) await tabs(context, "framework.category.settings", "framework.settings", "framework.settings.general");
+  if (!await select.click({timeout: 8000}).then(() => true, () => false)) return false;
   const chosen = await context.page.getByRole("option", {name: locale === "de" ? /deutsch|german/iu : /english|englisch/iu}).first().click({timeout: 5000}).then(() => true, () => false);
   await context.page.keyboard.press("Escape");
   return chosen;
@@ -36,9 +34,9 @@ export async function load(context: Context, name = EXAMPLE): Promise<boolean> {
   return context.check("example loaded", await example(context, name) !== null);
 }
 
-/** 🆕️ Runs a probe in a fresh browser profile, where the editor is born on the empty model. */
+/** 🆕️ Runs a probe in a fresh English browser profile without saved documents. */
 export async function fresh(context: Context, probe: (context: Context) => Promise<void>): Promise<void> {
-  const profile = await context.page.context().browser().newContext({viewport: {width: 1600, height: 1000}});
+  const profile = await context.page.context().browser().newContext({locale: "en-GB", viewport: {width: 1600, height: 1000}});
   const page = await profile.newPage();
   page.on("console", (message: any) => {if (message.type() === "error") context.errors.push(message.text());});
   page.on("pageerror", (error: Error) => context.errors.push("pageerror " + String(error)));

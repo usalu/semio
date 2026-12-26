@@ -19,6 +19,11 @@ export function isUnsavedV1(state: SavedStateV1): boolean {
   return state.kind === "unsaved";
 }
 
+/** 🤐️ The same state for a marker beside a surface that already words the failure, such as the bar of the documents kept in the browser. */
+export function withoutFailureReasonV1(state: SavedStateV1): SavedStateV1 {
+  return state.kind === "unsaved" && state.failure !== null ? { ...state, failure: null } : state;
+}
+
 const NOT_SHARED_V1: Readonly<Record<"en" | "de", string>> = { en: "This image is too large to be shared, it is only saved here.", de: "Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert." };
 
 /** 🏠️ What the document says for as long as it holds edits no one else receives; `null` while it holds none. */

@@ -34,5 +34,10 @@
     {"hostMode": false, "hubConfigured": false, "dataDir": "/data", "storage": true, "browserOnly": false},
     {"hostMode": false, "hubConfigured": true, "dataDir": null, "storage": false, "browserOnly": false},
     {"hostMode": true, "hubConfigured": false, "dataDir": "/@browser", "storage": true, "browserOnly": false}
+  ],
+  "positions": [
+    { "name": "nothing moves", "shown": [["a", "c1"], ["a", "c1"]], "saves": 0 },
+    { "name": "another alternative", "shown": [[null, "c1"], ["a", "c1"], [null, "c1"]], "saves": 2 },
+    { "name": "another checkpoint of the same line", "shown": [["a", "c1"], ["a", "c2"], ["a", "c2"]], "saves": 1 }
   ]
 }

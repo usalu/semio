@@ -7,6 +7,7 @@
   ],
   "visibleShares": { "first": 0.6809, "second": 0.234, "thin-layer": 0.0851 },
   "shareTolerance": 0.01,
+  "rasterPreview": { "shot": [3072, 768], "preview": [2048, 512] },
   "models": ["✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧊️gltf/🏠️house/🏠️house.glb"],
   "differingShare": 0.001,
   "channelTolerance": 8

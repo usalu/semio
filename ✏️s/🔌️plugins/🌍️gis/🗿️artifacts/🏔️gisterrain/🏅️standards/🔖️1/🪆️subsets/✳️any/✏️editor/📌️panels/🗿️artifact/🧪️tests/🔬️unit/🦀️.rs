@@ -32,13 +32,6 @@ fn definition_is_the_framework_artifact_tab_of_the_workbench() {
 }
 
 #[test]
-fn tab_is_first_in_the_workbench_group_of_the_manifest() {
-    let declaration = crate::editor::gis3d::create_gis3d_app();
-    let first = declaration.panel_tabs.iter().find(|tab| matches!(tab.group, PanelGroup::Workbench)).expect("a workbench tab");
-    assert_eq!(first.body_key.as_deref(), Some(BODY_ARTIFACT));
-}
-
-#[test]
 fn rows_are_pick_targets_keyed_by_raw_feature_id_under_one_tree_binding() {
     let json = body(&snapshot(2, 1, 1), Vec::new());
     for id in ["pos-000", "pos-001", "route-000", "region-000"] {

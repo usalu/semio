@@ -9,9 +9,10 @@ import { actionDescriptionText, resolveAppLabel, resolveManifestLabel, resolvePa
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
+import { declaredLabelWordsV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 
 /** 🔹 Builds searchItems of usePanelHosting. */
-export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId">) {
+export function useSearchItems({ keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
   const searchItems = useMemo(() => {
     if (!session) return [];
     const items: UISearchItem[] = [];
@@ -42,6 +43,7 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
       const argCarrying = actionRequiresStagedForm(definition);
       items.push({
         id: `command.${commandAddressKey(address).replaceAll(":", ".")}`,
+        words: declaredLabelWordsV1(definition.label),
         label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? `${resolved}…` : resolved; })(),
         description: [actionDescriptionText(definition, uiTerminology, uiLocale), commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",")].filter((part) => part !== undefined && part !== "").join(" · ") || undefined,
         category: commandCategoryLabel(definition.category),
@@ -76,10 +78,11 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         const category = definition.category ?? (definition.kind === "history" ? "history" : "actions");
         items.push({
           id: `window-action.${definition.id}`,
+          words: declaredLabelWordsV1(definition.label),
           label: argCarrying ? `${label}…` : label,
           description: actionDescriptionText(definition, uiTerminology, uiLocale),
           category: ribbonParentLabel(category) ?? category,
-          menu: { category, controlId: definition.id },
+          menu: { category, controlId: definition.id, shortcut: keysByActionId.get(definition.id) },
           onSelect: () => {
             dispatch({ type: "SET_SEARCH_OPEN", value: false });
             dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: owner.id });
@@ -133,6 +136,6 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
       );
     }
     return items;
-  }, [activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
+  }, [keysByActionId, activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
   return { searchItems };
 }

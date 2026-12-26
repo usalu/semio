@@ -1,0 +1,184 @@
+{
+  "component": {
+    "version": 1,
+    "variants": [
+      "editor",
+      "editor-next"
+    ],
+    "apps": [
+      "s.owner.editor@v1/*#editor",
+      "s.owner.editor@v2/*#editor"
+    ],
+    "plugins": [
+      {
+        "pluginId": "owner-ext",
+        "componentPackageId": "semio:owner-ext",
+        "productionPackage": "owner-ext-component",
+        "alternatePackage": "owner-ext-variant-component",
+        "manifest": "owner-ext/Cargo.toml",
+        "outputName": "owner_ext_variant_component.wasm",
+        "dependencies": [
+          "owner"
+        ]
+      },
+      {
+        "pluginId": "owner",
+        "componentPackageId": "semio:owner",
+        "productionPackage": "owner-component",
+        "alternatePackage": "owner-variant-component",
+        "manifest": "owner/Cargo.toml",
+        "outputName": "owner_variant_component.wasm",
+        "dependencies": []
+      }
+    ]
+  },
+  "request": {
+    "scope": "app",
+    "plugin": "owner-ext",
+    "variant": "editor",
+    "app": "s.owner.editor@v1/*#editor"
+  },
+  "mismatches": {
+    "scope": "host",
+    "plugin": "owner",
+    "variant": "missing",
+    "app": "s.owner.editor@v2/*#editor"
+  },
+  "invalid": [
+    {
+      "name": "same alternate and production package",
+      "plugin": 0,
+      "change": {
+        "alternatePackage": "owner-ext-component",
+        "outputName": "owner_ext_component.wasm"
+      }
+    },
+    {
+      "name": "foreign output name",
+      "plugin": 0,
+      "change": {
+        "outputName": "other.wasm"
+      }
+    },
+    {
+      "name": "package of another plugin",
+      "plugin": 0,
+      "change": {
+        "componentPackageId": "semio:owner"
+      }
+    },
+    {
+      "name": "self dependency",
+      "plugin": 0,
+      "change": {
+        "dependencies": [
+          "owner-ext"
+        ]
+      }
+    },
+    {
+      "name": "repeated dependency",
+      "plugin": 0,
+      "change": {
+        "dependencies": [
+          "owner",
+          "owner"
+        ]
+      }
+    },
+    {
+      "name": "listed plugin that nothing needs",
+      "plugin": 0,
+      "change": {
+        "dependencies": []
+      }
+    },
+    {
+      "name": "unknown plugin field",
+      "plugin": 1,
+      "change": {
+        "apps": []
+      }
+    }
+  ],
+  "closure": [
+    {
+      "name": "declaration narrows the dependency set",
+      "overrides": [
+        {
+          "pluginId": "owner-ext",
+          "dependencies": [
+            "owner"
+          ]
+        },
+        {
+          "pluginId": "owner",
+          "dependencies": []
+        }
+      ],
+      "expected": [
+        "owner",
+        "owner-ext"
+      ]
+    },
+    {
+      "name": "no declared dependencies",
+      "overrides": [
+        {
+          "pluginId": "owner-ext",
+          "dependencies": []
+        }
+      ],
+      "expected": [
+        "owner-ext"
+      ]
+    },
+    {
+      "name": "unlisted dependency keeps its production closure",
+      "overrides": [
+        {
+          "pluginId": "owner-ext",
+          "dependencies": [
+            "owner"
+          ]
+        }
+      ],
+      "expected": [
+        "owner",
+        "owner-base",
+        "owner-ext"
+      ]
+    },
+    {
+      "name": "production closure without a declaration",
+      "overrides": [],
+      "expected": [
+        "extra",
+        "owner",
+        "owner-base",
+        "owner-ext"
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "pluginId": "owner-ext",
+      "dependsOn": [
+        "owner",
+        "extra"
+      ]
+    },
+    {
+      "pluginId": "owner",
+      "dependsOn": [
+        "owner-base"
+      ]
+    },
+    {
+      "pluginId": "owner-base"
+    },
+    {
+      "pluginId": "extra"
+    }
+  ]
+}

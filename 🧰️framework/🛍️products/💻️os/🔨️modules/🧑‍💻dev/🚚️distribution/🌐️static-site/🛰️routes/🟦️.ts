@@ -1,13 +1,48 @@
 /** 🛰️ The local routes of a static site, installed in the page and in every worker: documents and blobs live in IndexedDB and large program files are joined from compressed parts. No server and no service worker is involved. */
 
 export type StaticSitePart = Readonly<{ path: string; bytes: number }>;
-export type StaticSiteSplitFile = Readonly<{ path: string; type: string; bytes: number; sha256: string; parts: readonly StaticSitePart[] }>;
-export type StaticSiteManifest = Readonly<{ version: 1; files: readonly StaticSiteSplitFile[]; entries: readonly string[] }>;
+export type StaticSiteSplitFile = Readonly<{ path: string; type: string; encoding?: "identity"; bytes: number; sha256: string; parts: readonly StaticSitePart[] }>;
+export type StaticSiteManifest = Readonly<{ version: 1; release?: string; files: readonly StaticSiteSplitFile[]; entries: readonly string[]; documentStorage?: "application" }>;
 
 export const STATIC_SITE_DATABASE = "semio-static-store";
 export const STATIC_SITE_PARTS_CACHE = "semio-parts";
 const LIMIT = 256 * 1024 * 1024;
 const STORES = ["documents", "owners", "blobs"];
+
+/** 🏷️ Reads the digest from the static packer's immutable part address. */
+export function staticSitePartDigestV1(path: string): string | undefined {
+  return /^(?:\/r\/[a-f0-9]{12})?\/semio-parts\/([a-f0-9]{64})\.gzpart$/u.exec(path)?.[1];
+}
+
+/** 🧰️ Cache entries for versioned parts share the digest across releases, while network requests keep their release path. */
+export function staticSitePartCacheV1(path: string): Readonly<{ name: string; key: string }> {
+  const name = path.startsWith("/r/") ? "semio-versioned-parts" : STATIC_SITE_PARTS_CACHE;
+  return { name, key: path.replace(/^\/r\/[a-f0-9]{12}(?=\/semio-parts\/)/u, "") };
+}
+
+/** 🧾️ Reads a bounded part and verifies its bytes before they enter the content-addressed cache. */
+export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto): Promise<Blob> {
+  if (!response.ok || !response.body) throw new Error(`Static site part ${part.path} answered ${response.status} without a usable body`);
+  const expected = staticSitePartDigestV1(part.path);
+  if (!expected) throw new Error(`Invalid static site part address: ${part.path}`);
+  const reader = response.body.getReader(), chunks: BlobPart[] = [];
+  let bytes = 0;
+  for (let step = await reader.read(); !step.done; step = await reader.read()) {
+    bytes += step.value.length;
+    if (bytes > part.bytes) {
+      await reader.cancel();
+      throw new Error(`Static site part exceeds its declared size: ${part.path}`);
+    }
+    chunks.push(step.value as BlobPart);
+    progress?.(step.value.length);
+  }
+  if (bytes !== part.bytes) throw new Error(`Invalid static site part size: ${part.path}`);
+  const body = new Blob(chunks);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await body.arrayBuffer()));
+  const hex = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  if (hex !== expected) throw new Error(`Invalid static site part checksum: ${part.path}`);
+  return body;
+}
 
 type Scope = typeof globalThis & { __semioRoutes?: true };
 type Row = Readonly<{ revision: number; body: ArrayBuffer }>;
@@ -42,15 +77,23 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
     try {
       return await new Promise<T>((resolve, reject) => {
         const transaction = database.transaction(STORES, mode, { durability: "strict" });
-        let answer: T, failure: unknown;
-        transaction.oncomplete = () => resolve(answer);
-        transaction.onerror = transaction.onabort = () => reject(failure ?? transaction.error);
+        let answer: T, complete = false, finished = false;
+        const finish = () => { if (complete && finished) resolve(answer); };
+        transaction.oncomplete = () => { complete = true; finish(); };
+        transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
         const store: Store = {
-          get: <V>(name: string, key: string) => new Promise<V | undefined>(ready => { const request = transaction.objectStore(name).get(key); request.onsuccess = () => ready(request.result as V | undefined); }),
+          get: <V>(name: string, key: string) => new Promise<V | undefined>((ready, fail) => {
+            const request = transaction.objectStore(name).get(key);
+            request.onsuccess = () => ready(request.result as V | undefined);
+            request.onerror = () => fail(request.error ?? new Error("IndexedDB read failed"));
+          }),
           put: (name, key, value) => void transaction.objectStore(name).put(value, key),
           refuse: status => { throw new Refusal(status); },
         };
-        body(store).then(value => { answer = value; }, error => { failure = error; transaction.abort(); });
+        Promise.resolve().then(() => body(store)).then(value => { answer = value; finished = true; finish(); }, error => {
+          try { transaction.abort(); } catch {}
+          reject(error);
+        });
       });
     } finally { database.close(); }
   }
@@ -130,34 +173,47 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
   }
 
   /** 📦️ One part of a split file, from the cache or else the network; part names carry their content digest, so a cached part never goes stale. */
-  async function part(path: string): Promise<Response> {
-    const cache = await scope.caches?.open(STATIC_SITE_PARTS_CACHE).catch(() => undefined);
-    const held = await cache?.match(path).catch(() => undefined);
+  async function part(row: StaticSitePart, signal: AbortSignal): Promise<Response> {
+    const { path } = row;
+    const { name, key } = staticSitePartCacheV1(path);
+    const cache = await scope.caches?.open(name).catch(() => undefined);
+    const held = await cache?.match(key).catch(() => undefined);
+    signal.throwIfAborted();
     if (held) return held;
-    const response = await network(path);
-    if (!response.ok) throw new TypeError(`part ${path} answered ${response.status}`);
-    await cache?.put(path, response.clone()).catch(() => undefined);
-    return response;
+    const payload = await readStaticSitePartV1(row, await network(path, { signal }), undefined, scope.crypto);
+    signal.throwIfAborted();
+    const verified = new Response(payload, { headers: { "content-type": "application/gzip" } });
+    await cache?.put(key, verified.clone()).catch(() => undefined);
+    return verified;
   }
 
   /** 🧵️ The original file as one stream: its compressed parts in order through the browser's gzip decoder. */
-  function joined(file: StaticSiteSplitFile): Response {
+  function joined(file: StaticSiteSplitFile, requestSignal: AbortSignal): Response {
+    const cancellation = new AbortController();
+    const signal = AbortSignal.any([requestSignal, cancellation.signal]);
     let index = 0, reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const parts = new ReadableStream<Uint8Array>({
       async pull(controller) {
         for (;;) {
+          signal.throwIfAborted();
           if (!reader) {
             if (index === file.parts.length) return controller.close();
-            reader = (await part(file.parts[index++]!.path)).body!.getReader();
+            reader = (await part(file.parts[index++]!, signal)).body!.getReader();
           }
           const step = await reader.read();
+          signal.throwIfAborted();
           if (!step.done) return controller.enqueue(step.value);
+          reader.releaseLock();
           reader = undefined;
         }
       },
-      cancel: reason => reader?.cancel(reason),
+      cancel(reason) {
+        cancellation.abort(reason);
+        return reader?.cancel(reason);
+      },
     });
-    return new Response(parts.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>), { headers: { "content-type": file.type } });
+    const body = file.encoding === "identity" ? parts : parts.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
+    return new Response(body, { headers: { "content-type": file.type } });
   }
 
   /** 🚨️ A failed local route as the answer the shell understands; a full browser store is its own status. */
@@ -165,10 +221,12 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
 
   function local(url: URL): ((request: Request) => Promise<Response>) | undefined {
     if (url.origin !== scope.location.origin) return undefined;
-    if (url.pathname === "/semio-backbone" || url.pathname.startsWith("/semio-backbone/")) return request => backbone(request, url).catch(failed);
-    if (url.pathname === "/semio-blob" || url.pathname.startsWith("/semio-blob/")) return request => blob(request, url).catch(failed);
+    if (site.documentStorage !== "application") {
+      if (url.pathname === "/semio-backbone" || url.pathname.startsWith("/semio-backbone/")) return request => backbone(request, url).catch(failed);
+      if (url.pathname === "/semio-blob" || url.pathname.startsWith("/semio-blob/")) return request => blob(request, url).catch(failed);
+    }
     const file = site.files.find(row => decodeURIComponent(row.path) === decodeURIComponent(url.pathname));
-    return file ? async () => joined(file) : undefined;
+    return file ? async request => joined(file, request.signal) : undefined;
   }
 
   scope.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {

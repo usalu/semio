@@ -1,0 +1,176 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts
+index 0317cd0..27ea335 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts
+@@ -1,15 +1,13 @@
+-/** 🏠️ LAW: an operation too large to be shared stays with its author — saved, counted, restored after a reload — while
+- * everything others can receive still reaches the hub. Run against the worker's own port, outbox and restore code.
++/** 🏠️ LAW: writer and readers hold one operation limit, the per-edit limit: an edit far above the former 256 KiB bound, an
++ * imported image among them, is encoded, decoded by a peer's reader and sent to the hub. Run against the worker's own port
++ * and outbox code.
+  * @see ../../🟦️.ts */
+ import { afterAll, beforeAll, expect, test } from "bun:test";
+ import { decodeDocumentBackboneEnvelopeBatchExact, decodeLocalDocumentBackboneBatch, encodeDocumentBackboneEnvelopeBatchExact, DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES } from "@semio-tech/framework-replication";
+-import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import { IndexedDbDouble } from "../../../🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+ import { handleLocalMsg } from "../../../♻️artifact-lifecycle/🟦️.ts";
+ import { setWorkerPostTestSink, type ArtifactState } from "../../../🧾️document-state/🟦️.ts";
+-import { emitLocalOnly } from "../../../🌉️wire-bridge/🟦️.ts";
+-import { notSharedTextV1 } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts";
+-import { restoreHubOutbox } from "../../🔁️restore/🟦️.ts";
+ import { authorityBody, openTab, signIn, type Tab } from "../🧰️harness/🟦️.ts";
+ import fixture from "../../../../🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json";
+ 
+@@ -45,8 +43,7 @@ afterAll(() => {
+ const row = (edit: (typeof fixture.edits)[number]) => ({ mutation_id: edit.id, document_id: "document", actor: "hub.v1.person", dependencies: edit.dependencies as string[], observed: null, target: [], diff: { schema: "fixture.schema", payload: new Uint8Array(edit.payloadBytes).fill(7) }, inverse: { schema: "fixture.schema", payload: new Uint8Array() }, timestamp: { actor: 1n, physical_ms: 1n, logical: 0n }, transaction: null, verb: null, line: null });
+ const author = (state: ArtifactState, edit: (typeof fixture.edits)[number]) => handleLocalMsg(state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact([row(edit)]) }) });
+ const turn = () => new Promise((resolve) => setTimeout(resolve, 20));
+-const shared = fixture.edits.filter((edit) => edit.shared).map((edit) => edit.id);
+-const kept = fixture.edits.filter((edit) => !edit.shared).map((edit) => edit.id);
++const everyEdit = fixture.edits.map((edit) => edit.id);
+ 
+ async function drain(tab: Tab): Promise<string[]> {
+   const received: string[] = [];
+@@ -59,75 +56,25 @@ async function drain(tab: Tab): Promise<string[]> {
+   return received;
+ }
+ 
+-test("the limit is the one the hub enforces", () => {
++test("writer and readers hold the same limit", () => {
+   expect(DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES).toBe(fixture.operationMaximumPayloadBytes);
+   for (const edit of fixture.edits.filter((entry) => entry.dependencies.length === 0)) {
+     const batch = encodeDocumentBackboneEnvelopeBatchExact([row(edit)]);
+-    if (edit.shared) expect(decodeDocumentBackboneEnvelopeBatchExact(batch)).toHaveLength(1);
+-    else expect(() => decodeDocumentBackboneEnvelopeBatchExact(batch)).toThrow("payload-bytes");
++    expect(decodeDocumentBackboneEnvelopeBatchExact(batch)[0]!.diff.payload).toHaveLength(edit.payloadBytes);
+     expect(decodeLocalDocumentBackboneBatch(batch)[0]!.diff.payload).toHaveLength(edit.payloadBytes);
+   }
+ });
+ 
+-test("others receive every edit but the oversized one, and the author keeps it across a reload", async () => {
+-  const first = openTab();
+-  await first.online();
+-  for (const edit of fixture.edits) await author(first.state, edit);
+-  await first.settled();
+-  await turn();
+-
+-  expect(await drain(first)).toEqual(shared);
+-  expect([...first.state.localOnly.keys()]).toEqual(kept);
+-  expect(first.state.status.localOnly).toBe(kept.length);
+-  expect(first.state.pendingMutations).toHaveLength(0);
+-  expect(first.state.pendingDocumentBackboneBytes).toBe(0);
+-  expect(notSharedTextV1(first.state.status, "en")).toBe("This image is too large to be shared, it is only saved here.");
+-  expect(notSharedTextV1(first.state.status, "de")).toBe("Dieses Bild ist zu groß, um geteilt zu werden, es ist nur hier gespeichert.");
+-  expect(double.rows("semio-outbox", "entries").map((entry) => entry.id)).toEqual(kept);
+-  await first.close();
+-
+-  const second = openTab();
+-  const delivered: string[] = [];
+-  setWorkerPostTestSink((message) => {
+-    if (message.kind !== "event" || message.event.kind !== "documentBackbone") return;
+-    const decoded = decodeBackboneMessage(message.event.message);
+-    if (decoded.kind === "mutations") delivered.push(...decodeLocalDocumentBackboneBatch(decoded.envelopes).map((envelope) => envelope.mutation_id));
+-  });
+-  await second.online();
+-  await second.settled();
+-
+-  expect([...second.state.localOnly.keys()]).toEqual(kept);
+-  expect(second.state.status.localOnly).toBe(kept.length);
+-  expect(second.inFlight()).toEqual([]);
+-  expect(second.state.outbox).toHaveLength(0);
+-  emitLocalOnly(second.state);
+-  expect(delivered).toEqual(kept);
+-  await second.close();
+-
+-  delivered.length = 0;
+-  const third = openTab();
+-  setWorkerPostTestSink((message) => {
+-    if (message.kind !== "event" || message.event.kind !== "documentBackbone") return;
+-    const decoded = decodeBackboneMessage(message.event.message);
+-    if (decoded.kind === "mutations") delivered.push(...decodeLocalDocumentBackboneBatch(decoded.envelopes).map((envelope) => envelope.mutation_id));
+-  });
+-  await restoreHubOutbox(third.state, false);
+-  expect(delivered).toEqual(kept);
+-  await third.close();
+-});
+-
+-test("a batch is one edit: with one oversized operation none of it is sent", async () => {
++test("others receive every edit, the imported image among them, and nothing is withheld", async () => {
+   const tab = openTab();
+   await tab.online();
+-  const [small, large] = [fixture.edits.find((edit) => edit.shared)!, fixture.edits.find((edit) => !edit.shared)!];
+-  const batch = [{ ...small, id: "batch-small" }, { ...large, id: "batch-large" }];
+-  await handleLocalMsg(tab.state, { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "mutations", envelopes: encodeDocumentBackboneEnvelopeBatchExact(batch.map(row)) }) });
++  for (const edit of fixture.edits) await author(tab.state, edit);
+   await tab.settled();
+   await turn();
+ 
+-  expect(tab.inFlight()).toEqual([]);
+-  expect([...tab.state.localOnly.keys()].slice(-2)).toEqual(["batch-small", "batch-large"]);
++  expect(await drain(tab)).toEqual(everyEdit);
++  expect([...tab.state.localOnly.keys()]).toEqual([]);
++  expect(tab.state.pendingMutations).toHaveLength(0);
+   expect(tab.state.pendingDocumentBackboneBytes).toBe(0);
+-  expect(tab.state.pendingDocumentBackboneMessages).toBe(0);
+   await tab.close();
+ });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs
+index 3ad1ec4..e915abf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs
+@@ -1,5 +1,5 @@
+-//! 🏠️ LAW: an operation too large to be shared stays with its author and the port still takes it, while everything others can
+-//! receive still reaches them. TS twin: `👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts`, same fixture.
++//! 🏠️ LAW: writer and readers hold one operation limit, the per-edit limit: every edit under it reaches others, and only one
++//! above it, which no batch can carry, would stay with its author. TS twin: `👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts`, same fixture.
+ 
+ use super::*;
+ use semio_os_spr::{decode_document_backbone_envelopes_exact, decode_envelopes, encode_envelopes, ActorId, ArtifactDiff, ArtifactId, HybridLogicalTimestamp, InverseMutation, MutationEnvelope, MutationId, SchemaId};
+@@ -24,7 +24,7 @@ fn envelope(row: &serde_json::Value) -> MutationEnvelope {
+ }
+ 
+ #[test]
+-fn others_receive_every_edit_but_the_oversized_one() {
++fn others_receive_every_edit_including_an_imported_image() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧫️local-only-operation/🔣️.json")).expect("the fixture parses");
+     assert_eq!(fixture["operationMaximumPayloadBytes"].as_u64(), Some(semio_os_spr::DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES as u64));
+     let edits = fixture["edits"].as_array().expect("edits");
+@@ -35,14 +35,13 @@ fn others_receive_every_edit_but_the_oversized_one() {
+         let message = BackboneMessage::from_envelopes(std::slice::from_ref(&authored)).encode_op().expect("a backbone message");
+         let admitted = decode_document_backbone_message_exact(&message).expect("the author's own port takes every edit");
+         for shared in withhold_unshareable(&mut local_only, &admitted).iter() {
+-            let others = decode_document_backbone_envelopes_exact(&encode_envelopes(std::slice::from_ref(shared))).expect("what is sent passes the hub's limit");
++            let others = decode_document_backbone_envelopes_exact(&encode_envelopes(std::slice::from_ref(shared))).expect("what is sent passes the peer's decoder");
+             received.extend(others.into_iter().map(|envelope| envelope.mutation_id.0));
+         }
+         assert_eq!(decode_envelopes(&encode_envelopes(std::slice::from_ref(&authored))).expect("local codec"), vec![authored]);
+     }
+-    let ids = |shared: bool| edits.iter().filter(|row| row["shared"].as_bool() == Some(shared)).map(|row| row["id"].as_str().expect("an id").to_string()).collect::<Vec<_>>();
+-    assert_eq!(received, ids(true));
+-    assert_eq!(local_only.iter().map(|envelope| envelope.mutation_id.0.clone()).collect::<Vec<_>>(), ids(false));
++    assert_eq!(received, edits.iter().map(|row| row["id"].as_str().expect("an id").to_string()).collect::<Vec<_>>());
++    assert!(local_only.is_empty());
+ }
+ 
+ #[test]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json
+index fa63212..0510ff9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json
+@@ -1,9 +1,10 @@
+ {
+-  "operationMaximumPayloadBytes": 262144,
++  "operationMaximumPayloadBytes": 67108864,
+   "edits": [
+-    { "id": "below-the-limit", "payloadBytes": 262144, "dependencies": [], "shared": true },
+-    { "id": "above-the-limit", "payloadBytes": 262145, "dependencies": [], "shared": false },
+-    { "id": "later-small", "payloadBytes": 16, "dependencies": [], "shared": true },
+-    { "id": "undo-of-the-large-one", "payloadBytes": 16, "dependencies": ["above-the-limit"], "shared": false }
++    { "id": "at-the-former-bound", "payloadBytes": 262144, "dependencies": [] },
++    { "id": "above-the-former-bound", "payloadBytes": 262145, "dependencies": [] },
++    { "id": "imported-image", "payloadBytes": 1468006, "dependencies": [] },
++    { "id": "later-small", "payloadBytes": 16, "dependencies": [] },
++    { "id": "undo-of-the-image", "payloadBytes": 16, "dependencies": ["imported-image"] }
+   ]
+ }

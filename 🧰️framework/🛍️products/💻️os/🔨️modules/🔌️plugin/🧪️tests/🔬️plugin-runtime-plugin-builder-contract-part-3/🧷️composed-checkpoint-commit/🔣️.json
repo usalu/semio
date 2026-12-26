@@ -1,5 +1,7 @@
 {
   "headLoad": { "edits": [4, 500], "growthBound": 2.0 },
+  "stateRead": { "files": { "part": "files" }, "ops": { "part": "ops" } },
   "atCheckpoint": { "member": 7 },
-  "beforeLoad": { "member": 42 }
+  "beforeLoad": { "member": 42 },
+  "longMemberHistory": { "memberValues": [3, 1, 4, 1, 5, 9, 2, 6], "pollCeiling": 64 }
 }

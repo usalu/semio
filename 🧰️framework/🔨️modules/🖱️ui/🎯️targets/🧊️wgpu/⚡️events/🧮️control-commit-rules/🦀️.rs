@@ -86,7 +86,12 @@ pub fn commits_on_blur(node: &UiNode) -> bool {
 pub fn edit_commit_action(node: &Node, text: &str) -> Option<FiredAction> {
     match &node.spec.0 {
         UiNode::Input(input) => {
-            let value = if input.input_kind == "number" { DslValue::float(constrain_number_field(typed_number(text, input.display_factor, input.precision, current_stored(input), input.min, input.max, input.limits.as_ref()).ok()?, input)) } else if input.input_kind == "text" && input.commit.as_deref() == Some(UI_DECIMAL_QUAD_COMMIT) {
+            let value = if input.input_kind == "number" && input.commit.as_deref() == Some(ui_contract::UI_NUMBER_TEXT_COMMIT) && text.is_empty() {
+                DslValue::String(String::new())
+            } else if input.input_kind == "number" {
+                let number = typed_number(text, input.display_factor, input.precision, current_stored(input), input.min, input.max, input.limits.as_ref()).ok()?;
+                if input.commit.as_deref() == Some(ui_contract::UI_NUMBER_TEXT_COMMIT) { DslValue::String(text.to_string()) } else { DslValue::float(constrain_number_field(number, input)) }
+            } else if input.input_kind == "text" && input.commit.as_deref() == Some(UI_DECIMAL_QUAD_COMMIT) {
                 DslValue::String(decimal_quad_text(text)?)
             } else if let Some(typed) = native_value_text(&input.input_kind, input.commit.as_deref(), text) {
                 let typed = typed?;

@@ -1,0 +1,49 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts
+@@ -117,6 +117,10 @@
+  * otherwise the first registered example (matches wgpu `sync_session_chrome`) so the navbar never
+  * boots on “No example” while the plugin’s default document is already that first fixture.
+  */
++export function bootsExampleV1(hostMode: boolean, documentInitialized: boolean, staticSite: boolean): boolean {
++  return !hostMode && !documentInitialized && !staticSite;
++}
++
+ export function resolveBootExampleId(
+   activeExampleId: string,
+   exampleOptions: readonly { readonly id: string }[],
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx
+@@ -3,7 +3,8 @@
+ import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+ import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
+ import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, type PanelTabSelectionOptions, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
+-import { resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
++import { bootsExampleV1, resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
++import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+ import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+ import { duePanelBodiesV1, shownPanelTabIdsV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+@@ -72,7 +73,7 @@
+     dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: (current) => (!current || exampleOptions.some((option) => option.id === current) ? current : "") });
+   }, [exampleOptions, session?.app.id, session?.pluginId]);
+ 
+-  const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,!hostMode && !session?.documentInitialized,useCallback(() => {
++  const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,bootsExampleV1(hostMode,session?.documentInitialized === true,staticSiteV1()),useCallback(() => {
+     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
+     if (exampleOptions.length === 0) return Promise.resolve();
+     const exampleId = resolveBootExampleId(activeExampleId,exampleOptions,defaults.exampleId);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🔣️.json
+@@ -0,0 +1 @@
++{"cases": [{"name": "a fresh document of an app opens its example", "hostMode": false, "initialized": false, "staticSite": false, "boots": true}, {"name": "the website starts empty", "hostMode": false, "initialized": false, "staticSite": true, "boots": false}, {"name": "an existing document is left alone", "hostMode": false, "initialized": true, "staticSite": false, "boots": false}, {"name": "a host opens nothing", "hostMode": true, "initialized": false, "staticSite": false, "boots": false}]}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🟦️.ts
+@@ -0,0 +1,8 @@
++/** 🫙️ Which fresh documents open their example by themselves. */
++import { expect, test } from "bun:test";
++import { bootsExampleV1 } from "../../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++test("the website starts with an empty document", () => {
++  for (const row of law.cases) expect([row.name, bootsExampleV1(row.hostMode, row.initialized, row.staticSite)]).toEqual([row.name, row.boots]);
++});

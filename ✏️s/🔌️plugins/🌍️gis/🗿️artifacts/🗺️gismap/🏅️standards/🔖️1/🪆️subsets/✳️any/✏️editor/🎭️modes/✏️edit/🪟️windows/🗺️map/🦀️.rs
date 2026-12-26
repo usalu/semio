@@ -67,6 +67,7 @@ pub fn window_measures(document: &GisMapSnapshot, cfg: &MapWindowConfig, view_st
         options::lod_mode::measure(document, cfg, view_state),
         options::layers::measure(cfg, labels),
         options::layer_weights::measure(cfg, labels),
+        options::snapping::measure(cfg, labels),
     ]
 }
 //#endregion 🔖️Definition
@@ -119,7 +120,7 @@ pub fn map_tool(active_utility_id: Option<&str>) -> (&'static str, &'static str)
 /// `interactionSelect` → framework interaction store → this render → highlighted feature.
 pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gis2dInteractionSnapshot, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
     let (tool, selection_method) = map_tool(view.active_utility_id.as_deref());
-    let mut scene = TiledMapScene::base(gis_map_editing_descriptor_json(document, tool, &cfg.layer_order), cfg.camera_json.clone());
+    let mut scene = TiledMapScene::base(gis_map_editing_descriptor_json(document, tool, &cfg.layer_order, !cfg.free_placement), cfg.camera_json.clone());
     scene.render_mode = cfg.render_mode.clone();
     scene.vector_style = cfg.vector_style.clone();
     scene.lod_mode = cfg.lod_mode.clone();

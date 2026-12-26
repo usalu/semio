@@ -1,0 +1,88 @@
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/👷️worker/🕳️retirement-slots-and-nodes/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/👷️worker/🕳️retirement-slots-and-nodes/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/👷️worker/🕳️retirement-slots-and-nodes/🦀️.rs	2026-12-26 05:21:20
++++ b/🧰️framework/🔨️modules/🧵️job/👷️worker/🕳️retirement-slots-and-nodes/🦀️.rs	2026-12-26 05:24:46
+@@ -45,6 +45,20 @@
+  WORKER_JOB_RETIREMENT_SLOTS[index].compare_exchange(std::ptr::null_mut(),WORKER_JOB_RETIREMENT_RESERVED,Ordering::AcqRel,Ordering::Acquire).is_ok()
+ }
+ 
++/// 🈵️ Names, once per process and in every build, an admission that scanned every slot and found none: it goes on waiting,
++/// so this line is the only sign of it.
++pub(super) fn report_full_worker_job_retirement_slots() {
++    static REPORTED: AtomicBool = AtomicBool::new(false);
++    let (mut parked, mut reserved) = (0usize, 0usize);
++    for slot in &WORKER_JOB_RETIREMENT_SLOTS {
++        let pointer = slot.load(Ordering::Acquire);
++        if pointer == WORKER_JOB_RETIREMENT_RESERVED { reserved += 1 } else if !pointer.is_null() { parked += 1 }
++    }
++    if parked + reserved == WORKER_JOB_SESSION_SLOTS && !REPORTED.swap(true, Ordering::AcqRel) {
++        eprintln!("[os-guest] worker job session slots are full: {parked} parked, {reserved} held, of {WORKER_JOB_SESSION_SLOTS}; a new session waits until one returns");
++    }
++}
++
+ /// 🧹️ Whether any dropped worker-job session still parks a node in the process-wide retirement array.
+ /// A host reads this to decide that it is NOT idle: the parked node holds one of the
+ /// [`WORKER_JOB_SESSION_SLOTS`] admissions every later session competes for, and only
+@@ -79,9 +93,11 @@
+ pub fn pump_worker_job_retirements(maximum_sessions:usize,cx:&mut StepContext<'_>)->Result<WorkerJobCloseStep,OriginalTurnFailure>{
+     if cx.should_yield(){return Ok(WorkerJobCloseStep::Pending{progress:Default::default()})}let before=(cx.retained_progress(),cx.reserved_return_progress());let mut inspected=0;
+     for slot in &WORKER_JOB_RETIREMENT_SLOTS{
+-        if inspected==maximum_sessions{break}let pointer=slot.load(Ordering::Acquire);if pointer.is_null()||pointer==WORKER_JOB_RETIREMENT_RESERVED{continue}inspected+=1;
++        if inspected==maximum_sessions{break}let pointer=slot.load(Ordering::Acquire);if pointer.is_null()||pointer==WORKER_JOB_RETIREMENT_RESERVED{continue}
+         if slot.compare_exchange(pointer,WORKER_JOB_RETIREMENT_RESERVED,Ordering::AcqRel,Ordering::Acquire).is_err(){continue}
+         let step=match unsafe{((*pointer).pump)(pointer,cx)}{Ok(step)=>step,Err(failure)=>{slot.store(pointer,Ordering::Release);WORKER_JOB_RETIREMENT_WAKE.store(true,Ordering::Release);return Err(failure)}};
++        if matches!(step,WorkerJobCloseStep::Blocked)||matches!(step,WorkerJobCloseStep::Pending{progress}if progress==Default::default()){slot.store(pointer,Ordering::Release);continue}
++        inspected+=1;
+         if matches!(step,WorkerJobCloseStep::Complete{..}){slot.store(std::ptr::null_mut(),Ordering::Release);unsafe{((*pointer).destroy)(pointer)}}else{slot.store(pointer,Ordering::Release)}
+         WORKER_JOB_RETIREMENT_WAKE.store(worker_job_retirements_are_parked(),Ordering::Release);return receive_original_worker_close_effects(cx,before,match step{WorkerJobCloseStep::Complete{progress}if worker_job_retirements_are_parked()=>WorkerJobCloseStep::Pending{progress},step=>step})
+     }
+@@ -128,3 +144,38 @@
+     drop(unsafe { Box::from_raw(pointer.cast::<WorkerJobRetirementNode<J>>()) });
+ }
+ //#endregion 🏭️RetainedSessions
++
++#[cfg(test)]
++mod full_retirement_slot_laws {
++    use super::*;
++    use semio_framework_value::retained_clone::{RetainedCloneGrant, RetainedCloneProgress};
++
++    unsafe fn open_phase(_: *mut WorkerJobRetirementHeader) -> WorkerJobClosePhase { WorkerJobClosePhase::Open }
++    unsafe fn blocked(_: *mut WorkerJobRetirementHeader, _: &mut StepContext<'_>) -> Result<WorkerJobCloseStep, OriginalTurnFailure> { Ok(WorkerJobCloseStep::Blocked) }
++    unsafe fn closes(_: *mut WorkerJobRetirementHeader, _: &mut StepContext<'_>) -> Result<WorkerJobCloseStep, OriginalTurnFailure> { Ok(WorkerJobCloseStep::Complete { progress: RetainedCloneProgress::default() }) }
++    unsafe fn destroy(pointer: *mut WorkerJobRetirementHeader) { drop(unsafe { Box::from_raw(pointer) }) }
++
++    #[test]
++    fn a_blocked_retirement_slot_keeps_no_other_slot_from_returning() {
++        let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
++        let mut parked = Vec::new();
++        for index in 0..WORKER_JOB_SESSION_SLOTS {
++            if !reserve_worker_job_retirement_slot_at(index) { continue }
++            let pump = if parked.is_empty() { blocked } else { closes };
++            let pointer = Box::into_raw(Box::new(WorkerJobRetirementHeader { slot: index, phase: open_phase, pump, destroy }));
++            WORKER_JOB_RETIREMENT_SLOTS[index].store(pointer, Ordering::Release);
++            parked.push((index, pointer));
++        }
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(79), Generation(1), grant, || Some(1), u64::MAX, 1 << 20);
++        for _ in 1..parked.len() {
++            caller.turn(grant, |cx| pump_worker_job_retirements(1, cx)).expect("one retirement turn");
++        }
++        let (held, first) = parked[0];
++        assert_eq!(parked.iter().filter(|(index, _)| !WORKER_JOB_RETIREMENT_SLOTS[*index].load(Ordering::Acquire).is_null()).count(), 1, "only the blocked session stays parked");
++        assert!(reserve_worker_job_retirement_slot_at(parked[1].0), "a new session is admitted again");
++        assert!(release_reserved_worker_job_retirement_slot(parked[1].0));
++        WORKER_JOB_RETIREMENT_SLOTS[held].store(std::ptr::null_mut(), Ordering::Release);
++        unsafe { destroy(first) };
++        caller.retire(grant);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs	2026-12-26 05:21:20
++++ b/🧰️framework/🔨️modules/🧵️job/👷️worker/🚪️session-admission/🦀️.rs	2026-12-26 05:21:20
+@@ -52,7 +52,7 @@
+   match self.stage{
+    0=>{self.binding=Some(OriginalSourceBinding::borrow(cx));self.stage=1;Self::metadata(cx)?;}
+    1=>{if self.authority.is_some(){self.stage=3;Self::metadata(cx)?;}else if self.admission.ready(){self.admission.take_ready(&mut self.authority,cx)?;}else{self.admission.advance(job,params,cx)?;}}
+-   3=>{let index=self.scan;let admitted=retirement_slots_and_nodes::reserve_worker_job_retirement_slot_at(index);if admitted{self.slot=Some(index);self.stage=4;}else{self.scan=(index+1)%WORKER_JOB_SESSION_SLOTS;}Self::metadata(cx)?;}
++   3=>{let index=self.scan;let admitted=retirement_slots_and_nodes::reserve_worker_job_retirement_slot_at(index);if admitted{self.slot=Some(index);self.stage=4;}else{self.scan=(index+1)%WORKER_JOB_SESSION_SLOTS;if self.scan==0{retirement_slots_and_nodes::report_full_worker_job_retirement_slots();}}Self::metadata(cx)?;}
+    4=>{let generation=self.authority.as_ref().ok_or_else(||ValueError::invariant("authority absent"))?.source_identity().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"session frame requires its retained ready authority"))?.1;let turn=session_return::SessionHandle::admit_empty(generation,cx.retained_grant());let result=turn.result.map(|born|match born{Some((frame,p))=>{self.frame=Some(frame);self.stage=5;RetainedCloneStep::Progress(p)},None=>RetainedCloneStep::Progress(Default::default())});receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?;}
+    5=>{let bytes=std::mem::size_of::<WorkerJobRetirementNode<J>>();if !Self::enter(cx,bytes,0,false){return Ok(false)}let layout=std::alloc::Layout::new::<WorkerJobRetirementNode<J>>();let raw=unsafe{std::alloc::alloc(layout)}.cast::<WorkerJobRetirementNode<J>>();if raw.is_null(){receive_original_retained_work(cx,RetainedWorkOutcome{result:Err::<RetainedCloneStep,_>(ValueError::literal(ValueRefusalKind::AllocationFailed,"worker retirement node allocation refused")),work:1})?;}else{unsafe{raw.write(WorkerJobRetirementNode{header:WorkerJobRetirementHeader{slot:self.slot.ok_or_else(||ValueError::invariant("slot absent"))?,phase:worker_job_retirement_node_phase::<J>,pump:pump_worker_job_retirement_node::<J>,destroy:destroy_worker_job_retirement_node::<J>},inner:None});self.node=Some(Box::from_raw(raw));}self.stage=6;Self::post(cx,RetainedCloneProgress{copied_items:1,retained_capacity_bytes:bytes,..Default::default()})?;}}
+    6=>{let frame=self.frame.take().ok_or_else(||ValueError::invariant("frame absent"))?;let generation=frame.generation;unsafe{*frame.authority.get()=Some(self.authority.take().ok_or_else(||ValueError::invariant("authority absent"))?);}frame.phase.store(SESSION_IDLE,Ordering::Release);let session=WorkerJobSession{inner:WorkerJobSessionArc(Some(frame)),generation,terminal_step_end_us:None,retirement:std::cell::UnsafeCell::new(self.node.take()),retirement_state:AtomicU8::new(0)};self.born=Some(S::from_session(session));self.slot=None;self.stage=7;Self::metadata(cx)?;}

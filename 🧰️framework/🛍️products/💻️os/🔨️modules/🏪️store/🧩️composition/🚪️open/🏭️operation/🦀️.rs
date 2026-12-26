@@ -846,13 +846,21 @@ where
         if !self.terminal_is_empty()&&grant.maximum_items>0&&grant.maximum_depth<self.next_depth_demand()?{return Err(ValueError::literal(ValueRefusalKind::DepthLimit,"initial member close exceeds original depth").into())}
         if cx.should_yield(){return Ok(RetainedCloneStep::Progress(Default::default()))}
         grant.maximum_copy_bytes=grant.maximum_copy_bytes.min(usize::try_from(cx.fuel_remaining().saturating_sub(1)).unwrap_or(usize::MAX));
+        let delta = |end:usize, start:usize| end.checked_sub(start).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member close receipt moved backwards"));
         if self.active.is_none() {
+            if let Some(hydration) = self.hydration.as_mut().filter(|owner| !owner.has_original_failure_to_retire() && owner.requires_construction_close()) {
+                self.phase = Phase::Rejected;
+                self.diagnostic.get_or_insert(MemberOpenDiagnostic::Cancelled);
+                let before = cx.retained_progress();
+                hydration.close_construction_step(cx)?;
+                let after = cx.retained_progress();
+                return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: delta(after.copied_items, before.copied_items)?, copied_bytes: delta(after.copied_bytes, before.copied_bytes)?, retained_capacity_bytes: delta(after.retained_capacity_bytes, before.retained_capacity_bytes)?, released_bytes: delta(after.released_bytes, before.released_bytes)? }));
+            }
             if let Some(hydration) = self.hydration.as_mut().filter(|owner| owner.has_original_failure_to_retire()) {
                 let before = cx.retained_progress();
                 let retired = &mut self.active;
                 hydration.retire_original_failure_step(retired, cx, grant)?;
                 let after = cx.retained_progress();
-                let delta = |end:usize, start:usize| end.checked_sub(start).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvariantViolated, "member failure receipt moved backwards"));
                 return Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items:delta(after.copied_items,before.copied_items)?, copied_bytes:delta(after.copied_bytes,before.copied_bytes)?, retained_capacity_bytes:delta(after.retained_capacity_bytes,before.retained_capacity_bytes)?, released_bytes:delta(after.released_bytes,before.released_bytes)? }));
             }
         }
@@ -866,6 +874,7 @@ where
         let Some((result,performed))=with_close_effect(cx,grant,|_,effect|self.close_owned_field(effect).map(|step|match step{RetainedCloneStep::Complete(progress)if !self.ownership_is_empty()||self.source_loan.is_some()=>RetainedCloneStep::Progress(progress),step=>step}))? else{return Ok(RetainedCloneStep::Progress(Default::default()))};
         semio_framework_os_store_member_open::receive_member_close_performed(cx,result,performed)
     }
+    fn progress_mark(&self) -> [u64; 10] { self.hydration.as_ref().map_or([0; 10], |hydration| hydration.progress_mark()) }
     fn close_diagnostic(&self) -> &'static str {
         if self.active.is_none() && self.hydration.as_ref().is_some_and(|owner| owner.has_original_failure_to_retire()) { "member-open/hydration-failure" } else if self.history_receiving.is_some() { "member-open/history-receiving" } else if self.active.is_some() { "member-open/active-retirement" } else if self.constructor_error.is_some() { "member-open/constructor-error" } else if self.genesis_request.is_some() { "member-open/genesis-request" } else if self.genesis_pack.is_some() { "member-open/genesis-pack" } else if self.hydration.is_some() { "member-open/hydration" } else if self.member.is_some() { "member-open/member" } else if self.decoded_history.is_some() { "member-open/decoded-history" } else if self.witness.is_some() { "member-open/witness" } else if self.dictionary.is_some() { "member-open/dictionary" } else if self.selected.is_some() { "member-open/selected" } else if self.rejected_history_input.is_some() { "member-open/rejected-history" } else if self.selection.is_some() { "member-open/selection" } else if self.history.is_some() { "member-open/history" } else if let Some(snapshot) = self.snapshot_open.as_ref() { MemberSnapshotOpenOperation::retirement_diagnostic(snapshot) } else if self.local_genesis.is_some() { "member-open/local-genesis" } else if self.snapshot.is_some() { "member-open/snapshot" } else if self.owners.is_some() { "member-open/owners" } else if self.history_page.is_some() { "member-open/history-page" } else { "member-open/source" }
     }

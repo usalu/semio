@@ -1,0 +1,66 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-25 03:43:12
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-25 03:43:12
+@@ -8,7 +8,8 @@
+ use semio_s_artifact_raster_raster_editor_controls::{parameter_of, parameter_value};
+ 
+ /// 🎚️ One parameter of the chosen filter's draft: `amount`, a parameter of its adjustment kind, or one entry of a list
+-/// parameter (`midtones.1`, `points.2.0`). An absent value drops it; an absent value without a name drops the whole draft.
++/// parameter (`midtones.1`, `points.2.0`). An amount beyond the filter's range is
++/// staged as the nearest limit, so the field shows what Apply will use. An absent value drops it; an absent value without a name drops the whole draft.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "filter-parameter")]
+ pub struct SetFilterParameter { pub name: String, pub value: DslValue }
+@@ -22,7 +23,10 @@
+         if let Some(index) = index { entries.remove(index); }
+         return Some(DslValue::Object(entries));
+     }
+-    let value = parameter_value(filter, index.map(|index| &entries[index].1), &payload.name, payload.value.clone())?;
++    let mut value = parameter_value(filter, index.map(|index| &entries[index].1), &payload.name, payload.value.clone())?;
++    if let (true, Some(Some((minimum, maximum))), Some(typed)) = (name == "amount", crate::config::filter_range(filter), value.as_f64()) {
++        if typed < minimum || typed > maximum { value = DslValue::float(typed.clamp(minimum, maximum)); }
++    }
+     match index {
+         Some(index) => entries[index].1 = value,
+         None => entries.push((name.to_string(), value)),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	2026-12-25 03:43:12
+@@ -0,0 +1,9 @@
++{
++  "cases": [
++    { "filter": "brightness", "typed": 40, "staged": 1 },
++    { "filter": "contrast", "typed": -40, "staged": -1 },
++    { "filter": "blur", "typed": 100, "staged": 16 },
++    { "filter": "gamma", "typed": 0, "staged": 0.01 },
++    { "filter": "brightness", "typed": 0.4, "staged": 0.4 }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-25 03:43:12
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-25 03:43:19
+@@ -174,3 +174,24 @@
+     retire(restored);
+     retire(document);
+ }
++
++/// 🎚️ A typed amount beyond the filter's range stages the nearest limit instead of being dropped.
++#[test]
++fn a_filter_amount_beyond_its_range_stages_the_nearest_limit() {
++    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{handle, SetFilterParameter};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
++    let document = document(false);
++    let history = HistoryView::empty();
++    let doc = ArtifactView::new(&document, &history);
++    for row in fixture["cases"].as_array().unwrap() {
++        let filter = row["filter"].as_str().unwrap();
++        let mut config = RasterConfig::default();
++        config.filter_kind = filter.into(); config.filter_params = Some(semio_s_artifact_raster_raster_editor::config::initial_filter_params(filter));
++        let amount = SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(row["typed"].as_f64().unwrap()) };
++        let emit = handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
++        let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation: {row}") };
++        assert_eq!(options.params.get("amount").and_then(semio_framework_value::DslValue::as_f64), row["staged"].as_f64(), "{row}");
++    }
++    retire(document);
++}
++

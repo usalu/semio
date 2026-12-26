@@ -172,9 +172,8 @@ fn sync_map_engine(host: &mut MapHost, cache: &mut MapSyncCache, map: &semio_ui_
         changed = true;
     }
     if cache.camera_json.as_deref() != Some(map.camera_json.as_str()) {
-        match engine_camera_from_json(&map.camera_json) {
-            Some((x, y, zoom)) => host.set_camera(x, y, zoom),
-            None => host.fit_world_camera(),
+        if !host.apply_camera_json(&map.camera_json) {
+            host.fit_world_camera();
         }
         cache.camera_json = Some(map.camera_json.clone());
         changed = true;

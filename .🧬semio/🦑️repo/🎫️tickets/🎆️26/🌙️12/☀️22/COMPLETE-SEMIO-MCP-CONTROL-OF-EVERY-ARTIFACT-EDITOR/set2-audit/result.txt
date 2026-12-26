@@ -1,0 +1,54 @@
+1 sync-mcp|rc=1|changes=15|🔌️plugin/🖥️host/📦️packages/🦀️rust/🦀️.rs,🔌️plugin/🧠️interpreter/🏃️runtime/🔄️owned-runtime/🦀️.rs,🌉️mcp/🔀️dispatch/🦀️.rs,🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/🦀|FileNotFoundError: [Errno 2] No such file or directory: '🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🕰️artifact-history/⏪️edit-past/🦀️.rs'
+2 runtime-guard|rc=0|changes=1|🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🧹️compaction.rs|edited 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🧹️compaction.rs
+3 runtime-lifetime|rc=1|changes=2|🔌️plugin/🖥️host/🔁️poll/🎛️session/🦀️.rs,🔌️plugin/🖥️host/🔔️wake/📃️policy/📥️operation/🦀️.rs|AssertionError: ('/Users/ueli/Documents/semio/.cache/native-mcp/set2-audit/.cache/native-mcp/src/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔁️exchange-turns/🦀️.r
+4 runtime-refusal|rc=0|changes=0||
+5 load-units-run|rc=0|changes=4|📡️replication/🔗️causal/🔀️transition/🔁️fold/🦀️.rs,📡️spr/📜️history/🔁️fold/🦀️.rs,🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🔣️.json,🏪️store/🧪️tests/🧪️supersede-replay/📈️load-units-per-phase/🦀️.rs|
+6 head-apply|rc=0|changes=48|📡️replication/📐️format/🦀️.rs,🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🔣️.json,🔌️plugin/🪜️maintenance-ladder/📥️staging/🚦️archive-stall-policy/🦀️.rs,🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🧍️idle-watch/🔣️.js|
+6b records-apply|rc=0|changes=0||applied 0 files
+7 storage-apply|rc=1|changes=0||anchor 0 times in 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs: '        let written = folder.write_archive(archive).await.is_ok()
+8 targets|rc=1|changes=0||🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🎥️view-tool-schemas/🦀️.rs: 0 matches of 'pub const VIEW_FACETS: [&str; 6] = ["view", "selection", "config", "windowConfigs", "draft'
+9 action-address|rc=0|changes=2|🔌️plugin/🪟️window-kits/🧪️tests/🧭️action-address/🦀️.rs,🔌️plugin/🪟️window-kits/🧪️tests/🧭️action-address/🧫️fixtures/action-addr|copied 🔌️plugin/🪟️window-kits/🧪️tests/🧭️action-address/🧫️fixtures/action-address.json
+10 job-handle|rc=1|changes=0||AssertionError: ('🦀️.rs', '    register_ui_tools(&mut registry, bridge, workspace, principal, JobAccess::ne', 0)
+11 pin-release|rc=1|changes=0||anchor x0 in 🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚨️vcs-errors/🦀️.rs: '    UnitSpansDocuments { mutation_id: String, unit: String },\n}'
+11 pin-all|rc=1|changes=0||anchor x1 in 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🚦️cursor-admission-dispatch-and-apply-batch/🦀️.rs
+11b history-lines|rc=1|changes=0||shutil.SameFileError: '/Users/ueli/Documents/semio/.cache/native-mcp/set2-audit/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️history-lines/🔣️.json' and '/Users/ueli/Documents/semio/.cache/n
+12 byte-payloads|rc=0|changes=3|🔌️plugin/⚛️reactor/🎟️context/🌉️call/📤️turn-output/🌀️turn-result.rs,🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/📨️p,🔌️plugin/🖥️host/🔁️poll/📥️events/🦀️.rs|copied 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/📨️payload.json
+13 tree-walk|rc=0|changes=3|🔌️plugin/🕹️interaction/🎯️tree-targets/🧪️tests/🦀️.rs,🔌️plugin/🕹️interaction/🎯️tree-targets/🧪️tests/🧫️fixtures/tree-targets.,🔌️plugin/🕹️interaction/🎯️tree-targets/🦀️.rs|copied 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🎯️tree-targets/🧪️tests/🧫️fixtures/tree-targets.json
+13b preview-refusal|rc=0|changes=3|🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs,🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs,🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs|edited 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+14 channel-27|rc=0|changes=0||would write 0 files
+x admission-reason|rc=0|changes=0||
+x succession guest|rc=0|changes=0||ok copy version v2
+x succession host|rc=1|changes=0||anchor 0x in 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔁️native-poll/🦀️.rs: '        next_poll_phase(poll, scope, deadline, NativePoll::next_input_step)?;\n    
+x process-members|rc=0|changes=0||already applied
+x fem-draw-solid|rc=0|changes=0||0 files written, 0 removed
+x no-renew|rc=0|changes=1|🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔁️exchange-turns/🦀️.rs|call is out of .cache/native-mcp/src/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔁️exchange-turns/🦀️.rs
+x load-stall|rc=0|changes=1|🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/📂️documents-and-backbone/a|applied to copy
+x head-reload-fix|rc=0|changes=3|🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs,🌉️mcp/🏠️workspace/🔀️routing-and-shell-routed/🦀️.rs,🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🕰️artifact-history/🦀️.rs|applied
+x head-on-load|rc=0|changes=0||applied already
+x head-on-load-laws|rc=0|changes=0||applied already
+x reload-trace|rc=0|changes=0||reload trace in copy
+x outside-members|rc=0|changes=0||entered 0 members
+x sessions|rc=0|changes=0||
+B decode-batch|rc=0|changes=3|🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪,🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀,📡️spr/📜️history/🦀️.rs|applied
+B decode-work-demand|rc=1|changes=0||AssertionError: ('ladder', 0)
+B load-trace|rc=1|changes=0||AssertionError: ('🪜️maintenance-ladder', '/// 🚜️ Takes history decoder steps until', 0)
+B runtime-ledger|rc=0|changes=0||ok /Users/ueli/Documents/semio/.cache/native-mcp/set2-audit version v1
+B runtime-batch|rc=0|changes=0||ok /Users/ueli/Documents/semio/.cache/native-mcp/set2-audit version v1
+B combine-ids|rc=0|changes=0||0 files written
+B args-declare|rc=0|changes=0||unplaced 1 ['s.bim.model@1/*#editor duplicateSelection (no anchor)']
+B camera-args|rc=0|changes=0||0 files written []
+B args-declare-more|rc=0|changes=0||placed: 0, declared already: 61, open: 0
+B args-law|rc=0|changes=0||0 files written
+B file-argument|rc=0|changes=0||0 files written
+B pickers|rc=0|changes=0||0 files written []
+B draw-vector-export|rc=0|changes=0||
+B media-refusal|rc=0|changes=0||
+B small-error|rc=0|changes=17|⏯️tool-run/🎞️tick/🛬️receive/🦀️.rs,🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs,🎒️pack/🔤️json/📥️decode/🧳️receiving/🫴️unique/🦀️.rs,🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs|applied: 27 hunks, 0 already there
+B codec-burst|rc=1|changes=0||FileNotFoundError: [Errno 2] No such file or directory: '/Users/ueli/Documents/semio/.cache/native-mcp/set2-audit/.cache/native-mcp/codec-src/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpret
+B load-fix|no script file
+B runtime-stall|rc=0|changes=0||already applied
+B digest-bulk|rc=0|changes=0||wrote 0 files, width 512
+B displaced-batch|rc=0|changes=0||already applied
+B head-alternative|rc=0|changes=0||applied already
+B turn-length|rc=0|changes=0||applied: 0 files to change
+B replay-batch|rc=0|changes=0||already applied

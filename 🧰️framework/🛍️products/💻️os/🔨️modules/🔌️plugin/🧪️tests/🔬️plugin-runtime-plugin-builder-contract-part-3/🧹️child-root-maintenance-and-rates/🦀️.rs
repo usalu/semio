@@ -36,7 +36,8 @@
 
         let mut app = contract_composed_app_raw(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "child-a").await;
-        app.register_child("slot", "child-a", test_child_dialect().await, new_bare_test_child("child-a").await.expect("construct child-a"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
+        let child = new_owned_bare_test_child(&app, "child-a").await.expect("construct child-a");
+        app.register_child("slot", "child-a", test_child_dialect().await, child, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
         install_test_snapshot_retirement(&mut app, "child-a", true);
         {
             let TestMembers::Child(child) = &mut app.child_composition.children.get_mut(&("slot".to_string(), "child-a".to_string())).expect("exact child owner").member;
@@ -96,7 +97,8 @@
 
         let mut app = contract_composed_app_raw(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "child-a").await;
-        app.register_child("slot", "child-a", test_child_dialect().await, new_bare_test_child("child-a").await.expect("construct child-a"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
+        let child = new_owned_bare_test_child(&app, "child-a").await.expect("construct child-a");
+        app.register_child("slot", "child-a", test_child_dialect().await, child, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
         install_test_snapshot_retirement(&mut app, "child-a", false);
         let generation = app.child_composition.admit_child_content_publication().expect("admit replacement root");
         app.child_composition.publish_child_content_member(generation, "slot", "child-a").await.expect("replace the exact child snapshot lease");
@@ -133,7 +135,8 @@
 
         let mut app = contract_composed_app_raw(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "child-a").await;
-        app.register_child("slot", "child-a", test_child_dialect().await, new_bare_test_child("child-a").await.expect("construct child-a"), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
+        let child = new_owned_bare_test_child(&app, "child-a").await.expect("construct child-a");
+        app.register_child("slot", "child-a", test_child_dialect().await, child, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity()).await.expect("register child-a");
         install_test_snapshot_retirement(&mut app, "child-a", false);
         let start = app.child_composition.child_content_generation;
         for index in 1..=10_000u64 {
@@ -212,7 +215,9 @@
         let mut app = contract_composed_app(mounted_policy, &mut identity).await;
         declare_test_child(&mut app, "genesis-child").await;
         let target = ArtifactRef { artifact_id: "genesis-child".into(), dialect: test_child_dialect().await };
-        let created: Vec<(ArtifactRef, TestMembers)> = vec![(target, new_test_child("genesis-child").await.expect("construct genesis child"))];
+        let mut member = new_test_child("genesis-child").await.expect("construct genesis child");
+        semio_os_kernel::ReferenceSpaceMember::set_owner(&mut member, Some(store::OwnerRef { parent: ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: <TestApp as ArtifactApp>::DIALECT.into() }, slot: "slot".into(), child_id: "genesis-child".into() })).await;
+        let created: Vec<(ArtifactRef, TestMembers)> = vec![(target, member)];
 
         for (target, member) in created {
             app.register_child("slot", "genesis-child", target.dialect, member, &mut identity).await.expect("absorb child and publish immutable root");

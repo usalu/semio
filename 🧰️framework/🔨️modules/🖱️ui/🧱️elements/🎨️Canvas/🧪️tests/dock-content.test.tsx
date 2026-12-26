@@ -7,6 +7,7 @@ import { chromiumProvisioned, launchChromium } from "../../../🧪️tests/🌐�
 import { expect, it } from "vitest";
 import { Canvas, Layout, Mode, Panel, Tabs, TabsList, TabsTrigger } from "@semio-tech/ui-react";
 import rows from "./dock-content.cases.json";
+import { ModeDockStack } from "../⚓️dock/🟦️.tsx";
 
 it("keeps the mounted app window, tab strips and active content inside their frame", async context => {
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -54,6 +55,38 @@ it("keeps the mounted app window, tab strips and active content inside their fra
       expect(tabs!.height).toBeGreaterThan(0);
       expect(tabs!.height).toBeLessThanOrEqual(frame!.height);
       expect(tabs!.width).toBeLessThanOrEqual(frame!.width);
+    }
+  } finally { await browser.close(); }
+}, 60000);
+
+it("keeps mobile dock tab targets accessible within a scrollable strip", async context => {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  if (!executablePath && !(await chromiumProvisioned())) context.skip("Chromium is unavailable");
+  const stylesheet = resolve(import.meta.dirname, "../../../🎨️styling/🖌️ui/🎨️.css");
+  const compiler = await compile(await readFile(stylesheet, "utf8"), { base: dirname(stylesheet), onDependency() {} });
+  const browser = await launchChromium({ executablePath });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const windows = Array.from({ length: 8 }, (_, i) => ({ id: String(i), title: `Window ${i}`, iconId: "app-window" as const, children: <div /> }));
+    const node = { kind: "stack" as const, activeWindowId: "0", children: windows.map(({ id }) => ({ kind: "window" as const, windowKindId: id, corner: "topLeft" as const })) };
+    for (const mobile of [true, false]) {
+      const markup = renderToStaticMarkup(<Canvas><div data-slot="mode" data-mobile={mobile ? "true" : undefined}><ModeDockStack stackPath={[]} node={node} windowsById={new Map(windows.map(window => [window.id, window]))} activeWindowId="0" mobile={mobile} /></div></Canvas>);
+      const classes = [...markup.matchAll(/class="([^"]*)"/g)].flatMap(match => match[1].split(/\s+/));
+      await page.setContent(`<style>${compiler.build(classes)} [data-slot="mode-dock-stack"]{width:390px;height:400px}</style>${markup}`);
+      const tab = await page.getByRole("tab").first().boundingBox();
+      const close = await page.locator('[data-slot="mode-dock-tab-close"]').first().boundingBox();
+      const strip = page.locator('[data-slot="mode-dock-tabs"]');
+      const bounds = await strip.boundingBox();
+      expect(bounds!.width).toBeLessThanOrEqual(390);
+      if (mobile) {
+        expect(tab!.height).toBeGreaterThanOrEqual(44);
+        expect(tab!.width).toBeGreaterThanOrEqual(44);
+        expect(close!.height).toBeGreaterThanOrEqual(44);
+        expect(close!.width).toBeGreaterThanOrEqual(44);
+        expect(await strip.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+      } else {
+        expect(close!.width).toBeLessThan(44);
+      }
     }
   } finally { await browser.close(); }
 }, 60000);

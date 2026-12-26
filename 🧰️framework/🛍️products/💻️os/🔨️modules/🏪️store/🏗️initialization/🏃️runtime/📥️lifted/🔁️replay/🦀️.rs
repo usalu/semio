@@ -24,7 +24,8 @@ pub enum ArtifactStoreInitializationNext<P> {
 impl<P> ArtifactStoreInitializationRuntime<P> {
     /// 🧳️ Transfers the semantic producer's original shared result without allocating another snapshot.
     pub fn adopt_native_next_demand()->RetirementDemand where P:Send+Sync+'static {
-        RetirementDemand{copy_bytes:2*std::mem::size_of::<Option<Arc<P>>>(),capacity_bytes:ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(),depth:2,..Default::default()}
+        let admission=ReturnedSnapshotReadRetirement::<P>::admission_demand();
+        RetirementDemand{copy_bytes:admission.copy_bytes+2*std::mem::size_of::<Option<Arc<P>>>(),depth:admission.depth+1,..admission}
     }
     /// 🎟️ Moves the current projection into a returned-read retirement frame inside the caller's effect; an unfunded or pending effect leaves the resident current untouched.
     fn retire_current(&mut self,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneProgress>,ValueError> where P:Send+Sync+'static {
@@ -73,7 +74,7 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
     {
         if let Some(active)=self.close_active.as_ref(){return semio_framework_value_snapshot_read::artifact_retirement_box_demands(active,body);}
         if self.read_registry.closed()||!self.read_registry.has_returned(){return Ok(Default::default());}
-        self.read_registry.returned_admission_demands::<P>(|_|RetirementDemand{capacity_bytes:ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes(),depth:1,..Default::default()}).map_err(semio_framework_value_snapshot_read::SnapshotReadLeaseRefusal::into_value_error)
+        self.read_registry.returned_admission_demands::<P>(|_|RetirementDemand { depth: 1, ..ReturnedSnapshotReadRetirement::<P>::admission_demand() }).map_err(semio_framework_value_snapshot_read::SnapshotReadLeaseRefusal::into_value_error)
     }
     /// ♻️ Returns one exact original read under the installed genesis issuer.
     pub fn settle_native_read_step(&mut self,factory:&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>
@@ -135,7 +136,8 @@ impl<P> ArtifactStoreInitializationRuntime<P> {
     where
         P: Send + Sync + 'static,
     {
-        RetirementDemand { capacity_bytes: ReturnedSnapshotReadRetirement::<P>::constructor_capacity_bytes() + semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<P>(), depth: 2, ..Default::default() }
+        let admission = ReturnedSnapshotReadRetirement::<P>::admission_demand();
+        RetirementDemand { capacity_bytes: admission.capacity_bytes + semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<P>(), depth: admission.depth + 1, ..admission }
     }
 
     /// 🎟️ Makes `next` the current projection under one funded turn: the displaced projection moves into a returned-read

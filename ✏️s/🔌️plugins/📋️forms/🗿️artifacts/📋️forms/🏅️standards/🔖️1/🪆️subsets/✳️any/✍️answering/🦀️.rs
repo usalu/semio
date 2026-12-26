@@ -298,7 +298,13 @@ fn integer(value: i64) -> Value {
 }
 
 fn parsed_number(text: &str) -> Option<Value> {
-    let number: f64 = text.trim().parse().ok().filter(|number: &f64| number.is_finite())?;
+    let text = text.trim();
+    let digits = text.strip_prefix('-').or_else(|| text.strip_prefix('+')).unwrap_or(text);
+    if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        let number = if text.starts_with('-') { semio_framework_value::Number::Int(text.parse().ok()?) } else { semio_framework_value::Number::UInt(text.parse().ok()?) };
+        return Some(semio_framework_pack_json::from_dsl_value(&semio_framework_value::DslValue::Number(number)));
+    }
+    let number: f64 = text.parse().ok().filter(|number: &f64| number.is_finite())?;
     Some(if number.fract() == 0.0 && number.abs() < 9.0e15 { integer(number as i64) } else { Value::from(number) })
 }
 

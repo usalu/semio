@@ -17,7 +17,7 @@ in_copy() {
   export SEMIO_UNIT_CACHE_REMOTE=off SEMIO_FLEET_FETCH=off SEMIO_OFFLOAD=never SEMIO_REPO_SELF_REINSTALL=off
   export SEMIO_MACHINE_STATE_DIRECTORY="${SITE_STATE:-$HOME/.g/state}" SEMIO_PLUGIN_CATALOG="$copy/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated"
   wasm_opt="$(ls -d "$live"/.cache/b/t/m/binaryen/*/*/bin/wasm-opt 2>/dev/null | head -1)"; [ -z "$wasm_opt" ] || export SEMIO_WASM_OPT_BIN="$wasm_opt"
-  transpile="$HOME/.g/native-target/release/semio-native-transpile"; [ ! -x "$transpile" ] || export SEMIO_NATIVE_TRANSPILE_BIN="$transpile"
+  transpile="$HOME/.g/tools/bin/semio-native-transpile"; [ ! -x "$transpile" ] || export SEMIO_NATIVE_TRANSPILE_BIN="$transpile"
   cd "$copy"
 }
 # The installed `repo` launcher serves only the live checkout, so the copy runs its scripts with the runtime itself.

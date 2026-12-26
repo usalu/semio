@@ -148,5 +148,56 @@
         "expected": "Nicht unterstützte Art: unknown"
       }
     ]
+  },
+  "restore": {
+    "steps": [
+      {
+        "id": "step",
+        "title": "Step",
+        "blocks": [
+          {
+            "id": "extension",
+            "label": "Extension",
+            "kind": "buildingComponent"
+          },
+          {
+            "id": "file",
+            "label": "File",
+            "kind": "file"
+          },
+          {
+            "id": "kept-file",
+            "label": "Kept file",
+            "kind": "file"
+          }
+        ]
+      }
+    ],
+    "answers": {
+      "extension": {
+        "mediaType": "model/example",
+        "name": "shape"
+      },
+      "file": {
+        "mediaType": "image/png",
+        "name": "photo.png"
+      },
+      "kept-file": {
+        "mediaType": "text/plain",
+        "name": "note.txt",
+        "content": "YQ=="
+      }
+    },
+    "expected": {
+      "extension": {
+        "mediaType": "model/example",
+        "name": "shape"
+      },
+      "kept-file": {
+        "mediaType": "text/plain",
+        "name": "note.txt",
+        "content": "YQ=="
+      }
+    }
   }
 }

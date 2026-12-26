@@ -70,6 +70,21 @@ async fn import_asset_request_declares_the_model_accept_filter() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn add_asset_opens_the_model_picker_without_creating_a_placeholder() {
+    let expected: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎮️commands/📦️asset/🧪️tests/🧫️fixtures/🔣️picker.json")).unwrap();
+    let mut app = shooting_app().await;
+    let before = app.snapshot().expect("snapshot").assets.clone();
+    let result = dispatch(&mut app, ShootingCommand::AddAsset(add_asset::AddAsset {})).await;
+    assert_eq!(app.snapshot().expect("snapshot").assets, before);
+    let Effect::RequestFileOpen { read_as, import_action, accept, .. } = &result.requested_effects[0] else { panic!("expected model picker") };
+    assert_eq!(read_as.as_deref(), expected["readAs"].as_str());
+    assert_eq!(Some(import_action.as_str()), expected["importAction"].as_str());
+    for extension in expected["extensions"].as_array().unwrap() {
+        assert!(accept.split(',').any(|entry| Some(entry) == extension.as_str()));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn a_model_too_large_to_sync_is_stored_and_says_so() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️model-sync-size/🔣️.json")).expect("shared model sync sizes");
     assert_eq!(fixture["operationBytes"].as_u64(), Some(store::os_store::one_item::ARTIFACT_STORE_OPERATION_MAXIMUM_BYTES as u64));

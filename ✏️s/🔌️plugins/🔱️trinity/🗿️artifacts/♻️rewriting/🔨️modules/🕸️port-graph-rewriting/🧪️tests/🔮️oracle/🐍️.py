@@ -572,6 +572,16 @@ def reuse(work, rule, match, values, injective, notes):
     return bound, reused_nodes, reused_edges
 
 
+def free_height(node, others):
+    size = lambda n: (n.get("width") or 96, n.get("height") or 48)
+    (width, height), y = size(node), node["y"]
+    column = [(o["y"] - size(o)[1] / 2, o["y"] + size(o)[1] / 2) for o in others if abs(o["x"] - node["x"]) < (width + size(o)[0]) / 2]
+    for top, bottom in sorted(column):
+        if top < y + height / 2 and bottom > y - height / 2:
+            y = bottom + 40 + height / 2
+    return y
+
+
 def apply(graph, work, rule, match, values, counter, notes, domain=None, reused=None):
     """⚙️ Applies one match to the step's graph so far, reading from the graph before the step."""
     injective = rule.get("strategy", {}).get("injective", True)
@@ -636,6 +646,8 @@ def apply(graph, work, rule, match, values, counter, notes, domain=None, reused=
                 ports[p["id"]] = port_of(p)
         if template is not None:
             geometry.update(width=template.get("width", 0), height=template.get("height", 0))
+        if offset and offset["from"] in left_nodes:
+            geometry["y"] = free_height(geometry, work["nodes"].values())
         work["nodes"][key] = {"kind": pattern.get("kind", ""), "name": "", **geometry, "ports": ports, "properties": copy.deepcopy((template or {}).get("properties", {}))}
         bound[var] = key
         made.append(var)

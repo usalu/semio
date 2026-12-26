@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "primitive", "formats"],
+  "properties": {
+    "schema": {"const": "lowpoly.mounted-export-visibility/v1"},
+    "primitive": {"const": "plane"},
+    "formats": {
+      "const": [
+        {"format": "obj", "objects": 1, "faces": 1},
+        {"format": "json", "objects": 2}
+      ]
+    }
+  }
+}

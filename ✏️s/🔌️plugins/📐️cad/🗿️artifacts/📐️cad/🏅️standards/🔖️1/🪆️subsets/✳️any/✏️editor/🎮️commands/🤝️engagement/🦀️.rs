@@ -129,11 +129,16 @@ pub mod engagement_submit {
     #[dsl(keyword = "engagement-submit")]
     pub struct EngagementSubmit {
         pub pane: Option<String>,
+        pub value: Option<String>,
     }
 
     pub fn handle(payload: &EngagementSubmit, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
         let pane_id = cad_pane_for_command(ctx, payload.pane.as_deref())?;
         let mut runtime = runtime_of(cfg, &ctx.window_transient);
+        if let Some(value) = &payload.value {
+            runtime.engagement_input.clone_from(value);
+            runtime.engagement_pane.clone_from(&payload.pane);
+        }
         let plane = cad_active_plane(&runtime, doc.snapshot);
         if let Some(session) = runtime.engagement_session.as_mut() {
             inject(session, doc, pane_id, window_of(ctx).as_deref(), &ctx.interaction.ids, plane);

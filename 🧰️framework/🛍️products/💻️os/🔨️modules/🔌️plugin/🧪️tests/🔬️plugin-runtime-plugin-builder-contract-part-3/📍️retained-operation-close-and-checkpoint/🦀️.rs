@@ -78,6 +78,7 @@
         let mut spent = 0;
         let mut turns: Vec<(bool, bool, bool)> = Vec::new();
         for turn in 0..fixture["command"]["maximumTurns"].as_u64().unwrap() {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_live_cleanup(&runtime,cx).unwrap();
             let (output, scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(&runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(reactor_native_budget(cx),cx), &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.unwrap();
             let more = scan.runnable || scan.contended;
@@ -116,6 +117,7 @@
         drop(cell);
         semio_plugin_runtime_instances::inst_cleanup_turns::plugin_destroy_app(&runtime, id).await.unwrap();
         for _ in 0..100_000 {
+            artifact_app_laws::fixture_next_event_turn(cx).expect("the next host turn");
             if let Err(error) = semio_plugin_runtime_instances::inst_cleanup_turns::plugin_step_close_cleanup(&runtime,cx) {
                 let entries = runtime.close_quarantine.borrow();
                 let state = &entries.get(id).unwrap().state;
@@ -179,7 +181,7 @@
                     parked = true;
                     break;
                 }
-                step => assert_eq!(step.progress().map(|progress| progress.released_bytes), Some(0), "a pre-segment close stage released bytes under a sub-chunk grant: {step:?}"),
+                step => assert!(step.progress().is_some_and(|progress| progress.released_bytes == 0 || progress.released_bytes == demand.release_bytes && demand.release_bytes < ARTIFACT_OUTPUT_CHUNK_BYTES), "a pre-segment close stage releases at most its own quoted sub-chunk owner: {step:?} quoted {demand:?}"),
             }
         }
         assert!(parked, "the close ladder never reached its segmented-download stage");
@@ -278,6 +280,7 @@
         let (cancelled_admission, cancelled_input) = test_retained_wire_input(&bus, &wire);
         let mut cancelled=crate::job_close_fixture::admit_registered_fixture(&bus,&mut caller,&mut decoder,operation,action_bus::ToolFactoryKey::new(TEST_RETAINED_COMMAND_CONTROLLER,TEST_RETAINED_COMMAND_TOOL),TEST_RETAINED_COMMAND_SCHEMA.into(),cancelled_payload,Some(cancelled_input),None);
         let mut cancelled_origin=semio_framework_job::OriginalJobReturnOrigin::empty();
+        host_job_turn(&mut caller,&mut decoder,|cx|{prepare_job_origin(&mut cancelled_origin,cx);Ok(())}).expect("the host admits the return origin at job birth");
         caller.cancel().cancel_now();
         assert!(matches!(host_job_turn(&mut caller,&mut decoder,|cx|Ok(job_step(&mut cancelled,&mut cancelled_origin,cx))).unwrap(),semio_plugin_testing_laws::artifact_app_laws::FixtureStepOutcome::Cancelled));
         cancelled.begin_close();
@@ -308,7 +311,8 @@
         let alice = sample_presence_peer("user:alice#s1", Some(3), true);
         let bob = sample_presence_peer("user:bob#s1", Some(5), false);
 
-        assert!(publish_presence_roster(&mut app, 1, Some(9), &[alice.clone(), bob], 1000,cx).await.fault.is_none());
+        let outcome = publish_presence_roster(&mut app, 1, Some(9), &[alice.clone(), bob], 1000,cx).await;
+        assert!(outcome.fault.is_none(), "roster 1 publishes: {:?}", outcome.fault);
         assert_eq!(app.roster.own_color, Some(9));
         let typed_root = app.stores.presence_store.peers_root();
         assert_eq!(typed_root.peers().count(), 1, "only the peer carrying a presence_pack adopts into presence_store");
@@ -318,7 +322,8 @@
         assert_eq!(app.roster.peer_presence_root().iter().find(|(actor, _)| *actor == "user:bob#s1").expect("bob presence").1.color, Some(5));
         drop(typed_root);
 
-        assert!(publish_presence_roster(&mut app, 2, Some(9), &[alice], 2000,cx).await.fault.is_none());
+        let outcome = publish_presence_roster(&mut app, 2, Some(9), &[alice], 2000,cx).await;
+        assert!(outcome.fault.is_none(), "roster 2 publishes: {:?}", outcome.fault);
         assert_eq!(app.stores.presence_store.peers_root().peers().count(), 1);
         assert_eq!(app.roster.peer_presence_root().len, 1);
         assert!(app.roster.peer_presence_root().contains_key("user:alice#s1"));

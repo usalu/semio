@@ -29,7 +29,7 @@ export function planSupersededProgressRetirementV1(value:unknown):readonly strin
  for(const scope of plan.scopes){if(identities.has(scope.identity))throw refuseCachingV1("invalid","storage.unique-progress-identity-required");identities.add(scope.identity);}
  const order=(a:{newestMs:number;identity:string},b:{newestMs:number;identity:string})=>a.newestMs-b.newestMs||(a.identity<b.identity?-1:a.identity>b.identity?1:0);
  const current=plan.scopes.some(scope=>scope.holder==="live")?undefined:[...plan.scopes].sort(order).at(-1);
- return Object.freeze(plan.scopes.filter(scope=>scope.holder!=="live"&&scope!==current&&scope.bytes>0&&plan.nowMs-scope.newestMs>=plan.protectedMs).sort(order).map(scope=>scope.identity));
+ return Object.freeze(plan.scopes.filter(scope=>scope.holder==="dead"&&scope!==current&&scope.bytes>0&&plan.nowMs-scope.newestMs>=plan.protectedMs).sort(order).map(scope=>scope.identity));
 }
 /** 🔌️ The recorded plan of an interrupted retirement as seen on the mount of today: macOS hands an attached image a new device number at every attach, so the device part of each recorded identity and stamp is replaced by `device`; inode, mode, size and times stay as recorded and still bind every file and directory. */
 export function rebaseBuildGraphRetirementDeviceV1<Plan extends Readonly<{identity:string;directories:readonly Readonly<{identity:string}>[];members:readonly Readonly<{stamp:string}>[]}>>(plan:Plan,device:string):Plan{const rebase=(recorded:string)=>device+recorded.slice(recorded.indexOf(":"));return{...plan,identity:rebase(plan.identity),directories:plan.directories.map(row=>({...row,identity:rebase(row.identity)})),members:plan.members.map(row=>({...row,stamp:rebase(row.stamp)}))};}

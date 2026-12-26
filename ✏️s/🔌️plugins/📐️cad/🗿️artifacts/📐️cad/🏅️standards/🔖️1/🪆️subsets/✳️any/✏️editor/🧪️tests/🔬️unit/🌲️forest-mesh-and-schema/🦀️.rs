@@ -115,7 +115,7 @@ async fn a_selecting_tool_draws_no_pick_candidates() {
     use semio_s_artifact_cad_cad_interaction::{accepts_selection, preview_viewport, start_session};
     let published = |runtime: CadPlayRuntime| -> semio_plugin::World3dScene {
         let tree = edit::build_world_scene_for_pane(&view(forest_play_scene(), runtime), CadPaneId::Building, "cad.play.scene3d/building", None, Default::default(), semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).expect("scene");
-        semio_plugin::artifact_app_laws::decode_fixture_scene(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).expect("projected")).expect("world scene")
+        semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes(&semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(tree)).expect("projected")).expect("world scene")
     };
     let idle = published(CadPlayRuntime::default());
     assert!(idle.engagement_preview_json.is_none() && idle.pick_targets_json.is_none(), "no session, no lanes");

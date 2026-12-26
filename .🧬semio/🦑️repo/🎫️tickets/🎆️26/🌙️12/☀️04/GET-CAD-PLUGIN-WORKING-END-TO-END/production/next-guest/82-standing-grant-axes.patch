@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs	2026-12-26 06:49:31
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs	2026-12-26 06:49:40
+@@ -59,7 +59,7 @@
+ /// The turn that reaches the limit names the branch in one line, in every build.
+ fn note_standing_command(instance:u32,seq:u64,branch:&str,moved:bool,cx:&semio_framework_job::StepContext<'_>,demand:semio_framework_value::RetainedCloneProgress){
+     let turns=STANDING_COMMAND.with(|slot|{let (i,s,n)=slot.get();let n=if moved{0}else if (i,s)==(instance,seq){n.saturating_add(1)}else{1};slot.set((instance,seq,n));n});
+-    if turns==STANDING_TURN_LIMIT{eprintln!("[os-guest] {COMMAND_STALLED_FAULT_CODE}: command {seq} of instance {instance} stood at `{branch}` for {turns} turns; asked {demand:?}, grant {:?}, fuel {}, yielding {}",cx.retained_grant(),cx.fuel_remaining(),cx.should_yield())}
++    if turns==STANDING_TURN_LIMIT{eprintln!("[os-guest] {COMMAND_STALLED_FAULT_CODE}: command {seq} of instance {instance} stood at `{branch}` for {turns} turns; asked {demand:?}, grant {:?}, fuel {}, yielding {}, {}",cx.retained_grant(),cx.fuel_remaining(),cx.should_yield(),cx.retained_axes_text())}
+ }
+ 
+ /// 🔓️ Whether this turn belongs to a command that stood still: cleanup stands back so it has the whole budget.

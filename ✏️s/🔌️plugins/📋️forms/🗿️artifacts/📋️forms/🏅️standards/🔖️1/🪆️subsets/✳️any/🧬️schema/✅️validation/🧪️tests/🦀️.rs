@@ -27,6 +27,28 @@ fn answer_validation_matches_shared_vectors() {
 }
 
 #[test]
+fn wide_integers_follow_the_exact_bounds_and_steps() {
+    let fixture = fixture(fixture_text!("../../../../../🧪️tests/🧫️fixtures/✅️validation/🔣️answers.json"));
+    for case in fixture["integerCases"].as_array().unwrap() {
+        let value: DslValue = semio_framework_pack_json::from_json_str(case["value"].as_str().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        for kind in ["number", "slider", "vector"] {
+            let mut question = serde_json::json!({"id": "q", "label": "Question", "kind": kind});
+            for key in ["min", "max", "step"] {
+                if let Some(value) = case.get(key) { question[key] = value.clone(); }
+            }
+            let answer = if kind == "vector" {
+                question["fields"] = serde_json::json!([{"key": "x"}]);
+                parsed(&serde_json::Value::Array(vec![serde_json::Value::from(&value)]))
+            } else {
+                value.clone()
+            };
+            let actual = answer_error(&parsed(&question), &answer);
+            assert_eq!(actual.as_ref().map(|error| error.code.as_str()), case["error"].as_str(), "{}", case["name"]);
+        }
+    }
+}
+
+#[test]
 fn a_question_starts_unanswered_without_a_default() {
     let slider = parsed(&serde_json::json!({"id": "q", "label": "q", "kind": "slider", "min": 2}));
     assert_eq!(initial_answer(&slider), DslValue::Null);

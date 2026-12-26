@@ -2418,6 +2418,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-control-contract",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-outcome",
  "semio-framework-value-native-owned",
  "semio-framework-value-native-receiving-frame",
@@ -6228,6 +6229,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-store-one-item",
@@ -6345,6 +6347,7 @@ dependencies = [
 name = "semio-os-store-member-open-store"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-hash",
  "semio-framework-job",
@@ -9311,8 +9314,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-diagnostic",
  "semio-framework-job",
+ "semio-framework-job-receiving",
  "semio-framework-replication",
  "semio-framework-value",
+ "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin-decl-app",
  "semio-plugin-decl-emission",
@@ -9954,6 +9959,7 @@ dependencies = [
  "semio-framework-trace",
  "semio-framework-value",
  "semio-framework-value-factory",
+ "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-projection",
  "semio-framework-value-snapshot-read",
@@ -10177,6 +10183,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-value",
  "semio-framework-value-derive",
+ "semio-os-identity",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-cad-cad-model",
@@ -10293,6 +10300,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -10358,6 +10366,7 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-pixels",
  "semio-framework-schema-registry",
  "semio-framework-test-fixtures",
  "semio-framework-tool-machine",
@@ -10386,6 +10395,7 @@ dependencies = [
  "semio-s-artifact-lowpoly-lowpoly-presence",
  "semio-s-artifact-lowpoly-lowpoly-view",
  "semio-ui-contract",
+ "semio-ui-contract-validation",
  "semio-ui-locale",
  "serde",
  "serde_json",
@@ -10397,6 +10407,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-3d",
  "semio-framework-async-macros",
+ "semio-framework-deflate",
  "semio-framework-io-base64",
  "semio-framework-pack-json",
  "semio-framework-pixels",
@@ -10496,6 +10507,7 @@ name = "semio-s-artifact-lowpoly-lowpoly-kit"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-3d",
  "semio-framework-async",
  "semio-framework-pack",
  "semio-framework-value",
@@ -10514,13 +10526,16 @@ name = "semio-s-artifact-lowpoly-lowpoly-model"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "semio-framework",
  "semio-framework-3d",
  "semio-framework-artifact-reference",
  "semio-framework-async-macros",
  "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-io-base64",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -10529,6 +10544,7 @@ dependencies = [
  "semio-framework-schema-state",
  "semio-framework-test-fixtures",
  "semio-framework-test-original-snapshot-owners",
+ "semio-framework-tool-run",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
@@ -10538,8 +10554,10 @@ dependencies = [
  "semio-plugin",
  "semio-s-artifact-cad-cad-play",
  "semio-s-artifact-lowpoly-lowpoly",
+ "semio-s-artifact-lowpoly-lowpoly-editor",
  "semio-s-artifact-lowpoly-lowpoly-mut-objects",
  "semio-s-artifact-lowpoly-lowpoly-mutations",
+ "semio-s-artifact-lowpoly-lowpoly-viewer",
  "semio-s-artifact-stdio-semio-mesh",
  "semio-ui-locale",
  "serde",
@@ -11448,6 +11466,8 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
 ]
 
 [[package]]
@@ -11534,6 +11554,7 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-snapshot",
  "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
+ "semio-s-artifact-stdio-dwg-snapshot-objects",
  "semio-ui-locale",
 ]
 
@@ -11549,8 +11570,10 @@ dependencies = [
  "semio-s-artifact-stdio-dwg-read-objects",
  "semio-s-artifact-stdio-dwg-read-records",
  "semio-s-artifact-stdio-dwg-snapshot",
+ "semio-s-artifact-stdio-dwg-snapshot-document",
  "semio-s-artifact-stdio-dwg-snapshot-drawing",
  "semio-s-artifact-stdio-dwg-snapshot-objects",
+ "semio-s-artifact-stdio-dwg-snapshot-objects-entities",
  "semio-s-artifact-stdio-dwg-snapshot-objects-tables",
  "semio-s-artifact-stdio-dwg-snapshot-objects-xrecord",
 ]
@@ -15725,6 +15748,7 @@ dependencies = [
  "semio-framework-icon-contract",
  "semio-framework-value",
  "semio-ui-contract",
+ "semio-ui-locale",
  "serde",
  "serde_json",
 ]

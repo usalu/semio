@@ -1,4 +1,18 @@
-union EnergyModelWindowConfigMutation = SetEnergyModelCamera
+union EnergyModelWindowConfigMutation = SetEnergyModelCamera | SetEnergyModelHiddenZones | ShowEnergyModelView | RestoreEnergyModelView
+
+type ShowEnergyModelView {
+  plan: Boolean!
+  preset: EnergyModelCameraPose!
+}
+
+type RestoreEnergyModelView {
+  camera: EnergyModelCameraPose
+  view: EnergyModelViewState!
+}
+
+type SetEnergyModelHiddenZones {
+  hiddenZones: [Int!]!
+}
 
 type SetEnergyModelCamera {
   camera: EnergyModelCameraPose!

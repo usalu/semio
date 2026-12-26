@@ -1,0 +1,36 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs	2026-12-24 22:07:39
+@@ -47,7 +47,7 @@
+ 
+ pub const BASE64_INPUT_BYTES:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
+ /// ⛽️ Compositing units one export turn may spend, matching the raster turn item grant.
+-pub const RASTER_EXPORT_WORK_UNITS:u64=4096;
++pub const RASTER_EXPORT_WORK_UNITS:u64=1<<16;
+ pub const RASTER_IMAGE_EXPORT_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,RASTER_EXPORT_WORK_UNITS,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
+ 
+ pub fn base64_output_page(bytes:&[u8])->Result<Vec<u8>,String> {
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json	2026-12-24 22:07:39
+@@ -5,7 +5,7 @@
+   "pngBytesPerGrant": 4096,
+   "base64InputBytesPerGrant": 3072,
+   "outputChunkBytes": 4096,
+-  "workerMaxWorkUnitsPerStep": 4096,
++  "workerMaxWorkUnitsPerStep": 65536,
+   "compositePreparationMaxWorkUnits": 3,
+   "sourceAuthorityCases": [
+     { "matches": true, "publication": "none", "expected": "continue" },
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs	2026-12-24 22:07:39
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs	2026-12-24 22:15:14
+@@ -32,7 +32,7 @@
+ /// 🧮️ Source pixels one preparation step copies at most.
+ const PREPARE_BODY:usize=32768;
+ /// 📐️ Resampling units one scale step spends at most.
+-const SCALE_UNITS:u64=4096;
++const SCALE_UNITS:u64=1<<14;
+ impl ImageExportWork{
+  /// 🗂️ Work for an export to `format`.
+  pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}

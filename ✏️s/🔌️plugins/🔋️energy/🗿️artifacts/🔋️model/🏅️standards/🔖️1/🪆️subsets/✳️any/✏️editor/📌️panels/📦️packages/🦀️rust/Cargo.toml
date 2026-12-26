@@ -30,11 +30,12 @@ semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-plugin-energy-engine-geometry = { workspace = true }
 semio-s-plugin-energy-engine-material = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
+semio-s-plugin-energy-engine-schedule = { workspace = true }
+semio-plugin-window-kits = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/📦️packages/🦀️rust" }
 
 [dev-dependencies]
 semio-framework-async-macros = { workspace = true }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
 semio-s-artifact-energy-model-examples = { workspace = true }
 semio-s-plugin-energy-engine-bestest = { workspace = true }
-semio-s-plugin-energy-engine-schedule = { workspace = true }
 serde_json = { workspace = true }

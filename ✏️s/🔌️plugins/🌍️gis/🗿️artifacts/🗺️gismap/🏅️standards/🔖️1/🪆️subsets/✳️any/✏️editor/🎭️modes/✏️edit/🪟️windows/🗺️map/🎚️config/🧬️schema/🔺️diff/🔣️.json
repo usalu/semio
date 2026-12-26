@@ -69,6 +69,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "freePlacement": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "additionalProperties": false

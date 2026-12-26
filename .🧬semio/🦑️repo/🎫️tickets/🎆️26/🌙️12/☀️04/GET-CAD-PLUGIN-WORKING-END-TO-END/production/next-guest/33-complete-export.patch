@@ -1,0 +1,1915 @@
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+index 93d0e31..64951ac 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/Cargo.lock
+@@ -10855,6 +10855,7 @@ name = "semio-s-artifact-cad-cad-commands"
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework",
++ "semio-framework-artifact-reference",
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
+  "semio-framework-pack",
+@@ -10878,6 +10879,7 @@ dependencies = [
+  "semio-s-artifact-cad-cad-mutations",
+  "semio-s-artifact-cad-cad-transform",
+  "semio-s-artifact-cad-cad-transient",
++ "semio-s-artifact-stdio-semio-drawing",
+  "semio-ui-locale",
+ ]
+ 
+@@ -10971,6 +10973,7 @@ dependencies = [
+  "semio-s-artifact-stdio-semio",
+  "semio-s-artifact-stdio-semio-base",
+  "semio-s-artifact-stdio-semio-brep",
++ "semio-s-artifact-stdio-semio-drawing",
+  "semio-s-artifact-stdio-semio-model",
+  "semio-ui-contract",
+  "semio-ui-declaration",
+@@ -11505,6 +11508,7 @@ dependencies = [
+  "semio-s-artifact-cad-cad-transient",
+  "semio-s-artifact-cad-cad-typology",
+  "semio-s-artifact-stdio-semio-brep",
++ "semio-s-artifact-stdio-semio-drawing",
+  "semio-s-artifact-stdio-semio-model",
+  "semio-ui-contract",
+  "semio-ui-locale",
+@@ -11851,6 +11855,7 @@ dependencies = [
+  "semio-plugin",
+  "semio-s-artifact-cad-cad-model",
+  "semio-s-artifact-stdio-semio-brep",
++ "semio-s-artifact-stdio-semio-drawing",
+  "semio-s-artifact-stdio-semio-model",
+  "serde_json",
+ ]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs
+index aaf3ad9..72d6577 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🗂️catalogue/🦀️.rs
+@@ -149,7 +149,7 @@ const COMMANDS: &[Command] = &[
+     choice("setDisplayMode", "mode", "xray", "box", ("X-ray", "Röntgen"), Some("mod+alt+x")),
+     command("toggleSun", "view", "sun", ("Sun", "Sonne"), None, false),
+     command("loadRawRequest", "file", "upload", ("Import CAD File", "CAD-Datei importieren"), None, false),
+-    command("saveSelected", "file", "download", ("Export Selected", "Auswahl exportieren"), None, true),
++    command("saveSelected", "file", "download", ("Export Selection (partial file)", "Auswahl exportieren (Teildatei)"), None, true),
+ ];
+ 
+ fn words((english, german): (&str, &str), terminology: Terminology, locale: Locale) -> String {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+new file mode 100644
+index 0000000..29ed46b
+--- /dev/null
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🗺️modelspace/🦀️.rs
+@@ -0,0 +1,197 @@
++//! 🗺️ Inserts a spatial modelspace file, the editor's JSON export, into the open document as one step. Nothing the document
++//! holds is changed: every part of the file arrives under a free id with the references between the parts kept, a layer of a
++//! name the document already has is joined, and what cannot be taken over is counted into one notice.
++
++use semio_plugin::{app::ChildEmitGenesis, app::ChildEmitPreparation, ArtifactView, Emit, Fault, FaultCode, FaultOrigin};
++use semio_s_artifact_cad_cad_config::CadConfigMutation;
++use semio_s_artifact_cad_cad_io::import_admission::{CadImportFormat, CadImportRefusal};
++use semio_s_artifact_cad_cad_io::spatial::{decode_modelspace, foreign_revision, SpatialModelspace};
++use semio_s_artifact_cad_cad_kit::clipboard::cad_modelspace_paste;
++use semio_s_artifact_cad_cad_inferences::next_cad_id;
++use semio_s_artifact_cad_cad_kit::{cad_element_keep_name, cad_element_set_layer, cad_element_set_node};
++use semio_s_artifact_cad_cad_model::geometry::cad_object_from_model_element;
++use semio_s_artifact_cad_cad_model::snapshot::{cad_color, cad_material, cad_pane_model_slot, CadLayer, CadNode, CadSnapshot, CAD_DRAWINGS_SLOT};
++use semio_s_artifact_cad_cad_mutations::CadMutation;
++use semio_s_artifact_cad_cad_transform::{cad_pane_models, cad_tool_entries_emit};
++use semio_s_artifact_stdio_semio_drawing::schema::{mutations::SemioDrawingMutation, snapshot::SemioDrawingSnapshot};
++use semio_ui_locale::{LocalizedLabel, Locale, Terminology};
++use std::collections::{HashMap, HashSet};
++
++/// 🔖️ The notice code of a modelspace file another version of the editor wrote.
++pub const CAD_IMPORT_UNKNOWN_VERSION: &str = "cad.import.unknown-version";
++/// 🈳️ The notice code of a modelspace file without any part.
++pub const CAD_IMPORT_NOTHING: &str = "cad.import.nothing";
++
++/// 🧾️ What one import could not take over, by count.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct CadImportLeftovers {
++    pub joined_layers: usize,
++    pub lost_anchors: usize,
++    pub cleared_references: usize,
++    pub spatial_structure: usize,
++}
++
++impl CadImportLeftovers {
++    /// 📣️ The one notice that states every count above zero, in the viewer's language; none when everything arrived.
++    pub fn notice(&self, locale: Locale, terminology: Terminology) -> Option<String> {
++        let parts = [
++            (self.joined_layers, "layer(s) joined a layer of the same name and keep this document's settings", "Ebene(n) wurden mit einer gleichnamigen Ebene zusammengeführt und behalten die Einstellungen dieses Dokuments"),
++            (self.lost_anchors, "annotation point(s) lost the object they were attached to", "Anmerkungspunkt(e) haben das Objekt verloren, an dem sie hingen"),
++            (self.cleared_references, "reference(s) to a layer or group that the file does not hold were cleared", "Verweis(e) auf eine Ebene oder Gruppe, die die Datei nicht enthält, wurden entfernt"),
++            (self.spatial_structure, "spatial containers or relations were not taken over", "räumliche Gliederungen oder Beziehungen wurden nicht übernommen"),
++        ];
++        let listed = |pick: fn(&(usize, &'static str, &'static str)) -> &'static str| parts.iter().filter(|part| part.0 > 0).map(|part| format!("{} {}", part.0, pick(part))).collect::<Vec<_>>().join("; ");
++        parts.iter().any(|part| part.0 > 0).then(|| {
++            let en = format!("Imported with differences: {}.", listed(|part| part.1));
++            let de = format!("Mit Abweichungen importiert: {}.", listed(|part| part.2));
++            LocalizedLabel::native(&en, &de).resolve(terminology, locale).to_string()
++        })
++    }
++}
++
++fn refused(code: &'static str, message: &str) -> Fault {
++    Fault::new(FaultOrigin::App, FaultCode::new(code), message.to_string())
++}
++
++fn unreadable() -> Fault {
++    CadImportRefusal::Unreadable(CadImportFormat::Scene).fault()
++}
++
++/// 🆔️ `id` when nothing holds it yet, else a fresh one; either way it is taken from now on.
++fn free_id(taken: &mut HashSet<String>, id: &str, prefix: &str) -> String {
++    let free = if taken.contains(id) { next_cad_id(prefix) } else { id.to_string() };
++    taken.insert(free.clone());
++    free
++}
++
++/// 🗂️ The id every layer of the file has in the document, and the layers to create.
++fn land_layers(document: &CadSnapshot, layers: &[CadLayer], leftovers: &mut CadImportLeftovers) -> Result<(HashMap<String, String>, Vec<CadLayer>), Fault> {
++    let mut taken: HashSet<String> = document.layers.iter().map(|layer| layer.id.clone()).collect();
++    let mut ids = HashMap::new();
++    let mut born = Vec::new();
++    for layer in layers {
++        let id = match document.layers.iter().find(|known| known.name == layer.name) {
++            Some(known) => {
++                if (&known.color, &known.material, known.hidden, known.locked) != (&layer.color, &layer.material, layer.hidden, layer.locked) {
++                    leftovers.joined_layers += 1;
++                }
++                known.id.clone()
++            }
++            None => {
++                if !layer.color.as_ref().is_none_or(|color| cad_color(color).as_ref() == Some(color)) || !layer.material.as_deref().is_none_or(|material| cad_material(material).is_some()) {
++                    return Err(unreadable());
++                }
++                let id = free_id(&mut taken, &layer.id, "layer");
++                born.push(CadLayer { id: id.clone(), ..layer.clone() });
++                id
++            }
++        };
++        ids.insert(layer.id.clone(), id);
++    }
++    Ok((ids, born))
++}
++
++/// 🔗️ `id` mapped by `ids`; a reference to something the file does not hold is cleared and counted.
++fn mapped(ids: &HashMap<String, String>, id: &str, leftovers: &mut CadImportLeftovers) -> Option<String> {
++    let found = ids.get(id).cloned();
++    if found.is_none() && !id.is_empty() {
++        leftovers.cleared_references += 1;
++    }
++    found
++}
++
++/// 🗺️ The one step that inserts `value`, and what it had to leave out.
++pub fn modelspace_import(value: &semio_framework_value::DslValue, doc: &ArtifactView<'_, CadSnapshot>) -> Result<(Emit<CadMutation, CadConfigMutation>, CadImportLeftovers), Fault> {
++    if let Some(revision) = foreign_revision(value) {
++        return Err(refused(CAD_IMPORT_UNKNOWN_VERSION, "the modelspace file states a revision this editor does not read").with_param("revision", revision));
++    }
++    let mut space = decode_modelspace(value).map_err(|_| unreadable())?;
++    let mut leftovers = CadImportLeftovers::default();
++    let document = doc.snapshot;
++    let (layer_ids, born_layers) = land_layers(document, &space.layers, &mut leftovers)?;
++    let groups: Vec<(String, CadNode)> = space.nodes.iter().map(|node| (node.id.clone(), CadNode { id: next_cad_id("node"), ..node.clone() })).collect();
++    let node_ids: HashMap<String, String> = groups.iter().map(|(old, node)| (old.clone(), node.id.clone())).collect();
++    let held = cad_pane_models(document, &doc.children);
++    let mut old_ids = Vec::new();
++    for member in &mut space.models {
++        let standing: HashSet<&str> = held.model(member.pane).map_or_else(HashSet::new, |model| model.spatial.iter().map(|node| node.id.as_str()).collect());
++        leftovers.spatial_structure += member.model.spatial.iter().filter(|node| !standing.contains(node.id.as_str())).count();
++        leftovers.spatial_structure += member.model.relations.iter().filter(|relation| !held.model(member.pane).is_some_and(|model| model.relations.contains(relation))).count();
++        for element in &mut member.model.elements {
++            old_ids.push(element.id.clone());
++            cad_element_keep_name(element);
++            element.spatial_id = element.spatial_id.take().filter(|id| standing.contains(id.as_str()));
++            let styling = cad_object_from_model_element(element).styling;
++            if let Some(layer) = styling.layer {
++                cad_element_set_layer(element, mapped(&layer_ids, &layer, &mut leftovers).as_deref());
++            }
++            if let Some(node) = styling.node.filter(|node| !node_ids.contains_key(node)) {
++                mapped(&node_ids, &node, &mut leftovers);
++                cad_element_set_node(element, None);
++            }
++        }
++    }
++    let paste = cad_modelspace_paste(document, &doc.children, &space, groups).map_err(|error| match error {
++        semio_framework::kernel::ClipboardError::Refused(_) => refused("cad.import.object-refused", "an addressed pane composes no model child"),
++        _ => unreadable(),
++    })?;
++    let object_ids: HashMap<String, String> = old_ids.into_iter().zip(paste.ids).collect();
++    let mut emit = if paste.entries.is_empty() { Emit::default() } else { cad_tool_entries_emit(doc, "importCadFile", paste.entries)? };
++    if !object_ids.is_empty() && emit.child_preparations.is_empty() {
++        return Err(refused("cad.import.object-refused", "an addressed pane composes no model child"));
++    }
++    let mut parts: Vec<CadMutation> = born_layers.into_iter().map(|layer| CadMutation::CreateLayer(semio_s_artifact_cad_cad_mut_layers::create_layer::CreateLayer { layer, index: None })).collect();
++    parts.extend(paste.groups.into_iter().map(|node| CadMutation::CreateNode(semio_s_artifact_cad_cad_mut_nodes::create_node::CreateNode { node, index: None })));
++    land_document_parts(document, &space, &layer_ids, &object_ids, &mut leftovers, &mut parts)?;
++    for member in &space.drawings {
++        let child_id = next_cad_id("drawing");
++        let target = semio_framework_artifact_reference::ArtifactRef { artifact_id: child_id.clone(), dialect: semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.semio".into(), standard: "v1".into(), subset: "drawing".into() } };
++        let genesis = ChildEmitGenesis { reference: target.clone(), initial_pack: <SemioDrawingSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&member.snapshot) };
++        parts.push(CadMutation::CreateDrawing(semio_s_artifact_cad_cad_mut_documents::create_drawing::CreateDrawing { child_id: child_id.clone(), target, index: None }));
++        emit.child_preparations.push_back(ChildEmitPreparation::with_genesis::<SemioDrawingSnapshot, SemioDrawingMutation>(CAD_DRAWINGS_SLOT, child_id, genesis, Vec::new()));
++    }
++    parts.append(&mut emit.artifact_mutations);
++    emit.artifact_mutations = parts;
++    if emit.artifact_mutations.is_empty() && emit.child_preparations.is_empty() {
++        return Err(refused(CAD_IMPORT_NOTHING, "the modelspace file holds no part"));
++    }
++    Ok((emit, leftovers))
++}
++
++/// 📐️ The construction planes, annotations and references of the file, under free ids, their references following the other parts.
++fn land_document_parts(document: &CadSnapshot, space: &SpatialModelspace, layer_ids: &HashMap<String, String>, object_ids: &HashMap<String, String>, leftovers: &mut CadImportLeftovers, parts: &mut Vec<CadMutation>) -> Result<(), Fault> {
++    for plane in &space.construction_planes {
++        let mut plane = plane.clone();
++        plane.id = next_cad_id("plane");
++        plane.layer = mapped(layer_ids, &plane.layer, leftovers).unwrap_or_default();
++        if semio_s_artifact_cad_cad_mut_documents::create_construction_plane::refusal(&plane).is_some() {
++            return Err(unreadable());
++        }
++        parts.push(CadMutation::CreateConstructionPlane(semio_s_artifact_cad_cad_mut_documents::create_construction_plane::CreateConstructionPlane { plane, index: None }));
++    }
++    for annotation in &space.annotations {
++        let mut annotation = annotation.clone();
++        annotation.id = next_cad_id("annotation");
++        annotation.layer = mapped(layer_ids, &annotation.layer, leftovers).unwrap_or_default();
++        for anchor in annotation.anchors.iter_mut().filter(|anchor| !anchor.object_id.is_empty()) {
++            anchor.object_id = object_ids.get(&anchor.object_id).cloned().unwrap_or_default();
++            if anchor.object_id.is_empty() {
++                leftovers.lost_anchors += 1;
++            }
++        }
++        if semio_s_artifact_cad_cad_mut_documents::create_annotation::refusal(&annotation).is_some() {
++            return Err(unreadable());
++        }
++        parts.push(CadMutation::CreateAnnotation(semio_s_artifact_cad_cad_mut_documents::create_annotation::CreateAnnotation { annotation, index: None }));
++    }
++    for (model_definition_id, rows) in space.references.iter().filter(|(_, rows)| !rows.is_empty()) {
++        let mut references = document.references_by_model_definition_id.get(model_definition_id).cloned().unwrap_or_default();
++        references.extend(rows.iter().map(|row| {
++            let mut row = row.clone();
++            row.id = next_cad_id("reference");
++            row
++        }));
++        parts.push(CadMutation::ReplaceReferences(semio_s_artifact_cad_cad_mut_references::replace_references::ReplaceReferences { model_definition_id: model_definition_id.clone(), references }));
++    }
++    Ok(())
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
+index cbf28fd..c70ed06 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️io/🦀️.rs
+@@ -1,9 +1,8 @@
+ //! 📥️ CAD play app commands — the shell file round-trip: native/spatial import and the three export flavours.
+ 
+ use semio_s_artifact_cad_cad_config::{CadConfig, CadConfigMutation};
+-use semio_s_artifact_cad_cad_transform::{cad_import_objects_emit, cad_tool_entries_emit};
++use semio_s_artifact_cad_cad_transform::cad_import_objects_emit;
+ use semio_s_artifact_cad_cad_kit::CadDispatchCtx;
+-use semio_s_artifact_cad_cad_kit::clipboard::cad_modelspace_paste;
+ use semio_s_artifact_cad_cad_kit::{cad_pane_camera_runtime, cad_solid_export_effect, cad_spatial_export_effect, collect_styled_pane_solids, export_spatial_json, publish_engagement, reset_document_effect, CadInteractionSnapshot, CadPlayView};
+ use semio_s_artifact_cad_cad_modes::{windows::config::cad_pane_from_view, windows::config::runtime_of};
+ use semio_s_artifact_cad_cad_mutations::CadMutation;
+@@ -16,6 +15,9 @@ use semio_framework_value::DslValue;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin, IconRenderExportItem};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
++#[path = "🗺️modelspace/🦀️.rs"]
++pub mod modelspace;
++
+ //#region 🔖️ImportCadFile
+ pub mod import_cad_file {
+     use super::*;
+@@ -28,7 +30,7 @@ pub mod import_cad_file {
+     }
+ 
+     /// 📥️ The ONE emission of every CAD import route — the inline command below and the paged picker job both end here: the objects of a geometry file land as ONE transaction on the composed model child
+-    /// of the pane (the shape pane without an addressed window, design §20.15), those of a model space in the panes it names; a whole CAD scene replaces
++    /// of the pane (the shape pane without an addressed window, design §20.15), everything a model space file holds where the file places it; a whole CAD scene replaces
+     /// the document through the host's `LoadDocument`, and the flag says so. Selecting the imported object is the host's follow-up
+     /// `interactionSelect` — selection is framework-owned.
+     pub fn import_value_emit(format: CadImportFormat, payload: &DslValue, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, axes: Option<(Locale, Terminology)>) -> Result<(Emit<CadMutation, CadConfigMutation>, bool), Fault> {
+@@ -37,7 +39,13 @@ pub mod import_cad_file {
+             CadImportDecoded::Document(value) => {
+                 let unwrapped = unwrap_spatial_load_payload(&value).unwrap_or(value);
+                 match unwrapped.get("schema").and_then(DslValue::as_str) {
+-                    Some("spatial.modelspace") => return import_modelspace_emit(&unwrapped, doc).map(|emit| (emit, false)),
++                    Some("spatial.modelspace") => {
++                        let (mut emit, leftovers) = modelspace::modelspace_import(&unwrapped, doc)?;
++                        if let Some(message) = axes.and_then(|(locale, terminology)| leftovers.notice(locale, terminology)) {
++                            emit.effects.push(semio_framework::kernel::Effect::Notify { message });
++                        }
++                        return Ok((emit, false));
++                    }
+                     Some("spatial.model") => return Err(Fault::new(FaultOrigin::App, FaultCode::new(CadImportRefusal::UNREADABLE_CODE), "A single spatial model carries no model space: import a spatial model space file.").with_param("format", "spatial JSON")),
+                     _ => {}
+                 }
+@@ -48,20 +56,6 @@ pub mod import_cad_file {
+         }
+     }
+ 
+-    /// 🗺️ Every object of a model space file as ONE transaction on the composed model children, each in the pane the file names: what the editor's JSON export writes.
+-    fn import_modelspace_emit(value: &DslValue, doc: &ArtifactView<'_, CadSnapshot>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+-        let refused = || Fault::new(FaultOrigin::App, FaultCode::new("cad.import.object-refused"), "an addressed pane composes no model child or the file holds no object");
+-        let paste = cad_modelspace_paste(doc.snapshot, &doc.children, value).map_err(|error| match error {
+-            semio_framework::kernel::ClipboardError::Refused(_) | semio_framework::kernel::ClipboardError::EmptySelection => refused(),
+-            _ => CadImportRefusal::Unreadable(CadImportFormat::Scene).fault(),
+-        })?;
+-        let emit = cad_tool_entries_emit(doc, "importCadFile", paste.entries)?;
+-        if emit.child_preparations.is_empty() {
+-            return Err(refused());
+-        }
+-        Ok(emit)
+-    }
+-
+     /// 🧊️ The objects of a geometry file as ONE transaction on the composed model child of `pane`, with a notice for each loss in the viewer's language.
+     pub fn import_objects_emit(format: CadImportFormat, imported: Vec<CadImportedObject>, pane: CadPaneId, doc: &ArtifactView<'_, CadSnapshot>, axes: Option<(Locale, Terminology)>) -> Result<Emit<CadMutation, CadConfigMutation>, Fault> {
+         let losses = cad_import_losses(format, &imported);
+@@ -265,7 +259,7 @@ pub mod save_current {
+         pub format: Option<String>,
+     }
+ 
+-    /// 🧭️ The current pane in the chosen format: spatial JSON at once, every geometry format turn by turn.
++    /// 🧭️ The chosen format: spatial JSON as a full copy of the document at once, every geometry format the current pane turn by turn.
+     pub fn plan(payload: &SaveCurrent, doc: &ArtifactView<'_, CadSnapshot>, cfg: &ConfigView<'_, CadConfig>, ctx: &mut CadDispatchCtx) -> Result<CadExportPlan, Fault> {
+         if payload.format.as_deref() == Some("pdf") {
+             return Err(Fault::new(FaultOrigin::App, FaultCode::new("cad.export.pdf-unavailable"), "PDF export is not available; export SVG and print it to PDF"));
+@@ -282,8 +276,8 @@ pub mod save_current {
+         let view = CadPlayView::of(doc.snapshot, &doc.children, runtime_of(cfg, &ctx.window_transient), CadInteractionSnapshot::default());
+         let stem = format!("cad-{}", pane.model_definition_id().replace('.', "-"));
+         if format.id == "json" {
+-            let export = export_spatial_json(&view, &doc.children, "current", Some(pane))?;
+-            return Ok(CadExportPlan::Ready(Emit::effect(cad_spatial_export_effect(&export, &format!("{stem}.spatial.json")))));
++            let export = export_spatial_json(&view, &doc.children, "modelspace", None)?;
++            return Ok(CadExportPlan::Ready(Emit::effect(cad_spatial_export_effect(&export, "cad.modelspace.spatial.json"))));
+         }
+         let drawing = (format.export == Some(CadExportFidelity::Drawing)).then(|| (stem.clone(), cad_pane_camera_runtime(&view.runtime, pane).clone()));
+         let written = if drawing.is_some() { "glb" } else { format.id };
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+index 64f974b..99c44c5 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-framework = { workspace = true }
++semio-framework-artifact-reference = { workspace = true }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { workspace = true }
+ semio-os-kernel = { workspace = true }
+@@ -40,6 +41,7 @@ semio-s-artifact-cad-cad-mut-references = { workspace = true }
+ semio-s-artifact-cad-cad-mutations = { workspace = true }
+ semio-s-artifact-cad-cad-transform = { workspace = true }
+ semio-s-artifact-cad-cad-transient = { workspace = true }
++semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-ui-locale = { workspace = true }
+ 
+ [dev-dependencies]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+index 9104118..a1256fb 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📣️fault-notices/🦀️.rs
+@@ -6,8 +6,8 @@ use semio_s_artifact_cad_cad_inferences::linked_edit::{CadLinkedEditOutcome, Cad
+ use semio_ui_locale::LocalizedLabel;
+ use std::sync::LazyLock;
+ 
+-/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}` and `{flag}` are filled from the fault's params.
+-pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 42] = [
++/// 📣️ `(code, English, German)` of every CAD import notice; `{bytes}`, `{maximum}`, `{received}`, `{format}`, `{qid}`, `{pane}`, `{action}`, `{flag}` and `{revision}` are filled from the fault's params.
++pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 44] = [
+     ("app.history.foreign-step", "This step was made by someone else, so you cannot undo it.", "Dieser Schritt stammt von jemand anderem und kann deshalb nicht rückgängig gemacht werden."),
+     ("app.selection.nothing-to-select", "There is nothing to select.", "Es gibt nichts auszuwählen."),
+     ("app.history.nothing-to-undo", "Nothing to undo.", "Es gibt nichts rückgängig zu machen."),
+@@ -24,6 +24,8 @@ pub(crate) const CAD_IMPORT_NOTICE_TEXTS: [(&str, &str, &str); 42] = [
+     ("cad.import.memory", "This file of {bytes} bytes needs more memory than is free. Close other windows or use a smaller file.", "Diese Datei mit {bytes} Byte braucht mehr Speicher, als frei ist. Schließe andere Fenster oder verwende eine kleinere Datei."),
+     ("cad.import.truncated", "The file ended after {received} of {bytes} bytes. Pick it again.", "Die Datei endete nach {received} von {bytes} Byte. Wähle sie erneut aus."),
+     ("cad.import.stalled", "The import stopped making progress and was ended. Nothing was changed.", "Der Import kam nicht mehr voran und wurde beendet. Nichts wurde geändert."),
++    ("cad.import.unknown-version", "This JSON file is version {revision} of the CAD document format, which this editor does not read. Update the application, or export the document again with this one. Nothing was changed.", "Diese JSON-Datei hat die Version {revision} des CAD-Dokumentformats, die dieser Editor nicht liest. Aktualisiere die Anwendung oder exportiere das Dokument erneut mit dieser. Nichts wurde geändert."),
++    ("cad.import.nothing", "This file holds nothing to import. Nothing was changed.", "Diese Datei enthält nichts zum Importieren. Nichts wurde geändert."),
+     ("cad.import.object-refused", "This object cannot be placed: the addressed pane has no model or already holds this object.", "Dieses Objekt kann nicht platziert werden: Der angesprochene Bereich hat kein Modell oder enthält dieses Objekt bereits."),
+     ("cad.media.input-shape", "The geometry must arrive as text or bytes, not as an external address.", "Die Geometrie muss als Text oder Bytes eintreffen, nicht als externe Adresse."),
+     ("cad.media.input-capacity", "The geometry file exceeds the CAD import limit.", "Die Geometriedatei überschreitet die Grenze des CAD-Imports."),
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+index 84a3fd6..91e826b 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -136,6 +136,7 @@ semio-framework-async = { workspace = true }
+ semio-ui-scene = { workspace = true }
+ semio-s-artifact-cad-cad-typology = { workspace = true }
+ semio-s-artifact-stdio-semio-brep = { workspace = true }
++semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+ semio-s-artifact-cad-cad-editor-fixture-dispatch = { workspace = true }
+ semio-s-artifact-cad-cad-editor-fixture-actions = { workspace = true }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+index f7c1e4f..ea660fb 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/📥️import-and-progress/🦀️.rs
+@@ -697,6 +697,10 @@ async fn a_model_space_export_imports_the_same_objects_and_undoes_and_redoes_as_
+     let topology = include_str!("../../../🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json").to_string();
+     for (name, input) in [("house", HOUSE_MODELSPACE.to_string()), ("topology", topology)] {
+         let mut app = new_app().await;
++        for object in pane_objects(&app, CadPaneId::Building).await {
++            dispatch_original_fixture_command(&mut app.0, &command_from_action("deleteObject", Some(&json!({ "objectId": object.id }))), &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the object is deleted");
++            settle(&mut app).await;
++        }
+         let before = looks(&app).await;
+         import_model_space(&mut app, name, input.clone()).await;
+         let after = looks(&app).await;
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
+index 79fcb72..ee14c63 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⚙️operations-and-file-effects/🦀️.rs
+@@ -420,7 +420,7 @@ async fn save_current_offers_and_downloads_every_shared_export_format() {
+         if format.id == "json" {
+             let document: serde_json::Value = serde_json::from_str(data).expect("serde_json reads the model-space export");
+             assert_eq!(document["schema"].as_str(), Some("spatial.modelspace"));
+-            assert_eq!(document["models"].as_array().map(Vec::len), Some(1), "the current pane's model");
++            assert!(document["models"].as_array().is_some_and(|models| models.len() > 1), "every pane's model: the JSON export is the whole document");
+         }
+     }
+     let default_format = drive_in_window(&app, &scene, "saveCurrent", None, &config, "building-right", building::WINDOW_KIND_ID).expect("no format means the first offered format");
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs
+new file mode 100644
+index 0000000..313e917
+--- /dev/null
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🗺️document-copy/🦀️.rs
+@@ -0,0 +1,213 @@
++//! 🗺️ Laws of the JSON export as a full copy of the document: every part is written, and an import inserts every part as one
++//! step. The document with all parts is one language-agnostic file; `serde_json` reads it and the exports independently.
++
++use super::*;
++use semio_plugin::ArtifactView;
++use semio_ui_locale::{Locale, Terminology};
++use semio_s_artifact_cad_cad_io::import_admission::CadImportFormat;
++use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
++use serde_json::Value;
++
++const COPY: &str = include_str!("../../../🧪️tests/🧫️fixtures/🗺️document-copy/🔣️.json");
++const LISTS: [&str; 5] = ["drawings", "layers", "nodes", "constructionPlanes", "annotations"];
++
++fn copy_file() -> Value {
++    serde_json::from_str(COPY).unwrap()
++}
++
++async fn run(app: &mut CadFixtureApp, command: CadCommand) {
++    dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the command is admitted");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation_within(&mut app.0, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), 1 << 20).await.expect("the command settles");
++}
++
++async fn import(app: &mut CadFixtureApp, payload: String) {
++    println!("IMPORT {} bytes", payload.len());
++    run(app, CadCommand::ImportCadFile(import_cad_file::ImportCadFile { name: "model.json".into(), payload })).await;
++}
++
++async fn history(app: &mut CadFixtureApp, verb: &'static str) {
++    settle_history_verb(&mut app.0, verb, TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
++}
++
++/// 📤️ The document as the editor's JSON export writes it.
++fn exported(app: &CadFixtureApp) -> String {
++    let snapshot = app.snapshot().expect("snapshot");
++    let children = app.test_child_content_view();
++    let view = semio_s_artifact_cad_cad_kit::CadPlayView::of(&snapshot, &children, Default::default(), Default::default());
++    semio_framework_pack_json::to_json_string(&semio_s_artifact_cad_cad_kit::export_spatial_json(&view, &children, "modelspace", None).expect("the document exports"))
++}
++
++/// 🖼️ Everything the document holds, part by part and field by field, read from its stores: identities are replaced by what
++/// they name (a layer by its name, a group by its label, an object by its pane, name and place), so two documents that hold
++/// the same things read the same.
++async fn portrait(app: &CadFixtureApp) -> Vec<(&'static str, Vec<String>)> {
++    let snapshot = app.snapshot().expect("snapshot");
++    let children = app.test_child_content_view();
++    let layer = |id: &str| snapshot.layers.iter().find(|row| row.id == id).map_or_else(|| id.to_string(), |row| row.name.clone());
++    let node = |id: &str| snapshot.nodes.iter().find(|row| row.id == id).map_or_else(|| id.to_string(), |row| row.label.clone());
++    let mut names: Vec<(String, String)> = Vec::new();
++    let mut objects = Vec::new();
++    for pane in CadPaneId::all() {
++        for mut object in pane_objects(app, pane).await {
++            names.push((object.id.clone(), format!("{pane:?} {:?} {:?}", object.label, object.origin)));
++            let topology = object.solid_handle.take().and_then(|id| children.typed_read::<SemioBrepSnapshot>("breps", &id).ok().map(|brep| format!("{:?}", *brep)));
++            object.id.clear();
++            object.primitives.clear();
++            object.styling.layer = object.styling.layer.take().map(|id| layer(&id));
++            object.styling.node = object.styling.node.take().map(|id| node(&id));
++            objects.push(format!("{pane:?} {object:?} {topology:?}"));
++        }
++    }
++    let named = |id: &str| names.iter().find(|(known, _)| known == id).map_or_else(|| id.to_string(), |(_, name)| name.clone());
++    let layers = snapshot.layers.iter().map(|row| format!("{:?}", semio_s_artifact_cad_cad_model::snapshot::CadLayer { id: String::new(), ..row.clone() })).collect();
++    let nodes = snapshot.nodes.iter().map(|row| format!("{} {}", row.label, row.kind)).collect();
++    let planes = snapshot.construction_planes.iter().map(|row| format!("{:?}", semio_s_artifact_cad_cad_model::snapshot::CadConstructionPlane { id: String::new(), layer: layer(&row.layer), ..row.clone() })).collect();
++    let annotations = snapshot.annotations.iter().map(|row| {
++        let mut row = row.clone();
++        row.id.clear();
++        row.layer = layer(&row.layer);
++        row.anchors.iter_mut().for_each(|anchor| anchor.object_id = named(&anchor.object_id));
++        format!("{row:?}")
++    }).collect();
++    let references = snapshot.references_by_model_definition_id.iter().flat_map(|(definition, rows)| rows.iter().map(move |row| format!("{definition} {:?}", semio_s_artifact_cad_cad_model::snapshot::CadReference { id: String::new(), ..row.clone() }))).collect();
++    let drawings = snapshot.drawings.iter().map(|child| format!("{:?}", *children.typed_read::<SemioDrawingSnapshot>("drawings", &child.child_id).expect("the drawing is readable"))).collect();
++    vec![("objects", objects), ("layers", layers), ("nodes", nodes), ("constructionPlanes", planes), ("annotations", annotations), ("references", references), ("drawings", drawings)]
++}
++
++/// 🔢️ The parts a modelspace file lists, counted by `serde_json`.
++fn counts(file: &str) -> Vec<(String, usize)> {
++    let file: Value = serde_json::from_str(file).unwrap();
++    let mut counts: Vec<(String, usize)> = LISTS.iter().map(|key| (key.to_string(), file[*key].as_array().unwrap().len())).collect();
++    counts.push(("objects".into(), file["models"].as_array().unwrap().iter().map(|model| model["semioModel"]["elements"].as_array().unwrap().len()).sum()));
++    counts.push(("references".into(), file["references"].as_object().unwrap().values().map(|rows| rows.as_array().unwrap().len()).sum()));
++    counts.sort();
++    counts
++}
++
++/// 🔣️ `value` with every number read as a float, so that `1` and `1.0` compare equal.
++fn floats(value: &Value) -> Value {
++    match value {
++        Value::Number(number) => serde_json::json!(number.as_f64()),
++        Value::Array(rows) => Value::Array(rows.iter().map(floats).collect()),
++        Value::Object(rows) => Value::Object(rows.iter().map(|(key, value)| (key.clone(), floats(value))).collect()),
++        other => other.clone(),
++    }
++}
++
++/// 🧺️ `rows` in one order, so that two lists compare as the same things.
++fn sorted<'a>(rows: impl IntoIterator<Item = &'a String>) -> Vec<&'a String> {
++    let mut rows: Vec<&String> = rows.into_iter().collect();
++    rows.sort();
++    rows
++}
++
++fn sizes(portrait: &[(&'static str, Vec<String>)]) -> Vec<(String, usize)> {
++    let mut sizes: Vec<(String, usize)> = portrait.iter().map(|(key, rows)| (key.to_string(), rows.len())).collect();
++    sizes.sort();
++    sizes
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_document_with_every_part_comes_back_from_its_export_field_by_field() {
++    let mut source = new_app().await;
++    let started = portrait(&source).await;
++    import(&mut source, COPY.to_string()).await;
++    let held = portrait(&source).await;
++    for ((key, rows), (_, before)) in held.iter().zip(&started) {
++        assert_eq!(rows.len() - before.len(), counts(COPY).iter().find(|(listed, _)| listed.as_str() == *key).unwrap().1, "{key}: every listed part is in the document");
++    }
++    let file = exported(&source);
++    println!("EXPORT {file}");
++    assert_eq!(counts(&file), sizes(&held), "every part of the document is in the file");
++    let read: Value = serde_json::from_str(&file).unwrap();
++    let written = copy_file();
++    let nameless = |value: &Value, key: &str| value[key].as_array().unwrap().iter().map(|row| { let mut row = floats(row); row.as_object_mut().unwrap().remove("id"); row }).collect::<Vec<_>>();
++    for key in ["layers", "nodes"] {
++        let rows = nameless(&read, key);
++        assert!(nameless(&written, key).iter().all(|row| rows.contains(row)), "{key}: {rows:?}");
++    }
++    assert_eq!(floats(&read["drawings"][0]["snapshot"]), floats(&written["drawings"][0]["snapshot"]), "the drawing is written whole");
++    let mut target = new_app().await;
++    let standing = portrait(&target).await;
++    import(&mut target, file).await;
++    for (((key, carried), (_, source)), (_, standing)) in portrait(&target).await.iter().zip(&held).zip(&standing) {
++        if *key == "layers" {
++            assert_eq!(carried, source, "layers of the same name and settings are joined");
++        } else {
++            assert_eq!(sorted(carried), sorted(standing.iter().chain(source)), "{key}: everything arrives beside what was there");
++        }
++    }
++    close(&mut target);
++    close(&mut source);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_copy_inserts_beside_what_is_there_twice_and_undoes_and_redoes_as_one_step() {
++    let mut app = new_app().await;
++    let before = portrait(&app).await;
++    import(&mut app, COPY.to_string()).await;
++    let once = portrait(&app).await;
++    import(&mut app, COPY.to_string()).await;
++    let twice = portrait(&app).await;
++    let added = |part: usize| counts(COPY).iter().find(|(key, _)| key == before[part].0).unwrap().1;
++    for part in 0..before.len() {
++        let key = before[part].0;
++        assert_eq!(once[part].1.len(), before[part].1.len() + added(part), "{key}: the first import adds every part");
++        let again = if key == "layers" { 0 } else { added(part) };
++        assert_eq!(twice[part].1.len(), once[part].1.len() + again, "{key}: the second import adds them again and joins the layers of the same name");
++        assert!(before[part].1.iter().all(|row| once[part].1.contains(row)), "{key}: nothing that was there changed");
++        assert!(once[part].1.iter().all(|row| twice[part].1.contains(row)), "{key}: nothing that was there changed");
++    }
++    let snapshot = app.snapshot().expect("snapshot");
++    let references = snapshot.references_by_model_definition_id.iter().flat_map(|(definition, rows)| rows.iter().map(move |row| format!("{definition} {}", row.id)));
++    let mut ids: Vec<String> = snapshot.layers.iter().map(|row| row.id.clone()).chain(snapshot.nodes.iter().map(|row| row.id.clone())).chain(snapshot.annotations.iter().map(|row| row.id.clone())).chain(snapshot.construction_planes.iter().map(|row| row.id.clone())).chain(snapshot.drawings.iter().map(|child| child.child_id.clone())).chain(snapshot.breps.iter().map(|child| child.child_id.clone())).chain(references).collect();
++    let total = ids.len();
++    ids.sort_unstable();
++    ids.dedup();
++    assert_eq!(ids.len(), total, "every identity is its own");
++    for (verb, expected) in [("undo", &once), ("undo", &before), ("redo", &once), ("redo", &twice)] {
++        history(&mut app, verb).await;
++        for (held, expected) in portrait(&app).await.iter().zip(expected.iter()) {
++            assert_eq!(held, expected, "{verb}");
++        }
++    }
++    close(&mut app);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn what_cannot_be_taken_over_ends_in_one_notice_with_counts() {
++    let mut app = new_app().await;
++    let snapshot = app.snapshot().expect("snapshot");
++    let standing = snapshot.layers.first().expect("the new document has layers").clone();
++    let mut file = copy_file();
++    file["layers"][0]["name"] = Value::String(standing.name.clone());
++    file["annotations"][0]["anchors"][1]["objectId"] = Value::String("object-elsewhere".into());
++    file["annotations"][1]["layer"] = Value::String("layer-elsewhere".into());
++    let history = semio_plugin::HistoryView::empty();
++    for (locale, words) in [(Locale::En, ["1 layer(s)", "1 annotation point(s)", "1 reference(s)"]), (Locale::De, ["1 Ebene(n)", "1 Anmerkungspunkt(e)", "1 Verweis(e)"])] {
++        let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
++        let payload = semio_framework_value::DslValue::String(file.to_string());
++        let (emit, _) = import_cad_file::import_value_emit(CadImportFormat::Scene, &payload, CadPaneId::Shape, &doc, Some((locale, Terminology::Native))).expect("the file imports");
++        let [semio_framework::kernel::Effect::Notify { message }] = emit.effects.as_slice() else { panic!("one notice: {:?}", emit.effects.len()) };
++        for word in words {
++            assert!(message.contains(word), "{message}");
++        }
++    }
++    close(&mut app);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_file_of_another_version_is_refused_by_name_and_changes_nothing() {
++    let mut app = new_app().await;
++    let snapshot = app.snapshot().expect("snapshot");
++    let history = semio_plugin::HistoryView::empty();
++    for revision in [serde_json::json!(1), serde_json::json!(3), serde_json::json!("next")] {
++        let mut file = copy_file();
++        file["revision"] = revision.clone();
++        let doc = ArtifactView::with_children(&snapshot, &history, app.test_child_content_view());
++        let fault = import_cad_file::import_value_emit(CadImportFormat::Scene, &semio_framework_value::DslValue::String(file.to_string()), CadPaneId::Shape, &doc, None).err().expect("another version is refused");
++        assert_eq!(fault.code.0, "cad.import.unknown-version", "{revision}");
++    }
++    close(&mut app);
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
+index c0270e3..91bbba5 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧩️suites/📥️import-progress/🦀️.rs
+@@ -9,3 +9,6 @@ mod context {
+ 
+ #[path = "../../📥️import-and-progress/🦀️.rs"]
+ mod import_and_progress;
++
++#[path = "../../🗺️document-copy/🦀️.rs"]
++mod document_copy;
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+index 2f99fd5..c0d6631 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧭️app-manifest/🦀️.rs
+@@ -207,7 +207,7 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_with(ActionDefinition::new("setSunElevation", LocalizedLabel::native("Set Sun Elevation", "Sonnenhöhe festlegen"), ActionKind::View, "sun"))
+             .action_with(ActionDefinition::new("setSunIntensity", LocalizedLabel::native("Set Sun Intensity", "Sonnenintensität festlegen"), ActionKind::View, "sun"))
+             .action_with(ActionDefinition::bounded_catalog("setDislocateOption", LocalizedLabel::native("Set Dislocate Option", "Versetzen-Option festlegen"), ActionKind::View).in_palette(false))
+-            .shell_action("saveSelected", LocalizedLabel::native("Export Selected", "Auswahl exportieren"))
++            .shell_action("saveSelected", LocalizedLabel::native("Export Selection (partial file)", "Auswahl exportieren (Teildatei)"))
+             .app_command("saveInPlay", LocalizedLabel::native("Save In Play", "Im Play speichern"), "transfer", semio_plugin::ActionKind::Shell)
+             .shell_action("saveCurrent", LocalizedLabel::native("Export Model", "Modell exportieren"))
+             .app_command("loadRawRequest", LocalizedLabel::native("Import CAD File", "CAD-Datei importieren"), "transfer", semio_plugin::ActionKind::Shell)
+@@ -263,13 +263,13 @@ pub fn create_cad_app() -> semio_plugin::AppDefinition {
+             .action_use_when("rotateSelection", vec!["rotate the selection 90 degrees".into()])
+             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected objects by a factor per axis.", "Skaliert die ausgewählten Objekte um einen Faktor je Achse."))
+             .action_describe("applyTransformation", LocalizedLabel::native("Bakes the staged transformation into the target pane's model; refused until its derivation rules exist.", "Schreibt die vorbereitete Transformation fest in das Modell des Zielbereichs; abgelehnt, bis ihre Ableitungsregeln existieren."))
+-            .action_describe("importCadFile", LocalizedLabel::native("Replaces the whole CAD scene with a CAD scene file, inserts the objects of a spatial model space file (the JSON export) into the panes it names, or inserts the objects of a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF or DWG file into the addressed pane's model, keeping names, layers and colours the file has. Lengths are read in metres. Triangle formats arrive as faceted solids.", "Ersetzt die gesamte CAD-Szene durch eine CAD-Szenendatei, fügt die Objekte einer räumlichen Modellraumdatei (JSON-Export) in die genannten Bereiche ein oder fügt die Objekte einer STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF- oder DWG-Datei in das Modell des angesprochenen Bereichs ein und behält Namen, Ebenen und Farben der Datei. Längen werden in Metern gelesen. Dreiecksformate kommen als facettierte Körper an."))
++            .action_describe("importCadFile", LocalizedLabel::native("Replaces the whole CAD scene with a CAD scene file, inserts everything a JSON export holds (objects into the panes it names, with layers, groups, construction planes, annotations, references and drawings) as one step, or inserts the objects of a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF or DWG file into the addressed pane's model, keeping names, layers and colours the file has. Lengths are read in metres. Triangle formats arrive as faceted solids.", "Ersetzt die gesamte CAD-Szene durch eine CAD-Szenendatei, fügt alles aus einem JSON-Export (Objekte in die genannten Bereiche, mit Ebenen, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzen und Zeichnungen) in einem Schritt ein oder fügt die Objekte einer STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF- oder DWG-Datei in das Modell des angesprochenen Bereichs ein und behält Namen, Ebenen und Farben der Datei. Längen werden in Metern gelesen. Dreiecksformate kommen als facettierte Körper an."))
+             .action_destructive("importCadFile")
+             .action_use_when("importCadFile", vec!["import a step file".into(), "load this geometry".into()])
+             .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole model with one of the plugin's declared playground examples.", "Ersetzt das gesamte Modell durch eines der deklarierten Beispiele des Plugins."))
+-            .action_describe("saveCurrent", LocalizedLabel::native("Exports the current model to a downloadable CAD file in the chosen format.", "Exportiert das aktuelle Modell als herunterladbare CAD-Datei im gewählten Format."))
++            .action_describe("saveCurrent", LocalizedLabel::native("Exports to a downloadable file in the chosen format. JSON is a full copy of the document: every model, layer, group, construction plane, annotation, reference and drawing, but not the undo history or the window views. Every other format holds the model of the current pane only.", "Exportiert als herunterladbare Datei im gewählten Format. JSON ist eine vollständige Kopie des Dokuments: alle Modelle, Ebenen, Gruppen, Konstruktionsebenen, Anmerkungen, Referenzen und Zeichnungen, aber weder der Rückgängig-Verlauf noch die Fensteransichten. Jedes andere Format enthält nur das Modell des aktuellen Bereichs."))
+             .action_use_when("saveCurrent", vec!["export the model as step".into(), "download this as an obj".into()])
+-            .action_describe("saveSelected", LocalizedLabel::native("Exports only the selected objects to a downloadable CAD file.", "Exportiert nur die ausgewählten Objekte als herunterladbare CAD-Datei."))
++            .action_describe("saveSelected", LocalizedLabel::native("Exports only the selected objects, with the layers, groups and annotations they use, as a partial JSON file. It is not a copy of the document.", "Exportiert nur die ausgewählten Objekte mit den verwendeten Ebenen, Gruppen und Anmerkungen als Teil-JSON-Datei. Sie ist keine Kopie des Dokuments."))
+             .action_describe("saveInPlay", LocalizedLabel::native("Writes the current model back into the playground document it was opened from.", "Schreibt das aktuelle Modell in das Playground-Dokument zurück, aus dem es geöffnet wurde."))
+             .action_describe("loadRawRequest", LocalizedLabel::native("Opens a file chooser for a STEP, IFC, glTF, GLB, OBJ, STL, PLY, DXF, DWG or spatial scene file and imports it: a scene replaces the document, the objects of a geometry file are inserted into the addressed window.", "Öffnet eine Dateiauswahl für eine STEP-, IFC-, glTF-, GLB-, OBJ-, STL-, PLY-, DXF-, DWG- oder Raumszenen-Datei und importiert sie: eine Szene ersetzt das Dokument, die Objekte einer Geometriedatei werden in das adressierte Fenster eingefügt."))
+             .action_use_when("loadRawRequest", vec!["import a cad file".into(), "open a step file".into(), "eine cad-datei importieren".into()])
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
+index b5d5024..c35ccfb 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📋️clipboard/🦀️.rs
+@@ -5,6 +5,7 @@ use super::*;
+ use semio_framework::kernel::{ClipboardError, ClipboardFragment, PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_model, cad_pane_topology_child_id, CadLayer, CadNode};
++use semio_s_artifact_cad_cad_io::spatial::SpatialModelspace;
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+ use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+ 
+@@ -119,15 +120,16 @@ pub fn cad_clipboard_paste(snapshot: &CadSnapshot, children: &ChildContentView,
+     land(snapshot, children, items, &breps, groups, Some(placement))
+ }
+ 
+-/// 🗺️ The entries that insert every object of a model space file, each into its own pane, where the file places it.
+-pub fn cad_modelspace_paste(snapshot: &CadSnapshot, children: &ChildContentView, value: &DslValue) -> Result<CadPaste, ClipboardError> {
+-    let space = semio_s_artifact_cad_cad_io::spatial::decode_modelspace(value).map_err(|_| unreadable())?;
+-    let breps: HashMap<String, SemioBrepSnapshot> = space.breps.into_iter().map(|member| (member.child_id, member.snapshot)).collect();
+-    let items = space.models.into_iter().flat_map(|member| member.model.elements.into_iter().map(move |element| (member.pane, member.child_id.clone(), element.clone(), element))).collect();
+-    land(snapshot, children, items, &breps, Vec::new(), None)
++/// 🗺️ The entries that insert every object of a model space file, each into its own pane, where the file places it. `groups`
++/// pairs each node id of the file with the node that takes its place. `ids` follows the file's object order.
++pub fn cad_modelspace_paste(snapshot: &CadSnapshot, children: &ChildContentView, space: &SpatialModelspace, groups: Vec<(String, CadNode)>) -> Result<CadPaste, ClipboardError> {
++    let breps: HashMap<String, SemioBrepSnapshot> = space.breps.iter().map(|member| (member.child_id.clone(), member.snapshot.clone())).collect();
++    let items = space.models.iter().flat_map(|member| member.model.elements.iter().map(move |element| (member.pane, member.child_id.clone(), element.clone(), element.clone()))).collect();
++    land(snapshot, children, items, &breps, groups, None)
+ }
+ 
+-/// 📥️ Lands `(pane, source model, held element, portable element)` items under fresh ids: offset by `placement` where one is given, else in place.
++/// 📥️ Lands `(pane, source model, held element, portable element)` items under fresh ids: a paste offsets them by `placement`;
++/// without one they are the objects of a file, land in place and take their geometry from the file.
+ fn land(snapshot: &CadSnapshot, children: &ChildContentView, items: Vec<(CadPaneId, String, SemioModelElement, SemioModelElement)>, breps: &HashMap<String, SemioBrepSnapshot>, groups: Vec<(String, CadNode)>, placement: Option<&PastePlacement>) -> Result<CadPaste, ClipboardError> {
+     let models = semio_s_artifact_cad_cad_transform::cad_pane_models(snapshot, children);
+     let offset = placement.map_or([0.0; 3], |placement| {
+@@ -144,14 +146,14 @@ fn land(snapshot: &CadSnapshot, children: &ChildContentView, items: Vec<(CadPane
+         let same_pane = handle.child_id == child_id;
+         let reusable = same_pane
+             && match &raw.geometry {
+-                GeometryRef::Brep { brep_id } => owned(brep_id) || !breps.contains_key(brep_id),
+-                _ => true,
++                GeometryRef::Brep { brep_id } => !breps.contains_key(brep_id) || (placement.is_some() && owned(brep_id)),
++                _ => placement.is_some() || stands_on_the_same_topology(children, &raw, &cad_pane_topology_child_id(&child_id), breps),
+             };
+         let (mut element, geometry) = if reusable {
+             (raw, None)
+         } else {
+             let geometry = match &portable.geometry {
+-                GeometryRef::Brep { brep_id } if owned(brep_id) => None,
++                GeometryRef::Brep { brep_id } if placement.is_some() && owned(brep_id) => None,
+                 GeometryRef::Brep { brep_id } if breps.contains_key(brep_id) => breps.get(brep_id).cloned(),
+                 _ => {
+                     let roots: std::collections::HashSet<String> = cad_object_from_model_element(&portable).primitives.into_iter().map(|primitive| primitive.primitive_id).collect();
+@@ -167,7 +169,7 @@ fn land(snapshot: &CadSnapshot, children: &ChildContentView, items: Vec<(CadPane
+         if geometry.is_some() {
+             element.psets.retain(|set| set.name != CAD_PRIMITIVE_PSET);
+         }
+-        if !same_pane {
++        if !same_pane && placement.is_some() {
+             element.spatial_id = None;
+         }
+         if let Some(node) = cad_element_node(&element) {
+@@ -187,9 +189,19 @@ fn land(snapshot: &CadSnapshot, children: &ChildContentView, items: Vec<(CadPane
+             None => CadToolEntry::Create { pane, element },
+         });
+     }
+-    if paste.entries.is_empty() {
++    if paste.entries.is_empty() && placement.is_some() {
+         return Err(ClipboardError::EmptySelection);
+     }
+     paste.groups = groups.into_iter().map(|(_, group)| group).collect();
+     Ok(paste)
+ }
++
++/// 🧊️ Whether the pane topology the document holds under `element`'s primitives is the one the file carries for them.
++fn stands_on_the_same_topology(children: &ChildContentView, element: &SemioModelElement, topology_id: &str, carried: &HashMap<String, SemioBrepSnapshot>) -> bool {
++    let roots: std::collections::HashSet<String> = cad_object_from_model_element(element).primitives.into_iter().map(|primitive| primitive.primitive_id).collect();
++    if roots.is_empty() {
++        return true;
++    }
++    let (Some(carried), Ok(held)) = (carried.get(topology_id), children.typed_read::<SemioBrepSnapshot>("breps", topology_id)) else { return false };
++    selected_spatial_topology(carried.clone(), &roots).is_some_and(|carried| selected_spatial_topology((*held).clone(), &roots) == Some(carried))
++}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
+index ccfb6cb..a040ab1 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml
+@@ -40,6 +40,7 @@ semio-s-artifact-cad-cad-transform = { workspace = true }
+ semio-s-artifact-cad-cad-transient = { workspace = true }
+ semio-s-artifact-cad-cad-typology = { workspace = true }
+ semio-s-artifact-stdio-semio-brep = { workspace = true }
++semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-s-artifact-stdio-semio-model = { workspace = true }
+ semio-framework-interaction = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🕹️interaction/📦️packages/🦀️rust" }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+index 4f6624f..8343dba 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🦀️.rs
+@@ -539,9 +539,36 @@ pub fn cad_element_node(element: &SemioModelElement) -> Option<String> {
+ }
+ /// 🔗️ Hangs `element` on `node`, or on none.
+ pub fn cad_element_set_node(element: &mut SemioModelElement, node: Option<&str>) {
++    set_element_facet(element, "node", node);
++}
++/// 🗂️ Puts `element` on `layer`, or on none.
++pub fn cad_element_set_layer(element: &mut SemioModelElement, layer: Option<&str>) {
++    set_element_facet(element, "layer", layer);
++}
++/// 🏷️ Writes down the name `element` reads from its identity, so that it keeps the name under another identity.
++pub fn cad_element_keep_name(element: &mut SemioModelElement) {
++    let named = |set: &PropertySet| set.name == CAD_OBJECT_PSET && set.properties.iter().any(|property| property.key == "label" || property.key == "nameKind");
++    if element.psets.iter().any(named) {
++        return;
++    }
++    let CadObjectName::Literal { text } = cad_object_from_model_element(element).label else { return };
++    let property = Property { key: "label".into(), value: PsetValue::Text { value: text } };
++    match element.psets.iter_mut().find(|set| set.name == CAD_OBJECT_PSET) {
++        Some(set) => set.properties.push(property),
++        None => element.psets.push(PropertySet { name: CAD_OBJECT_PSET.into(), properties: vec![property] }),
++    }
++}
++fn set_element_facet(element: &mut SemioModelElement, key: &str, value: Option<&str>) {
+     for set in element.psets.iter_mut().filter(|set| set.name == CAD_OBJECT_PSET) {
+-        set.properties.retain(|property| property.key != "node");
+-        set.properties.extend(node.map(|node| Property { key: "node".into(), value: PsetValue::Text { value: node.into() } }));
++        let at = set.properties.iter().position(|property| property.key == key);
++        let property = value.map(|value| Property { key: key.into(), value: PsetValue::Text { value: value.into() } });
++        match (at, property) {
++            (Some(at), Some(property)) => set.properties[at] = property,
++            (Some(at), None) => {
++                set.properties.remove(at);
++            }
++            (None, property) => set.properties.extend(property),
++        }
+     }
+ }
+ /// 🪦️ Those of `ids` that name an object of a pane or a component of one; `None` while no pane composes a model.
+@@ -701,21 +728,25 @@ pub fn cad_solid_export_effect(export: CadSolidExport) -> Effect {
+ pub fn cad_spatial_export_effect(value: &semio_framework_value::DslValue, filename: &str) -> Effect {
+     Effect::DownloadMediaExport { filename: filename.into(), mime_type: "application/json".into(), data: semio_framework_pack_json::to_json_string(value), encoding: None }
+ }
+-/// 🗺️ Exports native pane elements and the topology referenced by those elements.
++/// 🗺️ The spatial modelspace file of the document. `modelspace` is a complete copy: the objects of every pane with their
++/// topology, and every layer, group, construction plane, annotation, reference and drawing. `selected` is a partial file of
++/// the selected objects of `pane` with the layers, groups and annotations they name.
+ pub fn export_spatial_json(envelope: &CadPlayView, children: &ChildContentView, mode: &str, pane: Option<CadPaneId>) -> Result<semio_framework_value::DslValue, Fault> {
+     use semio_framework_value::{DslValue, ToValue};
+-    use semio_s_artifact_cad_cad_model::{geometry::semio_model_snapshot_from_objects, snapshot::{cad_pane_model, cad_pane_model_slot, cad_pane_topology_child_id}};
++    use semio_s_artifact_cad_cad_model::{geometry::semio_model_snapshot_from_objects, snapshot::{cad_pane_model, cad_pane_model_slot, cad_pane_topology_child_id, CAD_DRAWINGS_SLOT}};
++    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+     use semio_s_artifact_cad_cad_transformation::brep_bridge::brep_of_geometry;
+     use semio_s_artifact_stdio_semio_brep::schema::snapshot::SemioBrepSnapshot;
+     use semio_s_artifact_stdio_semio_model::schema::snapshot::GeometryRef;
+     use std::collections::{BTreeMap, HashSet};
+ 
+     let panes = match mode {
+-        "selected" | "current" => vec![pane.ok_or_else(|| Fault::from("cad.window.invalid: export requires an addressed CAD pane"))?],
++        "selected" => vec![pane.ok_or_else(|| Fault::from("cad.window.invalid: export requires an addressed CAD pane"))?],
+         "modelspace" => CadPaneId::all().into_iter().collect(),
+         _ => return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.invalid-mode"), "This CAD export mode is unavailable.")),
+     };
+     let fault = |message| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("cad.export.spatial-unsupported"), message);
++    let pane_of_selection = panes[0];
+     let mut models = Vec::new();
+     let mut breps = BTreeMap::new();
+     for pane in panes {
+@@ -773,15 +804,43 @@ pub fn export_spatial_json(envelope: &CadPlayView, children: &ChildContentView,
+             ("semioModel".into(), model.to_value()),
+         ]));
+     }
+-    let members = breps.into_iter().map(|(child_id, snapshot)| DslValue::object([
+-        ("childId".into(), DslValue::String(child_id)),
+-        ("snapshot".into(), snapshot),
+-    ])).collect();
++    let member = |child_id: String, snapshot: DslValue| DslValue::object([("childId".into(), DslValue::String(child_id)), ("snapshot".into(), snapshot)]);
++    let members = breps.into_iter().map(|(child_id, snapshot)| member(child_id, snapshot)).collect();
++    let document = &envelope.document;
++    let whole = mode == "modelspace";
++    let selected = |id: &str| envelope.interaction.is_selected(id);
++    let exported: Vec<&str> = if whole { Vec::new() } else { envelope.panes.pane(pane_of_selection).objects.iter().filter(|object| selected(&object.id)).map(|object| object.id.as_str()).collect() };
++    let annotations: Vec<_> = document.annotations.iter().filter(|annotation| whole || {
++        let mut anchored = annotation.anchors.iter().filter(|anchor| !anchor.object_id.is_empty()).peekable();
++        anchored.peek().is_some() && anchored.all(|anchor| exported.contains(&anchor.object_id.as_str()))
++    }).collect();
++    let written: Vec<_> = envelope.panes.pane(pane_of_selection).objects.iter().filter(|object| exported.contains(&object.id.as_str())).collect();
++    let named_layers: HashSet<&str> = written.iter().filter_map(|object| object.styling.layer.as_deref()).collect();
++    let named_nodes: HashSet<&str> = written.iter().filter_map(|object| object.styling.node.as_deref()).collect();
++    let layers = document.layers.iter().filter(|layer| whole || named_layers.contains(layer.id.as_str()) || annotations.iter().any(|annotation| annotation.layer == layer.id)).map(ToValue::to_value).collect();
++    let nodes = document.nodes.iter().filter(|node| whole || named_nodes.contains(node.id.as_str())).map(ToValue::to_value).collect();
++    let mut drawings = Vec::new();
++    let mut references: Vec<(String, DslValue)> = Vec::new();
++    let mut planes = Vec::new();
++    if whole {
++        for child in &document.drawings {
++            let drawing = children.typed_read::<SemioDrawingSnapshot>(CAD_DRAWINGS_SLOT, &child.child_id).map_err(|_| fault("A drawing of the document is unavailable for export."))?;
++            drawings.push(member(child.child_id.clone(), (*drawing).to_value()));
++        }
++        references = document.references_by_model_definition_id.iter().map(|(definition, rows)| (definition.clone(), DslValue::Array(rows.iter().map(ToValue::to_value).collect()))).collect();
++        planes = document.construction_planes.iter().map(ToValue::to_value).collect();
++    }
+     Ok(DslValue::object([
+         ("schema".into(), DslValue::String("spatial.modelspace".into())),
+-        ("revision".into(), DslValue::uint(1)),
++        ("revision".into(), DslValue::uint(semio_s_artifact_cad_cad_io::spatial::SPATIAL_MODELSPACE_REVISION)),
+         ("models".into(), DslValue::Array(models)),
+         ("breps".into(), DslValue::Array(members)),
++        ("drawings".into(), DslValue::Array(drawings)),
++        ("layers".into(), DslValue::Array(layers)),
++        ("nodes".into(), DslValue::Array(nodes)),
++        ("constructionPlanes".into(), DslValue::Array(planes)),
++        ("annotations".into(), DslValue::Array(annotations.into_iter().map(ToValue::to_value).collect())),
++        ("references".into(), DslValue::object(references)),
+     ]))
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔬️notice-unit/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔬️notice-unit/🦀️.rs
+index 02b2336..5329a69 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔬️notice-unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/🧪️tests/🔬️notice-unit/🦀️.rs
+@@ -62,11 +62,11 @@ mod tests {
+         let all = export_spatial_json(&view, &children, "modelspace", None).unwrap();
+         let all_models = all.get("models").and_then(DslValue::as_array).unwrap();
+         assert!(all_models.len() > models.len());
+-        let current = export_spatial_json(&view, &children, "current", Some(pane)).unwrap();
+-        let current_members = current.get("models").and_then(DslValue::as_array).unwrap();
+-        assert_eq!(current_members.len(), 1);
+-        let model = SemioModelSnapshot::from_value(current_members[0].get("semioModel").unwrap().clone()).unwrap();
+-        assert_eq!(model.elements.len(), view.panes.pane(pane).objects.len());
++        assert!(export_spatial_json(&view, &children, "current", Some(pane)).is_err());
++        for part in ["constructionPlanes", "drawings"] {
++            assert!(selected.get(part).and_then(DslValue::as_array).unwrap().is_empty(), "a selection is not a copy of the document: {part}");
++        }
++        assert_eq!(all.get("layers").and_then(DslValue::as_array).unwrap().len(), document.layers.len());
+     }
+     #[test]
+     fn spatial_export_keeps_parametric_extent_without_a_kernel_local_geometry_id() {
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust/Cargo.toml
+index 733421f..8dbe446 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@ semio-os-kernel = { workspace = true }
+ semio-plugin = { workspace = true }
+ semio-s-artifact-cad-cad-model = { workspace = true }
+ semio-s-artifact-stdio-semio-brep = { workspace = true }
++semio-s-artifact-stdio-semio-drawing = { workspace = true }
+ semio-s-artifact-stdio-semio-model = { workspace = true }
+ 
+ [dev-dependencies]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🦀️.rs
+index 6f9f94f..4855ea4 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🦀️.rs
+@@ -1,7 +1,8 @@
+ //! 🗺️ Exact typed members of a spatial modelspace retain their authored child identities and topology.
+ use semio_framework_value::{DslValue, FromValue};
+-use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_from_model_definition_id, CadPaneId};
++use semio_s_artifact_cad_cad_model::snapshot::{cad_pane_from_model_definition_id, CadAnnotation, CadConstructionPlane, CadLayer, CadNode, CadPaneId, CadReference};
+ use semio_s_artifact_stdio_semio_brep::schema::snapshot::{SemioBrepSnapshot, STDIO_SEMIOBREP_DOCUMENT_SCHEMA};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use semio_s_artifact_stdio_semio_model::schema::snapshot::{GeometryRef, SemioModelSnapshot, STDIO_SEMIOMODEL_DOCUMENT_SCHEMA};
+ use std::collections::HashSet;
+ 
+@@ -16,9 +17,16 @@ pub struct SpatialModelMember { pub pane: CadPaneId, pub child_id: String, pub m
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct SpatialBrepMember { pub child_id: String, pub snapshot: SemioBrepSnapshot }
+ 
+-/// 📦️ A typed spatial import owns both model and topology, before either can be published.
++/// 🖊️ One drawing the document composes, with its whole content.
+ #[derive(Clone, Debug, PartialEq)]
+-pub struct SpatialModelspace { pub models: Vec<SpatialModelMember>, pub breps: Vec<SpatialBrepMember> }
++pub struct SpatialDrawingMember { pub child_id: String, pub snapshot: SemioDrawingSnapshot }
++
++/// 📦️ A typed spatial import owns every part of a document before any of it can be published. References are listed per model definition id.
++#[derive(Clone, Debug, PartialEq)]
++pub struct SpatialModelspace { pub models: Vec<SpatialModelMember>, pub breps: Vec<SpatialBrepMember>, pub drawings: Vec<SpatialDrawingMember>, pub layers: Vec<CadLayer>, pub nodes: Vec<CadNode>, pub construction_planes: Vec<CadConstructionPlane>, pub annotations: Vec<CadAnnotation>, pub references: Vec<(String, Vec<CadReference>)> }
++
++/// 🔖️ The revision of the modelspace file this editor writes and reads.
++pub const SPATIAL_MODELSPACE_REVISION: u64 = 2;
+ 
+ /// 📚️ Whether a modelspace of this many panes and topologies fits the members one document archive holds.
+ pub fn archive_member_count_allowed(models: usize, breps: usize) -> bool {
+@@ -41,6 +49,17 @@ fn validate(input: &SpatialModelspace) -> Result<(), &'static str> {
+     for member in &input.breps {
+         if member.child_id.is_empty() || !ids.insert(member.child_id.as_str()) || member.snapshot.schema != STDIO_SEMIOBREP_DOCUMENT_SCHEMA { return Err("spatial topology identity or schema is invalid"); }
+     }
++    let mut drawings = HashSet::new();
++    for member in &input.drawings {
++        if member.child_id.is_empty() || !drawings.insert(member.child_id.as_str()) || member.snapshot.schema != STDIO_SEMIODRAWING_DOCUMENT_SCHEMA { return Err("spatial drawing identity or schema is invalid"); }
++    }
++    if !unique_ids(input.layers.iter().map(|row| row.id.as_str())) || !unique_ids(input.nodes.iter().map(|row| row.id.as_str())) || !unique_ids(input.construction_planes.iter().map(|row| row.id.as_str())) || !unique_ids(input.annotations.iter().map(|row| row.id.as_str())) {
++        return Err("spatial document part identity is empty or duplicated");
++    }
++    if !unique_ids(input.references.iter().map(|(definition, _)| definition.as_str())) || input.references.iter().any(|(_, rows)| !unique_ids(rows.iter().map(|row| row.id.as_str()))) {
++        return Err("spatial reference identity is empty or duplicated");
++    }
++    if !unique_ids(input.models.iter().flat_map(|member| member.model.elements.iter().map(|element| element.id.as_str()))) { return Err("spatial object identity is empty or duplicated"); }
+     let mut panes = HashSet::new(); let mut children = HashSet::new();
+     for member in &input.models {
+         if member.child_id.is_empty() || !panes.insert(member.pane.model_definition_id()) || !children.insert(member.child_id.as_str()) || member.model.schema != STDIO_SEMIOMODEL_DOCUMENT_SCHEMA { return Err("spatial model identity or schema is invalid"); }
+@@ -68,6 +87,11 @@ fn validate(input: &SpatialModelspace) -> Result<(), &'static str> {
+     Ok(())
+ }
+ 
++fn unique_ids<'a>(mut ids: impl Iterator<Item = &'a str>) -> bool {
++    let mut seen = HashSet::new();
++    ids.all(|id| !id.is_empty() && seen.insert(id))
++}
++
+ fn archive_reference(reference: &semio_framework_artifact_reference::ArtifactRef) -> semio_os_kernel::os_spr::DocumentArchiveArtifactRef {
+     semio_os_kernel::os_spr::DocumentArchiveArtifactRef { artifact_id: reference.artifact_id.clone(), artifact_kind: reference.dialect.artifact_kind.clone(), standard: reference.dialect.standard.clone(), subset: reference.dialect.subset.clone() }
+ }
+@@ -98,6 +122,15 @@ pub fn modelspace_archive(input: &SpatialModelspace, parent: &semio_framework_ar
+         let target = append("breps", &member.child_id, "brep", <SemioBrepSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&member.snapshot))?;
+         scene.breps.push(semio_s_artifact_cad_cad_model::snapshot::cad_brep_child(&member.child_id, &target).map_err(|error| error.to_string())?);
+     }
++    for member in &input.drawings {
++        let target = append(semio_s_artifact_cad_cad_model::snapshot::CAD_DRAWINGS_SLOT, &member.child_id, "drawing", <SemioDrawingSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&member.snapshot))?;
++        scene.drawings.push(semio_s_artifact_cad_cad_model::snapshot::cad_drawing_child(&member.child_id, &target).map_err(|error| error.to_string())?);
++    }
++    scene.layers = input.layers.clone();
++    scene.nodes = input.nodes.clone();
++    scene.construction_planes = input.construction_planes.clone();
++    scene.annotations = input.annotations.clone();
++    for (definition, rows) in &input.references { scene.references_by_model_definition_id.insert(definition.clone(), rows.clone()); }
+     let parent_pack = <semio_s_artifact_cad_cad_model::snapshot::CadSnapshot as pack::snapshot::ArtifactPack>::encode_pack(&scene);
+     let schema = semio_s_artifact_cad_cad_model::snapshot::CAD_DOCUMENT_SCHEMA;
+     let empty = semio_framework_async::poll::resolve_ready(text_format::empty_document_spr(&parent.artifact_id, schema));
+@@ -114,14 +147,29 @@ fn text<'a>(value: &'a DslValue, key: &str) -> Result<&'a str, &'static str> {
+     value.get(key).and_then(DslValue::as_str).filter(|text| !text.is_empty()).ok_or("spatial member requires a nonempty identity")
+ }
+ 
++fn rows<'a>(value: &'a DslValue, key: &str) -> Result<&'a [DslValue], &'static str> {
++    value.get(key).and_then(DslValue::as_array).ok_or("spatial document parts must be arrays")
++}
++fn parts<T: FromValue>(rows: &[DslValue]) -> Result<Vec<T>, &'static str> {
++    rows.iter().map(|row| T::from_value(row.clone()).map_err(|_| "spatial document part is invalid")).collect()
++}
++
++/// 🔖️ The revision a modelspace file states, when it is not the one this editor reads.
++pub fn foreign_revision(value: &DslValue) -> Option<String> {
++    if value.get("schema").and_then(DslValue::as_str) != Some("spatial.modelspace") { return None; }
++    let revision = value.get("revision");
++    (revision.and_then(DslValue::as_u64) != Some(SPATIAL_MODELSPACE_REVISION)).then(|| revision.map_or_else(|| "?".to_string(), |revision| revision.as_u64().map_or_else(|| "?".to_string(), |number| number.to_string())))
++}
++
+ /// 🛂️ Decodes the declared typed wire and refuses duplicate, foreign or unresolved child references.
+ pub fn decode_modelspace(value: &DslValue) -> Result<SpatialModelspace, &'static str> {
+-    fields(value, &["schema", "revision", "models", "breps"])?;
+-    if value.get("schema").and_then(DslValue::as_str) != Some("spatial.modelspace") || value.get("revision").and_then(DslValue::as_u64) != Some(1) { return Err("spatial modelspace schema or revision differs"); }
++    fields(value, &["schema", "revision", "models", "breps", "drawings", "layers", "nodes", "constructionPlanes", "annotations", "references"])?;
++    if value.get("schema").and_then(DslValue::as_str) != Some("spatial.modelspace") || value.get("revision").and_then(DslValue::as_u64) != Some(SPATIAL_MODELSPACE_REVISION) { return Err("spatial modelspace schema or revision differs"); }
+     let model_rows = value.get("models").and_then(DslValue::as_array).ok_or("spatial models must be an array")?;
+     let brep_rows = value.get("breps").and_then(DslValue::as_array).ok_or("spatial topology must be an array")?;
+     if model_rows.len() > 4 { return Err("spatial modelspace has too many panes"); }
+-    if !archive_member_count_allowed(model_rows.len(), brep_rows.len()) { return Err("spatial input exceeds its archive member limit"); }
++    let drawing_rows = rows(value, "drawings")?;
++    if !archive_member_count_allowed(model_rows.len(), brep_rows.len().saturating_add(drawing_rows.len())) { return Err("spatial input exceeds its archive member limit"); }
+     let mut ids = HashSet::new(); let mut breps = Vec::with_capacity(brep_rows.len());
+     for row in brep_rows {
+         fields(row, &["childId", "snapshot"])?;
+@@ -148,7 +196,28 @@ pub fn decode_modelspace(value: &DslValue) -> Result<SpatialModelspace, &'static
+         }
+         models.push(SpatialModelMember { pane, child_id: child_id.into(), model });
+     }
+-    let input = SpatialModelspace { models, breps }; validate(&input)?; Ok(input)
++    let mut drawings = Vec::with_capacity(drawing_rows.len());
++    for row in drawing_rows {
++        fields(row, &["childId", "snapshot"])?;
++        let snapshot = SemioDrawingSnapshot::from_value(row.get("snapshot").ok_or("spatial drawing snapshot is absent")?.clone()).map_err(|_| "spatial drawing snapshot is invalid")?;
++        drawings.push(SpatialDrawingMember { child_id: text(row, "childId")?.into(), snapshot });
++    }
++    let mut references: Vec<(String, Vec<CadReference>)> = Vec::new();
++    for (definition, list) in value.get("references").and_then(DslValue::as_object).ok_or("spatial references must be an object")? {
++        references.push((definition.as_str().to_string(), parts(list.as_array().ok_or("spatial references must be arrays")?)?));
++    }
++    let input = SpatialModelspace {
++        models,
++        breps,
++        drawings,
++        layers: parts(rows(value, "layers")?)?,
++        nodes: parts(rows(value, "nodes")?)?,
++        construction_planes: parts(rows(value, "constructionPlanes")?)?,
++        annotations: parts(rows(value, "annotations")?)?,
++        references,
++    };
++    validate(&input)?;
++    Ok(input)
+ }
+ 
+ #[cfg(test)]
+@@ -165,6 +234,16 @@ mod tests {
+         assert_eq!(decoded.models[0].child_id, "shape-original");
+         assert_eq!(decoded.models[0].model.elements[0].id, "object-a");
+         assert_eq!(decoded.breps[0].child_id, "topology-a");
++        let third_party: serde_json::Value = serde_json::from_str(json).unwrap();
++        assert_eq!(decoded.layers[0].name, third_party["layers"][0]["name"].as_str().unwrap());
++        assert_eq!(decoded.nodes[0].id, third_party["nodes"][0]["id"].as_str().unwrap());
++        assert_eq!(decoded.construction_planes[0].label, third_party["constructionPlanes"][0]["label"].as_str().unwrap());
++        assert_eq!(decoded.annotations[0].text, third_party["annotations"][0]["text"].as_str().unwrap());
++        assert_eq!(decoded.references[0].1[0].source_url, third_party["references"]["spatial.shape"][0]["sourceUrl"].as_str().unwrap());
++        assert_eq!(decoded.drawings[0].child_id, third_party["drawings"][0]["childId"].as_str().unwrap());
++        let older = semio_framework_pack_json::from_json_str(&json.replacen("\"revision\": 2", "\"revision\": 3", 1), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++        assert_eq!((foreign_revision(&older).as_deref(), foreign_revision(&value)), (Some("3"), None));
++        assert!(decode_modelspace(&older).is_err());
+         let missing = semio_framework_pack_json::from_json_str(&json.replace("\"topology-a\"", "\"missing\"").replacen("\"missing\"", "\"topology-a\"", 1), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+         assert!(decode_modelspace(&missing).is_err());
+     }
+@@ -199,12 +278,19 @@ mod tests {
+         assert_eq!(scene.id, parent.artifact_id);
+         assert_eq!(scene.shape_model.as_ref().unwrap().child_id, "shape-original");
+         assert_eq!(scene.breps[0].child_id, "topology-a");
+-        assert_eq!(archive.members.len(), 2);
++        assert_eq!(scene.layers, source.layers);
++        assert_eq!(scene.nodes, source.nodes);
++        assert_eq!(scene.annotations, source.annotations);
++        assert_eq!(scene.construction_planes, source.construction_planes);
++        assert_eq!(scene.references_by_model_definition_id["spatial.shape"], source.references[0].1);
++        assert_eq!(scene.drawings[0].child_id, source.drawings[0].child_id);
++        assert_eq!(archive.members.len(), 3);
+         for member in &archive.members {
+             assert_eq!(member.owner.parent.artifact_id, parent.artifact_id);
+             let (pack, _) = semio_framework_async::poll::resolve_ready(semio_os_kernel::os_store::serialization::decode_document_pack_bytes(&member.envelope_pack)).unwrap();
+             if member.owner.slot == "shapeModel" { assert_eq!(SemioModelSnapshot::decode_pack(&pack).unwrap(), source.models[0].model); }
+-            else { assert_eq!(SemioBrepSnapshot::decode_pack(&pack).unwrap(), source.breps[0].snapshot); }
++            else if member.owner.slot == "breps" { assert_eq!(SemioBrepSnapshot::decode_pack(&pack).unwrap(), source.breps[0].snapshot); }
++            else { assert_eq!(SemioDrawingSnapshot::decode_pack(&pack).unwrap(), source.drawings[0].snapshot); }
+         }
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🟦️.test.ts
+index 75d20fd..b81af0d 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🟦️.test.ts
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🟦️.test.ts
+@@ -4,9 +4,11 @@ import Ajv from "ajv";
+ import { readFileSync } from "node:fs";
+ import { resolve } from "node:path";
+ import schema from "../🧬️schema/🔣️.json";
++import cad from "../../../🧬️schema/🔣️.json";
+ import fixture from "./🧫️fixtures/🔣️.json";
+ import empty from "./🧫️fixtures/🫙️empty.json";
+ 
++const reference = (path: string) => JSON.parse(readFileSync(resolve(process.cwd(), "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference", path), "utf8"));
+ const stdio = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets";
+ const read = (path: string) => JSON.parse(readFileSync(resolve(process.cwd(), stdio, path), "utf8"));
+ 
+@@ -16,6 +18,11 @@ test("spatial typed wire obeys the model and topology schemas and preserves refe
+     read("🧊️brep/🧬️schema/🔣️.json"),
+     read("🧊️brep/🧬️schema/📸️snapshot/🔣️.json"),
+     read("🧊️brep/🧬️schema/💡️inferences/🔣️.json"),
++    read("🖊️drawing/🧬️schema/🔣️.json"),
++    read("🖊️drawing/🧬️schema/📸️snapshot/🔣️.json"),
++    reference("🔣️.json"),
++    reference("🪆️child/🧬️schema/🔣️.json"),
++    cad,
+   ]);
+   expect(validator.validate(schema, fixture)).toBe(true);
+   expect(validator.validate(schema, empty)).toBe(true);
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json
+index 26e9955..eadf783 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "spatial.modelspace",
+-  "revision": 1,
++  "revision": 2,
+   "models": [
+     {
+       "id": "spatial.shape",
+@@ -23,5 +23,11 @@
+   "breps": [{
+     "childId": "topology-a",
+     "snapshot": { "schema": "stdio.semio.brep", "vertices": [{ "id": "vertex-a", "point": { "x": 1, "y": 2, "z": 3 }, "tol": 0 }], "edges": [], "loops": [], "faces": [], "shells": [], "solids": [], "coedges": [], "nextLabel": 1 }
+-  }]
++  }],
++  "drawings": [{"childId": "drawing-a", "snapshot": {"schema": "stdio.semio.drawing", "canvas": {"width": 100, "height": 50}, "styles": [], "layers": []}}],
++  "layers": [{"id": "layer-a", "name": "Walls", "color": "#112233", "hidden": false, "locked": false}],
++  "nodes": [{"id": "node-a", "label": "Frame", "kind": "group"}],
++  "constructionPlanes": [{"id": "plane-a", "label": "P1", "origin": [0, 0, 1], "xAxis": [1, 0, 0], "yAxis": [0, 1, 0]}],
++  "annotations": [{"id": "annotation-a", "modelDefinitionId": "spatial.shape", "kind": "note", "anchors": [{"objectId": "object-a", "fraction": [0, 0, 0], "point": [1, 2, 3]}], "text": "check"}],
++  "references": {"spatial.shape": [{"id": "reference-a", "sourceUrl": "data:image/png;base64,AA==", "mediaKind": "image", "origin": [0, 0, 0], "widthWorld": 10, "hidden": false, "locked": true}]}
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🫙️empty.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🫙️empty.json
+index d5cfc9e..cf604c5 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🫙️empty.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧪️tests/🧫️fixtures/🫙️empty.json
+@@ -1,1 +1,1 @@
+-{"schema":"spatial.modelspace","revision":1,"models":[],"breps":[]}
++{"schema":"spatial.modelspace","revision":2,"models":[],"breps":[],"drawings":[],"layers":[],"nodes":[],"constructionPlanes":[],"annotations":[],"references":{}}
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧬️schema/🔣️.json
+index badd9d3..25ac619 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🗺️spatial/🧬️schema/🔣️.json
+@@ -3,11 +3,11 @@
+   "$id": "https://json.schemas.assets.semio-tech.com/s/cad/cad/v1/spatial-modelspace.json",
+   "title": "CAD Spatial Modelspace",
+   "type": "object",
+-  "required": ["schema", "revision", "models", "breps"],
++  "required": ["schema", "revision", "models", "breps", "drawings", "layers", "nodes", "constructionPlanes", "annotations", "references"],
+   "additionalProperties": false,
+   "properties": {
+     "schema": { "const": "spatial.modelspace" },
+-    "revision": { "const": 1 },
++    "revision": { "const": 2 },
+     "models": {
+       "type": "array",
+       "maxItems": 4,
+@@ -33,6 +33,26 @@
+           "snapshot": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/brep/artifact.json" }
+         }
+       }
++    },
++    "drawings": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": ["childId", "snapshot"],
++        "additionalProperties": false,
++        "properties": {
++          "childId": { "type": "string", "minLength": 1 },
++          "snapshot": { "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/semio/v1/drawing/artifact.json" }
++        }
++      }
++    },
++    "layers": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadLayer" } },
++    "nodes": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadNode" } },
++    "constructionPlanes": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadConstructionPlane" } },
++    "annotations": { "type": "array", "items": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadAnnotation" } },
++    "references": {
++      "type": "object",
++      "additionalProperties": { "$ref": "https://json.schemas.assets.semio-tech.com/s/cad/cad/artifact.json#/$defs/CadReferenceList" }
+     }
+   }
+ }
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
+index 58b94bb..b1c752a 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧾️formats/🔣️.json
+@@ -11,7 +11,7 @@
+     {"id": "ply", "kind": "ply", "extensions": ["ply"], "mime": "model/ply", "binary": true, "import": true, "export": "tessellated", "label": {"en": "PLY (triangles, tolerance 0.1)", "de": "PLY (Dreiecke, Toleranz 0,1)"}},
+     {"id": "dwg", "kind": "dwg", "extensions": ["dwg"], "mime": "image/vnd.dwg", "binary": true, "import": true, "export": "tessellated", "label": {"en": "DWG (triangles, tolerance 0.1)", "de": "DWG (Dreiecke, Toleranz 0,1)"}},
+     {"id": "dxf", "kind": "dxf", "extensions": ["dxf"], "mime": "image/vnd.dxf", "binary": false, "import": true, "export": "tessellated", "label": {"en": "DXF (triangles, tolerance 0.1)", "de": "DXF (Dreiecke, Toleranz 0,1)"}},
+-    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (model space)", "de": "JSON (Modellraum)"}},
++    {"id": "json", "kind": "json", "extensions": ["json"], "mime": "application/json", "binary": false, "import": true, "export": "exact", "label": {"en": "JSON (full copy of the document)", "de": "JSON (vollständige Kopie des Dokuments)"}},
+     {"id": "png", "kind": "png", "extensions": ["png"], "mime": "image/png", "binary": true, "import": false, "export": "picture", "label": {"en": "PNG (picture only)", "de": "PNG (nur Bild)"}},
+     {"id": "svg", "kind": "svg", "extensions": ["svg"], "mime": "image/svg+xml", "binary": false, "import": false, "export": "drawing", "label": {"en": "SVG (line drawing of this view)", "de": "SVG (Strichzeichnung dieser Ansicht)"}}
+   ]
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json
+index ad4daa0..e0b485c 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏠️house-modelspace/🔣️.json
+@@ -1,1 +1,1 @@
+-{"schema":"spatial.modelspace","revision":1,"models":[{"id":"spatial.shape","childId":"house-shape-model","semioModel":{"schema":"stdio.semio.model","spatial":[],"elements":[{"id":"object-house-shape-1","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":0.0,"y":0.0,"z":-0.25},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-slab"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":4.0}},{"key":"extentZ","value":{"kind":"number","value":0.25}}]}]},{"id":"object-house-shape-2","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":0.0,"y":-1.4,"z":-0.25},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-slab"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":1.4}},{"key":"extentZ","value":{"kind":"number","value":0.25}}]}]},{"id":"object-house-shape-3","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":0.0,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":1.2}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-4","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":2.2,"y":0.0,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":3.8}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-5","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":1.2,"y":0.0,"z":2.1},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":1.0}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":0.7}}]}]},{"id":"object-house-shape-6","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":3.75,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":4.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-7","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":0.25,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":5.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":3.5}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-8","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":0.25,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":6.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":0.95}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-9","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":2.8,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":7.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":0.95}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-10","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":8.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":1.6}},{"key":"extentZ","value":{"kind":"number","value":0.9}}]}]},{"id":"object-house-shape-11","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":1.2,"z":2.1},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":9.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":1.6}},{"key":"extentZ","value":{"kind":"number","value":0.7}}]}]},{"id":"object-house-shape-12","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":0.2,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-13","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":3.0,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-14","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":5.8,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-15","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":-0.3,"y":-1.5,"z":2.8},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-roof"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.6}},{"key":"extentY","value":{"kind":"number","value":5.8}},{"key":"extentZ","value":{"kind":"number","value":0.2}}]}]}],"relations":[]}}],"breps":[]}
+\ No newline at end of file
++{"schema":"spatial.modelspace","revision":2,"models":[{"id":"spatial.shape","childId":"house-shape-model","semioModel":{"schema":"stdio.semio.model","spatial":[],"elements":[{"id":"object-house-shape-1","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":0.0,"y":0.0,"z":-0.25},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-slab"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":4.0}},{"key":"extentZ","value":{"kind":"number","value":0.25}}]}]},{"id":"object-house-shape-2","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":0.0,"y":-1.4,"z":-0.25},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-slab"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":1.4}},{"key":"extentZ","value":{"kind":"number","value":0.25}}]}]},{"id":"object-house-shape-3","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":0.0,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":1.2}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-4","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":2.2,"y":0.0,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":3.8}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-5","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":1.2,"y":0.0,"z":2.1},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":1.0}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":0.7}}]}]},{"id":"object-house-shape-6","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":3.75,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":4.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.0}},{"key":"extentY","value":{"kind":"number","value":0.25}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-7","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":0.0,"y":0.25,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":5.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":3.5}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-8","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":0.25,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":6.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":0.95}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-9","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":2.8,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":7.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":0.95}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-10","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":8.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":1.6}},{"key":"extentZ","value":{"kind":"number","value":0.9}}]}]},{"id":"object-house-shape-11","class":{"kind":"other","name":"building.building.wall"},"placement":{"translation":{"x":5.75,"y":1.2,"z":2.1},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":9.0}},{"key":"layer","value":{"kind":"text","value":"layer-walls"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.25}},{"key":"extentY","value":{"kind":"number","value":1.6}},{"key":"extentZ","value":{"kind":"number","value":0.7}}]}]},{"id":"object-house-shape-12","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":0.2,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":1.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-13","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":3.0,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":2.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-14","class":{"kind":"other","name":"building.building.column"},"placement":{"translation":{"x":5.8,"y":-1.2,"z":0.0},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-posts"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":0.15}},{"key":"extentY","value":{"kind":"number","value":0.15}},{"key":"extentZ","value":{"kind":"number","value":2.8}}]}]},{"id":"object-house-shape-15","class":{"kind":"other","name":"building.building.slab"},"placement":{"translation":{"x":-0.3,"y":-1.5,"z":2.8},"rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"scale":{"x":1.0,"y":1.0,"z":1.0}},"geometry":{"kind":"none"},"spatialId":null,"psets":[{"name":"cad","properties":[{"key":"nameKind","value":{"kind":"text","value":"typology"}},{"key":"nameOrdinal","value":{"kind":"number","value":3.0}},{"key":"layer","value":{"kind":"text","value":"layer-roof"}},{"key":"visible","value":{"kind":"boolean","value":true}},{"key":"locked","value":{"kind":"boolean","value":false}},{"key":"hasOrientation","value":{"kind":"boolean","value":true}},{"key":"hasScale","value":{"kind":"boolean","value":false}},{"key":"extentX","value":{"kind":"number","value":6.6}},{"key":"extentY","value":{"kind":"number","value":5.8}},{"key":"extentZ","value":{"kind":"number","value":0.2}}]}]}],"relations":[]}}],"breps":[],"drawings":[],"layers":[{"id":"layer-slab","name":"Slab","color":"#a9a8a2","material":"concrete","hidden":false,"locked":false},{"id":"layer-walls","name":"Walls","color":"#a5503a","material":"brick","hidden":false,"locked":false},{"id":"layer-roof","name":"Roof","color":"#b98a54","material":"timber","hidden":false,"locked":false},{"id":"layer-posts","name":"Posts","color":"#8a929c","material":"steel","hidden":false,"locked":false}],"nodes":[{"id":"node-root","label":"House","kind":"group"}],"constructionPlanes":[],"annotations":[],"references":{"aec.building":[{"id":"ref-house-plan","sourceUrl":"/cad-assets/🏠️house-plan/🖼️.png","mediaKind":"image","origin":[3,2,0.01],"widthWorld":8,"hidden":false,"locked":true,"opacity":1}],"aec.building.energy":[{"id":"ref-house-plan","sourceUrl":"/cad-assets/🏠️house-plan/🖼️.png","mediaKind":"image","origin":[3,2,0.01],"widthWorld":8,"hidden":false,"locked":true,"opacity":1}],"aec.building.structure.classic":[{"id":"ref-house-plan","sourceUrl":"/cad-assets/🏠️house-plan/🖼️.png","mediaKind":"image","origin":[3,2,0.01],"widthWorld":8,"hidden":false,"locked":true,"opacity":1}],"spatial.shape":[{"id":"ref-house-plan","sourceUrl":"/cad-assets/🏠️house-plan/🖼️.png","mediaKind":"image","origin":[3,2,0.01],"widthWorld":8,"hidden":false,"locked":true,"opacity":1}]}}
+\ No newline at end of file
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗺️document-copy/🔣️.json b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗺️document-copy/🔣️.json
+new file mode 100644
+index 0000000..b3edd6e
+--- /dev/null
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗺️document-copy/🔣️.json
+@@ -0,0 +1,643 @@
++{
++ "schema": "spatial.modelspace",
++ "revision": 2,
++ "models": [
++  {
++   "id": "spatial.shape",
++   "childId": "copy-shape-model",
++   "semioModel": {
++    "schema": "stdio.semio.model",
++    "spatial": [],
++    "elements": [
++     {
++      "id": "box-a",
++      "class": {
++       "kind": "other",
++       "name": "building.building.wall"
++      },
++      "placement": {
++       "translation": {
++        "x": 0.5,
++        "y": 1.5,
++        "z": 0.0
++       },
++       "rotation": {
++        "x": 0.0,
++        "y": 0.0,
++        "z": 0.0,
++        "w": 1.0
++       },
++       "scale": {
++        "x": 1.0,
++        "y": 1.0,
++        "z": 1.0
++       }
++      },
++      "geometry": {
++       "kind": "none"
++      },
++      "spatialId": null,
++      "psets": [
++       {
++        "name": "cad",
++        "properties": [
++         {
++          "key": "label",
++          "value": {
++           "kind": "text",
++           "value": "North wall"
++          }
++         },
++         {
++          "key": "layer",
++          "value": {
++           "kind": "text",
++           "value": "layer-copy-frame"
++          }
++         },
++         {
++          "key": "node",
++          "value": {
++           "kind": "text",
++           "value": "node-copy"
++          }
++         },
++         {
++          "key": "color",
++          "value": {
++           "kind": "text",
++           "value": "#aa3311"
++          }
++         },
++         {
++          "key": "material",
++          "value": {
++           "kind": "text",
++           "value": "timber"
++          }
++         },
++         {
++          "key": "visible",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "locked",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "hasOrientation",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "hasScale",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "extentX",
++          "value": {
++           "kind": "number",
++           "value": 6.0
++          }
++         },
++         {
++          "key": "extentY",
++          "value": {
++           "kind": "number",
++           "value": 0.25
++          }
++         },
++         {
++          "key": "extentZ",
++          "value": {
++           "kind": "number",
++           "value": 2.8
++          }
++         }
++        ]
++       }
++      ]
++     },
++     {
++      "id": "box-b",
++      "class": {
++       "kind": "other",
++       "name": "building.building.wall"
++      },
++      "placement": {
++       "translation": {
++        "x": 7.25,
++        "y": 1.5,
++        "z": 0.0
++       },
++       "rotation": {
++        "x": 0.0,
++        "y": 0.0,
++        "z": 0.0,
++        "w": 1.0
++       },
++       "scale": {
++        "x": 1.0,
++        "y": 1.0,
++        "z": 1.0
++       }
++      },
++      "geometry": {
++       "kind": "none"
++      },
++      "spatialId": null,
++      "psets": [
++       {
++        "name": "cad",
++        "properties": [
++         {
++          "key": "label",
++          "value": {
++           "kind": "text",
++           "value": "Hidden wall"
++          }
++         },
++         {
++          "key": "layer",
++          "value": {
++           "kind": "text",
++           "value": "layer-copy-glazing"
++          }
++         },
++         {
++          "key": "node",
++          "value": {
++           "kind": "text",
++           "value": "node-copy"
++          }
++         },
++         {
++          "key": "visible",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "locked",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "hasOrientation",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "hasScale",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "extentX",
++          "value": {
++           "kind": "number",
++           "value": 6.0
++          }
++         },
++         {
++          "key": "extentY",
++          "value": {
++           "kind": "number",
++           "value": 0.25
++          }
++         },
++         {
++          "key": "extentZ",
++          "value": {
++           "kind": "number",
++           "value": 2.8
++          }
++         }
++        ]
++       }
++      ]
++     },
++     {
++      "id": "box-c",
++      "class": {
++       "kind": "other",
++       "name": "building.building.wall"
++      },
++      "placement": {
++       "translation": {
++        "x": 9.0,
++        "y": 1.5,
++        "z": 0.0
++       },
++       "rotation": {
++        "x": 0.0,
++        "y": 0.0,
++        "z": 0.0,
++        "w": 1.0
++       },
++       "scale": {
++        "x": 1.0,
++        "y": 1.0,
++        "z": 1.0
++       }
++      },
++      "geometry": {
++       "kind": "none"
++      },
++      "spatialId": null,
++      "psets": [
++       {
++        "name": "cad",
++        "properties": [
++         {
++          "key": "label",
++          "value": {
++           "kind": "text",
++           "value": "Plain wall"
++          }
++         },
++         {
++          "key": "visible",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "locked",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "hasOrientation",
++          "value": {
++           "kind": "boolean",
++           "value": true
++          }
++         },
++         {
++          "key": "hasScale",
++          "value": {
++           "kind": "boolean",
++           "value": false
++          }
++         },
++         {
++          "key": "extentX",
++          "value": {
++           "kind": "number",
++           "value": 6.0
++          }
++         },
++         {
++          "key": "extentY",
++          "value": {
++           "kind": "number",
++           "value": 0.25
++          }
++         },
++         {
++          "key": "extentZ",
++          "value": {
++           "kind": "number",
++           "value": 2.8
++          }
++         }
++        ]
++       }
++      ]
++     },
++     {
++      "id": "object-a",
++      "class": {
++       "kind": "other",
++       "name": "spatial.shape.box"
++      },
++      "placement": {
++       "translation": {
++        "x": 1,
++        "y": 2,
++        "z": 3
++       },
++       "rotation": {
++        "x": 0,
++        "y": 0,
++        "z": 0,
++        "w": 1
++       },
++       "scale": {
++        "x": 1,
++        "y": 1,
++        "z": 1
++       }
++      },
++      "geometry": {
++       "kind": "brep",
++       "brepId": "topology-a"
++      },
++      "spatialId": null,
++      "psets": []
++     }
++    ],
++    "relations": []
++   }
++  }
++ ],
++ "breps": [
++  {
++   "childId": "topology-a",
++   "snapshot": {
++    "schema": "stdio.semio.brep",
++    "vertices": [
++     {
++      "id": "vertex-a",
++      "point": {
++       "x": 1,
++       "y": 2,
++       "z": 3
++      },
++      "tol": 0
++     }
++    ],
++    "edges": [],
++    "loops": [],
++    "faces": [],
++    "shells": [],
++    "solids": [],
++    "coedges": [],
++    "nextLabel": 1
++   }
++  }
++ ],
++ "drawings": [
++  {
++   "childId": "copy-drawing",
++   "snapshot": {
++    "schema": "stdio.semio.drawing",
++    "canvas": {
++     "width": 100.0,
++     "height": 50.0
++    },
++    "styles": [
++     {
++      "name": "ink",
++      "stroke": {
++       "r": 0.0,
++       "g": 0.0,
++       "b": 0.0,
++       "a": 1.0
++      },
++      "strokeWidth": 0.25
++     }
++    ],
++    "layers": [
++     {
++      "id": "l0",
++      "name": "Section A",
++      "visible": true,
++      "root": {
++       "kind": "group",
++       "transform": {
++        "translation": {
++         "x": 0.0,
++         "y": 0.0,
++         "z": 0.0
++        },
++        "rotation": {
++         "x": 0.0,
++         "y": 0.0,
++         "z": 0.0,
++         "w": 1.0
++        },
++        "scale": {
++         "x": 1.0,
++         "y": 1.0,
++         "z": 1.0
++        }
++       },
++       "children": [
++        {
++         "kind": "path",
++         "segments": [
++          {
++           "kind": "moveTo",
++           "to": {
++            "x": 0.0,
++            "y": 0.0
++           }
++          },
++          {
++           "kind": "lineTo",
++           "to": {
++            "x": 12.5,
++            "y": 0.0
++           }
++          }
++         ],
++         "style": "ink"
++        },
++        {
++         "kind": "text",
++         "value": "Schnitt A",
++         "at": {
++          "x": 1.0,
++          "y": 2.0
++         }
++        }
++       ]
++      }
++     }
++    ]
++   }
++  }
++ ],
++ "layers": [
++  {
++   "id": "layer-copy-frame",
++   "name": "Copy frame",
++   "color": "#112233",
++   "material": "steel",
++   "hidden": false,
++   "locked": false
++  },
++  {
++   "id": "layer-copy-glazing",
++   "name": "Copy glazing",
++   "hidden": true,
++   "locked": true
++  },
++  {
++   "id": "layer-copy-empty",
++   "name": "Copy empty",
++   "hidden": false,
++   "locked": false
++  }
++ ],
++ "nodes": [
++  {
++   "id": "node-copy",
++   "label": "Copy frame group",
++   "kind": "group"
++  }
++ ],
++ "constructionPlanes": [
++  {
++   "id": "plane-copy",
++   "label": "Roof",
++   "origin": [
++    0.0,
++    0.0,
++    3.5
++   ],
++   "xAxis": [
++    1.0,
++    0.0,
++    0.0
++   ],
++   "yAxis": [
++    0.0,
++    1.0,
++    0.0
++   ],
++   "layer": "layer-copy-frame"
++  }
++ ],
++ "annotations": [
++  {
++   "id": "annotation-length",
++   "modelDefinitionId": "spatial.shape",
++   "kind": "linear",
++   "anchors": [
++    {
++     "objectId": "box-a",
++     "fraction": [
++      0.0,
++      0.5,
++      1.0
++     ],
++     "point": [
++      0.5,
++      1.5,
++      0.0
++     ]
++    },
++    {
++     "objectId": "box-c",
++     "fraction": [
++      0.0,
++      0.5,
++      1.0
++     ],
++     "point": [
++      9.0,
++      1.5,
++      0.0
++     ]
++    }
++   ],
++   "offset": [
++    0.0,
++    -1.0,
++    0.0
++   ],
++   "axis": [
++    1.0,
++    0.0,
++    0.0
++   ],
++   "text": "",
++   "layer": "layer-copy-frame"
++  },
++  {
++   "id": "annotation-note",
++   "modelDefinitionId": "spatial.shape",
++   "kind": "note",
++   "anchors": [
++    {
++     "objectId": "object-a",
++     "fraction": [
++      0.0,
++      0.5,
++      1.0
++     ],
++     "point": [
++      1.0,
++      2.0,
++      3.0
++     ]
++    }
++   ],
++   "offset": [
++    0.0,
++    0.0,
++    1.0
++   ],
++   "axis": [
++    0.0,
++    0.0,
++    0.0
++   ],
++   "text": "Prüfen"
++  }
++ ],
++ "references": {
++  "spatial.shape": [
++   {
++    "id": "reference-plan",
++    "sourceUrl": "data:image/png;base64,iVBORw0KGgo=",
++    "mediaKind": "image",
++    "origin": [
++     1.0,
++     2.0,
++     0.0
++    ],
++    "orientation": [
++     0.0,
++     0.0,
++     0.0,
++     1.0
++    ],
++    "scale": 1.5,
++    "widthWorld": 12.0,
++    "hidden": true,
++    "locked": true,
++    "opacity": 0.4
++   }
++  ],
++  "aec.building": [
++   {
++    "id": "reference-site",
++    "sourceUrl": "https://example.invalid/site.png",
++    "mediaKind": "image",
++    "origin": [
++     0.0,
++     0.0,
++     -0.5
++    ],
++    "widthWorld": 40.0,
++    "hidden": false,
++    "locked": false
++   }
++  ]
++ }
++}
+\ No newline at end of file
+diff --git a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+index 75a4583..a319dec 100644
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -601,7 +601,7 @@ pub static CAD_FORMATS: [CadFormat; 12] = [
+     solid_format("ply", "ply", &["ply"], "model/ply", true, "PLY (triangles, tolerance 0.1)", "PLY (Dreiecke, Toleranz 0,1)"),
+     solid_format("dwg", "dwg", &["dwg"], "image/vnd.dwg", true, "DWG (triangles, tolerance 0.1)", "DWG (Dreiecke, Toleranz 0,1)"),
+     solid_format("dxf", "dxf", &["dxf"], "image/vnd.dxf", false, "DXF (triangles, tolerance 0.1)", "DXF (Dreiecke, Toleranz 0,1)"),
+-    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (model space)", label_de: "JSON (Modellraum)" },
++    CadFormat { id: "json", kind: "json", extensions: &["json"], mime_type: "application/json", binary: false, import: true, export: Some(CadExportFidelity::Exact), label_en: "JSON (full copy of the document)", label_de: "JSON (vollständige Kopie des Dokuments)" },
+     CadFormat { id: "png", kind: "png", extensions: &["png"], mime_type: "image/png", binary: true, import: false, export: Some(CadExportFidelity::Picture), label_en: "PNG (picture only)", label_de: "PNG (nur Bild)" },
+     CadFormat { id: "svg", kind: "svg", extensions: &["svg"], mime_type: "image/svg+xml", binary: false, import: false, export: Some(CadExportFidelity::Drawing), label_en: "SVG (line drawing of this view)", label_de: "SVG (Strichzeichnung dieser Ansicht)" },
+ ];

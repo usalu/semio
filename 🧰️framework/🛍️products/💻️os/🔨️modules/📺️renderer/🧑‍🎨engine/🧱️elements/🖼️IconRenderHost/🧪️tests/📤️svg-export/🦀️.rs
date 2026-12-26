@@ -596,6 +596,22 @@ fn svg_export_applies_subject_transform_before_projection() {
 }
 
 #[test]
+fn icon_export_extent_admission_matches_neutral_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    let mut request: serde_json::Value = serde_json::from_str(&request(&self::fixture())).unwrap();
+    for case in fixture["extentCases"].as_array().unwrap() {
+        request["width"] = case["width"].clone();
+        request["height"] = case["height"].clone();
+        let admission = super::validation::validate_request(&request.to_string());
+        if case["accept"] == true {
+            assert!(admission.is_ok(), "{case}");
+        } else {
+            assert_eq!(admission.err().as_deref(), Some("Image extent exceeds the pixel budget"), "{case}");
+        }
+    }
+}
+
+#[test]
 fn svg_drawing_layers_and_line_options_match_neutral_fixture() {
     let _store = mesh_store();
     let fixture = fixture();

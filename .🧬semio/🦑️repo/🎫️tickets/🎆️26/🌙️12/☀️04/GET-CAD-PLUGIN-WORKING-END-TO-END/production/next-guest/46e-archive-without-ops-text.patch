@@ -1,0 +1,111 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	2026-12-25 22:08:29
+@@ -460,6 +460,13 @@
+         async move { semio_os_store_text_io::text_format::print_document_pack_sealed(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
+     }
+ 
++    /// 🗃️ The `(pack, spr)` of [`Self::snapshot_pack`] without its ops text.
++    pub fn snapshot_archive_pair(&self) -> impl std::future::Future<Output = Result<(Vec<u8>, Vec<u8>), VcsError>> + use<'_, P, Mutation> where P: ArtifactPack + semio_os_store_text_io::ArtifactStoreSnapshot {
++        let seal = self.history_head_seal();
++        let envelope = self.log.envelope();
++        async move { semio_os_store_text_io::text_format::print_document_archive_pair(envelope, seal.as_ref().map(|seal| seal.as_seal())).await }
++    }
++
+     /// 📇️ The head state of exactly this store's history when it still holds `edits` edits and `transitions` transitions,
+     /// for a caller that saves the events apart from the head. `None` when the history moved on or no head exists. One
+     /// call whose cost grows with the snapshot; it cannot be sliced or cancelled.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs	2026-12-25 22:08:29
+@@ -399,8 +399,18 @@
+ where
+     Mutation: OpText + OpBinary,
+ {
+-    let pack = envelope.vcs.genesis.pack().to_vec();
+-    let spr = print_document_spr_sealed(envelope, head).await?;
++    let (pack, spr) = print_document_archive_pair(envelope, head).await?;
+     let ops = print_ops_log(envelope).await?;
+     Ok(ArtifactPackFiles { pack, spr, ops })
++}
++
++/// 🗃️ The `(pack, spr)` of [`print_document_pack_sealed`] without the text mirror of the ops log: what a document archive
++/// stores. Printing that mirror costs a pass over every edit that a caller of this has no use for.
++pub async fn print_document_archive_pair<P, Mutation>(envelope: &ArtifactEnvelopeOwners<P, Mutation>, head: Option<semio_os_spr::HistorySeal<'_>>) -> Result<(Vec<u8>, Vec<u8>), VcsError>
++where
++    Mutation: OpBinary,
++{
++    let pack = envelope.vcs.genesis.pack().to_vec();
++    let spr = print_document_spr_sealed(envelope, head).await?;
++    Ok((pack, spr))
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs	2026-12-25 22:08:29
+@@ -62,7 +62,7 @@
+ pub use document_spr_pack_and_history_composition::{
+     append_history_events_to_spr, apply_history_composition, empty_document_spr,
+     genesis_member_envelope_pack, history_composition_from_envelope, parse_decoded_document_spr,
+-    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_pack, print_document_pack_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
++    parse_decoded_document_spr_headed, parse_decoded_document_spr_observed, parse_document_spr, print_document_archive_pair, print_document_pack, print_document_pack_sealed, print_history_records_from, print_document_spr, rebind_member_envelope_pack, stamp_document_spr_identity,
+ };
+ 
+ #[path = "📇️head/🦀️.rs"]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🪪️member-facets/🧊️reference/🦀️.rs	2026-12-25 22:08:29
+@@ -290,8 +290,8 @@
+     }
+ 
+     async fn envelope_pack_bytes(&self) -> Result<Vec<u8>, VcsError> {
+-        let files = self.snapshot_pack().await?;
+-        Ok(encode_document_pack_bytes(&files.pack, &files.spr).await)
++        let (pack, spr) = self.snapshot_archive_pair().await?;
++        Ok(encode_document_pack_bytes(&pack, &spr).await)
+     }
+ 
+     async fn merge_persisted_envelope(&mut self, envelope_pack: &[u8]) -> Result<PairMerge, VcsError> {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️supersede-replay/📇️history-head/🦀️.rs	2026-12-25 22:08:29
+@@ -164,3 +164,22 @@
+         assert!(decoded == snapshot);
+     }
+ }
++
++/// 🗃️ LAW: what an archive saves without the ops text is byte for byte the pair of the full print, with and without a head,
++/// through 500 edits with undo, redo, checkpoints and branches between them; so opening it gives the same state and history.
++#[semio_framework_async_macros::async_test]
++async fn the_archive_pair_is_the_full_print_without_its_text() {
++    let mut store = demo_store("archive-pair", Some(0)).await;
++    let (mut state, mut step) = (7u64, 0usize);
++    while store.envelope().vcs.edits.iter().count() < 500 {
++        random_step(&mut store, &mut state).await;
++        step += 1;
++        if step % 97 != 0 && store.envelope().vcs.edits.iter().count() < 500 {
++            continue;
++        }
++        let sealed = store.snapshot_pack().await.expect("the full pair saves");
++        assert_eq!(store.snapshot_archive_pair().await.expect("the archive pair saves"), (sealed.pack, sealed.spr), "step {step}");
++        let whole = semio_os_store_text_io::text_format::print_document_pack(store.envelope()).await.expect("the full print");
++        assert_eq!(semio_os_store_text_io::text_format::print_document_archive_pair(store.envelope(), None).await.expect("the archive pair prints"), (whole.pack, whole.spr), "step {step}");
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	2026-12-25 22:08:11
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	2026-12-25 22:08:29
+@@ -23,12 +23,12 @@
+     pub async fn document_archive<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> Result<protocol::DocumentArchivePack, Fault> {
+         let parent_generation = stores.store.generation_now();
+         let child_generation = self.child_content_generation;
+-        let parent = store::os_store::text_format::print_document_pack(stores.store.envelope()).await.map_err(|error| error.into_fault())?;
++        let (parent_pack, parent_spr) = store::os_store::text_format::print_document_archive_pair(stores.store.envelope(), None).await.map_err(|error| error.into_fault())?;
+         let members = self.archive_member_entries().await?;
+         if stores.store.generation_now() != parent_generation || self.child_content_generation != child_generation {
+             return Err(document_load_fault(DOCUMENT_LOAD_CHANGED_CODE, "document archive authority changed during generation-fenced export"));
+         }
+-        Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
++        Ok(protocol::DocumentArchivePack { parent_pack, parent_spr, members })
+     }
+ 
+     /// 🧑️ Whether the document holds anybody's work: any edit in its own ledger (applied, undone or on another alternative),

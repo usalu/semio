@@ -125,7 +125,7 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Shoo
         "patchShots" => ShootingCommand::PatchShots(decode(action, with_text_value(fold(args, &[SHOT_IDS, PRESSED].concat(), &[])))?),
         "patchAssets" => ShootingCommand::PatchAssets(decode(action, with_text_value(fold(args, IDS, &[])))?),
         "addShot" => ShootingCommand::AddShot(decode(action, fold(args, &[], &[("format", text("svg")), ("shape", text("rectangle"))]))?),
-        "addAsset" => ShootingCommand::AddAsset(decode(action, fold(args, &[], &[("format", text("glb"))]))?),
+        "addAsset" => ShootingCommand::AddAsset(decode(action, plain())?),
         "importAsset" => ShootingCommand::ImportAsset(decode(action, fold(args, &[("value", "payload")], &[]))?),
         "resetSnapshot" => ShootingCommand::ResetSnapshot(decode(action, plain())?),
         "translateSelection" => ShootingCommand::TranslateSelection(decode(action, fold(args, IDS, &[("asset_ids", DslValue::Array(Vec::new())), ("dx", zero()), ("dy", zero()), ("dz", zero())]))?),

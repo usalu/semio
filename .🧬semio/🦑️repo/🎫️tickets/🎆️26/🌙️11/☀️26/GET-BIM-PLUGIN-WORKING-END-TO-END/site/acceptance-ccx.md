@@ -122,6 +122,7 @@ Model: 10 × 6 m walls in an empty model; site elevation `542`, building origin 
 | --- | --- | --- |
 | `placement-3d-calibrated` | third column within 6 px | **ok** (typing and meshes are right there) |
 | `placement-3d-draw-wall` | clicks at 2, 1.5 and 8, 1.5 store that wall (±0.15 m); the plan picks it there | FAILED: the plan finds no wall at 5, 1.5 (stored world coordinates) |
+| `placement-face-{door,window}-{perspective,orthographic}` | a click on the face of the wall turned to the camera makes that opening there (±0.15 m along the wall) | 1223e and 1223f: nothing (fixed in `ccx`, `ccy`); `COMPONENT=1223f`: `NOT JUDGED` |
 | `placement-3d-pick-door` | door clicked on the south wall: 1 opening at offset 5 (±0.2) | FAILED: `0 openings` |
 | `placement-3d-preview-mark` | the typed point 5, 4.5 changes the 3D picture at that place | FAILED: `changed false` |
 | `placement-3d-move-column` | column 7, 3 moved by two clicks to 7, 4.5 (±0.15) | FAILED: stored elsewhere (the step is rotated with the building) |

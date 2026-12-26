@@ -5,7 +5,7 @@
   },
   {
     "resource": "cargo:release-compile:units:2:3:1",
-    "expected": "repo:install · Release compilation: 2 restored, 3 compiled, 1 failed by 4 s"
+    "expected": "repo:install · Release compiler units observed by 4 s: 2 restored, 3 compiled, 1 failed"
   },
   {
     "resource": "cargo:release-compile:units:0:0:0",

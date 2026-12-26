@@ -7,6 +7,7 @@ import{readFileSync,existsSync}from"node:fs";
 import{resolve,join}from"node:path";
 import { repositoryCachePartitionRootDataV1 } from "@semio-tech/repo-lib/storage";
 import pagePublicationSchema from"../🧬️schema/🔣️.json"with{type:"json"};
+import heldCohorts from"../🧫️fixtures/🔣️.json"with{type:"json"};
 const workspace=resolve(import.meta.dir,"../../../../../../..");
 test("neutral Play page cohort has one bounded commit and real shared/exclusive lifetime owners",()=>{
  const oracle=new Ajv({strict:true}),db=new Database(":memory:");try{const pages=pagePublicationSchema.definitions.Protocol.const.families.map(family=>({family,manifestSha256:new Bun.CryptoHasher("sha256").update(family).digest("hex")})),cohort={version:1,mode:"release",pages};expect(oracle.validate(pagePublicationSchema.definitions.Cohort,cohort)).toBe(true);db.exec("create table expected(family text primary key,digest text)");for(const row of pages)db.query("insert into expected values(?,?)").run(row.family,row.manifestSha256);expect(db.query("select count(*) n from expected").get()).toEqual({n:4});for(const actual of[pages,pages.map((row,index)=>index?row:{...row,manifestSha256:"0".repeat(64)})])expect(actual.every(row=>(db.query("select digest from expected where family=?").get(row.family)as{digest:string}).digest===row.manifestSha256)).toBe(actual===pages);}finally{db.close();}
@@ -44,4 +45,15 @@ test("every Play artifact reader grant stays inside the closed reader request sc
  const{playPagesArtifactRequestV1}=await import("../🟦️.ts"),{artifactsStorageSchema}=await import("@semio-tech/repo-lib/artifacts"),reader=JSON.parse(readFileSync(resolve(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/👓️reading/🧬️schema/🔣️.json"),"utf8")),oracle=new Ajv({strict:false}).compile({...reader,definitions:undefined}),limits=artifactsStorageSchema.definitions.Protocol.const;
  for(const row of[playPagesArtifactRequestV1("/a/site","play:site"),playPagesArtifactRequestV1("/a/cohort","play:pages:cohort",1)])expect(oracle(row),JSON.stringify(oracle.errors)).toBe(true);
  expect(playPagesArtifactRequestV1("/a","x").maximumBytes).toBe(limits.maximumOutputBytes);
+});
+
+
+test("a held Play cohort is exactly the one the consumer published",async()=>{
+ const{requirePlayPageCohortDigestV1}=await import("../📋️contract/🟦️.ts"),db=new Database(":memory:");
+ try{for(const row of heldCohorts.cases){
+  const bytes=new TextEncoder().encode(row.cohort),actual=new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),accepted=(db.query("select ?1 is null or ?1=?2 as held").get(row.expected,actual)as{held:number}).held===1;
+  expect(accepted,row.name).toBe(row.sha256!==null);
+  if(accepted)expect(requirePlayPageCohortDigestV1(bytes,row.expected??undefined),row.name).toBe(row.sha256!);
+  else expect(()=>requirePlayPageCohortDigestV1(bytes,row.expected!),row.name).toThrow();
+ }}finally{db.close();}
 });

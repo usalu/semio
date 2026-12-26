@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "description": "Every sequence the burst runs in one dispatch: local.get pairs and constants with their i32 operator, an operator on the top operand, i32.load from a local address, and the neighbours that stay plain (wide constant, tee, store). Any engine runs moduleHex export 'work' with each argument and answers expected.",
+  "moduleHex": "0061736d0100000001060160017f017f03020100050301000107080104776f726b00000a4c014a01037f41102000360200411021030340200220016a200141036c6a412a7341796b20016b20032802006a41c0843d6a41057720022001496a2102200141016a22012000480d000b20020b",
+  "export": "work",
+  "cases": [
+    {
+      "argument": 1,
+      "expected": 32001600
+    },
+    {
+      "argument": 2,
+      "expected": 1056051904
+    },
+    {
+      "argument": 3,
+      "expected": -533978809
+    },
+    {
+      "argument": 7,
+      "expected": 609906847
+    },
+    {
+      "argument": 50,
+      "expected": -1393079570
+    },
+    {
+      "argument": 1000,
+      "expected": -1013481748
+    }
+  ]
+}

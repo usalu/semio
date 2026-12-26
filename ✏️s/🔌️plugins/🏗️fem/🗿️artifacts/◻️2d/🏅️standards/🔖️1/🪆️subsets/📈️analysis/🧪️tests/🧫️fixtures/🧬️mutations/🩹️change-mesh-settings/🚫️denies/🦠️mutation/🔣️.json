@@ -1,0 +1,6 @@
+{
+  "mutation": "changeMeshSettings",
+  "patch": {
+    "minSize": 20.0
+  }
+}

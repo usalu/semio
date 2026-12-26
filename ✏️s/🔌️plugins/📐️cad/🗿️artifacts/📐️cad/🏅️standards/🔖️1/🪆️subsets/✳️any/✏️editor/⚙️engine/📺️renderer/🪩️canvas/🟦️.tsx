@@ -53,7 +53,7 @@ import { CommittedMeshLayer, FactoryFaceSurfaceLayer } from "../🧲️geometry-
 import { geometryPreviewTransformFromDisplay } from "../🧲️geometry-targets/📐️preview-layout/🟦️.ts";
 import { resolveSpatialSceneVisibility, type SpatialPickGeometry, type SpatialPickKindToggles, type SpatialSelectionRequest } from "../🧲️geometry-targets/🎯️pick-model/🟦️.ts";
 import { boundsFromSpatialPickGeometry, createSpatialPickEvent, mergeSpatialSceneBounds } from "../🧲️geometry-targets/🧬️geometry-index/🟦️.ts";
-import { boundsFromMeshTransfers, type FactoryFaceMeshRow, meshTransferContentKey } from "../🧲️geometry-targets/🧊️mesh-transfers/🟦️.ts";
+import { boundsFromMeshTransfers, type FactoryFaceMeshRow, meshTransferIdentityKey } from "../🧲️geometry-targets/🧊️mesh-transfers/🟦️.ts";
 import { InteractionDisplay, type SpatialDisplayItemRenderer } from "../🖼️display/🟦️.tsx";
 import {
   defaultInteractionSpatialViewTheme,
@@ -195,7 +195,7 @@ export function SpatialAutoFit({
   const hasApplied = reactHostPort.useRef(false);
   reactHostPort.useEffect(() => {
     if (!bounds) return;
-    const meshKey = meshes.map((m, i) => meshTransferContentKey(m, i)).join("|");
+    const meshKey = meshes.map(meshTransferIdentityKey).join("|");
     const key = `${geometryRevision}:${meshKey}`;
     if (!spatialAutoFitShouldRun(behavior, key, lastKey.current, hasApplied.current)) return;
     lastKey.current = key;
@@ -519,7 +519,7 @@ export function InteractionSpatialView({
     <>
       {slots?.beforeScene}
       <InvalidateOnRevision
-        revision={`${snapshot.revision}:${modelDefinitionRevision}:${geometryRevision}:${pickGeometryRevision}:${layerMeshes.map((row, i) => `${row.solid}:${meshTransferContentKey(row.mesh, i)}`).join("|")}:${hoveredTargetKey ?? ""}:${selectedTargetKey ?? ""}:${selectedTargetKeys?.size ?? 0}`}
+        revision={`${snapshot.revision}:${modelDefinitionRevision}:${geometryRevision}:${pickGeometryRevision}:${layerMeshes.map((row) => `${row.solid}:${meshTransferIdentityKey(row.mesh)}`).join("|")}:${hoveredTargetKey ?? ""}:${selectedTargetKey ?? ""}:${selectedTargetKeys?.size ?? 0}`}
       />
       <WorldCameraInvalidator />
       {autoFitMeshes ? (

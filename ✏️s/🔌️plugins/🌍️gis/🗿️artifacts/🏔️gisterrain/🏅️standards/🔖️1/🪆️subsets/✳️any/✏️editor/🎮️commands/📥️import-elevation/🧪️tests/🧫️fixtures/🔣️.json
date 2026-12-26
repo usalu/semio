@@ -15,8 +15,8 @@
   "checksum": 432,
   "squaredChecksum": 40704,
   "maximumPicker": {
-    "bytes": 262144,
-    "chunkCount": 8,
+    "bytes": 16777216,
+    "chunkCount": 512,
     "side": 129,
     "west": 6.625,
     "south": 44.625,

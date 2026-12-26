@@ -1,0 +1,123 @@
+--- a/🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs
++++ b/🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs
+@@ -73,6 +73,9 @@
+ /// 🔭️ The share of its host turn's remaining wall time a nested cleanup step may use above its floor.
+ pub const NESTED_STEP_TURN_SHARE: u64 = 16;
+ 
++/// 🖱️ The longest a turn's background work keeps the guest from hearing Cancel, Escape and the next input.
++pub const BACKGROUND_SLICE_CEILING_US: u64 = 200_000;
++
+ /// 🔭️ The wall budget of one nested step: `floor_us`, or a `NESTED_STEP_TURN_SHARE`th of what its host turn has left when that is more. A frame-sized turn keeps the floor; a seconds-long headless turn lets a slow interpreter reach its first unit of work. Cases: `🔣️.json`.
+ pub fn scaled_step_budget_us(floor_us: u64, turn_remaining_us: u64) -> u64 {
+     floor_us.max(turn_remaining_us / NESTED_STEP_TURN_SHARE)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🚪️open/🏭️operation/🫴️record/🦀️.rs
+@@ -12,6 +12,10 @@
+ #[derive(Clone,Copy,PartialEq,Eq,Debug)]
+ enum Phase{Frame,Envelope,Parse,TakeRecord,IssueOriginal,StartReceiving,Receive,TakeSnapshot,CloseReceiving,CloseParser,Ready}
+ /// 📸️ Original wire, parsed source, native recipient and output keep separate custody until exact funded closure.
++/// ⏱️ The decoder work units one receive step is granted at most, so that the step returns and its driver reads the clock; the
++/// turn's whole fuel would decode a large record in one step that hears nothing.
++const RECEIVE_STEP_WORK_UNITS: u64 = 4_096;
++
+ pub struct OriginalRecordMemberSnapshotOpen<S:NativeReceive<RecordValue>>{
+  projection:StagedProjection<RecordValue>,
+  request:ManuallyDrop<Option<MemberOpenRequest>>,parser:ManuallyDrop<Option<RetainedRecordReceiving>>,record:ManuallyDrop<Option<RecordValue>>,source:ManuallyDrop<Option<RetainedCloneSource<RecordValue>>>,admission:ManuallyDrop<Option<RetainedCloneSourceAdmission<RecordValue,RecordValue,()>>>,receiving:ManuallyDrop<Option<NativeReceivingOriginal<RecordValue,S>>>,snapshot:ManuallyDrop<Option<S>>,snapshot_close:Option<ControlledRetirement<S>>,record_close:Option<ControlledRetirement<RecordValue>>,phase:Phase,envelope_offset:usize,payload_start:Option<usize>,last:RetainedCloneProgress,diagnostic:Option<MemberOpenDiagnostic>,closing:bool,terminal:bool,turns:u64,receive_request:Option<(RetainedCloneGrant,u64)>,
+@@ -111,7 +115,7 @@
+    },
+    Phase::StartReceiving=>fixed(Self::receiving_birth_copy()),
+    Phase::Receive=>{
+-    let(body,work)=self.receive_request.map_or_else(||(body.saturating_sub(size_of::<Phase>()),cx.fuel_remaining()),|(grant,work)|(grant.maximum_copy_bytes,work));
++    let(body,work)=self.receive_request.map_or_else(||(body.saturating_sub(size_of::<Phase>()),cx.fuel_remaining().min(RECEIVE_STEP_WORK_UNITS)),|(grant,work)|(grant.maximum_copy_bytes,work));
+     self.receiving.as_ref().ok_or_else(invalid)?.demands(body,work)?
+    },
+    Phase::TakeSnapshot=>self.receiving.as_ref().ok_or_else(invalid)?.take_demand()?,
+@@ -128,11 +132,11 @@
+  fn receive_step(&mut self,cx:&mut StepContext<'_>,child:RetainedCloneGrant)->Result<RetainedCloneProgress,ValueError>{
+   let receiver=self.receiving.as_mut().ok_or_else(invalid)?;
+   let request=self.receive_request;
+-  let (body,units)=request.map_or((child.maximum_copy_bytes,cx.fuel_remaining()),|(g,u)|(g.maximum_copy_bytes,u));
++  let (body,units)=request.map_or((child.maximum_copy_bytes,cx.fuel_remaining().min(RECEIVE_STEP_WORK_UNITS)),|(g,u)|(g.maximum_copy_bytes,u));
+   let floor=receiver.demands(body,units)?;
+   let Some(issued_turn)=received(cx,floor,|native,offered,work|{
+    let available=child.restricted_by(offered);
+-   let (grant,units)=request.unwrap_or((available,work));
++   let (grant,units)=request.unwrap_or((available,work.min(RECEIVE_STEP_WORK_UNITS)));
+    let resuming=request.is_some();
+    let funded=available.maximum_items>0&&available.maximum_copy_bytes>0&&available.maximum_depth>0&&work>0;
+    if (!resuming&&(grant.restricted_by(available)!=grant||units>work))||(resuming&&!funded)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
+@@ -302,7 +302,7 @@
+     }
+     /// ⏱️ The wall instant a turn stops driving silent typed-operation units: [`TYPED_OPERATION_SLICE_MS`], or the shared nested-step share of what the turn has left when that is more (`semio_framework_trace::scaled_step_budget_us`), after `now_us`, never later than the turn's own `turn_deadline_us`. A lost clock keeps the turn deadline.
+     pub fn slice_deadline_us(now_us: Option<u64>, turn_deadline_us: u64) -> u64 {
+-        now_us.map_or(turn_deadline_us, |now_us| now_us.saturating_add(semio_framework_trace::scaled_step_budget_us(TYPED_OPERATION_SLICE_MS.saturating_mul(1_000), turn_deadline_us.saturating_sub(now_us))).min(turn_deadline_us))
++        now_us.map_or(turn_deadline_us, |now_us| now_us.saturating_add(semio_framework_trace::scaled_step_budget_us(TYPED_OPERATION_SLICE_MS.saturating_mul(1_000), turn_deadline_us.saturating_sub(now_us)).min(semio_framework_trace::BACKGROUND_SLICE_CEILING_US)).min(turn_deadline_us))
+     }
+     /// 🛑️ Whether the collected output has reached what one turn may carry. An EMPTY collection
+     /// never counts as reached, so a budget declaring zero frames still drives units rather than
+@@ -775,7 +775,7 @@
+     #[test]
+     fn a_silent_typed_operation_run_is_bounded_by_the_scaled_slice_and_never_by_the_whole_turn() {
+         let slice = TYPED_OPERATION_SLICE_MS * 1_000;
+-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + 4_999_000 / 16);
++        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + semio_framework_trace::BACKGROUND_SLICE_CEILING_US);
+         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 20_000), 1_000 + slice);
+         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
+         assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🧪️tests/⏱️slice-deadline/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🧪️tests/⏱️slice-deadline/🦀️.rs
+@@ -2,7 +2,7 @@
+ #[test]
+ fn a_silent_typed_operation_run_is_bounded_by_the_scaled_slice_and_never_by_the_whole_turn() {
+     let slice = TYPED_OPERATION_SLICE_MS * 1_000;
+-    assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + 4_999_000 / 16);
++    assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + semio_framework_trace::BACKGROUND_SLICE_CEILING_US);
+     assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 20_000), 1_000 + slice);
+     assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
+     assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/⏱️worker-wall/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/⏱️worker-wall/🔣️.json
+@@ -1,23 +1,23 @@
+ {
+- "$comment": "⏱️ Language-agnostic contract of the interactive worker wall: the floor, or the shared nested-step share (one sixteenth) of what the turn has left. A frame-sized turn keeps four milliseconds; a seconds-long interpreted turn pumps for its share.",
++ "$comment": "⏱️ Language-agnostic contract of the interactive worker wall: the floor, or the shared nested-step share (one sixteenth) of what the turn has left, never above two hundred milliseconds. A frame-sized turn keeps four milliseconds; a longer turn still hears input.",
+  "floorUs": 4000,
+  "wall": [
+   { "name": "frame-sized turn keeps the floor", "turnRemainingUs": 16000, "wallUs": 4000 },
+   { "name": "spent turn keeps the floor", "turnRemainingUs": 0, "wallUs": 4000 },
+   { "name": "boundary at the floor", "turnRemainingUs": 64000, "wallUs": 4000 },
+-  { "name": "two second interpreted turn", "turnRemainingUs": 2000000, "wallUs": 125000 },
+-  { "name": "four second interpreted turn", "turnRemainingUs": 4000000, "wallUs": 250000 },
+-  { "name": "unbounded deadline clamps at the lifecycle ceiling", "turnRemainingUs": 18446744073709551615, "wallUs": 312500 }
++  { "name": "two second interpreted turn", "turnRemainingUs": 2000000, "wallUs": 125000 },
++  { "name": "four second interpreted turn", "turnRemainingUs": 4000000, "wallUs": 200000 },
++  { "name": "unbounded deadline clamps at the lifecycle ceiling", "turnRemainingUs": 18446744073709551615, "wallUs": 200000 }
+  ],
+  "reached": [
+   { "name": "fresh pump", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 1000, "reached": false },
+   { "name": "interpreted turn past the old four milliseconds", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 41000, "reached": false },
+-  { "name": "interpreted turn at its scaled wall", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 313437, "reached": true },
++  { "name": "interpreted turn at its scaled wall", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 201000, "reached": true },
+   { "name": "frame-sized turn at the floor", "deadlineUs": 20000, "startedUs": 1000, "nowUs": 5000, "reached": true },
+   { "name": "frame-sized turn just under the floor", "deadlineUs": 20000, "startedUs": 1000, "nowUs": 4999, "reached": false },
+   { "name": "clock regressed", "deadlineUs": 5000000, "startedUs": 10, "nowUs": 5, "reached": false },
+-  { "name": "unbounded deadline just under the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 313499, "reached": false },
+-  { "name": "unbounded deadline at the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 313500, "reached": true },
++  { "name": "unbounded deadline just under the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 200999, "reached": false },
++  { "name": "unbounded deadline at the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 201000, "reached": true },
+   { "name": "deadline already passed keeps the floor", "deadlineUs": 5, "startedUs": 10, "nowUs": 4010, "reached": true }
+  ]
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
+@@ -262,7 +262,7 @@
+ 
+ /// 🧮️ The worker wall of one turn that has `turn_remaining_us` left: [`INTERACTIVE_TURN_WORKER_WALL_US`], or the shared nested-step share of the turn (`semio_framework_trace::scaled_step_budget_us`, the remaining time clamped at `GUEST_LIFECYCLE_TURN_CEILING_US` so an unbounded deadline stays finite), so a seconds-long interpreted turn is not ended after four milliseconds of pumping. Cases: `⏱️worker-wall/🔣️.json`.
+ pub fn interactive_turn_worker_wall_us(turn_remaining_us: u64) -> u64 {
+-    semio_framework_trace::scaled_step_budget_us(INTERACTIVE_TURN_WORKER_WALL_US, turn_remaining_us.min(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US))
++    semio_framework_trace::scaled_step_budget_us(INTERACTIVE_TURN_WORKER_WALL_US, turn_remaining_us.min(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US)).min(semio_framework_trace::BACKGROUND_SLICE_CEILING_US)
+ }
+ 
+ /// 🛎️ Whether a worker pump that began at `started_us` has used its scaled wall at `now_us`, against the turn's `deadline_us`.

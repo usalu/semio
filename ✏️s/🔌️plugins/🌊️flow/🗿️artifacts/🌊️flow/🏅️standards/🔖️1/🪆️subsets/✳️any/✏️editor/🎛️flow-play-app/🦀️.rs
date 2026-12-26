@@ -522,7 +522,8 @@ impl ArtifactEditor for FlowPlayApp {
 }
 
     /// ✅️ `selectAll` reaches the level the selection sits in, the document's own graph when nothing inside a cluster is selected.
-    fn interaction_select_all(snapshot: &FlowSnapshot, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+    fn interaction_select_all(doc: &ArtifactView<'_, FlowSnapshot>, _view: Option<&semio_framework::ViewModel>, domain_id: &str, selected: &[String]) -> Option<Vec<String>> {
+        let snapshot = doc.snapshot;
         if domain_id != FLOW_INTERACTION_GRAPH {
             return None;
         }

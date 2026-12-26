@@ -1,0 +1,93 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx	2026-12-24 22:04:42
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx	2026-12-24 22:04:42
+@@ -12,7 +12,7 @@
+ import { GuestDocumentWindowContext } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+ import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
+ import { registerComponentSceneHostV1 } from "../../../🗣️Interpreter/🗺️element-host-registry/🟦️.ts";
+-import { sceneImageCache, SceneImageCache } from "../../../🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts";
++import { SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache, SceneImageCache } from "../../../🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts";
+ import { createTreeWindowSchedulerV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+ import { Paint2dHost } from "../../🟦️.tsx";
+ import type { RasterWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
+@@ -154,6 +154,24 @@
+     reloaded.panes[0]!.publish(scene);
+     expect(reloaded.panes[0]!.log).toEqual(["red"]);
+     reloaded.retire();
++  });
++
++  it("asks anew for an image whose request was never answered, until it arrives", async () => {
++    vi.useFakeTimers();
++    const scene = { assets: named({ a: "red" }) };
++    const { panes: [pane], assets, settle, retire } = mount();
++    const wait = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds); });
++    pane!.publish(scene);
++    await wait(SCENE_IMAGE_STALL_MILLISECONDS - 1);
++    expect(pane!.log).toEqual(["red"]);
++    await wait(1);
++    expect(pane!.log).toEqual(["red", "red"]);
++    pane!.answer(scene);
++    await settle();
++    expect(assets().a!.data).toBe(images.red.data);
++    await wait(SCENE_IMAGE_STALL_MILLISECONDS * 3);
++    expect(pane!.log).toEqual(["red", "red"]);
++    retire();
+   });
+ 
+   it("takes pushed pages nothing asked for and ignores one it already holds", async () => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts	2026-12-24 22:04:42
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts	2026-12-24 22:04:42
+@@ -6,7 +6,7 @@
+ import { useTreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
+ import { retainedTextBody, surfaceSceneLaneText, utf8ByteLength } from "../🟦️.ts";
+ import { SceneContentStore, sceneContentKeys, sceneContentText } from "../🧊️content/🟦️.ts";
+-import { SCENE_IMAGE_CLAIM_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
++import { SCENE_IMAGE_CLAIM_MILLISECONDS, SCENE_IMAGE_STALL_MILLISECONDS, sceneImageCache } from "../🗃️images/🟦️.ts";
+ import { findSceneLaneResources, SceneLaneResourceReader, type SceneResourceLane } from "../📥️resources/🟦️.ts";
+ 
+ type CollectedLane = Readonly<{ hash: string; identity: string; text?: string }>;
+@@ -183,7 +183,7 @@
+   const windowId = useContext(GuestDocumentWindowContext);
+   const setFormPage = useTreeWindowContext()?.setFormPage;
+   const owner = useRef<ImageOwner | undefined>(undefined);
+-  const [, setRetry] = useState(0);
++  const [retries, setRetry] = useState(0);
+   useSyncExternalStore(sceneImageCache.subscribe, sceneImageCache.revision, sceneImageCache.revision);
+   if (!windowId || !raster) owner.current = undefined;
+   else if (owner.current?.store !== store || owner.current.windowId !== windowId || owner.current.key !== record.key) owner.current = { store, windowId, key: record.key, content: new SceneContentStore(windowId, record.key), holder: {}, carrier: "", fetching: new Map(), interim: new Map() };
+@@ -266,6 +266,20 @@
+   }, [store, windowId, record.key]);
+ 
+   const missing = active ? [...digests.keys()].filter((reference) => !held(reference) && active.content.pending(reference)) : [];
++
++  const outstanding = missing.join("\n");
++  const heard = active?.carrier;
++  useEffect(() => {
++    if (!setFormPage || outstanding === "") return;
++    const timer = setTimeout(() => {
++      if (issued.current.size === 0) return;
++      for (const key of [...issued.current.keys()].reverse()) setFormPage(key, 0);
++      issued.current.clear();
++      setRetry((retry) => retry + 1);
++    }, SCENE_IMAGE_STALL_MILLISECONDS);
++    return () => clearTimeout(timer);
++  }, [outstanding, heard, retries, setFormPage === undefined]);
++
+   return {
+     interim,
+     progress: missing.length > 0 ? active!.content.progress(held) : undefined,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts	2026-12-24 22:04:42
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts	2026-12-24 22:04:42
+@@ -6,6 +6,10 @@
+ /** 💾️ The bytes of unused images a page keeps. */
+ export const SCENE_IMAGE_SPARE_BYTES = 64 * 1024 * 1024;
+ 
++/** 🔂️ How long an asked image may get no answer at all before the surface asks for it anew: a request can be lost while a
++ * document loads, and no later change may come to send it again. */
++export const SCENE_IMAGE_STALL_MILLISECONDS = 5000;
++
+ /** ⌛️ How long a claim without any answer keeps other surfaces from asking. */
+ export const SCENE_IMAGE_CLAIM_MILLISECONDS = 3000;
+ 

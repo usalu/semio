@@ -723,6 +723,8 @@ export type UiTranslationSchema = {
       readonly renameCluster: UiLabelValue;
       readonly openCluster: UiLabelValue;
       readonly openDefinition: UiLabelValue;
+      readonly disable: UiLabelValue;
+      readonly enable: UiLabelValue;
       readonly nodes: UiLabelValue;
       readonly wires: UiLabelValue;
       readonly problems: UiLabelValue;
@@ -757,6 +759,7 @@ export type UiTranslationSchema = {
         readonly error: UiLabelValue;
         readonly blocked: UiLabelValue;
         readonly skipped: UiLabelValue;
+        readonly disabled: UiLabelValue;
       };
       readonly align: {
         readonly left: UiLabelValue;

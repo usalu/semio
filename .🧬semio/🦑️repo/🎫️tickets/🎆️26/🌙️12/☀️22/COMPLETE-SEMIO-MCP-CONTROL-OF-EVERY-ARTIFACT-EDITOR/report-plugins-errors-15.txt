@@ -1,0 +1,40 @@
+Round 15, copy of live-next 24 December 22:58: forms, g1-m02
+Complete logs: .cache/f/remote-operations/day/crates-r15-forms/cargo.log
+
+📋️forms 📋️forms: 3
+
+
+######## 📋️forms 📋️forms (3)
+
+error[E0428]: the name `FORMS_TABLE_IMPORT_RAW_BYTES` is defined multiple times
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:127:1
+    |
+110 | pub const FORMS_TABLE_IMPORT_RAW_BYTES: usize = import_table_request::FORMS_TABLE_FILE_BYTES + 4_096;
+    | ----------------------------------------------------------------------------------------------------- previous definition of the value `FORMS_TABLE_IMPORT_RAW_BYTES` here
+...
+127 | pub const FORMS_TABLE_IMPORT_RAW_BYTES: usize = import_table_request::FORMS_TABLE_FILE_BYTES + 4_096;
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `FORMS_TABLE_IMPORT_RAW_BYTES` redefined here
+    |
+    = note: `FORMS_TABLE_IMPORT_RAW_BYTES` must be defined only once in the value namespace of this module
+
+error[E0428]: the name `FORMS_TABLE_IMPORT_STEPS` is defined multiple times
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:130:1
+    |
+113 | pub const FORMS_TABLE_IMPORT_STEPS: usize = 3;
+    | ---------------------------------------------- previous definition of the value `FORMS_TABLE_IMPORT_STEPS` here
+...
+130 | pub const FORMS_TABLE_IMPORT_STEPS: usize = 3;
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `FORMS_TABLE_IMPORT_STEPS` redefined here
+    |
+    = note: `FORMS_TABLE_IMPORT_STEPS` must be defined only once in the value namespace of this module
+
+error[E0428]: the name `forms_table_import_bounded_contract` is defined multiple times
+   --> ✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/🪞️mirror/././../../../🧵️retained-commands/🦀️.rs:132:1
+    |
+115 | pub fn forms_table_import_bounded_contract() -> ToolExecutionContract {
+    | --------------------------------------------------------------------- previous definition of the value `forms_table_import_bounded_contract` here
+...
+132 | pub fn forms_table_import_bounded_contract() -> ToolExecutionContract {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `forms_table_import_bounded_contract` redefined here
+    |
+    = note: `forms_table_import_bounded_contract` must be defined only once in the value namespace of this module

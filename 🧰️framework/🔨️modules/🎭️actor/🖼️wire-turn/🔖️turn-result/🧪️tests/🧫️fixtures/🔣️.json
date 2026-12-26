@@ -70,5 +70,13 @@
         "yields": 0
       }
     }
+  ],
+  "wakeValues": [
+    { "wire": "0", "valid": true },
+    { "wire": "31", "valid": true },
+    { "wire": "9007199254740993", "valid": true },
+    { "wire": "18446744073709551615", "valid": true },
+    { "wire": "18446744073709551616", "valid": false },
+    { "wire": "-1", "valid": false }
   ]
 }

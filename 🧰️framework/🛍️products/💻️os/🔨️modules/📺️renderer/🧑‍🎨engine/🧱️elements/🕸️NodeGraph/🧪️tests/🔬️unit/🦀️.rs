@@ -157,7 +157,7 @@ fn node_record_to_spec_defaults_position_when_missing() {
 fn node_record_to_spec_falls_back_to_id_when_label_missing() {
     let record = GraphNodeRecord { id: "n4".into(), ..Default::default() };
     let spec = node_record_to_spec(&record);
-    assert_eq!(spec.name, "N4");
+    assert_eq!(spec.name, "n4");
 }
 //#endregion 🔖️NodeRecordConversion
 
@@ -667,4 +667,17 @@ fn a_content_rebuild_keeps_the_session_viewport() {
     host.sync_from_payload(&payload_with_node("b")).expect("content change rebuilds the dag");
     let state: serde_json::Value = serde_json::from_str(&host.label_overlay_paint_state_json().expect("label state")).expect("independent JSON oracle");
     assert_eq!((state["width"].as_u64(), state["height"].as_u64()), (Some(852), Some(807)));
+}
+
+/// 🎥️ A scene moves a camera that is already in use only when it says that the view follows the graph.
+#[test]
+fn node_graph_scene_moves_a_live_camera_only_when_the_view_follows() {
+    let scene = |ids: &[&str], x: f64, follows: bool| serde_json::json!({ "nodes": ids.iter().map(|id| serde_json::json!({ "id": id, "x": 0.0, "y": 0.0, "width": 40.0, "height": 20.0, "inputs": [], "outputs": [] })).collect::<Vec<_>>(), "edges": [], "viewport": { "x": x, "y": 0.0, "zoom": 1.0 }, "viewportFollows": follows }).to_string();
+    let mut host = GraphHost::default();
+    host.sync_from_scene_json(&scene(&["a", "b"], 5.0, false)).expect("first scene");
+    assert_eq!(host.viewport().x, 5.0);
+    host.sync_from_scene_json(&scene(&["a", "b", "c"], 9.0, false)).expect("grown scene");
+    assert_eq!(host.viewport().x, 5.0);
+    host.sync_from_scene_json(&scene(&["a", "b", "c"], 9.0, true)).expect("followed scene");
+    assert_eq!(host.viewport().x, 9.0);
 }

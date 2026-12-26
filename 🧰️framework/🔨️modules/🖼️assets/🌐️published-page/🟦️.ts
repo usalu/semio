@@ -137,6 +137,9 @@ let lastBaseUri: string | undefined, lastBasePath = "/";
 /** 🏷️ The `<meta>` name by which a page states its bundle's directory, for a page that does not lie in it (a route page of a static site). */
 export const RUNTIME_BASE_META = "semio-runtime-base";
 
+/** 🗂️ Build-owned fetch routes that use the page’s immutable runtime base. */
+export const RUNTIME_ASSET_ROUTES_META = "semio-runtime-assets";
+
 /** 📍️ The runtime base route of the running page or worker: what the page states, else what its URL implies. */
 export function readRuntimeBasePath(): string {
   const page = (globalThis as { document?: { baseURI?: string; querySelector?: (selector: string) => { getAttribute(name: string): string | null } | null } }).document;
@@ -200,19 +203,31 @@ export function installPublishedPageFetch(): void {
   const native = scope.fetch.bind(scope);
   const pageOrigin = scope.location.origin;
   const directTiles = createDirectTileFetch(native);
+  const stated = scope.document?.querySelector?.(`meta[name="${RUNTIME_ASSET_ROUTES_META}"]`)?.getAttribute("content");
+  let assetRoutes: readonly string[] | undefined;
+  if (stated != null) {
+    try {
+      const value: unknown = JSON.parse(stated);
+      assetRoutes = Array.isArray(value) ? value.filter((route): route is string => typeof route === "string" && route.startsWith("/") && !route.startsWith("//")) : [];
+    } catch { assetRoutes = []; }
+  }
   scope.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const request = typeof Request !== "undefined" && input instanceof Request ? input : undefined;
-    const method = init?.method ?? request?.method ?? "GET";
-    const path = method === "GET" || method === "HEAD" ? samePagePath(request?.url ?? String(input), pageOrigin) : undefined;
-    const tile = path === undefined ? undefined : directRouteTile(path, routes, readRuntimeBasePath());
+    const method = (init?.method ?? request?.method ?? "GET").toUpperCase();
+    if (method !== "GET" && method !== "HEAD") return native(input, init);
+    const path = samePagePath(request?.url ?? String(input), pageOrigin);
+    const base = readRuntimeBasePath();
+    const tile = path === undefined ? undefined : directRouteTile(path, routes, base);
     if (tile) return directTiles(tile, { method, signal: init?.signal ?? request?.signal, cache: init?.cache ?? request?.cache });
-    if (typeof Request !== "undefined" && input instanceof Request) {
-      if (input.method !== "GET" && input.method !== "HEAD") return native(input, init);
-      const next = relocatePublishedRequestUrl(input.url, pageOrigin, origins, readRuntimeBasePath(), routes);
-      return next === input.url ? native(input, init) : native(new Request(next, input), init);
+    let pathname = assetRoutes && path ? path.split(/[?#]/u, 1)[0]! : "";
+    if (pathname.includes("%")) try { pathname = decodeURI(pathname); } catch {}
+    const assetBase = assetRoutes === undefined || assetRoutes.some((route) => route.endsWith("/") ? pathname.startsWith(route) : pathname === route) ? base : "/";
+    if (request) {
+      const next = relocatePublishedRequestUrl(request.url, pageOrigin, origins, assetBase, routes);
+      return next === request.url ? native(request, init) : native(new Request(new URL(next, request.url), request), init);
     }
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : "";
-    const next = raw ? relocatePublishedRequestUrl(raw, pageOrigin, origins, readRuntimeBasePath(), routes) : "";
+    const next = raw ? relocatePublishedRequestUrl(raw, pageOrigin, origins, assetBase, routes) : "";
     return native((next || input) as RequestInfo | URL, init);
   }) as typeof fetch;
 }

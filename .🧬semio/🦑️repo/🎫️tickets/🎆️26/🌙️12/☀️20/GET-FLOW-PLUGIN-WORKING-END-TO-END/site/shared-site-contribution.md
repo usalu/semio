@@ -1,0 +1,7 @@
+# Flow shared site contribution
+
+Flow's development contribution now points to a site declaration with English and German descriptions, a single Flow editor, the Flow engine and two SVG assets. The icon follows the existing Flow site icon; the preview illustrates a node graph. The shared publisher places a single editor at the root.
+
+The focused shared site test reads the actual contribution and site declaration, validates them with Ajv, publishes a synthetic build, and inspects the resulting root page with JSDOM. It failed before the contribution declared its site. The entire shared site suite passed (20 tests) using `repo tools exec bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧪️tests/🟦️.ts` with `SEMIO_HOST_CAPACITY=off` and `SEMIO_TICKET_DIR` set to this ticket's generated folder.
+
+The playground is declared by `🌎️hub/🧩️compositions/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml` as project `semio-hub-flow-component`. Inference defines `semio-hub-flow-component:build-site:release`, depending on `@semio-tech/framework-os-dev:build-flow-react`, and forwards a destination to the shared site publisher. A real release build and publication have not been verified by this test. The distribution build does not itself set `SEMIO_STATIC_SITE` or `S_DATA_DIR`; Vite uses the former to change delivery and output layout, and bakes the latter into the bundle. Deployment therefore needs separate verification of its runtime and persistence configuration.

@@ -3,6 +3,7 @@ import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { OpenDocumentSession } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
 import type { LocalDocument } from "@semio-tech/framework/config/mutations";
 import type { StoragePort } from "@semio-tech/framework";
+import { localCatalogBindingV1 } from "../🗂️local-catalog/🟦️.ts";
 import declared from "./🧫️fixtures/🔣️.json";
 
 export const LOCAL_DOCUMENT_COMMANDS_V1 = declared.commands;
@@ -57,6 +58,19 @@ export function documentTitleV1(name: string | null, base: string): string {
 
 /** 🔖️ The document a program had open and the window that was current, for the next load of the page. */
 export type LastDocumentV1 = Readonly<{ documentId: string; path: string; windowId: string | null }>;
+
+/** 🛑️ Cancels startup recall when a person takes control. */
+export function watchStartupRecallV1(input: EventTarget, controller: AbortController): () => void {
+  const cancel = () => controller.abort();
+  for (const event of ["pointerdown", "keydown", "drop"]) input.addEventListener(event, cancel, true);
+  return () => { controller.abort(); for (const event of ["pointerdown", "keydown", "drop"]) input.removeEventListener(event, cancel, true); };
+}
+
+/** 🔖️ The exact kept document eligible for startup recall. */
+export function startupRecallCandidateV1(last: LastDocumentV1 | null, documents: readonly LocalDocument[], pluginId: string, appId: string, guard: Readonly<{locked:boolean;edited:boolean;open:boolean}>): LocalDocument | null {
+  if (!last || guard.locked || guard.edited || guard.open) return null;
+  return documents.find(document => document.documentId === last.documentId && document.surface?.pluginId === pluginId && document.surface.appId === appId && localCatalogBindingV1(document).path === last.path) ?? null;
+}
 
 /** 🗝️ Where {@link LastDocumentV1} of one program is stored. */
 export function lastDocumentKeyV1(pluginId: string, appId: string): string {

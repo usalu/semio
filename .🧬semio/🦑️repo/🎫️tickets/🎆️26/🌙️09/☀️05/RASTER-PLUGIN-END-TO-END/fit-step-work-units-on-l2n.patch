@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+@@ -585,7 +585,7 @@
+   let units=cx.fuel_remaining().min(16_384);
+   let Some((job,output))=self.fit.as_mut() else{return Ok(false)};
+   let progress=job.step(&image.pixels,output,units as usize).map_err(refused)?;
+-  cx.consume_work(units);
++  cx.consume_work(u128::from(units));
+   if progress.done{
+    let Some((_,output))=self.fit.take() else{return Ok(false)};
+    self.fitted_from=Some((image.width,image.height));(image.width,image.height,image.pixels)=(to.0,to.1,output);

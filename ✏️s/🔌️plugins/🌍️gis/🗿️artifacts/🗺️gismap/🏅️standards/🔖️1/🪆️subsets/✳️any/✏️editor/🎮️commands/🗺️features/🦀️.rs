@@ -1,7 +1,8 @@
 //! 🗺️ GIS 2D play app commands — the document-mutating feature verbs. `patchPositions`/`patchRoutes`/
 //! `patchRoute` are the bulk import/patch surface; `addFeature`/`moveFeature`/`renameFeature`/
 //! `deleteFeature` are the per-feature editing vocabulary the Actions rail can stage; `drawFeature`, `editVertex`,
-//! `setFeatureStyle` and `duplicateSelection` are the map tools' verbs.
+//! `setFeatureStyle` and `duplicateSelection` are the map tools' verbs; `addFeatureProperty`, `removeFeatureProperty`,
+//! `splitRoute` and `joinRoutes` edit attributes and routes.
 
 use crate::mutations::{create_position, create_region, create_route, delete_position, delete_region, delete_route, remove_position_property, remove_region_property, remove_route_property, replace_position_data, set_position_property, set_region_property, set_route_property};
 use crate::standards::v1::subsets::any::schema::mutations::GisMapMutation;
@@ -39,11 +40,19 @@ fn missing_feature(collection: &str, id: &str) -> Fault {
 }
 
 /// 🔔️ The refusals of the map tools: code, English and German text.
-const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 4] = [
+const GIS_MAP_TOOL_REFUSALS: [(&str, &str, &str); 12] = [
     ("gis.map.geometry-invalid", "The drawn geometry is not valid: a point has exactly one vertex, a line at least two, a polygon at least three distinct ones, all on the globe.", "Die gezeichnete Geometrie ist ungültig: Ein Punkt hat genau einen Stützpunkt, eine Linie mindestens zwei, ein Polygon mindestens drei verschiedene, alle auf dem Globus."),
     ("gis.map.vertex-invalid", "This vertex edit is not possible: the vertex does not exist or too few would remain.", "Diese Stützpunktänderung ist nicht möglich: Der Stützpunkt existiert nicht oder es blieben zu wenige."),
     ("gis.map.style-invalid", "Use a colour as #rrggbb, a width above 0 or an opacity from 0 to 1.", "Verwende eine Farbe als #rrggbb, eine Breite über 0 oder eine Deckkraft von 0 bis 1."),
     ("gis.map.place-unknown", "No feature or coordinate matches this place.", "Kein Objekt und keine Koordinate passt zu diesem Ort."),
+    ("gis.map.property-not-editable", "The feature has no such attribute to change or remove.", "Das Objekt hat kein solches Attribut, das sich ändern oder entfernen lässt."),
+    ("gis.map.attribute-key-empty", "Give the attribute a name.", "Gib dem Attribut einen Namen."),
+    ("gis.map.attribute-key-duplicate", "The feature already has an attribute with this name.", "Das Objekt hat bereits ein Attribut mit diesem Namen."),
+    ("gis.map.attribute-key-reserved", "This name is reserved for the id, label, geometry or style of a feature. Choose another one.", "Dieser Name ist für Id, Beschriftung, Geometrie oder Stil eines Objekts reserviert. Wähle einen anderen."),
+    ("gis.map.attribute-key-long", "An attribute name has at most 64 bytes.", "Ein Attributname hat höchstens 64 Bytes."),
+    ("gis.map.attribute-value-invalid", "The value does not fit its kind: write a number, or yes or no.", "Der Wert passt nicht zur Art: Schreibe eine Zahl oder Ja bzw. Nein."),
+    ("gis.map.route-split-invalid", "Select one route and a vertex between its two ends to split it there.", "Wähle eine Route und einen Stützpunkt zwischen ihren Enden, um sie dort zu teilen."),
+    ("gis.map.route-join-invalid", "Select exactly two routes to join them.", "Wähle genau zwei Routen aus, um sie zu verbinden."),
 ];
 
 /// 🔔️ The bilingual notices of [`GIS_MAP_TOOL_REFUSALS`].
@@ -387,11 +396,20 @@ pub fn property_text(value: &DslValue) -> Option<String> {
     }
 }
 
+/// 🔘️ The yes/no reading of `text` in either language.
+fn flag(text: &str) -> Option<bool> {
+    match text.trim().to_lowercase().as_str() {
+        "true" | "yes" | "ja" => Some(true),
+        "false" | "no" | "nein" => Some(false),
+        _ => None,
+    }
+}
+
 /// 🔢️ Reads `text` as the same kind of scalar `current` is.
 fn property_value(current: &DslValue, text: &str) -> Option<DslValue> {
     match current {
         DslValue::String(_) => Some(DslValue::String(text.to_string())),
-        DslValue::Bool(_) => text.parse().ok().map(DslValue::Bool),
+        DslValue::Bool(_) => flag(text).map(DslValue::Bool),
         DslValue::Number(_) => {
             let text = text.trim();
             text.parse::<u64>()
@@ -439,6 +457,235 @@ pub mod set_feature_property {
     }
 }
 //#endregion 🔖️SetFeatureProperty
+
+//#region 🔖️FeatureAttributes
+/// 🎨️ The payload keys of the drawing style, edited by `setFeatureStyle` only.
+pub const GIS_MAP_STYLE_KEYS: &[&str] = &["color", "stroke_width", "opacity"];
+/// 🚷️ The names no attribute may take in any letter case: identity, geometry, style and the columns of a CSV export.
+pub const GIS_MAP_RESERVED_KEYS: &[&str] = &["id", "label", "lon", "lat", "alt", "points", "ring", "holes", "wkt", "color", "stroke_width", "opacity"];
+/// 🔑️ The longest attribute name, in bytes.
+pub const GIS_MAP_PROPERTY_KEY_BYTES: usize = 64;
+
+/// 🆕️ The typed value of a new attribute. An empty `kind` reads yes/no words and canonically written numbers, all else is
+/// text, so `08000` stays text.
+fn attribute_value(kind: &str, text: &str) -> Option<DslValue> {
+    let number = DslValue::Number(Number::UInt(0));
+    let boolean = DslValue::Bool(false);
+    match kind {
+        "text" => Some(DslValue::String(text.to_string())),
+        "number" => property_value(&number, text),
+        "boolean" => property_value(&boolean, text),
+        "" => Some(property_value(&boolean, text).or_else(|| property_value(&number, text).filter(|value| property_text(value).as_deref() == Some(text))).unwrap_or_else(|| DslValue::String(text.to_string()))),
+        _ => None,
+    }
+}
+
+/// ✂️ The name and value of a new attribute: the named `key`, or else the two sides of `name = value`.
+pub fn attribute_entry(key: Option<String>, value: String) -> (String, String) {
+    match key {
+        Some(key) => (key, value),
+        None => match value.split_once('=') {
+            Some((key, value)) => (key.trim().to_string(), value.trim().to_string()),
+            None => (value.trim().to_string(), String::new()),
+        },
+    }
+}
+
+pub mod add_feature_property {
+    use super::*;
+
+    /// ➕️ Appends one new attribute to the addressed feature; `kind` is `text`, `number`, `boolean` or empty to read it off `value`.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "add-feature-property")]
+    pub struct AddFeatureProperty {
+        pub collection: String,
+        pub feature_id: String,
+        pub key: String,
+        pub kind: String,
+        pub value: String,
+    }
+
+    pub fn handle(payload: &AddFeatureProperty, doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        apply(payload, doc.snapshot)
+    }
+
+    /// 🧮️ The document edit of one `addFeatureProperty`, or why it is refused.
+    pub fn apply(payload: &AddFeatureProperty, document: &GisMapSnapshot) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        let before = collection_features(document, &payload.collection).ok_or_else(|| unknown_collection(&payload.collection))?;
+        let target = addressed_feature(before, &payload.feature_id).ok_or_else(|| missing_feature(&payload.collection, &payload.feature_id))?;
+        if target.data.as_object().is_none() {
+            return Err(refusal("gis.map.payload-not-object", format!("feature \"{}\" carries no properties", target.id)));
+        }
+        let key = payload.key.trim();
+        if key.is_empty() {
+            return Err(tool_refusal("gis.map.attribute-key-empty"));
+        }
+        if key.len() > GIS_MAP_PROPERTY_KEY_BYTES {
+            return Err(tool_refusal("gis.map.attribute-key-long"));
+        }
+        if GIS_MAP_RESERVED_KEYS.iter().any(|reserved| key.eq_ignore_ascii_case(reserved)) {
+            return Err(tool_refusal("gis.map.attribute-key-reserved"));
+        }
+        if entry_value(&data_entries(target), key).is_some() {
+            return Err(tool_refusal("gis.map.attribute-key-duplicate"));
+        }
+        let value = attribute_value(&payload.kind, &payload.value).ok_or_else(|| tool_refusal("gis.map.attribute-value-invalid"))?;
+        Ok(Emit::mutations(set_property_operation(&payload.collection, &target.id, key, value, None).into_iter().collect()))
+    }
+}
+
+pub mod remove_feature_property {
+    use super::*;
+
+    /// ➖️ Removes one attribute of the addressed feature.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "remove-feature-property")]
+    pub struct RemoveFeatureProperty {
+        pub collection: String,
+        pub feature_id: String,
+        pub key: String,
+    }
+
+    pub fn handle(payload: &RemoveFeatureProperty, doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        apply(payload, doc.snapshot)
+    }
+
+    /// 🧮️ The document edit of one `removeFeatureProperty`, or why it is refused.
+    pub fn apply(payload: &RemoveFeatureProperty, document: &GisMapSnapshot) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        let before = collection_features(document, &payload.collection).ok_or_else(|| unknown_collection(&payload.collection))?;
+        let target = addressed_feature(before, &payload.feature_id).ok_or_else(|| missing_feature(&payload.collection, &payload.feature_id))?;
+        let key = payload.key.as_str();
+        if GIS_MAP_STRUCTURAL_KEYS.contains(&key) || GIS_MAP_STYLE_KEYS.contains(&key) {
+            return Err(tool_refusal("gis.map.attribute-key-reserved"));
+        }
+        if entry_value(&data_entries(target), key).is_none() {
+            return Err(tool_refusal("gis.map.property-not-editable"));
+        }
+        Ok(Emit::mutations(remove_property_operation(&payload.collection, &target.id, key).into_iter().collect()))
+    }
+}
+//#endregion 🔖️FeatureAttributes
+
+//#region 🔖️SplitAndJoinRoutes
+/// 📍️ The longitude and latitude of one stored vertex.
+fn lon_lat(vertex: &DslValue) -> Option<[f64; 2]> {
+    let ordinates = vertex.as_array()?;
+    Some([ordinates.first()?.as_f64()?, ordinates.get(1)?.as_f64()?])
+}
+
+/// 📏️ The great-circle distance between two stored vertices; a vertex without a place is infinitely far.
+fn gap(from: Option<&DslValue>, to: Option<&DslValue>) -> f64 {
+    match (from.and_then(lon_lat), to.and_then(lon_lat)) {
+        (Some(from), Some(to)) => crate::editor::gis2d::geometry::path_length_metres(&[from, to]),
+        _ => f64::INFINITY,
+    }
+}
+
+/// 🧵️ The stored vertices of a route.
+fn route_points(route: &MapFeature) -> Option<Vec<DslValue>> {
+    route.data.get("points").and_then(DslValue::as_array).map(<[DslValue]>::to_vec).filter(|points| !points.is_empty())
+}
+
+pub mod split_route {
+    use super::*;
+
+    /// ✂️ Cuts a route in two at one of its inner vertices: `vertex` counts from 1, or is 0 to take the inner vertex nearest
+    /// to `place` (`"<lon>,<lat>"`). An empty `feature_id` addresses the one selected route.
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "split-route")]
+    pub struct SplitRoute {
+        pub feature_id: String,
+        pub vertex: u32,
+        pub place: String,
+    }
+
+    pub fn handle(payload: &SplitRoute, doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        apply(payload, doc.snapshot, &[])
+    }
+
+    /// 🧮️ The document edit of one `splitRoute`: the route keeps the vertices up to the cut, a new route right after it takes
+    /// the rest and every attribute and style.
+    pub fn apply(payload: &SplitRoute, document: &GisMapSnapshot, selected: &[String]) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        let refused = || tool_refusal("gis.map.route-split-invalid");
+        let id = if payload.feature_id.is_empty() {
+            let mut routes = document.routes.iter().filter(|route| selected.contains(&route.id));
+            match (routes.next(), routes.next()) {
+                (Some(route), None) => route.id.as_str(),
+                _ => return Err(refused()),
+            }
+        } else {
+            payload.feature_id.as_str()
+        };
+        let (index, route) = document.routes.iter().enumerate().find(|(_, route)| route.id == id).ok_or_else(|| missing_feature("routes", id))?;
+        let points = route_points(route).ok_or_else(refused)?;
+        let inner = 1..points.len().saturating_sub(1);
+        let cut = if payload.vertex > 0 {
+            Some(payload.vertex as usize - 1)
+        } else {
+            let place = payload.place.split_once(',').and_then(|(lon, lat)| Some(DslValue::Array(vec![DslValue::float(lon.parse().ok()?), DslValue::float(lat.parse().ok()?)])));
+            place.and_then(|place| inner.clone().min_by(|left, right| gap(Some(&points[*left]), Some(&place)).total_cmp(&gap(Some(&points[*right]), Some(&place)))))
+        };
+        let cut = cut.filter(|cut| inner.contains(cut)).ok_or_else(refused)?;
+        let new_id = minted_feature_id(&document.routes, "route");
+        let entries = data_entries(route);
+        let data: Vec<(String, DslValue)> = entries
+            .iter()
+            .map(|(key, value)| {
+                let value = match key.as_str() {
+                    "id" => DslValue::String(new_id.clone()),
+                    "points" => DslValue::Array(points[cut..].to_vec()),
+                    _ => value.clone(),
+                };
+                (key.clone(), value)
+            })
+            .collect();
+        let mut operations = Vec::new();
+        operations.extend(changed_property_operation("routes", route, &entries, "points", DslValue::Array(points[..=cut].to_vec())));
+        operations.extend(create_operation("routes", index + 1, MapFeature { id: new_id, data: DslValue::Object(data) }));
+        Ok(Emit::mutations(operations))
+    }
+}
+
+/// 🔗️ Joins the two selected routes at their nearest ends: the first selected one keeps its attributes, style and direction
+/// and takes the other's vertices, the other one is deleted. A shared end vertex is kept once.
+pub fn join_selected_routes(document: &GisMapSnapshot, selected: &[String]) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+    let refused = || tool_refusal("gis.map.route-join-invalid");
+    let routes: Vec<&MapFeature> = selected.iter().filter_map(|id| document.routes.iter().find(|route| &route.id == id)).collect();
+    let [kept, joined] = routes.as_slice() else { return Err(refused()) };
+    let (own, mut other) = (route_points(kept).ok_or_else(refused)?, route_points(joined).ok_or_else(refused)?);
+    let gaps = [
+        (gap(own.last(), other.first()), false, false),
+        (gap(own.last(), other.last()), false, true),
+        (gap(own.first(), other.last()), true, false),
+        (gap(own.first(), other.first()), true, true),
+    ];
+    let (_, before, reversed) = gaps.into_iter().min_by(|left, right| left.0.total_cmp(&right.0)).ok_or_else(refused)?;
+    if reversed {
+        other.reverse();
+    }
+    let (mut points, rest) = if before { (other, own) } else { (own, other) };
+    let shared = usize::from(points.last().and_then(lon_lat) == rest.first().and_then(lon_lat));
+    points.extend(rest.into_iter().skip(shared));
+    let mut operations = Vec::new();
+    operations.extend(changed_property_operation("routes", kept, &data_entries(kept), "points", DslValue::Array(points)));
+    operations.extend(delete_operation("routes", joined.id.clone()));
+    Ok(Emit::mutations(operations))
+}
+
+pub mod join_routes {
+    use super::*;
+
+    /// 🔗️ Joins the two selected routes. Like `deleteSelection`, the dispatchers that hold the selection pass it to
+    /// [`super::join_selected_routes`].
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "join-routes")]
+    pub struct JoinRoutes {}
+
+    pub fn handle(_payload: &JoinRoutes, _doc: &ArtifactView<'_, GisMapSnapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<GisMapMutation, NoConfigMutation>, Fault> {
+        Ok(Emit::default())
+    }
+}
+//#endregion 🔖️SplitAndJoinRoutes
 
 //#region 🔖️DeleteFeature
 pub mod delete_feature {

@@ -176,13 +176,14 @@ export function frameworkFaultNotice(code: string): Readonly<{ en: string; de: s
  * cause's, then the identifier a carrier fault's message holds — each also under its {@link refusalNoticeCode} — looked up in the
  * framework's tables ({@link HISTORY_NOTICE_LABELS}, {@link FRAMEWORK_FAULT_NOTICE_LABELS}) first and the refusing app's published
  * `faultNotices` second; a carrier fault none of them names takes the app's `.internal.invariant` notice. `{name}` placeholders are
- * filled from `fault.params` only. `null` otherwise or when a placeholder has no value — the shell then shows its generic refusal. */
+ * filled from `fault.params` only. A fault worded in both languages by its app (`params.en`, `params.de`) is told in those words. `null` otherwise or when a placeholder has no value — the shell then shows its generic refusal. */
 export function faultNotice(
   fault: Readonly<{ code: string; message?: string; causes?: readonly { readonly code?: string }[]; params?: Readonly<Record<string, string>> }>,
   notices: readonly FaultNoticeDefinition[],
   terminology: ShellTerminology,
   locale: ShellLocale,
 ): Readonly<{ code: string; text: string }> | null {
+  if (fault.params?.en && fault.params.de) return { code: fault.code, text: fault.params[locale]! };
   const frameworkNotice = (candidate: string): Readonly<{ en: string; de: string }> | undefined => historyNotice(candidate) ?? frameworkFaultNotice(candidate);
   const declared = (candidate: string): boolean => frameworkNotice(candidate) !== undefined || notices.some((notice) => notice.code === candidate);
   const carrier = CARRIER_FAULT_CODES.includes(fault.code);

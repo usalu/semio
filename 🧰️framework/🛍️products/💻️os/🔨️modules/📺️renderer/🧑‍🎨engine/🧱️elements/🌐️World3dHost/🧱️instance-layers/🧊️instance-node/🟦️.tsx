@@ -1,6 +1,6 @@
 /** 🧊️ World3d instance layers, instance node: the per-instance node that paints a mesh or primitive with its pose, paint ids and highlight, and the cached orientation quaternion of an instance. */
 import { useCallback, useMemo, Suspense, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
-import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry, Group, Quaternion } from "@semio-tech/ui-react";
+import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry, Group, Line, Quaternion } from "@semio-tech/ui-react";
 import { ToolRunProvisionalOutline, useToolRunProvisional } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { world3dGlbHitFaceId, type World3dSubElementPaint } from "../../📏️modelling/🟦️.tsx";
 import { runtimeDiagnosticsEnabled } from "../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
@@ -19,6 +19,22 @@ import { useWorldInstanceChrome } from "../🪟️instance-chrome-store/🟦️.
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
+/** 🖱️ Whether the face under the pointer takes the event: a brush takes every face, a pick the whole shape or a face that has an id; any other face lets the event pass to what lies behind it. */
+export function world3dFaceHandles(targets: WorldSelectionTargets, painting: boolean, faceIndex: number | null | undefined, faceIds: ArrayLike<number> | undefined): boolean {
+  return painting || targets.mesh === true || (targets.face === true && faceIndex != null && faceIds?.[faceIndex] != null);
+}
+
+/** 📏️ The two ends of every segment of a line-segment position buffer, as wide lines take them. */
+export function world3dSegmentPoints(positions: ArrayLike<number>): [number, number, number][] {
+  return Array.from({ length: Math.floor(positions.length / 6) * 2 }, (_, point) => [positions[point * 3]!, positions[point * 3 + 1]!, positions[point * 3 + 2]!]);
+}
+
+/** 🖍️ Marked edges at their width in screen pixels, over every surface; the graphics line of `lineSegments` is one pixel whatever it is asked. */
+function WorldWideEdges({ geometry, color, width, renderOrder }: { readonly geometry: BufferGeometry; readonly color: string; readonly width: number; readonly renderOrder: number }) {
+  const points = useMemo(() => world3dSegmentPoints(geometry.getAttribute("position").array), [geometry]);
+  return <Line segments points={points} color={color} lineWidth={width} depthTest={false} renderOrder={renderOrder} raycast={() => null} />;
+}
+
 export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   instance,
   index,
@@ -217,19 +233,17 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
               });
             }}
             onClick={(event) => {
-              if (onPaintAt) {
-                event.stopPropagation();
-                paintFromHit(instance.id, meshData, event, "click");
-                return;
-              }
-              if (lockedClickClears) {
+              if (!onPaintAt && lockedClickClears) {
                 event.stopPropagation();
                 onInstancePointerDown(instance.id, index, event);
                 return;
               }
-              if (!instancePickEnabled || surfaceYieldsToComponents) return;
+              if (!onPaintAt && !instancePickEnabled) return;
+              if (!world3dFaceHandles(targets, onPaintAt !== undefined, event.faceIndex, meshData.faceIds)) return;
               event.stopPropagation();
-              if (targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null) {
+              if (onPaintAt) {
+                paintFromHit(instance.id, meshData, event, "click");
+              } else if (targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null) {
                 onWorldPick({
                   granularity: "face",
                   id: meshData.faceIds[event.faceIndex]!,
@@ -248,6 +262,10 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 return;
               }
               if (!instancePickEnabled || surfaceYieldsToComponents) return;
+              if (!world3dFaceHandles({ ...targets, mesh: meshReachable }, false, event.faceIndex, meshData.faceIds)) {
+                if (hoveredFaceId !== undefined) onComponentHover(null);
+                return;
+              }
               event.stopPropagation();
               if (targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null) {
                 onComponentHover({
@@ -368,21 +386,9 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
               <meshBasicMaterial color={subElementPaint.faceHover} transparent opacity={0.36} side={DoubleSide} depthWrite={false} polygonOffset polygonOffsetFactor={-4} />
             </mesh>
           ) : null}
-          {edgeSelectedOverlay ? (
-            <lineSegments geometry={edgeSelectedOverlay} raycast={() => null} renderOrder={3}>
-              <lineBasicMaterial color={subElementPaint.edgeSelect} linewidth={subElementPaint.edgeWidth} depthTest={false} />
-            </lineSegments>
-          ) : null}
-          {edgeHoveredOverlay ? (
-            <lineSegments geometry={edgeHoveredOverlay} raycast={() => null} renderOrder={4}>
-              <lineBasicMaterial color={subElementPaint.edgeHover} linewidth={subElementPaint.edgeWidth} depthTest={false} />
-            </lineSegments>
-          ) : null}
-          {edgePreviewOverlay ? (
-            <lineSegments geometry={edgePreviewOverlay} raycast={() => null} renderOrder={3}>
-              <lineBasicMaterial color={subElementPaint.edgeHover} linewidth={Math.min(2, subElementPaint.edgeWidth)} depthTest={false} />
-            </lineSegments>
-          ) : null}
+          {edgeSelectedOverlay ? <WorldWideEdges geometry={edgeSelectedOverlay} color={subElementPaint.edgeSelect} width={subElementPaint.edgeWidth} renderOrder={3} /> : null}
+          {edgeHoveredOverlay ? <WorldWideEdges geometry={edgeHoveredOverlay} color={subElementPaint.edgeHover} width={subElementPaint.edgeWidth} renderOrder={4} /> : null}
+          {edgePreviewOverlay ? <WorldWideEdges geometry={edgePreviewOverlay} color={subElementPaint.edgeHover} width={Math.min(2, subElementPaint.edgeWidth)} renderOrder={3} /> : null}
           {vertexSelectedOverlay ? (
             <points geometry={vertexSelectedOverlay} raycast={() => null}>
               <pointsMaterial color={subElementPaint.vertexSelect} size={subElementPaint.vertexMarkPx} sizeAttenuation={false} depthTest={false} />

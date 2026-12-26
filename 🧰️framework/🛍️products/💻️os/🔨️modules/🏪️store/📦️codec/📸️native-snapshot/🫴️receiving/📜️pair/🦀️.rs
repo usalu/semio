@@ -93,6 +93,15 @@ impl<P:OriginalArtifactPackReceiving> OriginalArtifactPairReceiving<P> {
    6=>nested(metadata::<HistoryLog>())?,7=>RetirementDemand{release_bytes:size_of::<RetainedHistorySourceDecode>(),..metadata::<(Option<Box<RetainedHistorySourceDecode>>,u8)>()},_=>Default::default(),
   })
  }
+ fn receiving_snapshot(&self)->bool{self.pack_digest.is_some()&&self.phase==1&&!self.closing&&!self.closed&&self.snapshot.as_ref().is_some_and(|snapshot|!snapshot.is_ready())}
+ /// 🪆️ See [`OriginalArtifactSnapshotReceiving::nested_work`].
+ pub fn nested_work(&self,pack:&[u8],body:usize,maximum_work_units:u64)->Result<Option<(u64,usize)>,OriginalArtifactPairFailure>{if !self.receiving_snapshot(){return Ok(None)}Ok(self.snapshot.as_ref().unwrap().nested_work(pack,body,maximum_work_units)?)}
+ /// 🪆️ Runs the snapshot's nested action under its own original turn.
+ pub fn step_nested(&mut self,pack:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,maximum_work_units:u64,grant:RetainedCloneGrant)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{if !self.receiving_snapshot(){return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}self.snapshot.as_mut().unwrap().step_nested(pack,native,body,maximum_work_units,child(grant))}
+ /// 🚑️ See [`OriginalArtifactSnapshotReceiving::recovery_pending`].
+ pub fn recovery_pending(&self)->bool{self.snapshot.as_ref().is_some_and(|snapshot|snapshot.recovery_pending())}
+ /// 🚑️ Recovers the snapshot's refused callbacks, one turn at a time.
+ pub fn recover_pending(&mut self,control:&mut semio_framework_value_native_decoding_loan::NativeRetirementDecodeControl<'_, '_>)->RetainedWorkPoll<RetainedCloneProgress,OriginalReceivingPrimary>{match self.snapshot.as_mut(){Some(snapshot)=>snapshot.recover_pending(control),None=>RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}}
  /// 🪜️ Receives native genesis and the exact committed History inside the caller's one original effect; every child pays its own work once.
  pub fn step(&mut self,pack:&[u8],spr:&[u8],native:&mut NativeDecodeControl<'_>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneProgress,OriginalArtifactPairFailure>{
   let result=self.step_action(pack,spr,native,body,effect);RetainedWorkOutcome{result,work:effect.performed_work()}
